@@ -128,3 +128,23 @@ def test_player_ids_and_spectators_never_reach_the_model() -> None:
     (out,) = bench.anonymous_games([{"players": ["Mega Phox", "Bo"], "log": log}])
     assert "spectator99" not in out["log"] and "megaphox" not in out["log"].casefold()
     assert "|player|p1|Player A|1|" in out["log"] and "|raw|Player A's rating: 1500" in out["log"]
+
+
+def test_pokemon_nicknames_become_species_without_changing_the_battle() -> None:
+    def log(one: str, two: str, three: str) -> str:
+        return "\n".join([
+            "|player|p1|Ana|1|1", "|player|p2|Bob|2|1", "|poke|p1|Garchomp, L50|", "|poke|p1|Rotom-Wash, L50|",
+            "|poke|p2|Garchomp, L50|", "|start", f"|switch|p1a: {one}|Garchomp, L50|100/100",
+            "|switch|p1b: Rotom|Rotom-Wash, L50|100/100", f"|switch|p2a: {two}|Garchomp, L50|100/100", "|turn|1",
+            f"|move|p1a: {one}|Earthquake|p2a: {two}|[spread] p2a", f"|-damage|p2a: {two}|60/100|[from] item: X|[of] p1a: {one}",
+            f"|-curestatus|p1: {one}|brn", f"|detailschange|p1a: {one}|Garchomp-Mega, L50", f"|faint|p2a: {two}",
+            f"|switch|p1b: {three}|Torkoal, L50|100/100", "|win|Ana"])
+
+    game = {"players": ["Ana", "Bob"], "formatid": "gen9championsvgc2026regmb"}
+    (out,) = bench.anonymous_games([{**game, "log": log("Ana :)", "Bob (jr)", "Garchomp")}])
+    # nicknames with a player's name, the same species on both sides, and a Torkoal nicknamed "Garchomp"
+    assert "Ana" not in out["log"] and ":)" not in out["log"] and "jr" not in out["log"]
+    assert "|switch|p1b: Torkoal|Torkoal" in out["log"] and "|switch|p1b: Rotom|Rotom-Wash" in out["log"]
+    assert "|[of] p1a: Garchomp" in out["log"] and "|-curestatus|p1: Garchomp|brn" in out["log"]
+    (plain,) = bench.anonymous_games([{**game, "log": log("Garchomp", "Garchomp", "Torkoal")}])
+    assert out == plain

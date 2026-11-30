@@ -834,4 +834,4 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   only with the same grader. Simulated games test facts, not coaching quality. Do not
   estimate an error rate on answers used to adjust the rules.
 - **Privacy:** testbench and checkup replays go through `anonymous_games` before analysis
-  (player names, ids and social lines; not nicknames). Never commit real player names.
+  (player names and ids, social lines and Pokemon nicknames). Never commit real player names.

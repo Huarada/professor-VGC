@@ -6502,6 +6502,7 @@ regression test exists. Tests are named without their `test_` prefix.
 | 6.2 | The first version processed JSON text and missed a name after `\n`. | Decoded strings are processed (fixed within #110). | `a_name_right_after_a_line_break_is_anonymized` |
 | 6.3 | A rename line carried a player's id. | Player ids are replaced too (#113, ADR-088). | `player_ids_and_spectators_never_reach_the_model` |
 | 6.4 | Join, leave and chat lines put spectator names in the stored HTML reports. | Social lines are dropped; four reports were rebuilt (#113). | Same test |
+| 6.5 | Pokemon nicknames, which can contain personal text or a player's name, stayed in the replay logs of the stored HTML reports. | The anonymizer replaces each nickname with the species it entered the field as, before it replaces player names. All four HTML reports were regenerated; two of them changed. | `pokemon_nicknames_become_species_without_changing_the_battle` |
 
 This anonymization is for the testbench and checkup. Normal product analyses use the names in the submitted replay.
 
@@ -6552,8 +6553,10 @@ reports keep the original count of 10.
 4. A first-run flag on "should have aimed to target Sylveon ... earlier in the match" looked like a false positive because the
    advice was not about the flagged turn. That answer was not stored, so it was not settled or fixed.
 5. (Done: 2.5.) A mirror switch with no owner or advised player written is still compared with both players.
-6. The anonymizer keeps Pokemon nicknames, which may be personal. They remain in the replay logs of the stored HTML reports. Player
-   names also remain in earlier commits; removing them would require rewriting the public history.
+6. (Nicknames done: 6.5. In 531 replays, 49 with nicknames, no nickname remained in a Pokemon reference and the parsed battle
+   was unchanged. In the two changed reports, only Pokemon references differ.) Player names and nicknames remain in earlier
+   commits. Removing them requires rewriting the public history, which needs the owner's decision. Tracked BO3 test fixtures
+   were outside this fix and must be reviewed separately.
 7. Coaching the winner has no production check. Swapped decisions (5.2) and other strategic judgments have no deterministic check.
 8. Not modelled: both opponents hitting the switch-in in the same turn; likely unrevealed moves (such as Weather Ball) and usual
    bring order (such as Kingambit last), which need usage data.
