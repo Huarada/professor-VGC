@@ -109,15 +109,18 @@ def build_cases(*, quick: bool = False, sim_dir: Path | None = None, sim_games: 
 
 
 def fresh_cases(count: int, cache_dir: Path = FRESH_DIR) -> list[Case]:
-    """Public replays no recorded case uses, one question each (rotating): few enough for a person to review all of them.
+    """Public replays no recorded or frozen reference case (ADR-094) uses, one question each (rotating): few enough for a person to review all of them.
 
     Forfeits and games under 6 turns are skipped, as they have little to coach. The picks are spread over the cache and
     depend only on its content.
     """
+    from scripts.reference_set.build import frozen_numbers
+
     used = {path.name for path in REPLAY_DIR.glob("*.json")}
+    frozen = frozen_numbers()
     eligible: list[tuple[str, dict[str, Any]]] = []
     for path in sorted(cache_dir.glob("*.json")):
-        if path.name in used:
+        if path.name in used or path.stem.rsplit("-", 1)[-1] in frozen:
             continue
         replay = json.loads(path.read_text(encoding="utf-8"))
         log = str(replay.get("log", ""))

@@ -251,7 +251,7 @@ professor-VGC/
 ├── data/chaos/                     # raw Chaos dumps for the offline Firestore tooling (never edit)
 ├── data/replays/                   # optional replay dataset
 ├── sample_data/                    # bundled sample chaos + replay
-├── scripts/                        # Firestore sync, faithfulness benchmark, coaching testbench + checkup
+├── scripts/                        # Firestore sync, faithfulness benchmark, coaching testbench + checkup, reference set
 ├── tools/bo3_sim/                  # simulated series with known spreads (ADR-077)
 ├── web/                            # React client of the API (beta)
 ├── tests/                          # pytest (fakes; no network/keys needed)
@@ -835,5 +835,9 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   checkup makes no model calls; answers and judges use paid API calls. Compare judge scores
   only with the same grader. Simulated games test facts, not coaching quality. Do not
   estimate an error rate on answers used to adjust the rules.
+- **Reference set (ADR-094):** build and test claim checks with `tests/fixtures/reference/claims.json`.
+  Keep the frozen `cases/` for a final measurement with a registered protocol: never
+  generate, read or tune on their answers during development. Follow the rules and log
+  every run in `tests/fixtures/reference/README.md`. Its answer key must never import `src`.
 - **Privacy:** testbench and checkup replays go through `anonymous_games` before analysis
   (player names and ids, social lines and Pokemon nicknames). Never commit real player names.

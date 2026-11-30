@@ -6565,7 +6565,9 @@ reports keep the original count of 10.
 10. Found by ADR-092 and not fixed: the six false positives (two suggested switch-ins and a Pokemon mentioned for later turns
     read as presence claims; "X fainted Y"; a KO text with a chance to OHKO not accepted as a certain 2HKO; and "from Player B
     could have"), the kinds of error missed in the 12 answers, and the regulation guard's missing battle formes.
-11. Each text rule can add false positives or hide real errors. Prefer fixing the evidence (ADR-010), and compare old and new
+11. Found by ADR-094 and not fixed: replays with custom rules can carry an official format name. The product accepts most of them
+    and does not say that their legality may differ from the official regulation.
+12. Each text rule can add false positives or hide real errors. Prefer fixing the evidence (ADR-010), and compare old and new
     rules on stored answers before merging a rule change.
 
 ### Alternatives considered
@@ -6756,3 +6758,55 @@ as advice about the other side's Pokemon.
 `src/services/{selection_logic,selection_service,adk_orchestrator,langchain_orchestrator,matchup_evaluator,turn_simulator,decision_review}.py`,
 `src/adapters/llm/prompts/{selection_system,explanation_system}.txt`, `src/ui/results.py`,
 `scripts/faithfulness_benchmark/damage_error_metrics.py`, tests, `.claude/CLAUDE.md` and the architect skill's `ddd-map.md`.
+
+## ADR-094 — A frozen reference set with an independent answer key and labelled claims
+
+Status: accepted (2026-11-30). Step 1 of the audit plan; needed before the coaching-fidelity work.
+
+### Context
+ADR-092 showed that the checks miss many errors: all 12 unflagged answers that were read had at least one. Its 145 games are
+now development data. The next fidelity work needs two separate things: known errors to build on, and new games for the final
+measurement.
+
+### Decision
+- **Frozen cases** (`tests/fixtures/reference/cases`): 38 cases with 50 new games: 30 BO1 games and 8 complete BO3 series, split
+  evenly between Reg M-B and M-C. The selection rules were set first and used only logs and metadata. No answer was generated.
+  The manifest stores hashes of each case and its answer key. Any later run is listed in the reference README. If someone reads
+  its answers to guide a change, or changes a rule because of its results, version 1 becomes development data.
+- **Independent answer key** (`scripts/reference_set/log_facts.py`): it reads the raw log without importing the product. It
+  covers actions, switches, faints, the board and main field effects at each move, and observed damage.
+- **Labelled claims** (`claims.json`): 55 exact quotes from stored development answers, each with its evidence. There are 35
+  errors (32 BO1, 3 BO3) and 20 correct statements. The 22 BO1 games behind them are stored too.
+- **Shared error categories for BO1 and BO3:** attribution, calculation, causality, certainty and advice. A claim gets the first
+  category, in that order, that explains the error. BO1 and BO3 keep their own rules.
+- **Separation:** the testbench and checkup game picker (`fresh_cases`) leaves frozen games out. A test confirms that no frozen
+  replay number appears in the other JSON files under `tests/fixtures` or `docs/validation`.
+
+### Cross-check
+Across the whole download pool, the key and the product's parser were compared on 1,212 games that the product accepts and that
+have no `replace` line, covering 27,029 moves. They agree on 1,211 games: the winner, turns, Pokemon brought, moves, switches,
+faints, board, weather, terrain, Trick Room and Tailwind. The other game has an Illusion user that is never revealed. The parser
+resolves it and the key does not, so selection leaves out teams with Zoroark or Zorua. In CI, a test compares these facts, apart
+from the switch list, in every frozen game. Move targets and observed damage were not compared with the parser.
+
+**Also found:** 115 of the 1,223 pool games checked use custom rules under an official format name. The product rejects 11 of them for
+unsupported mechanics and accepts the other 104, whose legality may differ from the official regulation. The selection leaves
+them all out. ADR-089 lists this as open.
+
+### Alternatives considered
+- Reusing the 145 games from ADR-092: rejected because their results are already known.
+- Using the product's parser as the answer key: rejected because a parser bug would also be in the key.
+- Storing each full answer key: rejected because it can be rebuilt from the stored log. The stored hash shows any change.
+- Labelling only errors: rejected because a check that flags everything would look perfect.
+- Labels from an LLM judge: rejected for low precision (ADR-086).
+
+### Consequences
+Claim checks can now be tested on known errors and correct statements without using the frozen games. The labels were not
+sampled at random, so their proportions are not error rates. The assistant wrote them, and the user has not reviewed them yet.
+Calculation and certainty have one error each, and BO3 has three, which is too few to measure a check on those groups. The key
+does not cover abilities, items, status, stat changes or screens. No frozen case has known spreads. This does not change the
+product's answers.
+
+### Files touched
+`scripts/reference_set/`, `tests/fixtures/reference/`, `tests/test_reference_set.py`, `scripts/coaching_testbench.py`,
+`.claude/CLAUDE.md` and the architect skill.

@@ -129,7 +129,8 @@ against ground truth → LLM judge (style-blindness checked) → statistics
 - Coaching is checked with `scripts/coaching_testbench.py` (judge, human-review HTML) and
   `scripts/coaching_checkup.py` (pass/fail per review point). An LLM judge or auditor
   is only for triage. Keep the grader fixed, and measure error rates on games
-  no rule was adjusted on (ADR-088/089).
+  no rule was adjusted on (ADR-088/089). Test claim checks on the labelled claims; keep
+  the frozen reference cases for the final measurement (ADR-094).
 - Keep fixtures and ground truth deterministic; never let the judge see
   which condition produced a claim.
 - **Never treat the pipeline's own output as the reference for
