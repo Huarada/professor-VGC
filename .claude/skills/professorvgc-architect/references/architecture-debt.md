@@ -35,7 +35,7 @@ The separate list in `scripts/coaching_checkup.py` is intentional: it is the ind
 reading. `_forme_bases` (`faint_timing.py`) is private but imported by two modules.
 
 ### P2 — Growing set of text rules
-Prefer evidence to new regexes (ADR-010). Open cases, including regression 3.7, are in
+Prefer evidence to new regexes (ADR-010). Open cases are in
 ADR-089.
 
 ### P3 — Stringly-typed player ids
