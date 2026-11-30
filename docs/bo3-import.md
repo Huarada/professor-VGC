@@ -67,8 +67,8 @@ Every Analyze submission still validates the final edited inputs before quota us
 The room `game-bestof3-gen9championsvgc2026regmcbo3-2707033960` exposed games
 `2707033961` and `2707034665`. Both published replay endpoints returned HTTP 404,
 but the corresponding public finished battle rooms remained readable. Read-only
-import recovered both games, public teamsheets and the result **abcde0 0-2
-Glucosa-6P**, with no missing game 3. Availability is transient; no login, model
+import recovered both games, public teamsheets and the **0-2** result, with no
+missing game 3. Availability is transient; no login, model
 request or replay upload was performed.
 
 ## User-reported example, verified 2026-10-22

@@ -72,9 +72,8 @@ re-scored:
   It is not the 80× an earlier, circular benchmark suggested.
 - **The ceiling is the assumed sets, not the engine.** Unrevealed
   EVs/natures/items/abilities are backed off the single most-used Chaos set.
-  ~70% of the engine's misses fit some other EV/nature spread; the rest come
-  from unrevealed abilities or items (e.g. Liquid Voice, Scrappy) or species
-  without usage data. Projected damage is a baseline; the log's observed
+  In the re-measured Reg M-B rows above, every engine miss fits some other
+  EV/nature spread (152/152). Projected damage is a baseline; the log's observed
   damage is what happened.
 - **Pool runs over distinct games.** LLM output varies from run to run: each
   run of 20 games alone was borderline at ±5% (p = 0.054 and 0.039).
