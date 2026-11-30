@@ -2,8 +2,8 @@
 
 The log says "p1 Kingambit"; the question says "Player A". A model that has to map one onto the other in a mirror-ish
 matchup (both sides bring Kingambit, Basculegion, Sneasler...) credits actions to the wrong side. Here every side marker
-is rewritten to the player's own name ("Sauron's Kingambit"), every `*_player` field carries the name, and a hit's
-`Target->47%` becomes "Sauron's Target left at 47% HP", so a remaining-HP figure is never read as damage.
+is rewritten to the player's own name ("Bob's Kingambit"), every `*_player` field carries the name, and a hit's
+`Target->47%` becomes "Bob's Target left at 47% HP", so a remaining-HP figure is never read as damage.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ def side_names(game_state: GameState) -> dict[str, str]:
 
 
 def label_text(text: str, names: dict[str, str]) -> str:
-    """"p1 Kingambit used X" -> "Sauron's Kingambit used X"; "Tailwind p2" -> "Tailwind Ana"."""
+    """"p1 Kingambit used X" -> "Bob's Kingambit used X"; "Tailwind p2" -> "Tailwind Ana"."""
     def owner(match: re.Match[str]) -> str:
         return names.get(f"p{match.group(1)}", match.group(0))
 

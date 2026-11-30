@@ -35,84 +35,84 @@
       "local_assignments": 35937,
       "joint_assignments": 12000,
       "natures": {
-        "tz999:slot1": {
+        "Player A:slot1": {
           "species": "Delphox",
           "natures": [
             "Timid"
           ],
           "declared": true
         },
-        "tz999:slot2": {
+        "Player A:slot2": {
           "species": "Annihilape",
           "natures": [
             "Adamant"
           ],
           "declared": true
         },
-        "tz999:slot3": {
+        "Player A:slot3": {
           "species": "Sylveon",
           "natures": [
             "Modest"
           ],
           "declared": true
         },
-        "tz999:slot4": {
+        "Player A:slot4": {
           "species": "Incineroar",
           "natures": [
             "Careful"
           ],
           "declared": true
         },
-        "tz999:slot5": {
+        "Player A:slot5": {
           "species": "Rillaboom",
           "natures": [
             "Adamant"
           ],
           "declared": true
         },
-        "tz999:slot6": {
+        "Player A:slot6": {
           "species": "Metagross",
           "natures": [
             "Adamant"
           ],
           "declared": true
         },
-        "Test 12414:slot1": {
+        "Player B:slot1": {
           "species": "Indeedee",
           "natures": [
             "Modest"
           ],
           "declared": true
         },
-        "Test 12414:slot2": {
+        "Player B:slot2": {
           "species": "Blaziken",
           "natures": [
             "Modest"
           ],
           "declared": true
         },
-        "Test 12414:slot3": {
+        "Player B:slot3": {
           "species": "Dragapult",
           "natures": [
             "Timid"
           ],
           "declared": true
         },
-        "Test 12414:slot4": {
+        "Player B:slot4": {
           "species": "Excadrill",
           "natures": [
             "Adamant"
           ],
           "declared": true
         },
-        "Test 12414:slot5": {
+        "Player B:slot5": {
           "species": "Tyranitar",
           "natures": [
             "Adamant"
           ],
           "declared": true
         },
-        "Test 12414:slot6": {
+        "Player B:slot6": {
           "species": "Corviknight",
           "natures": [
             "Adamant"
@@ -121,7 +121,7 @@
         }
       },
       "narrowed_ranges": {
-        "tz999:slot4": {
+        "Player A:slot4": {
           "hp": {
             "minimum": 3,
             "maximum": 32
@@ -145,84 +145,84 @@
       "local_assignments": 71874,
       "joint_assignments": 12000,
       "natures": {
-        "tz999:slot1": {
+        "Player A:slot1": {
           "species": "Delphox",
           "natures": [
             "Timid"
           ],
           "declared": true
         },
-        "tz999:slot2": {
+        "Player A:slot2": {
           "species": "Annihilape",
           "natures": [
             "Adamant"
           ],
           "declared": true
         },
-        "tz999:slot3": {
+        "Player A:slot3": {
           "species": "Sylveon",
           "natures": [
             "Modest"
           ],
           "declared": true
         },
-        "tz999:slot4": {
+        "Player A:slot4": {
           "species": "Incineroar",
           "natures": [
             "Careful"
           ],
           "declared": true
         },
-        "tz999:slot5": {
+        "Player A:slot5": {
           "species": "Rillaboom",
           "natures": [
             "Adamant"
           ],
           "declared": true
         },
-        "tz999:slot6": {
+        "Player A:slot6": {
           "species": "Metagross",
           "natures": [
             "Adamant"
           ],
           "declared": true
         },
-        "Test 12414:slot1": {
+        "Player B:slot1": {
           "species": "Indeedee",
           "natures": [
             "Modest"
           ],
           "declared": true
         },
-        "Test 12414:slot2": {
+        "Player B:slot2": {
           "species": "Blaziken",
           "natures": [
             "Modest"
           ],
           "declared": true
         },
-        "Test 12414:slot3": {
+        "Player B:slot3": {
           "species": "Dragapult",
           "natures": [
             "Timid"
           ],
           "declared": true
         },
-        "Test 12414:slot4": {
+        "Player B:slot4": {
           "species": "Excadrill",
           "natures": [
             "Adamant"
           ],
           "declared": true
         },
-        "Test 12414:slot5": {
+        "Player B:slot5": {
           "species": "Tyranitar",
           "natures": [
             "Adamant"
           ],
           "declared": true
         },
-        "Test 12414:slot6": {
+        "Player B:slot6": {
           "species": "Corviknight",
           "natures": [
             "Adamant"
@@ -231,7 +231,7 @@
         }
       },
       "narrowed_ranges": {
-        "tz999:slot4": {
+        "Player A:slot4": {
           "hp": {
             "minimum": 3,
             "maximum": 32
@@ -259,84 +259,84 @@
       "local_assignments": 107811,
       "joint_assignments": 12000,
       "natures": {
-        "tz999:slot1": {
+        "Player A:slot1": {
           "species": "Delphox",
           "natures": [
             "Timid"
           ],
           "declared": true
         },
-        "tz999:slot2": {
+        "Player A:slot2": {
           "species": "Annihilape",
           "natures": [
             "Adamant"
           ],
           "declared": true
         },
-        "tz999:slot3": {
+        "Player A:slot3": {
           "species": "Sylveon",
           "natures": [
             "Modest"
           ],
           "declared": true
         },
-        "tz999:slot4": {
+        "Player A:slot4": {
           "species": "Incineroar",
           "natures": [
             "Careful"
           ],
           "declared": true
         },
-        "tz999:slot5": {
+        "Player A:slot5": {
           "species": "Rillaboom",
           "natures": [
             "Adamant"
           ],
           "declared": true
         },
-        "tz999:slot6": {
+        "Player A:slot6": {
           "species": "Metagross",
           "natures": [
             "Adamant"
           ],
           "declared": true
         },
-        "Test 12414:slot1": {
+        "Player B:slot1": {
           "species": "Indeedee",
           "natures": [
             "Modest"
           ],
           "declared": true
         },
-        "Test 12414:slot2": {
+        "Player B:slot2": {
           "species": "Blaziken",
           "natures": [
             "Modest"
           ],
           "declared": true
         },
-        "Test 12414:slot3": {
+        "Player B:slot3": {
           "species": "Dragapult",
           "natures": [
             "Timid"
           ],
           "declared": true
         },
-        "Test 12414:slot4": {
+        "Player B:slot4": {
           "species": "Excadrill",
           "natures": [
             "Adamant"
           ],
           "declared": true
         },
-        "Test 12414:slot5": {
+        "Player B:slot5": {
           "species": "Tyranitar",
           "natures": [
             "Adamant"
           ],
           "declared": true
         },
-        "Test 12414:slot6": {
+        "Player B:slot6": {
           "species": "Corviknight",
           "natures": [
             "Adamant"
@@ -345,7 +345,7 @@
         }
       },
       "narrowed_ranges": {
-        "tz999:slot4": {
+        "Player A:slot4": {
           "hp": {
             "minimum": 3,
             "maximum": 32

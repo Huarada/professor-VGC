@@ -65,12 +65,12 @@ def find(real_case, identifier):
 def test_real_hit_citation_preserves_move_owner_target_and_displayed_hp(real_case):
     hit = find(real_case, "g2:e43:p2:Floette-Eternal")
     citation = cite_observation(hit, relevant_axes([hit]))
-    assert citation.attacker_id == "testProfessor:slot5"
-    assert citation.defender_id == "Huarada:slot3"
+    assert citation.attacker_id == "Player A:slot5"
+    assert citation.defender_id == "Player B:slot3"
     assert describe_hit(citation) == (
         "game 2 event 43: Grassy Glide by Rillaboom into Floette-Eternal, 97% -> 32%"
     )
-    assert "hp" in citation.dependent_axes["Huarada:slot3"]
+    assert "hp" in citation.dependent_axes["Player B:slot3"]
 
 
 @pytest.mark.parametrize("identifier", HIT_IDS)
@@ -266,16 +266,16 @@ def test_real_public_checkpoints_preserve_truth_and_never_consult_future_games(r
                     assert old.minimum <= bound.minimum <= bound.maximum <= old.maximum
         previous = {summary.pokemon_id: summary for summary in checkpoint.summaries}
     assert result.projections <= options.max_projections
-    gholdengo = previous["testProfessor:slot1"].stat_points["hp"]
+    gholdengo = previous["Player A:slot1"].stat_points["hp"]
     assert 0 < gholdengo.minimum <= 27 <= gholdengo.maximum < 32
     assert result.checkpoints[-1].local_constraints
     # Both players have Garchomp: stable owner/slot identity must separate them.
-    assert initial["Huarada:slot6"].species == initial["testProfessor:slot3"].species == "Garchomp"
-    assert real_case[1]["Huarada:slot6"].natures == ("Jolly",)
-    assert real_case[1]["testProfessor:slot3"].natures == ("Modest",)
+    assert initial["Player B:slot6"].species == initial["Player A:slot3"].species == "Garchomp"
+    assert real_case[1]["Player B:slot6"].natures == ("Jolly",)
+    assert real_case[1]["Player A:slot3"].natures == ("Modest",)
     # Charizard is registered but never brought in these three games. Knowing
     # its reference spread must not make its public bounds falsely precise.
-    charizard = "Huarada:slot5"
+    charizard = "Player B:slot5"
     assert not any(charizard in (hit.attacker_id, hit.defender_id) for hit in hits)
     unobserved = previous[charizard]
     assert unobserved.basis == "declarations"
@@ -284,7 +284,7 @@ def test_real_public_checkpoints_preserve_truth_and_never_consult_future_games(r
     narrowed = [(key, stat) for key, summary in previous.items() for stat, bound in summary.stat_points.items()
                 if (bound.minimum, bound.maximum) != (0, 32)]
     assert len(narrowed) >= 19
-    whimsicott = previous["Huarada:slot1"]
+    whimsicott = previous["Player B:slot1"]
     assert (whimsicott.stat_points["hp"].minimum, whimsicott.stat_points["hp"].maximum) == (2, 29)
     assert whimsicott.single_observation_bounds["hp"] == ("g3:e43:p2:Whimsicott",)
 
@@ -323,7 +323,7 @@ def test_real_benchmark_report_exposes_provenance_ambiguity_and_all_failed_hits(
     assert [checkpoint["observations"] for checkpoint in public["checkpoints"]] == [10, 28, 44]
     assert all(checkpoint["truth_retained"] for checkpoint in public["checkpoints"])
     assert all(checkpoint["certified_constraints"] for checkpoint in public["checkpoints"])
-    final_hp = public["checkpoints"][-1]["narrowed"]["testProfessor:slot1"]["hp"]
+    final_hp = public["checkpoints"][-1]["narrowed"]["Player A:slot1"]["hp"]
     assert 0 < final_hp["minimum"] <= 27 <= final_hp["maximum"] < 32
     assert any(row["censored_ko"] for row in result["damage"])
     assert any(row["after"]["color"] == "y" for row in result["damage"])

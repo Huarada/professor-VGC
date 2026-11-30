@@ -4,7 +4,7 @@ import type { BattleReplay } from '../src/types'
 import replay from './fixtures/bo3-game1-view.json'
 import '../src/style.css'
 
-// Visual fixture from the public testProfessor vs Huarada BO3, game 1.
+// Visual fixture from a public BO3 (players anonymized), game 1.
 // Run Vite and open /tests/replay-preview.html?turn=3.
 const turn = Number(new URLSearchParams(window.location.search).get('turn') || '3')
 createRoot(document.getElementById('root')!).render(

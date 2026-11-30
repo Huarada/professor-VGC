@@ -448,8 +448,8 @@ existing ground-truth contract. No arbitrary LLM-driven candidate search is adde
 the bounded inverse search already calls the deterministic calculator directly.
 
 Real-series protocol regression: `tests/fixtures/series/bo3-public-showteam-2702605271.json`
-contains the public sauronMobile vs miro kart ds series, with spectator chat
-removed. The actual worker recognizes 4/5/2 eligible samples after normalizing
+contains a public series with player names, nicknames, chat and join/leave
+lines anonymized or removed. The actual worker recognizes 4/5/2 eligible samples after normalizing
 the optional `move:` prefix on redirection effects and excluding move-choice
 restrictions from damage modifiers. Twelve declared natures are recovered in each
 game. Hidden investment is unavailable, so sample recovery is not a spread accuracy
@@ -817,7 +817,7 @@ per-game time/projection reservation. Exhausting a game's allowance retains soun
 bounds and leaves resources for later games. It never justifies excluding untested
 profiles. Unused allocations are redistributed among remaining games.
 
-The user-reported testProfessor/Huarada BO3 (2709311277, 2709313348, 2709316498)
+The user-reported own-account BO3 (2709311277, 2709313348, 2709316498)
 is saved separately from its known spreads. All 44 eligible hits, 15 involving
 Floette, agree with the supplied profiles. Blind inference never receives those
 hidden values. A separate validation oracle fixing the OTHER known values leaves
@@ -844,7 +844,7 @@ installed. No network, generation model, embeddings or persistent database is us
 .venv-windows\Scripts\python.exe -m scripts.bo3_real_series_benchmark --out real-series-report.json
 ```
 
-The recorded inputs are the three testProfessor/Huarada replays listed in section
+The recorded inputs are the three replays listed in section
 23. Their user-supplied native spreads live in a separate truth fixture. The public
 inference test receives neither that fixture nor its points. The report scores
 damage using the held-out values and labels the conditional sweep separately.

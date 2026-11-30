@@ -70,7 +70,7 @@ def test_all_44_direct_hits_match_held_out_spreads_including_15_floette_hits(eng
         hits.extend(found)
         counts.append(len(found))
     assert counts == [10, 18, 16]
-    assert sum(hit.attacker_id == "Huarada:slot3" or hit.defender_id == "Huarada:slot3" for hit in hits) == 15
+    assert sum(hit.attacker_id == "Player B:slot3" or hit.defender_id == "Player B:slot3" for hit in hits) == 15
     profiles = true_profiles(initial)
     projected = engine.project_batch([projection_request(hit, profiles) for hit in hits])
     for hit, support in zip(hits, projected):
@@ -102,13 +102,13 @@ def test_floette_offense_remains_27_to_32_even_conditioned_on_other_known_spread
     hits = []
     for game, (state, mapping) in enumerate(zip(states, maps), 1):
         found, _ = observations(state, game, visible_declarations(initial, sheet, game, "public"), mapping, engine, "percent")
-        hits.extend(hit for hit in found if hit.attacker_id == "Huarada:slot3")
+        hits.extend(hit for hit in found if hit.attacker_id == "Player B:slot3")
     assert len(hits) == 11
     profiles = true_profiles(initial)
     compatible = []
     for spa in range(33):
-        original = profiles["Huarada:slot3"]
-        candidate = {**profiles, "Huarada:slot3": original.model_copy(update={"points": {**original.points, "spa": spa}})}
+        original = profiles["Player B:slot3"]
+        candidate = {**profiles, "Player B:slot3": original.model_copy(update={"points": {**original.points, "spa": spa}})}
         predictions = engine.project_batch([projection_request(hit, candidate) for hit in hits])
         if all(result.supported and public_after_matches(hit, result) for hit, result in zip(hits, predictions)):
             compatible.append(spa)
@@ -122,10 +122,10 @@ def test_another_legal_floette_spread_also_matches_all_44_modeled_hits(engine): 
         found, _ = observations(state, game, visible_declarations(initial, sheet, game, "public"), mapping, engine, "percent")
         hits.extend(found)
     profiles = true_profiles(initial)
-    original = profiles["Huarada:slot3"]
+    original = profiles["Player B:slot3"]
     alternate = {**original.points, "atk": 5, "spa": 27}
     assert sum(alternate.values()) == 66 and alternate != original.points
-    profiles["Huarada:slot3"] = original.model_copy(update={"points": alternate})
+    profiles["Player B:slot3"] = original.model_copy(update={"points": alternate})
     for hit, result in zip(hits, engine.project_batch([projection_request(hit, profiles) for hit in hits])):
         assert result.supported
         assert public_after_matches(hit, result), hit.id
