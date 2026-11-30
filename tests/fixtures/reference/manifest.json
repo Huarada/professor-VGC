@@ -1,0 +1,387 @@
+{
+ "version": 1,
+ "frozen_on": "2026-11-30",
+ "seed": "reference-v1",
+ "cases": [
+  {
+   "id": "bo3-2708323232",
+   "mode": "bo3",
+   "format": "gen9championsvgc2026regmbbo3",
+   "question": "coach_series",
+   "mirror": false,
+   "games": 2,
+   "case_sha256": "828e37a17e71c2bd619485694dbccdb51674ab021568c02bda229df8423ac37b",
+   "answer_key_sha256": "7bb7ac52e768ba596eb5e318187f47068d203a478c856412046e7e8cd2f615a2"
+  },
+  {
+   "id": "bo3-2717487895",
+   "mode": "bo3",
+   "format": "gen9championsvgc2026regmbbo3",
+   "question": "coach_series",
+   "mirror": false,
+   "games": 2,
+   "case_sha256": "5220975a9452634b1a06b8e810c21ee2485325aceabfcc69aced29dc461fd8e5",
+   "answer_key_sha256": "4ff35f377fc8255905acfd7bd8a41b3d1e6635d38f235fcdfa281fba3795fad9"
+  },
+  {
+   "id": "bo3-2707746640",
+   "mode": "bo3",
+   "format": "gen9championsvgc2026regmbbo3",
+   "question": "coach_series",
+   "mirror": false,
+   "games": 3,
+   "case_sha256": "af9e26f41f99759ee1d6c59a33aa964e89b5cc163eeb7d4310b7518fd297af72",
+   "answer_key_sha256": "b49adc0aefcae06b1504e524cad20829f3c1ba37fdde1db9b7c9c6c9ba449d62"
+  },
+  {
+   "id": "bo3-2710679980",
+   "mode": "bo3",
+   "format": "gen9championsvgc2026regmbbo3",
+   "question": "coach_series",
+   "mirror": false,
+   "games": 3,
+   "case_sha256": "b3a613677a6ac385428164ff58b0ac1edb0db7293d0850f6de74ebb5e5c81b9a",
+   "answer_key_sha256": "fa4e5d166f02b306145dee1a5dfb618e15f623f14ef29e4f155b2d15feed0935"
+  },
+  {
+   "id": "bo1-2705469448",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmb",
+   "question": "turning",
+   "mirror": true,
+   "games": 1,
+   "case_sha256": "ea6a97dfc90796c4c95f6d2fa07624c8750216a789e3fa7ba55081d312aab8c7",
+   "answer_key_sha256": "a2ed06a0c90bb790417031bd9df75cd1a72b3ab9a47f9ebd17bd67bbda53d37c"
+  },
+  {
+   "id": "bo1-2711162302",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmb",
+   "question": "coach_loser",
+   "mirror": true,
+   "games": 1,
+   "case_sha256": "7e25ee41664e1f12f61c5083a0e2cdeb807c144b00808c91b80a93e047db461b",
+   "answer_key_sha256": "b878ee26e1d75709719953e7fd9adb1d114d06b9924b0120ffcca9067e90da9d"
+  },
+  {
+   "id": "bo1-2704971537",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmb",
+   "question": "decisions",
+   "mirror": true,
+   "games": 1,
+   "case_sha256": "fde3d0fdec9c1049f8a5aeab45500cbbefbef143e6a20fd81e582335f5b098d3",
+   "answer_key_sha256": "5c2580ebd7966dadbec6368610fccaf94c960f508464aec231a213bf7bf79066"
+  },
+  {
+   "id": "bo1-2710693635",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmb",
+   "question": "turning",
+   "mirror": true,
+   "games": 1,
+   "case_sha256": "a043c8684262a785601fdafe976f990101f180af43f494796694f473b0eec697",
+   "answer_key_sha256": "d355cc1dec4c691cbdb05ce186a65e7a38ab137c7a160015f2ae7f420b7de06d"
+  },
+  {
+   "id": "bo1-2706398944",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmb",
+   "question": "coach_loser",
+   "mirror": true,
+   "games": 1,
+   "case_sha256": "07464f5e2397a59b09af6a3f990b2d8ffd7bba09612c2436a13b7ca98a6354e5",
+   "answer_key_sha256": "1248f065de39863ba50b42b02449710b15ab2dc4c79ca997b0aeb2088cd53fef"
+  },
+  {
+   "id": "bo1-2707057798",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmb",
+   "question": "decisions",
+   "mirror": true,
+   "games": 1,
+   "case_sha256": "790f2229d593b8cf1e6955328db1aa8d7319a5f016d6eb874f81535162d0c769",
+   "answer_key_sha256": "d1efa69542e39cfe902e5e5110f41413b4665ce5239bd8b3e46dea50761982a3"
+  },
+  {
+   "id": "bo1-2704587856",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmb",
+   "question": "turning",
+   "mirror": true,
+   "games": 1,
+   "case_sha256": "8f8fba5a48cf2ae74e1590fe3ff2805873198eceea2f28433ed02ea7b6353ef8",
+   "answer_key_sha256": "3a0e633fbb3a4ef6b64bf7549b56368d9c0d6ce2e8669928d6cdde8651c762f0"
+  },
+  {
+   "id": "bo1-2705998179",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmb",
+   "question": "coach_loser",
+   "mirror": true,
+   "games": 1,
+   "case_sha256": "d9f879b1744b63d9af5468497b5c57716b10a16969b90387be7a3d89bb3c2483",
+   "answer_key_sha256": "ed450069f45debb5f6e20b000a179fa89bf443cebd3441721d88a5a627d1718b"
+  },
+  {
+   "id": "bo1-2711721214",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmb",
+   "question": "decisions",
+   "mirror": false,
+   "games": 1,
+   "case_sha256": "c4a543fe918b1f38c60e700c9be58201fab7464a63114078424c53896b4beb95",
+   "answer_key_sha256": "6c7af8da553ca41af1567d35729a826583e4b8c935d068e98c9275496fe12c0c"
+  },
+  {
+   "id": "bo1-2712458301",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmb",
+   "question": "turning",
+   "mirror": false,
+   "games": 1,
+   "case_sha256": "f029186492169c0a6d0111cdf4e6942214ef1c29d48cd899eb2611ada57b2e9d",
+   "answer_key_sha256": "899bae8a83eb5566e4bb42b4aeb3c30a8bb3fb026a04012601c00a9d20b21e51"
+  },
+  {
+   "id": "bo1-2705203598",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmb",
+   "question": "coach_loser",
+   "mirror": false,
+   "games": 1,
+   "case_sha256": "fec06e3615e48e52e455c59b60234661b9df676c4d950bb5323760b9e0bc437f",
+   "answer_key_sha256": "5e55334dc93a361ac4541dee8a25dd82aa3db9ccb0c57b3f9e254af90485f41a"
+  },
+  {
+   "id": "bo1-2707904465",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmb",
+   "question": "decisions",
+   "mirror": false,
+   "games": 1,
+   "case_sha256": "7f2cec5d453154ef2b85be7843f660708463232f884c3f01e2f0009b00ba9bcc",
+   "answer_key_sha256": "4f8137bac773e04d1c7e462fb197cbc1d268652d113cfc626754bda16303cb6d"
+  },
+  {
+   "id": "bo1-2709335761",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmb",
+   "question": "turning",
+   "mirror": false,
+   "games": 1,
+   "case_sha256": "4d55ee581ab4f46a5261c3338648c4c1ba198788b0f00216b412caa4ffdc88a6",
+   "answer_key_sha256": "3c98fed0f15970ac5590096c180a5dd0d95badd53f9d770c5dea67b8f6adbf9b"
+  },
+  {
+   "id": "bo1-2716410154",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmb",
+   "question": "coach_loser",
+   "mirror": false,
+   "games": 1,
+   "case_sha256": "1d7f5c03c160c2b00b0bb39f550d79cef098dba0576ee1662a5b57508aa306fa",
+   "answer_key_sha256": "2773adb8fc117d70708fdbe6b58a1342d0765dcc21924459e075d21e40a58f5b"
+  },
+  {
+   "id": "bo1-2713717427",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmb",
+   "question": "decisions",
+   "mirror": false,
+   "games": 1,
+   "case_sha256": "12e82dd326311665a81946361f5a6da02b37bb044036e02f52959854a0a44e67",
+   "answer_key_sha256": "1ab1d673eae84df07771fab3a914d4fe583d5ba59955f3b602a5ce55f8034532"
+  },
+  {
+   "id": "bo3-2721882307",
+   "mode": "bo3",
+   "format": "gen9championsvgc2026regmcbo3",
+   "question": "coach_series",
+   "mirror": true,
+   "games": 2,
+   "case_sha256": "53e34cbff142cac6b3d89776b081ec0c348ab27e187da8ef15cdb7ac504b1291",
+   "answer_key_sha256": "44985159c7179aa3ba37a18e58517477dc9bc1d191ce42bf77ddd53e0953cbaa"
+  },
+  {
+   "id": "bo3-2721855907",
+   "mode": "bo3",
+   "format": "gen9championsvgc2026regmcbo3",
+   "question": "coach_series",
+   "mirror": false,
+   "games": 2,
+   "case_sha256": "6e73da73af204eca3c0c2054c65d814115edab0ffa66a6ffb0170335616109e6",
+   "answer_key_sha256": "5771ff62066eebb8fbb5b840c3e1f690abdc367eb2cb330bf8162c8abe669912"
+  },
+  {
+   "id": "bo3-2721862234",
+   "mode": "bo3",
+   "format": "gen9championsvgc2026regmcbo3",
+   "question": "coach_series",
+   "mirror": false,
+   "games": 3,
+   "case_sha256": "bfee5a731d336f50592fdd79e8df7dd9898ece1c55b7a4f42f513fe8546901c2",
+   "answer_key_sha256": "81b2fe31375870956c74052734c18158b3822cbb28e52597e4aad09bfa4c3616"
+  },
+  {
+   "id": "bo3-2721879539",
+   "mode": "bo3",
+   "format": "gen9championsvgc2026regmcbo3",
+   "question": "coach_series",
+   "mirror": false,
+   "games": 3,
+   "case_sha256": "c0469df275c4c95a6f95a3a730287b00996fd6ef9298928ef342d91ebf92d499",
+   "answer_key_sha256": "fbe79eb08899c17302e1a54814bd9cf87b56206d89f230cfc3c9060ea8fd8f2f"
+  },
+  {
+   "id": "bo1-2721885706",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmc",
+   "question": "turning",
+   "mirror": true,
+   "games": 1,
+   "case_sha256": "0d1655ad664f8c72738192f634011a661624d829097e80515678333a6a34c71e",
+   "answer_key_sha256": "f83d242926d57cb53fb4fc4f275c2e84ab8896d1ad90d8b7f04f7f3f2d4759d4"
+  },
+  {
+   "id": "bo1-2721880296",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmc",
+   "question": "coach_loser",
+   "mirror": true,
+   "games": 1,
+   "case_sha256": "cfa308ffd7abb82772b988f3f587bcebc22d798d67d67cdffe8550e351f5ef84",
+   "answer_key_sha256": "a1262c3a64b73cb3fc2f66e7bf87a7d04b6476874527fd213fd5f8558421e4bd"
+  },
+  {
+   "id": "bo1-2721888679",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmc",
+   "question": "decisions",
+   "mirror": true,
+   "games": 1,
+   "case_sha256": "7ed53ac5c742f78d7931bdddddbfb579b08ba015e494f6dfecd8e02f6bb20ad7",
+   "answer_key_sha256": "78698785f35bda12b622231f87ff9142961356aaa5f2fb77766fa11e37057e73"
+  },
+  {
+   "id": "bo1-2721882377",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmc",
+   "question": "turning",
+   "mirror": true,
+   "games": 1,
+   "case_sha256": "543e3c41a4a9a898a125f96b403628ad666b0e64b467afdea4937a21ec70017e",
+   "answer_key_sha256": "61f725db2468c3d65fb7f3120f50f0dc56d9a8386f97d64fe1fbd5249127c9c8"
+  },
+  {
+   "id": "bo1-2721870557",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmc",
+   "question": "coach_loser",
+   "mirror": true,
+   "games": 1,
+   "case_sha256": "969fc1fc604ff142996a34f1d2c0b2b171ee5b785d1ca268ab8e9c949a49ee52",
+   "answer_key_sha256": "36c4b7d9235444c9abc74499685458599f3511666f793765154cb8ea58c0c4e2"
+  },
+  {
+   "id": "bo1-2721874387",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmc",
+   "question": "decisions",
+   "mirror": true,
+   "games": 1,
+   "case_sha256": "7a0a7c6a2b11185716b56f94773a44541bd30934e46f36a470bc8a866e2f1d52",
+   "answer_key_sha256": "f86876336da21860a327b5b0cafaa6b3f515ddf37b9c09489eb9378d0f04a5ee"
+  },
+  {
+   "id": "bo1-2721881197",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmc",
+   "question": "turning",
+   "mirror": true,
+   "games": 1,
+   "case_sha256": "07f3baf6d43c7da00a555a7870f0e0274937e185253721cba15145a362d3d1aa",
+   "answer_key_sha256": "221bc15a668429a8deedc7404c58d2f9e693932a3616fdead7eafb700fba7e37"
+  },
+  {
+   "id": "bo1-2721880351",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmc",
+   "question": "coach_loser",
+   "mirror": true,
+   "games": 1,
+   "case_sha256": "06ff3f35032df620c2c4e15b6fa0fe6d9c0b686d12a82445fac65976f5bca89a",
+   "answer_key_sha256": "9aa251d8ccea5d55b28d499bee639207dd0bf38fcef681af1bc027e7fd58f4be"
+  },
+  {
+   "id": "bo1-2721876559",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmc",
+   "question": "decisions",
+   "mirror": false,
+   "games": 1,
+   "case_sha256": "2fbbe5c5439f95b8715a155c443b6719b06373c101aeeb8234182124f8b1b1ac",
+   "answer_key_sha256": "c4053c76908b4d9bbcd77ad78ba16095628c78e1ebea3312028b4713341f603d"
+  },
+  {
+   "id": "bo1-2721871270",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmc",
+   "question": "turning",
+   "mirror": false,
+   "games": 1,
+   "case_sha256": "3d295f8b06712e94c9b811659c2e7d9e97d3bc8495c40b0679d94b6f85dd3ff3",
+   "answer_key_sha256": "a3d348e060f9db5d11a7babd42e146fef2ba02cfc5ca8163ced46fea2309dd42"
+  },
+  {
+   "id": "bo1-2721873319",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmc",
+   "question": "coach_loser",
+   "mirror": false,
+   "games": 1,
+   "case_sha256": "ff15e557cda3f2ccfb1ad4d18e277ba4ec3520647e5f8d61db5375cde4e689f9",
+   "answer_key_sha256": "ba9233a98704f2e8f18d5ab74ed2a7776b18f792e3bac83ddb7bcf498c3eb61c"
+  },
+  {
+   "id": "bo1-2721879107",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmc",
+   "question": "decisions",
+   "mirror": false,
+   "games": 1,
+   "case_sha256": "2dd4e8729c65bfa4d4c50629b5ea863f5118ac59a67a92afa90108334c3697ae",
+   "answer_key_sha256": "e028f69c7f7f7f434e3a80637493ec9d1e6ffcd61f61aad0120f3c3a30db1646"
+  },
+  {
+   "id": "bo1-2721888589",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmc",
+   "question": "turning",
+   "mirror": false,
+   "games": 1,
+   "case_sha256": "a2a1cc139f124b629e180b5d5f0466d2d38dcd23c1d73ae646c992b2c38b1f14",
+   "answer_key_sha256": "59530c561c8c21caa5ee74fe21c2449debc050ecd50fd94998c1adea83096cc8"
+  },
+  {
+   "id": "bo1-2721881804",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmc",
+   "question": "coach_loser",
+   "mirror": false,
+   "games": 1,
+   "case_sha256": "f727de270708c75335cd81caced7961b0841c1d599c83f178b61625082b2dff6",
+   "answer_key_sha256": "80991c9828b27d64205cea4d1a755f97130b288a9f3817ea5bd2b06fd42dc4d3"
+  },
+  {
+   "id": "bo1-2721873370",
+   "mode": "bo1",
+   "format": "gen9championsvgc2026regmc",
+   "question": "decisions",
+   "mirror": false,
+   "games": 1,
+   "case_sha256": "afa5aba7bddc40ded8ce79c52ac2892aee4ef4e53da42cedb14bb5759bb0e4c4",
+   "answer_key_sha256": "364cb77e379cfda1301c1701b12401369ed9055212af45e43724137a68fef251"
+  }
+ ]
+}
