@@ -48,8 +48,9 @@ Node smoke/unit tests, and `mypy --strict`.
 
 ## Review checklist
 
-- **Dependency rule:** `domain` imports nothing from the project; `services`
-  and `ui` never import `adapters` — only `src/services/container.py` does.
+- **Dependency rule:** `domain` imports no other layer; `services`, `ui` and `api`
+  never import `adapters` — only `src/services/container.py` does
+  (`tests/test_layer_boundaries.py`).
 - **Ground truth first:** a new fact the LLM should state is computed in code
   (a typed, frozen Pydantic field) and only *reported* by the prompt.
 - **Backend parity:** evidence goes into `GroundTruthAssembler`, never into

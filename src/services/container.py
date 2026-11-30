@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from src.adapters.calc.candidate_projection import SmogonCandidateProjectionAdapter
@@ -114,6 +115,20 @@ class Container:
         if self._memory is None:
             self._memory = InMemoryConversationMemory()
         return self._memory
+
+    @staticmethod
+    def firestore_memory(project: str) -> ConversationMemory:
+        """Conversation memory shared by the cloud web instances."""
+        from src.adapters.memory.firestore_conversation_memory import FirestoreConversationMemory
+
+        return FirestoreConversationMemory(project)
+
+    @staticmethod
+    def sqlite_memory(path: Path) -> ConversationMemory:
+        """Conversation memory of the local web server."""
+        from src.adapters.memory.sqlite_conversation_memory import SqliteConversationMemory
+
+        return SqliteConversationMemory(path)
 
     def calc_engine(self) -> SmogonCalcAdapter:
         if self._calc is None:

@@ -174,7 +174,7 @@ composition root `src/services/container.py`.
 | Adapters (infra) | `src/adapters` | Chaos, Showdown parser, Node calc IPC, Smogon (Chaos-derived + official), OpenAI/Gemini, LangChain, memory, generic Node IPC. |
 | Services (use cases) | `src/services` | Orchestration (native + LangChain), selection, matchup eval, turn simulator, suggestions, DI container. |
 | Presentation | `src/ui` | Streamlit (production reference). Pure view — calls a use case, renders a DTO. |
-| Presentation (beta) | `src/api`, `web` | FastAPI jobs + React over the same services (ADR-076, §25). Known debt: `src/api/app.py` builds its conversation-memory adapters itself. |
+| Presentation (beta) | `src/api`, `web` | FastAPI jobs + React over the same services (ADR-076, §25). |
 | Polyglot subsystem | `node_calc` | Node workers: `@smogon/calc` (damage/speed) and `@pkmn/smogon` (official data), each behind a stdin/stdout IPC boundary. |
 
 **Ports (Protocols):** `LogParser`, `MetaStatsProvider`, `CalcEngineAdapter`,
@@ -191,8 +191,8 @@ composition root `src/services/container.py`.
 runs selection and explanation. The agents' tools are one framework-agnostic
 core (`EvidenceTools`) wrapped per framework and injected by the container.
 No module in `src/services` or `src/ui` imports `src/adapters`; only the
-container does. `src/api/app.py` is the one exception outside those layers
-(listed in the skill's `architecture-debt.md`); do not add others.
+container does. `src/api` follows the same rule, and
+`tests/test_layer_boundaries.py` enforces it (ADR-091).
 
 ---
 

@@ -6617,3 +6617,29 @@ games (same hash). No runtime import cycle remains among the `src/services/*.py`
 `src/services/{answer_checks,side_attribution,faint_timing,action_claims,advice_claims,battle_context,battle_moment,turn_simulator,ground_truth}.py`,
 `scripts/coaching_testbench.py`, `tests/test_bo1_side_labels_and_actions.py`, `.claude/CLAUDE.md`, the skill's
 `architecture-debt.md`, `docs/architecture.md`.
+
+## ADR-091 — The API gets its conversation memory from the container; a test enforces the layers
+
+Status: accepted (2026-11-30). No behavior change.
+
+### Context
+`src/api/app.py` (ADR-076) imported and created the Firestore and SQLite conversation memories. This broke the rule that only
+`services/container.py` knows the adapters. No test checked that rule.
+
+### Decision
+- `Container.firestore_memory(project)` and `Container.sqlite_memory(path)` create the memories and return the
+  `ConversationMemory` port. The API still chooses which one to use, because that depends on its deployment settings. Each method
+  imports its adapter only when called, so the Streamlit app does not load either one.
+- `tests/test_layer_boundaries.py` reads every import in `src/{domain,adapters,services,ui,api}`, including imports inside
+  functions. It fails if a layer imports one it must not know. `container.py` is the only exception.
+
+### Alternatives considered
+- Moving the local/cloud choice into `Settings` and `Container.memory()`: rejected because only the API uses that choice.
+- An import-linter dependency: unnecessary for a check this small.
+
+### Consequences
+The job store and task queue remain in `src/api`. They belong to the API, so `JobStore` also stays there for now (debt list, P3).
+
+### Files touched
+`src/services/container.py`, `src/api/app.py`, `tests/{test_layer_boundaries,test_web_api}.py`, `CONTRIBUTING.md`,
+`.claude/CLAUDE.md`, the architect skill and `docs/architecture.md`.
