@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any
+
+import pytest
 
 from scripts import coaching_testbench as bench
 
@@ -148,3 +151,13 @@ def test_pokemon_nicknames_become_species_without_changing_the_battle() -> None:
     assert "|[of] p1a: Garchomp" in out["log"] and "|-curestatus|p1: Garchomp|brn" in out["log"]
     (plain,) = bench.anonymous_games([{**game, "log": log("Garchomp", "Garchomp", "Torkoal")}])
     assert out == plain
+
+
+@pytest.mark.parametrize("path", sorted((bench.ROOT / "tests" / "fixtures" / "series").glob("bo3-*.json")), ids=lambda p: p.stem)
+def test_series_fixtures_are_already_anonymous(path: Path) -> None:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if "teams" in data:
+        assert set(data["teams"]) == {"Player A", "Player B"}
+        return
+    assert all(set(game["players"]) == {"Player A", "Player B"} for game in data["games"])
+    assert bench.anonymous_games(data["games"]) == data["games"]  # no id, social line or nickname left to replace

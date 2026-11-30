@@ -27,7 +27,7 @@ from src.services.series_analysis import Bo3AnalysisService
 from tests.conftest import PROMPTS, SAMPLE_DIR, FakeLLM, build_evidence
 from tests.test_bo3_context_encoding import expand_evidence
 from tests.test_bo3_inference_engine import engine  # noqa: F401
-from tests.test_public_teamsheets import sauron_games
+from tests.test_public_teamsheets import reported_games
 
 
 def rows(context, key):
@@ -67,7 +67,7 @@ def test_reported_three_game_series_fits_context_without_losing_order_or_stat_ev
             return build_result(request=request, evidence=evidence, answer="Game review.", provider="fake")
 
     llm = FakeLLM("{}", "Series review.")
-    req = Bo3AnalysisRequest(session_id="reported-context-overflow", games=sauron_games(),
+    req = Bo3AnalysisRequest(session_id="reported-context-overflow", games=reported_games(),
         inference_options=InferenceOptions() if native_forward else InferenceOptions(max_assignments=1, max_projections=1))
     result = Bo3AnalysisService(parser=ShowdownReplayParser(), pipeline_factory=Pipeline, llm=llm, prompts=PROMPTS,
         inference=Bo3InferenceCoordinator(sheets=JsonTeamSheetParser(), public_sheets=ShowdownTeamSheetParser(),
@@ -89,7 +89,7 @@ def test_reported_three_game_series_fits_context_without_losing_order_or_stat_ev
     assert len(text.encode("utf-8")) < 90_000  # regression ceiling, independent of the safety guard
     assert all(len(message.encode("utf-8")) < MESSAGE_BYTES for message in per_game_messages)
     assert all(len(message.encode("utf-8")) < 75_000 for message in per_game_messages)
-    assert len(per_game_messages) == 3 and result.evidence.score == {"sauronMobile": 1, "miro kart ds": 2}
+    assert len(per_game_messages) == 3 and result.evidence.score == {"Player A": 1, "Player B": 2}
     assert payload["series"] == result.evidence.model_dump(mode="json")
     for original, packed in zip(result.games, payload["game_evidence"]):
         assert packed["battle_result"] == original.battle_result

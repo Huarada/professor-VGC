@@ -1,6 +1,6 @@
 # Recorded BO3 deterministic validation plan
 
-Scope: the testProfessor/Huarada series with user-supplied reference spreads.
+Scope: the own-account series (players shown as Player A and Player B) with user-supplied reference spreads.
 This plan validates damage compatibility and conservative public inference. It
 does not require exact recovery of an unidentifiable spread.
 
@@ -113,7 +113,8 @@ Start the local app:
 1. Open `http://localhost:8502`, choose BO3, and supply the three replays in order.
    If live links are unavailable, paste each archived game's `log` value. Keep the
    public perspective and do not enter the known hidden point allocations.
-2. Check score **Huarada 2 / testProfessor 1** and three game reviews. The import
+2. Check score **Player B 2 / Player A 1** and three game reviews. Live replays show
+   the accounts' real names; Player A is p1 in game 1. The import
    should identify 12 registered Pokemon and declared natures.
 3. Inspect each game's inference checkpoint. Verify accumulation 10 / 28 / 44,
    no future evidence in earlier reviews, no conflict with supplied true points,

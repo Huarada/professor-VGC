@@ -4786,8 +4786,8 @@ remain explicit, with no foreign-generation fallback.
 
 Tests cover engine endpoints against native profiles, a fully declared 66-point
 spread, remaining-budget caps, invalid inputs, request caching, engine failure,
-source immutability, public Mega availability and six-column UI rendering. A real
-sauronMobile fixture verifies the 150-182 Mega Gengar interval after transformation
+source immutability, public Mega availability and six-column UI rendering. The
+real 2702605271 fixture verifies the 150-182 Mega Gengar interval after transformation
 and absence of that forme in the before-game checkpoint. No paid model evaluation
 or held-out hidden-set accuracy is claimed.
 
@@ -5492,7 +5492,7 @@ was checked with mocks/fake clocks; no paid validation call was requested.
 
 **Date:** 2026-11-10. **Status:** Accepted. Replaces ADR-062's endpoint search as the default.
 
-**Context:** On the recorded testProfessor/Huarada series the ADR-062 search
+**Context:** On the recorded 2709311277 series the ADR-062 search
 enumerated whole joint products per endpoint, so its budget certified one hit per
 game and narrowed one stat at the 12,000-projection benchmark cap (eleven in the
 app). A user-reported Whimsicott HP lower bound equal to the true value (2) looked
@@ -5530,7 +5530,7 @@ exhaustive enumeration still runs whenever its space fits. Bounds remain only as
 trustworthy as the per-hit model: a single-observation bound is flagged, not hidden.
 BO1 is unchanged.
 
-**Found by the complete tables:** on the public Sauron series, three Mega Garchomp-Z
+**Found by the complete tables:** on the public 2702605271 series, three Mega Garchomp-Z
 Earth Power hits in game 3 were impossible under every spread, producing a false
 conflict. The attacker read 50%y, which is exactly half HP and needs an even
 maximum; its HP points were not a variable, so zero points (odd maximum) rejected
@@ -5553,7 +5553,7 @@ index and array into the new optional `rolls`/`build` parameters and every batch
 projection failed; dispatch now passes only the request (Node regression test).
 The prompt-context regression test's artificial limit rose from 80 KB to 90 KB:
 more certified bounds reach `trusted_stat_spread_findings` (85,153 bytes on the
-Sauron series). The 100 KB production context and 110 KB message caps are unchanged.
+2702605271 series). The 100 KB production context and 110 KB message caps are unchanged.
 
 **Recorded checks (2026-11-10):** Python 914 passed, 1 skipped (two existing
 warnings); Node 40 passed; strict mypy 131 files; Ruff F and Vulture clean; CI green
@@ -6503,6 +6503,7 @@ regression test exists. Tests are named without their `test_` prefix.
 | 6.3 | A rename line carried a player's id. | Player ids are replaced too (#113, ADR-088). | `player_ids_and_spectators_never_reach_the_model` |
 | 6.4 | Join, leave and chat lines put spectator names in the stored HTML reports. | Social lines are dropped; four reports were rebuilt (#113). | Same test |
 | 6.5 | Pokemon nicknames, which can contain personal text or a player's name, stayed in the replay logs of the stored HTML reports. | The anonymizer replaces each nickname with the species it entered the field as, before it replaces player names. All four HTML reports were regenerated; two of them changed. | `pokemon_nicknames_become_species_without_changing_the_battle` |
+| 6.6 | The 23 tracked BO3 series fixtures (60 games) had real player names, nicknames and social lines. The names also appeared in tests, scripts, docs and validation reports. | The testbench anonymizer was applied to the fixtures, and the other references were relabelled. Each parsed battle is unchanged except for the labels. The truth file keeps the same spreads and team order. The reference validation was not rerun. | `series_fixtures_are_already_anonymous` |
 
 This anonymization is for the testbench and checkup. Normal product analyses use the names in the submitted replay.
 
@@ -6554,9 +6555,9 @@ reports keep the original count of 10.
    advice was not about the flagged turn. That answer was not stored, so it was not settled or fixed.
 5. (Done: 2.5.) A mirror switch with no owner or advised player written is still compared with both players.
 6. (Nicknames done: 6.5. In 531 replays, 49 with nicknames, no nickname remained in a Pokemon reference and the parsed battle
-   was unchanged. In the two changed reports, only Pokemon references differ.) Player names and nicknames remain in earlier
-   commits. Removing them requires rewriting the public history, which needs the owner's decision. Tracked BO3 test fixtures
-   were outside this fix and must be reviewed separately.
+   was unchanged. In the two changed reports, only Pokemon references differ.) The tracked BO3 fixtures were anonymized
+   next: see 6.6. Player names and nicknames remain in earlier commits. On 2026-11-30 the owner decided to **keep the git
+   history**: rewriting it would change commit hashes and disrupt clones and pull requests, without removing existing copies.
 7. Coaching the winner has no production check. Swapped decisions (5.2) and other strategic judgments have no deterministic check.
 8. Not modelled: both opponents hitting the switch-in in the same turn; likely unrevealed moves (such as Weather Ball) and usual
    bring order (such as Kingambit last), which need usage data.

@@ -3,7 +3,7 @@
   "level": 50,
   "ivs": 31,
   "teams": {
-    "Huarada": {
+    "Player B": {
       "Whimsicott": {
         "nature": "Timid",
         "points": {
@@ -71,7 +71,7 @@
         }
       }
     },
-    "testProfessor": {
+    "Player A": {
       "Gholdengo": {
         "nature": "Modest",
         "points": {

@@ -174,8 +174,8 @@
     {
       "id": "g1:e12:p2:Whimsicott",
       "game": 1,
-      "attacker": "testProfessor:slot6",
-      "defender": "Huarada:slot1",
+      "attacker": "Player A:slot6",
+      "defender": "Player B:slot1",
       "move": "Zap Cannon",
       "before": {
         "numerator": 100,
@@ -210,8 +210,8 @@
     {
       "id": "g1:e18:p1:Rillaboom",
       "game": 1,
-      "attacker": "Huarada:slot1",
-      "defender": "testProfessor:slot5",
+      "attacker": "Player B:slot1",
+      "defender": "Player A:slot5",
       "move": "Moonblast",
       "before": {
         "numerator": 100,
@@ -241,8 +241,8 @@
     {
       "id": "g1:e19:p1:Rillaboom",
       "game": 1,
-      "attacker": "Huarada:slot3",
-      "defender": "testProfessor:slot5",
+      "attacker": "Player B:slot3",
+      "defender": "Player A:slot5",
       "move": "Dazzling Gleam",
       "before": {
         "numerator": 47,
@@ -397,8 +397,8 @@
     {
       "id": "g1:e19:p1:Incineroar",
       "game": 1,
-      "attacker": "Huarada:slot3",
-      "defender": "testProfessor:slot4",
+      "attacker": "Player B:slot3",
+      "defender": "Player A:slot4",
       "move": "Dazzling Gleam",
       "before": {
         "numerator": 100,
@@ -433,8 +433,8 @@
     {
       "id": "g1:e28:p1:Raichu",
       "game": 1,
-      "attacker": "Huarada:slot1",
-      "defender": "testProfessor:slot6",
+      "attacker": "Player B:slot1",
+      "defender": "Player A:slot6",
       "move": "Moonblast",
       "before": {
         "numerator": 100,
@@ -464,8 +464,8 @@
     {
       "id": "g1:e29:p1:Raichu",
       "game": 1,
-      "attacker": "Huarada:slot3",
-      "defender": "testProfessor:slot6",
+      "attacker": "Player B:slot3",
+      "defender": "Player A:slot6",
       "move": "Moonblast",
       "before": {
         "numerator": 49,
@@ -610,8 +610,8 @@
     {
       "id": "g1:e30:p2:Whimsicott",
       "game": 1,
-      "attacker": "testProfessor:slot4",
-      "defender": "Huarada:slot1",
+      "attacker": "Player A:slot4",
+      "defender": "Player B:slot1",
       "move": "Flare Blitz",
       "before": {
         "numerator": 57,
@@ -696,8 +696,8 @@
     {
       "id": "g1:e36:p1:Incineroar",
       "game": 1,
-      "attacker": "Huarada:slot3",
-      "defender": "testProfessor:slot4",
+      "attacker": "Player B:slot3",
+      "defender": "Player A:slot4",
       "move": "Light of Ruin",
       "before": {
         "numerator": 74,
@@ -882,8 +882,8 @@
     {
       "id": "g1:e40:p1:Gholdengo",
       "game": 1,
-      "attacker": "Huarada:slot4",
-      "defender": "testProfessor:slot1",
+      "attacker": "Player B:slot4",
+      "defender": "Player A:slot1",
       "move": "Sucker Punch",
       "before": {
         "numerator": 100,
@@ -913,8 +913,8 @@
     {
       "id": "g1:e41:p1:Gholdengo",
       "game": 1,
-      "attacker": "Huarada:slot3",
-      "defender": "testProfessor:slot1",
+      "attacker": "Player B:slot3",
+      "defender": "Player A:slot1",
       "move": "Light of Ruin",
       "before": {
         "numerator": 20,
@@ -1059,8 +1059,8 @@
     {
       "id": "g2:e12:p2:Floette-Eternal",
       "game": 2,
-      "attacker": "testProfessor:slot4",
-      "defender": "Huarada:slot3",
+      "attacker": "Player A:slot4",
+      "defender": "Player B:slot3",
       "move": "Fake Out",
       "before": {
         "numerator": 100,
@@ -1095,8 +1095,8 @@
     {
       "id": "g2:e13:p1:Garchomp",
       "game": 2,
-      "attacker": "Huarada:slot6",
-      "defender": "testProfessor:slot3",
+      "attacker": "Player B:slot6",
+      "defender": "Player A:slot3",
       "move": "Dragon Claw",
       "before": {
         "numerator": 100,
@@ -1126,8 +1126,8 @@
     {
       "id": "g2:e14:p2:Garchomp",
       "game": 2,
-      "attacker": "testProfessor:slot3",
-      "defender": "Huarada:slot6",
+      "attacker": "Player A:slot3",
+      "defender": "Player B:slot6",
       "move": "Dragon Pulse",
       "before": {
         "numerator": 100,
@@ -1217,8 +1217,8 @@
     {
       "id": "g2:e17:p1:Gholdengo",
       "game": 2,
-      "attacker": "Huarada:slot3",
-      "defender": "testProfessor:slot1",
+      "attacker": "Player B:slot3",
+      "defender": "Player A:slot1",
       "move": "Dazzling Gleam",
       "before": {
         "numerator": 100,
@@ -1253,8 +1253,8 @@
     {
       "id": "g2:e17:p1:Incineroar",
       "game": 2,
-      "attacker": "Huarada:slot3",
-      "defender": "testProfessor:slot4",
+      "attacker": "Player B:slot3",
+      "defender": "Player A:slot4",
       "move": "Dazzling Gleam",
       "before": {
         "numerator": 100,
@@ -1284,8 +1284,8 @@
     {
       "id": "g2:e23:p1:Rillaboom",
       "game": 2,
-      "attacker": "Huarada:slot4",
-      "defender": "testProfessor:slot5",
+      "attacker": "Player B:slot4",
+      "defender": "Player A:slot5",
       "move": "Low Kick",
       "before": {
         "numerator": 100,
@@ -1320,8 +1320,8 @@
     {
       "id": "g2:e30:p2:Kingambit",
       "game": 2,
-      "attacker": "testProfessor:slot5",
-      "defender": "Huarada:slot4",
+      "attacker": "Player A:slot5",
+      "defender": "Player B:slot4",
       "move": "Grassy Glide",
       "before": {
         "numerator": 100,
@@ -1356,8 +1356,8 @@
     {
       "id": "g2:e31:p1:Gholdengo",
       "game": 2,
-      "attacker": "Huarada:slot4",
-      "defender": "testProfessor:slot1",
+      "attacker": "Player B:slot4",
+      "defender": "Player A:slot1",
       "move": "Sucker Punch",
       "before": {
         "numerator": 92,
@@ -1392,8 +1392,8 @@
     {
       "id": "g2:e32:p2:Basculegion",
       "game": 2,
-      "attacker": "testProfessor:slot1",
-      "defender": "Huarada:slot2",
+      "attacker": "Player A:slot1",
+      "defender": "Player B:slot2",
       "move": "Make It Rain",
       "before": {
         "numerator": 100,
@@ -1423,8 +1423,8 @@
     {
       "id": "g2:e32:p2:Kingambit",
       "game": 2,
-      "attacker": "testProfessor:slot1",
-      "defender": "Huarada:slot4",
+      "attacker": "Player A:slot1",
+      "defender": "Player B:slot4",
       "move": "Make It Rain",
       "before": {
         "numerator": 81,
@@ -1459,8 +1459,8 @@
     {
       "id": "g2:e43:p2:Floette-Eternal",
       "game": 2,
-      "attacker": "testProfessor:slot5",
-      "defender": "Huarada:slot3",
+      "attacker": "Player A:slot5",
+      "defender": "Player B:slot3",
       "move": "Grassy Glide",
       "before": {
         "numerator": 97,
@@ -1500,8 +1500,8 @@
     {
       "id": "g2:e44:p2:Floette-Eternal",
       "game": 2,
-      "attacker": "testProfessor:slot1",
-      "defender": "Huarada:slot3",
+      "attacker": "Player A:slot1",
+      "defender": "Player B:slot3",
       "move": "Shadow Ball",
       "before": {
         "numerator": 32,
@@ -1596,8 +1596,8 @@
     {
       "id": "g2:e45:p1:Rillaboom",
       "game": 2,
-      "attacker": "Huarada:slot4",
-      "defender": "testProfessor:slot5",
+      "attacker": "Player B:slot4",
+      "defender": "Player A:slot5",
       "move": "Kowtow Cleave",
       "before": {
         "numerator": 90,
@@ -1637,8 +1637,8 @@
     {
       "id": "g2:e51:p1:Rillaboom",
       "game": 2,
-      "attacker": "Huarada:slot4",
-      "defender": "testProfessor:slot5",
+      "attacker": "Player B:slot4",
+      "defender": "Player A:slot5",
       "move": "Kowtow Cleave",
       "before": {
         "numerator": 49,
@@ -1723,8 +1723,8 @@
     {
       "id": "g2:e58:p2:Kingambit",
       "game": 2,
-      "attacker": "testProfessor:slot4",
-      "defender": "Huarada:slot4",
+      "attacker": "Player A:slot4",
+      "defender": "Player B:slot4",
       "move": "Fake Out",
       "before": {
         "numerator": 39,
@@ -1769,8 +1769,8 @@
     {
       "id": "g2:e59:p2:Basculegion",
       "game": 2,
-      "attacker": "testProfessor:slot1",
-      "defender": "Huarada:slot2",
+      "attacker": "Player A:slot1",
+      "defender": "Player B:slot2",
       "move": "Shadow Ball",
       "before": {
         "numerator": 79,
@@ -1905,8 +1905,8 @@
     {
       "id": "g2:e70:p1:Garchomp",
       "game": 2,
-      "attacker": "Huarada:slot4",
-      "defender": "testProfessor:slot3",
+      "attacker": "Player B:slot4",
+      "defender": "Player A:slot3",
       "move": "Low Kick",
       "before": {
         "numerator": 31,
@@ -2091,8 +2091,8 @@
     {
       "id": "g2:e76:p2:Kingambit",
       "game": 2,
-      "attacker": "testProfessor:slot1",
-      "defender": "Huarada:slot4",
+      "attacker": "Player A:slot1",
+      "defender": "Player B:slot4",
       "move": "Make It Rain",
       "before": {
         "numerator": 35,
@@ -2267,8 +2267,8 @@
     {
       "id": "g3:e9:p2:Floette-Eternal",
       "game": 3,
-      "attacker": "testProfessor:slot4",
-      "defender": "Huarada:slot3",
+      "attacker": "Player A:slot4",
+      "defender": "Player B:slot3",
       "move": "Fake Out",
       "before": {
         "numerator": 100,
@@ -2303,8 +2303,8 @@
     {
       "id": "g3:e16:p1:Volcarona",
       "game": 3,
-      "attacker": "Huarada:slot3",
-      "defender": "testProfessor:slot2",
+      "attacker": "Player B:slot3",
+      "defender": "Player A:slot2",
       "move": "Moonblast",
       "before": {
         "numerator": 100,
@@ -2339,8 +2339,8 @@
     {
       "id": "g3:e25:p2:Basculegion",
       "game": 3,
-      "attacker": "testProfessor:slot1",
-      "defender": "Huarada:slot2",
+      "attacker": "Player A:slot1",
+      "defender": "Player B:slot2",
       "move": "Make It Rain",
       "before": {
         "numerator": 100,
@@ -2375,8 +2375,8 @@
     {
       "id": "g3:e25:p2:Kingambit",
       "game": 3,
-      "attacker": "testProfessor:slot1",
-      "defender": "Huarada:slot4",
+      "attacker": "Player A:slot1",
+      "defender": "Player B:slot4",
       "move": "Make It Rain",
       "before": {
         "numerator": 100,
@@ -2411,8 +2411,8 @@
     {
       "id": "g3:e28:p1:Volcarona",
       "game": 3,
-      "attacker": "Huarada:slot2",
-      "defender": "testProfessor:slot2",
+      "attacker": "Player B:slot2",
+      "defender": "Player A:slot2",
       "move": "Aqua Jet",
       "before": {
         "numerator": 65,
@@ -2442,8 +2442,8 @@
     {
       "id": "g3:e31:p2:Kingambit",
       "game": 3,
-      "attacker": "testProfessor:slot2",
-      "defender": "Huarada:slot4",
+      "attacker": "Player A:slot2",
+      "defender": "Player B:slot4",
       "move": "Overheat",
       "before": {
         "numerator": 54,
@@ -2568,8 +2568,8 @@
     {
       "id": "g3:e42:p1:Gholdengo",
       "game": 3,
-      "attacker": "Huarada:slot2",
-      "defender": "testProfessor:slot1",
+      "attacker": "Player B:slot2",
+      "defender": "Player A:slot1",
       "move": "Last Respects",
       "before": {
         "numerator": 90,
@@ -2599,8 +2599,8 @@
     {
       "id": "g3:e43:p2:Whimsicott",
       "game": 3,
-      "attacker": "testProfessor:slot2",
-      "defender": "Huarada:slot1",
+      "attacker": "Player A:slot2",
+      "defender": "Player B:slot1",
       "move": "Overheat",
       "before": {
         "numerator": 100,
@@ -2630,8 +2630,8 @@
     {
       "id": "g3:e45:p2:Basculegion",
       "game": 3,
-      "attacker": "testProfessor:slot1",
-      "defender": "Huarada:slot2",
+      "attacker": "Player A:slot1",
+      "defender": "Player B:slot2",
       "move": "Make It Rain",
       "before": {
         "numerator": 73,
@@ -2671,8 +2671,8 @@
     {
       "id": "g3:e45:p2:Whimsicott",
       "game": 3,
-      "attacker": "testProfessor:slot1",
-      "defender": "Huarada:slot1",
+      "attacker": "Player A:slot1",
+      "defender": "Player B:slot1",
       "move": "Make It Rain",
       "before": {
         "numerator": 21,
@@ -2827,8 +2827,8 @@
     {
       "id": "g3:e49:p1:Gholdengo",
       "game": 3,
-      "attacker": "Huarada:slot2",
-      "defender": "testProfessor:slot1",
+      "attacker": "Player B:slot2",
+      "defender": "Player A:slot1",
       "move": "Aqua Jet",
       "before": {
         "numerator": 10,
@@ -2913,8 +2913,8 @@
     {
       "id": "g3:e50:p1:Volcarona",
       "game": 3,
-      "attacker": "Huarada:slot3",
-      "defender": "testProfessor:slot2",
+      "attacker": "Player B:slot3",
+      "defender": "Player A:slot2",
       "move": "Dazzling Gleam",
       "before": {
         "numerator": 5,
@@ -2989,8 +2989,8 @@
     {
       "id": "g3:e58:p1:Garchomp",
       "game": 3,
-      "attacker": "Huarada:slot3",
-      "defender": "testProfessor:slot3",
+      "attacker": "Player B:slot3",
+      "defender": "Player A:slot3",
       "move": "Moonblast",
       "before": {
         "numerator": 100,
@@ -3095,8 +3095,8 @@
     {
       "id": "g3:e59:p1:Incineroar",
       "game": 3,
-      "attacker": "Huarada:slot2",
-      "defender": "testProfessor:slot4",
+      "attacker": "Player B:slot2",
+      "defender": "Player A:slot4",
       "move": "Wave Crash",
       "before": {
         "numerator": 100,
@@ -3126,8 +3126,8 @@
     {
       "id": "g3:e63:p1:Incineroar",
       "game": 3,
-      "attacker": "Huarada:slot3",
-      "defender": "testProfessor:slot4",
+      "attacker": "Player B:slot3",
+      "defender": "Player A:slot4",
       "move": "Moonblast",
       "before": {
         "numerator": 59,
@@ -3162,8 +3162,8 @@
     {
       "id": "g3:e66:p1:Incineroar",
       "game": 3,
-      "attacker": "Huarada:slot2",
-      "defender": "testProfessor:slot4",
+      "attacker": "Player B:slot2",
+      "defender": "Player A:slot4",
       "move": "Wave Crash",
       "before": {
         "numerator": 37,
@@ -3501,19 +3501,19 @@
           }
         },
         "narrowed": {
-          "testProfessor:slot1": {
+          "Player A:slot1": {
             "hp": {
               "minimum": 0,
               "maximum": 30
             }
           },
-          "testProfessor:slot4": {
+          "Player A:slot4": {
             "hp": {
               "minimum": 1,
               "maximum": 32
             }
           },
-          "testProfessor:slot5": {
+          "Player A:slot5": {
             "hp": {
               "minimum": 1,
               "maximum": 32
@@ -3523,13 +3523,13 @@
               "maximum": 29
             }
           },
-          "testProfessor:slot6": {
+          "Player A:slot6": {
             "hp": {
               "minimum": 1,
               "maximum": 32
             }
           },
-          "Huarada:slot1": {
+          "Player B:slot1": {
             "spa": {
               "minimum": 1,
               "maximum": 32
@@ -3537,7 +3537,7 @@
           }
         },
         "excluded_points": {
-          "testProfessor:slot1": {
+          "Player A:slot1": {
             "hp": [
               1,
               2,
@@ -3555,18 +3555,18 @@
               28
             ]
           },
-          "testProfessor:slot4": {
+          "Player A:slot4": {
             "hp": [
               7,
               14
             ]
           },
-          "testProfessor:slot5": {
+          "Player A:slot5": {
             "hp": [
               6
             ]
           },
-          "testProfessor:slot6": {
+          "Player A:slot6": {
             "hp": [
               5,
               6,
@@ -3579,7 +3579,7 @@
           }
         },
         "single_observation_bounds": {
-          "testProfessor:slot1": {
+          "Player A:slot1": {
             "def": [
               "g1:e40:p1:Gholdengo"
             ],
@@ -3590,7 +3590,7 @@
               "g1:e41:p1:Gholdengo"
             ]
           },
-          "testProfessor:slot4": {
+          "Player A:slot4": {
             "hp": [
               "g1:e19:p1:Incineroar"
             ],
@@ -3598,7 +3598,7 @@
               "g1:e30:p2:Whimsicott"
             ]
           },
-          "testProfessor:slot5": {
+          "Player A:slot5": {
             "hp": [
               "g1:e18:p1:Rillaboom"
             ],
@@ -3606,7 +3606,7 @@
               "g1:e18:p1:Rillaboom"
             ]
           },
-          "testProfessor:slot6": {
+          "Player A:slot6": {
             "spa": [
               "g1:e12:p2:Whimsicott"
             ],
@@ -3614,7 +3614,7 @@
               "g1:e28:p1:Raichu"
             ]
           },
-          "Huarada:slot1": {
+          "Player B:slot1": {
             "spd": [
               "g1:e12:p2:Whimsicott"
             ],
@@ -3625,7 +3625,7 @@
               "g1:e30:p2:Whimsicott"
             ]
           },
-          "Huarada:slot4": {
+          "Player B:slot4": {
             "atk": [
               "g1:e40:p1:Gholdengo"
             ]
@@ -3667,13 +3667,13 @@
           }
         },
         "narrowed": {
-          "testProfessor:slot1": {
+          "Player A:slot1": {
             "hp": {
               "minimum": 4,
               "maximum": 29
             }
           },
-          "testProfessor:slot3": {
+          "Player A:slot3": {
             "hp": {
               "minimum": 0,
               "maximum": 2
@@ -3683,13 +3683,13 @@
               "maximum": 1
             }
           },
-          "testProfessor:slot4": {
+          "Player A:slot4": {
             "hp": {
               "minimum": 1,
               "maximum": 32
             }
           },
-          "testProfessor:slot5": {
+          "Player A:slot5": {
             "hp": {
               "minimum": 1,
               "maximum": 28
@@ -3707,19 +3707,19 @@
               "maximum": 29
             }
           },
-          "testProfessor:slot6": {
+          "Player A:slot6": {
             "hp": {
               "minimum": 1,
               "maximum": 32
             }
           },
-          "Huarada:slot1": {
+          "Player B:slot1": {
             "spa": {
               "minimum": 1,
               "maximum": 32
             }
           },
-          "Huarada:slot3": {
+          "Player B:slot3": {
             "hp": {
               "minimum": 0,
               "maximum": 13
@@ -3729,13 +3729,13 @@
               "maximum": 11
             }
           },
-          "Huarada:slot4": {
+          "Player B:slot4": {
             "atk": {
               "minimum": 8,
               "maximum": 32
             }
           },
-          "Huarada:slot6": {
+          "Player B:slot6": {
             "atk": {
               "minimum": 30,
               "maximum": 32
@@ -3747,7 +3747,7 @@
           }
         },
         "excluded_points": {
-          "testProfessor:slot1": {
+          "Player A:slot1": {
             "hp": [
               6,
               7,
@@ -3766,7 +3766,7 @@
               28
             ]
           },
-          "testProfessor:slot4": {
+          "Player A:slot4": {
             "hp": [
               6,
               7,
@@ -3774,12 +3774,12 @@
               19
             ]
           },
-          "testProfessor:slot5": {
+          "Player A:slot5": {
             "hp": [
               6
             ]
           },
-          "testProfessor:slot6": {
+          "Player A:slot6": {
             "hp": [
               5,
               6,
@@ -3790,7 +3790,7 @@
               29
             ]
           },
-          "Huarada:slot3": {
+          "Player B:slot3": {
             "hp": [
               2,
               11
@@ -3798,7 +3798,7 @@
           }
         },
         "single_observation_bounds": {
-          "testProfessor:slot1": {
+          "Player A:slot1": {
             "def": [
               "g1:e40:p1:Gholdengo"
             ],
@@ -3810,7 +3810,7 @@
               "g1:e41:p1:Gholdengo"
             ]
           },
-          "testProfessor:slot3": {
+          "Player A:slot3": {
             "def": [
               "g2:e13:p1:Garchomp"
             ],
@@ -3821,7 +3821,7 @@
               "g2:e14:p2:Garchomp"
             ]
           },
-          "testProfessor:slot4": {
+          "Player A:slot4": {
             "hp": [
               "g1:e19:p1:Incineroar",
               "g2:e17:p1:Incineroar"
@@ -3830,7 +3830,7 @@
               "g1:e30:p2:Whimsicott"
             ]
           },
-          "testProfessor:slot5": {
+          "Player A:slot5": {
             "hp": [
               "g1:e18:p1:Rillaboom",
               "g2:e23:p1:Rillaboom"
@@ -3846,7 +3846,7 @@
               "g2:e43:p2:Floette-Eternal"
             ]
           },
-          "testProfessor:slot6": {
+          "Player A:slot6": {
             "spa": [
               "g1:e12:p2:Whimsicott"
             ],
@@ -3854,7 +3854,7 @@
               "g1:e28:p1:Raichu"
             ]
           },
-          "Huarada:slot1": {
+          "Player B:slot1": {
             "spd": [
               "g1:e12:p2:Whimsicott"
             ],
@@ -3865,7 +3865,7 @@
               "g1:e30:p2:Whimsicott"
             ]
           },
-          "Huarada:slot3": {
+          "Player B:slot3": {
             "def": [
               "g2:e43:p2:Floette-Eternal"
             ],
@@ -3876,13 +3876,13 @@
               "g2:e44:p2:Floette-Eternal"
             ]
           },
-          "Huarada:slot4": {
+          "Player B:slot4": {
             "atk": [
               "g1:e18:p1:Rillaboom",
               "g2:e23:p1:Rillaboom"
             ]
           },
-          "Huarada:slot6": {
+          "Player B:slot6": {
             "atk": [
               "g2:e13:p1:Garchomp"
             ],
@@ -3930,7 +3930,7 @@
           }
         },
         "narrowed": {
-          "testProfessor:slot1": {
+          "Player A:slot1": {
             "hp": {
               "minimum": 4,
               "maximum": 29
@@ -3940,7 +3940,7 @@
               "maximum": 23
             }
           },
-          "testProfessor:slot3": {
+          "Player A:slot3": {
             "hp": {
               "minimum": 0,
               "maximum": 2
@@ -3950,13 +3950,13 @@
               "maximum": 1
             }
           },
-          "testProfessor:slot4": {
+          "Player A:slot4": {
             "hp": {
               "minimum": 1,
               "maximum": 32
             }
           },
-          "testProfessor:slot5": {
+          "Player A:slot5": {
             "hp": {
               "minimum": 1,
               "maximum": 28
@@ -3974,13 +3974,13 @@
               "maximum": 29
             }
           },
-          "testProfessor:slot6": {
+          "Player A:slot6": {
             "hp": {
               "minimum": 1,
               "maximum": 32
             }
           },
-          "Huarada:slot1": {
+          "Player B:slot1": {
             "hp": {
               "minimum": 2,
               "maximum": 29
@@ -3994,13 +3994,13 @@
               "maximum": 29
             }
           },
-          "Huarada:slot2": {
+          "Player B:slot2": {
             "atk": {
               "minimum": 4,
               "maximum": 32
             }
           },
-          "Huarada:slot3": {
+          "Player B:slot3": {
             "hp": {
               "minimum": 0,
               "maximum": 13
@@ -4010,13 +4010,13 @@
               "maximum": 11
             }
           },
-          "Huarada:slot4": {
+          "Player B:slot4": {
             "atk": {
               "minimum": 8,
               "maximum": 32
             }
           },
-          "Huarada:slot6": {
+          "Player B:slot6": {
             "atk": {
               "minimum": 30,
               "maximum": 32
@@ -4028,7 +4028,7 @@
           }
         },
         "excluded_points": {
-          "testProfessor:slot1": {
+          "Player A:slot1": {
             "hp": [
               6,
               7,
@@ -4047,7 +4047,7 @@
               28
             ]
           },
-          "testProfessor:slot2": {
+          "Player A:slot2": {
             "hp": [
               2,
               3,
@@ -4063,7 +4063,7 @@
               30
             ]
           },
-          "testProfessor:slot4": {
+          "Player A:slot4": {
             "hp": [
               5,
               6,
@@ -4076,12 +4076,12 @@
               25
             ]
           },
-          "testProfessor:slot5": {
+          "Player A:slot5": {
             "hp": [
               6
             ]
           },
-          "testProfessor:slot6": {
+          "Player A:slot6": {
             "hp": [
               5,
               6,
@@ -4092,7 +4092,7 @@
               29
             ]
           },
-          "Huarada:slot1": {
+          "Player B:slot1": {
             "hp": [
               4,
               7,
@@ -4108,20 +4108,20 @@
               27
             ]
           },
-          "Huarada:slot3": {
+          "Player B:slot3": {
             "hp": [
               2,
               11
             ]
           },
-          "Huarada:slot4": {
+          "Player B:slot4": {
             "hp": [
               1
             ]
           }
         },
         "single_observation_bounds": {
-          "testProfessor:slot1": {
+          "Player A:slot1": {
             "def": [
               "g1:e40:p1:Gholdengo",
               "g2:e31:p1:Gholdengo",
@@ -4135,7 +4135,7 @@
               "g1:e41:p1:Gholdengo"
             ]
           },
-          "testProfessor:slot2": {
+          "Player A:slot2": {
             "hp": [
               "g3:e28:p1:Volcarona"
             ],
@@ -4143,7 +4143,7 @@
               "g3:e28:p1:Volcarona"
             ]
           },
-          "testProfessor:slot3": {
+          "Player A:slot3": {
             "def": [
               "g2:e13:p1:Garchomp"
             ],
@@ -4157,7 +4157,7 @@
               "g3:e58:p1:Garchomp"
             ]
           },
-          "testProfessor:slot4": {
+          "Player A:slot4": {
             "hp": [
               "g1:e19:p1:Incineroar",
               "g2:e17:p1:Incineroar",
@@ -4167,7 +4167,7 @@
               "g1:e30:p2:Whimsicott"
             ]
           },
-          "testProfessor:slot5": {
+          "Player A:slot5": {
             "hp": [
               "g1:e18:p1:Rillaboom",
               "g2:e23:p1:Rillaboom"
@@ -4183,7 +4183,7 @@
               "g2:e43:p2:Floette-Eternal"
             ]
           },
-          "testProfessor:slot6": {
+          "Player A:slot6": {
             "spa": [
               "g1:e12:p2:Whimsicott"
             ],
@@ -4191,7 +4191,7 @@
               "g1:e28:p1:Raichu"
             ]
           },
-          "Huarada:slot1": {
+          "Player B:slot1": {
             "spd": [
               "g3:e43:p2:Whimsicott"
             ],
@@ -4205,14 +4205,14 @@
               "g3:e43:p2:Whimsicott"
             ]
           },
-          "Huarada:slot2": {
+          "Player B:slot2": {
             "atk": [
               "g1:e40:p1:Gholdengo",
               "g2:e31:p1:Gholdengo",
               "g3:e42:p1:Gholdengo"
             ]
           },
-          "Huarada:slot3": {
+          "Player B:slot3": {
             "def": [
               "g2:e43:p2:Floette-Eternal"
             ],
@@ -4223,7 +4223,7 @@
               "g2:e44:p2:Floette-Eternal"
             ]
           },
-          "Huarada:slot4": {
+          "Player B:slot4": {
             "atk": [
               "g1:e18:p1:Rillaboom",
               "g2:e23:p1:Rillaboom"
@@ -4232,7 +4232,7 @@
               "g3:e25:p2:Kingambit"
             ]
           },
-          "Huarada:slot6": {
+          "Player B:slot6": {
             "atk": [
               "g2:e13:p1:Garchomp"
             ],
