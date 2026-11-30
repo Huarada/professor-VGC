@@ -46,7 +46,7 @@ embeddings, database writes or live replay downloads.
 | D08 | BO3 chronology | After-game observation counts are 10 / 28 / 44. Before-game checkpoints contain earlier games only. Existing bounds do not widen within this registered series. |
 | D09 | Identity invariance | Swapping every game's sides, swapping only game 2, renaming actors, and combining swaps/renames preserve canonical causal requests and series score. |
 | D10 | Public truth retention | Every reported bound contains the supplied true point value. A wrong known spread, unsupported projection or uncertified narrowing fails the report. |
-| D11 | Useful public inference | At least one certified bound narrows. Under the saved 12,000-projection work cap, Gholdengo HP points narrow 0-30 / 2-30 / 4-30, retaining the true 27. |
+| D11 | Useful public inference | At least one certified bound narrows. Under the saved 12,000-projection work cap, Gholdengo HP points narrow 0-30 / 4-29 / 4-29, retaining the true 27. |
 | D12 | Honest uncertainty | Public Floette SpA remains unresolved (HP 0-13 and Def 0-11 after game 2); unplayed Charizard stays at 0-32. Unsupported candidates are unresolved, not certified exclusions. |
 | D13 | Conditional Floette oracle | Fixing other supplied attributes for validation gives SpA 17-32 / 27-32 / 27-32. True 32 survives; no exact identification is claimed. |
 | D14 | Repetition / resources | Two identical native batches produce identical support. Projection caps are respected; a game cannot consume later games' reserved budget. |

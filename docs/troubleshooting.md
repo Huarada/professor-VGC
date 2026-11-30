@@ -97,7 +97,8 @@ investment narration guard and does not establish interference from another proj
 
 The shared native Gemini adapter (also used for BO3 series synthesis) makes at
 most three attempts on typed 500/503/504 errors, waits one then two seconds, and
-sets a 30-second request timeout with nested SDK retries disabled. Invalid requests
+limits each attempt to 90 seconds and the whole call, waits included, to 180 seconds
+by default (ADR-067), with nested SDK retries disabled. Invalid requests
 and permission failures are not retried. Exhaustion still raises `LLMProviderError`;
 the application does not present an invented successful analysis. This change does
 not alter ADK's separate model retry policy or refund a consumed daily slot.

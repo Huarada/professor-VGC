@@ -465,7 +465,7 @@ the raw material for building your own aggregated Chaos-style stats.
 
 ## Official Smogon data via @pkmn/smogon (analyses / sets / stats)
 
-Beyond the local Chaos files, the app can pull Smogon's OFFICIAL data at runtime
+Beyond the Chaos data in Firestore, the app can pull Smogon's OFFICIAL data at runtime
 through `@pkmn/smogon` (Node). Enable it with `PROFESSORVGC_USE_SMOGON_DEX=true` and
 install the Node deps:
 
@@ -485,8 +485,8 @@ What each is used for (per the ADR):
   set + usage % and the synergy within the current team.
 
 These require network access at runtime (Smogon's data host). If it is
-unreachable, each call degrades gracefully and the app falls back to the local
-Chaos data — nothing crashes. The `format` passed is the replay's `formatid`
+unreachable, each call degrades gracefully and the app falls back to the Chaos
+data in Firestore — nothing crashes. The `format` passed is the replay's `formatid`
 (e.g. `gen9championsvgc2026regmb`); the generation is derived from the config.
 
 ### Semantic retrieval over `smogon.analyses` (optional, see ADR-027)

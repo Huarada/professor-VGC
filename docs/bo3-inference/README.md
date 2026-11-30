@@ -686,7 +686,7 @@ search budgets can prevent an eligible move from constraining any stat.
 | Multi-hit | Observed legal hit count, independent per-hit roll sums and surviving intermediate prefixes; never flatten one-hit arrays into total damage |
 | Global effects | Active Fairy/Dark Aura, ally-only Friend Guard and passive Cloud Nine/Air Lock use the event-time board |
 
-The 24 excluded damage moves have specific required-context explanations, including
+The 23 excluded damage moves have specific required-context explanations, including
 received-hit counters, observed action order, party-dependent Beat Up, charge-stage
 boost chronology, delayed Future Sight and OHKO attacks. Multi-hit cases with items,
 reactive abilities, critical mixtures or interleaved healing/residuals remain
