@@ -17,6 +17,7 @@ import json
 import logging
 import os
 import re
+import subprocess
 import sys
 from datetime import date
 from pathlib import Path
@@ -38,6 +39,7 @@ ITEMS = {
 _PROTECT_MOVES = r"Protect|Detect|Spiky Shield|Baneful Bunker|King's Shield|Silk Trap|Burning Bulwark|Obstruct"
 _SINGLETURN = re.compile(rf"^\|-singleturn\|(p[12])[a-d]: ([^|]+)\|(?:move: )?(?:{_PROTECT_MOVES})\s*$")
 _SWITCH = re.compile(r"^\|(?:switch|drag|replace)\|(p[12])[a-d]: ([^|]+)\|([^,|]+)")
+LOG_WARNING = "may contradict the log"  # GroundTruthAssembler's warning after the correction retry
 _ANSWER_ONLY = ("4_validators", "7_turning")  # claims in prose; the evidence has nothing to check
 _WASTE = r"(?:wasted|misplay|mistake|ineffective|pointless|no effect|did nothing|immune|unaffected)"
 _PARTNER = re.compile(r"\b(?:partner|ally|allied|teammate|own)\b", re.I)
@@ -170,6 +172,21 @@ def tally(rows: list[dict[str, Any]], layer: str) -> dict[str, dict[str, Any]]:
     return out
 
 
+def any_failure(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Answers that fail at least one check, and how many of those the user sees with a warning."""
+    from scripts.faithfulness_benchmark.stats import wilson_interval
+
+    answered = [r for r in rows if "answer" in r]
+    failed = [r for r in answered if any(r["answer"].values())]
+    if not answered:
+        return {}
+    low, high = wilson_interval(len(failed), len(answered))
+    return {"answers": len(answered), "failed": len(failed), "failure_rate": round(len(failed) / len(answered), 3),
+            "failure_95ci": [round(low, 3), round(high, 3)],
+            "failed_with_log_warning": sum(any(LOG_WARNING in w for w in r.get("warnings", [])) for r in failed),
+            "errors": sum("error" in r for r in rows)}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dir", type=Path, default=ROOT / "data" / "replays" / "cache")
@@ -186,6 +203,7 @@ def main() -> None:
     from scripts import coaching_testbench as bench
     from scripts.faithfulness_benchmark.bench_container import build_container
     from src.adapters.parsers.showdown_parser import ShowdownReplayParser
+    from src.domain.exceptions import ProfessorVGCError
     from src.domain.models import AnalysisRequest, SelectionPlan
     from src.services.ground_truth import parse_replay
 
@@ -207,19 +225,31 @@ def main() -> None:
             row: dict[str, Any] = {"id": case.id, "question_key": case.question,
                                    "evidence": evidence_failures(game, state, evidence, names)}
             if index < args.answers:
-                result = container.build_pipeline(args.provider, None).analyze(request)
-                row["text"] = result.answer
-                row["answer"] = answer_failures(result.answer, case.question, question, state, result.turn_checks, names)
+                try:
+                    result = container.build_pipeline(args.provider, None).analyze(request)
+                except ProfessorVGCError as exc:
+                    row["error"] = type(exc).__name__  # one failed call must not lose a paid run
+                else:
+                    row["text"], row["warnings"] = result.answer, list(result.regulation_warnings)
+                    row["answer"] = answer_failures(result.answer, case.question, question, state, result.turn_checks, names)
             rows.append(row)
             failed = [k for layer in ("evidence", "answer") for k, v in row.get(layer, {}).items() if v]
             print(f"[{index + 1}/{len(cases)}] {case.id} fails={failed}", flush=True)
     finally:
         container.shutdown()
+        settings = container.settings
+        git = ["git", "-C", str(ROOT)]
+        commit = subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+        dirty = subprocess.run([*git, "status", "--porcelain", "--", "src", "scripts", "node_calc"],
+                               capture_output=True, text=True).stdout.strip()
         report = {"date": date.today().isoformat(), "dir": args.dir.name, "items": ITEMS,
+                  "commit": commit + ("+changes" if dirty else ""), "provider": args.provider,
+                  "model": getattr(settings, f"{args.provider}_model", ""), "orchestrator": settings.orchestrator,
+                  "any_failure": any_failure(rows),
                   "evidence": tally(rows, "evidence"), "answer": tally(rows, "answer"), "rows": rows}
         args.out.mkdir(parents=True, exist_ok=True)
         (args.out / f"{stem}.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
-        print(json.dumps({"evidence": report["evidence"], "answer": report["answer"]}, indent=1))
+        print(json.dumps({key: report[key] for key in ("commit", "model", "any_failure", "evidence", "answer")}, indent=1))
 
 
 if __name__ == "__main__":

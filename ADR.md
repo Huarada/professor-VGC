@@ -6549,7 +6549,7 @@ reports keep the original count of 10.
 2. (Done.) Tests now cover 1.4, 4.2, the wording in 4.5 and the checkup gaps listed in ADR-088. Ten rules they cover were
    broken one at a time, and a test failed each time. The checks for side and for a missing turning-point section were
    added after that and not checked this way.
-3. Run the checkup on games no rule was tuned on, with the rules frozen first and warnings stored.
+3. Run the checkup on games no rule was tuned on, with the rules frozen first and warnings stored: see ADR-092.
 4. A first-run flag on "should have aimed to target Sylveon ... earlier in the match" looked like a false positive because the
    advice was not about the flagged turn. That answer was not stored, so it was not settled or fixed.
 5. (Done: 2.5.) A mirror switch with no owner or advised player written is still compared with both players.
@@ -6560,7 +6560,7 @@ reports keep the original count of 10.
 7. Coaching the winner has no production check. Swapped decisions (5.2) and other strategic judgments have no deterministic check.
 8. Not modelled: both opponents hitting the switch-in in the same turn; likely unrevealed moves (such as Weather Ball) and usual
    bring order (such as Kingambit last), which need usage data.
-9. `replay_corpus` needs `configure_trust` on machines like the one in ADR-088.
+9. (Done.) `replay_corpus` calls `configure_trust`. It downloaded 220 replays on the machine from ADR-088, with TLS verification on.
 10. Each text rule can add false positives or hide real errors. Prefer fixing the evidence (ADR-010), and compare old and new
     rules on stored answers before merging a rule change.
 
@@ -6643,3 +6643,44 @@ The job store and task queue remain in `src/api`. They belong to the API, so `Jo
 ### Files touched
 `src/services/container.py`, `src/api/app.py`, `tests/{test_layer_boundaries,test_web_api}.py`, `CONTRIBUTING.md`,
 `.claude/CLAUDE.md`, the architect skill and `docs/architecture.md`.
+
+## ADR-092 — Measure the BO1 answers on new games with frozen rules
+
+Status: accepted (2026-11-30). This protocol was written before any answer was generated. Results will be added below.
+
+### Context
+The 145-answer result in ADR-088 was measured on answers that had also been used to adjust the rules, so it says nothing
+reliable about new games (ADR-089, M.6). That run did not store warnings either.
+
+### Decision: the protocol
+- **Games:** the most recent public replays on 2026-11-30, 110 Reg M-B and 110 Reg M-C, in `data/replays/cache/holdout`
+  (git-ignored). No replay id appears in the earlier caches, test fixtures or stored reports, and no battle repeats a cached one.
+  The testbench rule (a winner, no forfeit, at least 6 turns) leaves 145 games: 88 Reg M-B and 57 Reg M-C. Every eligible game
+  is used, with one question each. SHA-256 of the sorted case sources, first 16 digits: `2a7887c2c2f83d88`. Before the run, only
+  eligibility, format, rating and duplicates were checked.
+- **Run:** one answer per game, gpt-4o-mini with the configured orchestrator, at the commit that merges this ADR. The report
+  stores the commit, model, orchestrator, answers and warnings. Failed calls are counted and not repeated.
+- **Frozen rules:** prompts, evidence, checks and checkup rules do not change between this commit and the published result. If
+  the run finds a bug, it is fixed afterwards and the published numbers stay the same.
+- **Main result:** the share of answers that fail at least one check, with a Wilson 95% interval, plus the result for each
+  point. Also reported: how many of those answers have a "may contradict the log" warning. Such a warning is counted per answer,
+  so it may be about a different error.
+- **Flag precision:** every flag is compared with the raw log and, where needed, the engine's evidence. It is classified as
+  confirmed, false positive or ambiguous. Flags that depend on our switch rule or a text heuristic are counted separately.
+- **Missed errors:** 12 answers with no flag, 4 per question type, are compared with the timeline. They are chosen with
+  `random.Random(20261130).sample` from the sorted case ids of each question type, in the order turning, coach_loser, decisions.
+  This sample can show which errors the checks miss, but it is too small to estimate their rate.
+- **Reader:** Claude, the assistant that wrote the checks, not an independent human expert. Strategic quality is not scored.
+
+### Alternatives considered
+- Comparing these games with the 145 old ones as before and after: rejected because the games and the rules both differ.
+- An LLM judge as the main measure: rejected for low precision (ADR-086).
+- Several answers per game: more expensive, and answers about the same game are not independent.
+
+### Consequences
+Failing a check does not prove an error, and passing every check does not prove an answer is correct. The games are recent
+public uploads, not a random sample of all players. After this result, these games count as development data.
+
+### Files touched
+`scripts/coaching_checkup.py` (warnings, commit, model, failed calls and overall summary),
+`scripts/faithfulness_benchmark/replay_corpus.py` (system trust store), `tests/test_coaching_checkup.py`.
