@@ -219,6 +219,19 @@ class _Rejections(logging.Handler):
 
 
 _SOCIAL_LINE = re.compile(r"\|(?:j|J|l|L|n|N|c|c:|chat)\|")
+_ENTERS = re.compile(r"^\|(?:switch|drag|replace)\|(p[12])[a-d]: ([^|\n]+)\|([^,|\n]+)", re.M)
+_POKEMON_REF = re.compile(r"(?<=[| ])(p[12])([a-d]?): ([^|\n]+)")
+
+
+def _without_nicknames(log: str) -> str:
+    """Every nickname in a Pokemon reference ("p1a: Nick") replaced by the species it first entered the field as."""
+    species: dict[tuple[str, str], str] = {}
+    for player, nick, name in _ENTERS.findall(log):
+        if (player, nick) not in species:
+            taken = {label for (owner, _), label in species.items() if owner == player}
+            default = name == nick or name.startswith(nick + "-")  # no nickname: "Rotom" for Rotom-Wash
+            species[(player, nick)] = nick if default else name if name not in taken else f"{name} ({len(species)})"
+    return _POKEMON_REF.sub(lambda ref: f"{ref[1]}{ref[2]}: {species.get((ref[1], ref[3]), ref[3])}", log)
 
 
 def anonymous_games(games: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -226,7 +239,8 @@ def anonymous_games(games: list[dict[str, Any]]) -> list[dict[str, Any]]:
     report ever sees them (the model once rewrote a name in a spelling the later replacement missed). Strings are
     rewritten decoded: in JSON text a name after a line break follows the letter of "\n" and would be missed. Each
     player's id (lowercase, no spaces) is replaced too, and social lines are dropped: a rename line carries the old id
-    and join/leave/chat lines name spectators; the parser reads none of them."""
+    and join/leave/chat lines name spectators; the parser reads none of them. Pokemon nicknames become species first,
+    because a nickname can contain a player's name."""
     from src.domain.names import to_id
 
     names = [str(p) for p in games[0].get("players", []) if str(p)]
@@ -239,6 +253,7 @@ def anonymous_games(games: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if isinstance(value, str):
             if "\n" in value:
                 value = "\n".join(line for line in value.split("\n") if not _SOCIAL_LINE.match(line))
+                value = _without_nicknames(value)
             for pattern, label in patterns:
                 value = pattern.sub(label, value)
             return value
