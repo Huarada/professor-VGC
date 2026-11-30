@@ -1,6 +1,6 @@
 # Architecture
 
-Current source view: 2026-11-18. Streamlit and React/FastAPI are parallel
+Current source view: 2026-11-30. Streamlit and React/FastAPI are parallel
 presentation adapters over shared BO1/BO3 services and a Champions Node calculator.
 The React beta has separate API and worker roles for cloud deployment.
 
@@ -94,6 +94,37 @@ direct Gemini series-summary provider receive the same setting; Low is the
 default. The deterministic inverse solver and BO1 model configuration do not
 read this choice. OpenAI keeps its own provider behavior.
 
+## BO1 review and answer checks
+
+After the rules and roster guard, BO1 answers are checked against the log and the
+engine. Narration checks cover sides, faints, actions, damage wording and the turning
+turn. Advice checks cover KO claims, switches and which Pokemon could act. If they find
+a problem, the model gets one correction; anything that remains becomes a warning.
+These checks read limited wording and do not prove that an answer is correct. BO3
+reviews use their claim contract instead.
+
+```mermaid
+flowchart TD
+    input["Streamlit BO1: one replay and question"] --> pipeline["AnalysisPipeline: ADK, LangChain or native"]
+    pipeline --> parse["Parse replay and validate Champions regulation"]
+    parse --> selection["Structured matchup selection with deterministic validation"]
+    selection --> truth["GroundTruthAssembler: typed battle evidence"]
+    truth --> calc["CalcEngineAdapter: forward damage and speed"]
+    calc --> worker["Node worker: Champions calculator"]
+    truth --> context["Regulation-scoped Chaos and strategy adapters"]
+    context --> sources["Firestore and official Smogon data"]
+    truth --> explain["LLM explanation with evidence and read-only tools"]
+    explain --> guard["Rules and roster guard: at most one correction each"]
+    guard --> checks{"Issues found by narration and advice checks?"}
+    checks -->|"no"| result["AnalysisResult: answer, evidence, warnings and battle viewer"]
+    checks -->|"yes"| retry["One corrected answer, guarded again"]
+    retry --> recheck["Repeat the checks; remaining issues become warnings"]
+    recheck --> result
+```
+
+The question decides whether the answer has a Turning point section
+(`asks_turning_point`, ADR-087). Known bugs and open items are in ADR-089.
+
 ## BO3 game-review scheduling
 
 The arrows below are data dependencies. The two branches from a validated game
@@ -137,6 +168,10 @@ flowchart LR
 | Game/series contracts, Champions rules and ports | `src/domain/models.py`, `series.py`, `champions.py`, `interfaces.py` |
 | Inference contracts, legal families, HP compatibility and graph components | `src/domain/bo3_inference/` |
 | BO1 evidence and interchangeable orchestration | `src/services/ground_truth.py`, `analysis_service.py`, `adk_orchestrator.py`, `langchain_orchestrator.py` |
+| BO1 evidence for coaching | `src/services/turning_point.py`, `wasted_actions.py`, `side_labels.py`, `decision_review.py` |
+| BO1 answer checks and correction note | `src/services/side_attribution.py`, `faint_timing.py`, `action_claims.py`, `turning_claim.py`, `damage_wording.py`, `advice_claims.py` |
+| Coaching validation | `scripts/coaching_testbench.py`, `scripts/coaching_checkup.py` |
+| React/FastAPI beta | `src/api/`, `web/` |
 | BO3 context prefetch and isolated game sessions | `src/services/evidence_prefetch.py`, `series_analysis.py`, `bo3_evidence_publication.py` |
 | Progressive deterministic BO3 presentation | `src/services/series_analysis.py`, `src/ui/series.py`, `src/ui/loading.py` |
 | Reverse search, local proofs, component solving and checkpoints | `src/services/bo3_inference/` |
@@ -147,7 +182,8 @@ flowchart LR
 | Composition and presentation | `src/services/container.py`, `src/ui/` |
 
 Domain code has no adapter or service dependency. Services consume domain ports;
-`Container` is the composition root that knows concrete adapters. The UI invokes
+`Container` is the composition root that knows concrete adapters. One exception
+remains: `src/api/app.py` builds its conversation-memory adapters. The UI invokes
 application use cases and renders typed results. Ports and Adapters separates
 external formats; immutable value objects/checkpoints, candidate factories and
 memoized projections preserve the same inference semantics across backends.
@@ -195,9 +231,9 @@ Full methodology and limitations: [BO3 inference](bo3-inference/README.md).
 ## Diagram maintenance and validation
 
 Canonical Mermaid sources: [runtime](diagrams/architecture.mmd),
-[dependency direction](diagrams/dependencies.mmd), [BO3 flow](diagrams/bo3-inference.mmd),
-and [game-review scheduling](diagrams/review-prefetch.mmd).
-The README and this document embed the review-scheduling diagram. Keep those
+[dependency direction](diagrams/dependencies.mmd), [BO1 flow](diagrams/bo1-architecture.mmd),
+[BO3 flow](diagrams/bo3-inference.mmd) and [game-review scheduling](diagrams/review-prefetch.mmd).
+The README and this document embed the BO1 and review-scheduling diagrams. Keep those
 blocks and the [HTML viewer](architecture-blueprint.html) synchronized when wiring
 or responsibilities change. The HTML viewer needs network access to load Mermaid;
 Markdown and `.mmd` sources remain readable offline.

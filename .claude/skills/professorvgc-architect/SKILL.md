@@ -18,7 +18,7 @@ the task enters their territory.
 | Refactoring, "clean this up", reviewing structure, paying down debt | [references/architecture-debt.md](references/architecture-debt.md) |
 
 Project ground truth lives in `CLAUDE.md` (invariants, config, pipeline) and
-`ADR.md` (29+ decisions with context and trade-offs). This skill does not
+`ADR.md` (decisions with context and trade-offs; BO1 coaching bugs are in ADR-089). This skill does not
 replace them — it tells you **how to think** when applying them. When an ADR
 covers the area you're touching, read that ADR section before changing it
 (`grep -n "^## ADR" ADR.md`).
@@ -84,12 +84,13 @@ ui ──► services (application) ──► domain ◄── adapters (infrast
 | `src/services` | `src.domain`, other services | concrete adapters, SDKs (`openai`, `google.*`, `langchain*`) at module level |
 | `src/adapters` | `src.domain`, SDKs, `src.config` | `src.services`, `src.ui` |
 | `src/ui` | `src.services.container`, `src.domain` models (DTOs) | adapters directly, SDKs |
+| `src/api` (beta, ADR-076) | services, domain, FastAPI; its own job store and task queue SDKs | `src.adapters` (one known exception in `app.py`, see the debt list), battle rules |
 | `services/container.py` | everything | — (it is the only place that knows concrete classes) |
 
 Rules of thumb:
 - **Ports live in `src/domain/interfaces.py`** as `typing.Protocol`
   (`@runtime_checkable`). A Protocol defined anywhere else is a smell
-  (see debt list: `SmogonSuggestionSource`).
+  (the adapter-internal `ChaosRepositoryLike` and `src/api`'s `JobStore` are in the debt list).
 - **Framework imports are lazy** (inside `__init__`/methods, types under
   `TYPE_CHECKING`) so the native path works without ADK/LangChain installed.
   Preserve this in every new file.
@@ -164,6 +165,9 @@ Keep it that way; remaining debt is listed in `references/architecture-debt.md`.
    come from the log-grounded runs (`run_log_grounded.py`,
    `run_engine_calibration.py`, ADR-033): the projection-based `run.py`
    only measures faithfulness to the evidence, which is circular.
+9. **Answer checks are a backstop.** BO1 text checks (CLAUDE.md §26) catch what the
+   evidence cannot prevent. Before changing one, compare its old and new flags on
+   stored answers; a narrower rule can hide a real error (ADR-089).
 
 ---
 
@@ -179,14 +183,15 @@ Keep it that way; remaining debt is listed in `references/architecture-debt.md`.
   at an SDK boundary, and then re-raise typed (`# noqa: BLE001` + reason).
 - **Small units, one reason to change.** Functions that do one thing; files
   that own one concept. A file growing past ~400 lines or a function past
-  ~50 lines is a prompt to extract (see `ui/app.py`, `showdown_parser.py`).
-- **Names over comments.** Comments explain *why* (an observed live bug, a
-  vendor limitation, a trade-off) — the existing codebase does this well;
-  keep that density for non-obvious decisions, but don't narrate the obvious.
+  ~50 lines is a prompt to look for a real seam (see the debt list).
+- **Names over comments** (CLAUDE.md §9). A comment gives a non-obvious *why*
+  (a vendor limitation, a trade-off) in at most 2 lines. Bug stories go in the
+  commit message or an ADR, and the comment cites it (`ADR-0NN`).
 - **No duplication of rules.** One source of truth per rule (e.g.
   `parse_gemini_version` reused by config and the point-of-use guard). If you
   are copying a block between orchestrators, it belongs in a shared stage.
-- **Google-style docstrings** on public classes/functions.
+- **Docstrings** (CLAUDE.md §9): a one-line summary, with Google-style
+  `Args`/`Returns`/`Raises` only when the signature does not make them obvious.
 - **Tests with fakes** (`tests/conftest.py`: `FakeCalcEngine`, `FakeLLM`);
   no network/keys required. Node integration tests skip gracefully when Node
   is absent. Each bug fix ships with a regression test named after the
@@ -221,4 +226,6 @@ Keep it that way; remaining debt is listed in `references/architecture-debt.md`.
 - [ ] Approximations are surfaced, not silent.
 - [ ] Value objects immutable; invariants enforced at construction.
 - [ ] Tests with fakes added; `pytest -q` + `mypy src` green.
-- [ ] ADR / CLAUDE.md updated when a decision or invariant changed.
+- [ ] ADR / CLAUDE.md updated when a decision or invariant changed; new ADRs include
+      Alternatives considered and Files touched; BO1 coaching bugs are added to ADR-089.
+- [ ] Claims in ADRs and PRs ("every", "all", "verified") match what was actually checked.

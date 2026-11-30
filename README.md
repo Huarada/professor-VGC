@@ -160,6 +160,13 @@ arrows show runtime flow, not Python import dependencies.
 One replay produces one review. Deterministic damage/speed evidence and labeled
 metagame assumptions ground the explanation; reverse spread inference is BO3-only.
 
+After the rules and roster guard, BO1 answers are checked against the log and the
+engine. Narration checks cover sides, faints, actions, damage wording and the turning
+turn. Advice checks cover KO claims, switches and which Pokemon could act. If they find
+a problem, the model gets one correction; anything that remains becomes a warning.
+These checks read limited wording and do not prove that an answer is correct. BO3
+reviews use their claim contract instead.
+
 ```mermaid
 flowchart TD
     input["Streamlit BO1: one replay and question"] --> pipeline["AnalysisPipeline: ADK, LangChain or native"]
@@ -171,8 +178,12 @@ flowchart TD
     truth --> context["Regulation-scoped Chaos and strategy adapters"]
     context --> sources["Firestore and official Smogon data"]
     truth --> explain["LLM explanation with evidence and read-only tools"]
-    explain --> guard["Validate supported rules and roster"]
-    guard --> result["AnalysisResult: answer, evidence and battle viewer"]
+    explain --> guard["Rules and roster guard: at most one correction each"]
+    guard --> checks{"Issues found by narration and advice checks?"}
+    checks -->|"no"| result["AnalysisResult: answer, evidence, warnings and battle viewer"]
+    checks -->|"yes"| retry["One corrected answer, guarded again"]
+    retry --> recheck["Repeat the checks; remaining issues become warnings"]
+    recheck --> result
 ```
 
 ### BO3: series analysis and inverse spread inference
@@ -342,9 +353,20 @@ and search logic, not held-out real-game spread-identification accuracy.
 
 Historical log-grounded A/B measurements over 40 games: grounded claims **61.2%
 (56.4-65.8%)**, log-only **52.2% (47.1-57.3%)**; odds ratio **1.45 (1.08-1.94)**,
-p = 0.013, within ?2 percentage points and ?5% relative tolerance. These measure
+p = 0.013, within +/-2 percentage points and +/-5% relative tolerance. These measure
 those archived explanation runs, not current inverse-inference accuracy.
 [Evidence and benchmark history](docs/validation-evidence.md).
+
+BO1 coaching has two more tools. Generated answers and the testbench judge use paid API
+calls. With `--answers 0`, the checkup makes none, but still needs replays in the folder,
+the Node calculator and local Chaos data:
+
+```powershell
+.\.venv-windows\Scripts\python.exe -m scripts.coaching_testbench --fresh 9
+.\.venv-windows\Scripts\python.exe -m scripts.coaching_checkup --dir data/replays/cache/regmc --count 100 --answers 0
+```
+
+Known bugs, fixes, results and limits: [ADR-088 and ADR-089](ADR.md).
 
 ### BO3 analysis depth: Low vs Medium (measured)
 
