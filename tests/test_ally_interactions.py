@@ -101,3 +101,13 @@ def test_a_move_only_its_partner_was_immune_to_still_counts_as_failed_for_stompi
                   "|move|p1a: Garchomp|Stomping Tantrum|p2a: Tinkaton", "|-damage|p2a: Tinkaton|60/100")
     tantrum = [e for e in state.outcome.events if e.kind == "move"][1]
     assert tantrum.after_failed_move is True
+
+
+def test_the_speed_line_of_a_spread_move_compares_with_an_opponent_not_the_partner_hit_first() -> None:
+    from tests.conftest import FakeCalcEngine
+
+    state = _game("|move|p1a: Garchomp|Earthquake|p1b: Rotom|[spread] p1b,p2a", "|-damage|p1b: Rotom|80/100",
+                  "|-damage|p2a: Tinkaton|30/100")
+    (check,) = TurnReplaySimulator(FakeCalcEngine()).simulate(state, MetaContext())
+    assert [d.target for d in check.damage_checks][0] == "Rotom-Wash"  # the partner is listed first
+    assert check.speed is not None and check.speed.slower == "Tinkaton"
