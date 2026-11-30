@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from scripts.coaching_checkup import answer_failures, evidence_failures, protected_by_turn, real_player_names
+from scripts.coaching_checkup import LOG_WARNING, answer_failures, any_failure, evidence_failures, protected_by_turn, real_player_names
 from src.domain.models import DecisionKind, DecisionOption, OptimalMoveOption, ProtectRead, ThreatCheck, TurnCheck, TurnDamageCheck
 from tests.test_advice_claims import _game
 
@@ -127,3 +127,19 @@ def test_the_switch_and_validator_answer_rules_can_fail() -> None:
                     "|turn|2", "|move|p1a: Swampert|Ice Punch|p2a: Samurott", "|-damage|p2a: Samurott|70/100")
     late = answer_failures("On turn 2, Pelipper fainted.", "decisions", "Which decisions?", fainted, [], [])
     assert [key for key, found in late.items() if found] == ["4_validators"]
+
+
+def test_the_summary_counts_failed_answers_their_warnings_and_failed_calls() -> None:
+    rows = [{"answer": {"2_switches": ["x"], "4_validators": ["y"]}, "warnings": ["The answer may contradict the log: x"]},
+            {"answer": {"5_coaching": ["z"]}, "warnings": ["Pikachu is not legal"]},
+            {"answer": {"5_coaching": []}, "warnings": ["The answer may contradict the log: w"]},
+            {"error": "LLMProviderError"}, {}]
+    summary = any_failure(rows)
+    assert (summary["answers"], summary["failed"], summary["failed_with_log_warning"], summary["errors"]) == (3, 2, 1, 1)
+    assert any_failure([{}]) == {}
+
+
+def test_the_log_warning_text_is_the_one_the_pipeline_writes() -> None:
+    from pathlib import Path
+
+    assert LOG_WARNING in (Path(__file__).resolve().parents[1] / "src" / "services" / "ground_truth.py").read_text(encoding="utf-8")
