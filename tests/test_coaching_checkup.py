@@ -85,3 +85,45 @@ def test_in_a_mirror_only_the_named_partner_counts(monkeypatch) -> None:
 
     assert not allies("On turn 1, Earthquake had no effect on Pelipper, which was immune.")  # could be Ana's
     assert allies("On turn 1, Earthquake was wasted on Bob's Pelipper.")
+
+
+def test_a_partner_listed_as_a_lost_action_or_an_opponent_as_a_synergy_fails(monkeypatch) -> None:
+    import src.services.wasted_actions as wasted
+    from src.domain.models import AllySynergy, WastedAction
+
+    state = _game("|move|p1a: Swampert|Ice Punch|p2b: Pelipper", "|-damage|p2b: Pelipper|70/100", "|turn|2")
+    evidence = SimpleNamespace(turn_checks=[], protect_reads=[], battle_result="Loser: Ana.")
+
+    def allies(lost: list[WastedAction], synergies: list[AllySynergy]) -> list[str]:
+        monkeypatch.setattr(wasted, "find_wasted_actions", lambda _: lost)
+        monkeypatch.setattr(wasted, "find_ally_synergies", lambda _: synergies)
+        return evidence_failures({"log": ""}, state, evidence, [])["1_allies"]
+
+    lost = WastedAction(turn=1, actor="Swampert", actor_player="p1", move="Earthquake", outcome="immune",
+                        target="Grimmsnarl", target_player="p1")
+    synergy = AllySynergy(turn=1, actor="Swampert", actor_player="p1", move="Earthquake", ally="Pelipper", result="")
+    assert allies([], []) == []
+    assert len(allies([lost], [])) == 1 and len(allies([], [synergy])) == 1
+
+
+def test_the_switch_and_validator_answer_rules_can_fail() -> None:
+    state = _game("|move|p1a: Swampert|Ice Punch|p2b: Pelipper", "|-damage|p2b: Pelipper|70/100", "|turn|2")
+    checks = [TurnCheck(turn=1, actor="Swampert", actor_player="p1", move="Ice Punch", best_alternatives=[
+        OptimalMoveOption(move="Wave Crash", target="Samurott-Hisui", target_player="p2", ko_chance_text="guaranteed 2HKO")])]
+
+    def failed(text: str) -> list[str]:
+        result = answer_failures(text, "decisions", "Which decisions?", state, checks, [])
+        return [key for key, found in result.items() if found]
+
+    assert failed("Bob's Swampert attacked well.") == ["1_allies"]  # Ana's Pokemon credited to Bob
+    missing = answer_failures("Ana lost.", "turning", "What was the turning point?", state, checks, [])
+    assert [key for key, found in missing.items() if found] == ["7_turning"]
+    assert failed("On turn 1, Ana should have considered switching to Venusaur.") == ["2_switches"]
+    for text in ("On turn 1, Wave Crash into Samurott-Hisui was a guaranteed OHKO.",  # KO claim
+                 "On turn 1, Ana's Swampert used Ice Punch on Samurott-Hisui.",  # target
+                 "On turn 1, Ice Punch dealt 70% to Pelipper."):  # remaining HP as damage
+        assert failed(text) == ["4_validators"], text
+    fainted = _game("|move|p1a: Swampert|Ice Punch|p2b: Pelipper", "|-damage|p2b: Pelipper|0 fnt", "|faint|p2b: Pelipper",
+                    "|turn|2", "|move|p1a: Swampert|Ice Punch|p2a: Samurott", "|-damage|p2a: Samurott|70/100")
+    late = answer_failures("On turn 2, Pelipper fainted.", "decisions", "Which decisions?", fainted, [], [])
+    assert [key for key, found in late.items() if found] == ["4_validators"]

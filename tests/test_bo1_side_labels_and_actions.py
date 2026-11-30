@@ -135,3 +135,31 @@ def test_wrong_faint_turn_is_flagged_despite_a_counterfactual_word_later_in_the_
     wrong = (f"- **{one}'s Basculegion (Turn 2):** it used Wave Crash and fainted {two}'s Kingambit, "
              "lowering the opponent's offensive potential.")
     assert faint_timing_issues(wrong, state)
+
+
+def _two_movers() -> GameState:
+    lines = ["|player|p1|Ana|1|1", "|player|p2|Bob|2|1", "|poke|p1|Venusaur, L50|", "|poke|p1|Swampert, L50|",
+             "|poke|p2|Pelipper, L50|", "|poke|p2|Samurott, L50|", "|start",
+             "|switch|p1a: Venusaur|Venusaur, L50|100/100", "|switch|p1b: Swampert|Swampert, L50|100/100",
+             "|switch|p2a: Pelipper|Pelipper, L50|100/100", "|switch|p2b: Samurott|Samurott, L50|100/100",
+             "|turn|1", "|move|p1a: Venusaur|Protect|p1a: Venusaur", "|-singleturn|p1a: Venusaur|Protect",
+             "|move|p1b: Swampert|Ice Punch|p2a: Pelipper", "|-damage|p2a: Pelipper|70/100", "|turn|2",
+             "|move|p1a: Venusaur|Protect|p1a: Venusaur", "|-singleturn|p1a: Venusaur|Protect",
+             "|move|p1b: Swampert|Protect|p1b: Swampert", "|-singleturn|p1b: Swampert|Protect", "|win|Ana"]
+    return ShowdownReplayParser().parse({"formatid": "gen9championsvgc2026regmb", "log": "\n".join(lines)})
+
+
+def test_both_pokemon_of_an_x_and_y_used_claim_are_checked() -> None:
+    game = _two_movers()
+    (issue,) = action_claim_issues("On turn 1, Ana's Venusaur and Swampert used Protect.", game)
+    assert "Swampert did not use Protect on turn 1" in issue
+    assert action_claim_issues("On turn 2, Ana's Venusaur and Swampert used Protect.", game) == []
+
+
+def test_the_prompts_call_only_the_actual_damage_damage_dealt() -> None:
+    from tests.conftest import PROMPTS
+
+    shared = " ".join(PROMPTS.get("explanation_system").split())
+    assert "actual_damage_percent when present; projected_min/max_percent is the engine's projection" in shared
+    bo1 = " ".join(PROMPTS.get("explanation_bo1_structure").split())
+    assert "A hit's damage dealt is damage_checks[].actual_damage_percent" in bo1

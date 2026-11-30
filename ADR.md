@@ -6398,7 +6398,7 @@ was verified:
 
 - "Every check has a test that makes it fail" was false. No test makes the answer checks for switches (2) or validators (4)
   fail, and the evidence test of item 1 covers Protect reads, not wasted actions or synergies. The production validators have
-  their own tests, with the gaps listed in ADR-089.
+  their own tests, with the gaps listed in ADR-089. The missing tests were added later (ADR-089, open item 2).
 - "Every remaining failure was read against the log and is a real error" was false when written. The logs of all 10 answers
   were read on 2026-11-30 and none contradicts its flag, but they settle only part of them: 5 rest on logged facts (one is
   ambiguous: "a defensive play with either Whimsicott or Gholdengo" may mean a switch-in), 4 on the engine's numbers or the
@@ -6443,7 +6443,7 @@ regression test exists. Tests are named without their `test_` prefix.
 | 1.1 | A spread move was called wasted because the user's own immune partner counted as a target (Sludge Wave, Tinkaton). | `wasted_actions` lists only losses against the opponent (#107, ADR-083). | `immune_partner_of_a_spread_move_is_a_synergy_not_a_lost_action` |
 | 1.2 | A Protect against the partner's own move counted as a Protect read. | Partner blocks leave `protect_reads` (#107). | `partner_protect_against_own_spread_move_is_not_a_read` |
 | 1.3 | Nothing said what a move did for the partner (Discharge into Lightning Rod). | The parser records `ally_effects`; BO1 evidence lists `ally_synergies` (#107). | `ability_and_boost_triggered_in_the_partner_are_listed`, `healing_the_partner_is_a_synergy_even_if_it_does_nothing_to_the_opponent` |
-| 1.4 | A spread move's speed line could compare the user with its partner. | It compares against an opponent (#107). | None |
+| 1.4 | A spread move's speed line could compare the user with its partner. | It compares against an opponent (#107). | `the_speed_line_of_a_spread_move_compares_with_an_opponent_not_the_partner_hit_first` |
 | 1.5 | One target's effectiveness line became a flag of the whole move, so an Earthquake that hit both opponents read as "immune" because of its partner. | Lines about the partner go to `partner_effects`; the failed-move rule reads both lists (#108, ADR-084). | `effectiveness_lines_about_the_partner_are_not_the_moves_effects`, `a_move_only_its_partner_was_immune_to_still_counts_as_failed_for_stomping_tantrum` |
 | 1.6 | In mirrors, the model had to map `p1`/`p2` to players and credited moves to the wrong side. | Every Pokemon in the BO1 context carries its owner's name (#105, ADR-082). | `label_text_and_fields_use_the_player_name`, `action_claim_credits_a_move_to_the_side_that_used_it` |
 
@@ -6476,10 +6476,10 @@ regression test exists. Tests are named without their `test_` prefix.
 | # | Bug and cause | Fix | Guard |
 |---|---|---|---|
 | 4.1 | Moves were placed on the wrong side, turn or target. | `action_claim_issues` checks them against the log (#105, ADR-082). | `action_claim_checks_turn_and_target_but_not_counterfactuals` |
-| 4.2 | Only the first Pokemon of "X and Y used M" was checked. | Both are checked (#110). | None |
+| 4.2 | Only the first Pokemon of "X and Y used M" was checked. | Both are checked (#110). | `both_pokemon_of_an_x_and_y_used_claim_are_checked` |
 | 4.3 | The model claimed KOs stronger than the calculation. | `ko_claim_issues` compares move, target and turn (#110). Review of its drafts added three rules: use that turn's result, take the Pokemon closest before the claim, and treat a possessive as the attacker. | `a_guaranteed_ohko_the_engine_computed_as_a_2hko_on_that_turn_is_flagged`, `the_target_is_the_pokemon_named_closest_before_the_claim`, `the_attacker_named_with_a_possessive_is_not_taken_as_the_target`, `hedged_or_probability_ko_wording_and_unknown_pairs_are_left_alone` |
 | 4.4 | HP remaining was written as damage dealt. | The timeline says "left at N% HP", checks carry `actual_damage_percent`, and `damage_wording.py` flags the error (#105). | `named_timeline_has_owners_and_remaining_hp_wording`, `remaining_hp_written_as_damage_is_flagged_but_damage_and_remaining_wording_are_not` |
-| 4.5 | The shared prompt still called projected damage "damage dealt". | Wording corrected (#110). | None |
+| 4.5 | The shared prompt still called projected damage "damage dealt". | Wording corrected (#110). | `the_prompts_call_only_the_actual_damage_damage_dealt` |
 | 4.6 | Faints in relative clauses were not read. | The faint check reads them (#105). | `faint_in_a_relative_clause_is_placed_on_its_turn` |
 | 4.7 | One counterfactual word hid every claim in its sentence. | Only the claim's clause is checked for such words (#108, ADR-084). | `wrong_faint_turn_is_flagged_despite_a_counterfactual_word_later_in_the_sentence`, `a_counterfactual_word_in_another_clause_does_not_hide_a_wrong_faint` |
 | 4.8 | Preventive, no observed case: a KO claim about an uncomputed move could be matched to an earlier computed move. | Every move of the game is recognized; an uncomputed pair is not judged (#113). | `a_claim_about_an_uncomputed_move_does_not_fall_back_to_an_earlier_move` |
@@ -6513,7 +6513,7 @@ This anonymization is for the testbench and checkup. Normal product analyses use
 | M.2 | A reported judge improvement compared gpt-4o-mini with gpt-4o. | Re-graded with gpt-4o: no improvement. The OpenAI grader now defaults to gpt-4o (#106, ADR-082). |
 | M.3 | The damage checker was first blamed for flagging "dealing 47%", which was a real error. | Corrected in ADR-082. The separate 4.10 bug was real. |
 | M.4 | Three checkup heuristics gave false positives: waste wording near a partner, an unowned mirror name and a passive sentence about the winner. | Narrowed and tested (#113). |
-| M.5 | ADR-088 and PR #113 overstated test coverage, manual verification and warnings, and gave two wrong causes. | Corrected in ADR-088. The PR description and commit message still contain the first two claims. |
+| M.5 | ADR-088 and PR #113 overstated test coverage, manual verification and warnings, and gave two wrong causes. | Corrected in ADR-088. The PR description was corrected on 2026-11-30; the commit message cannot be changed. |
 | M.6 | Rules were adjusted and scored on the same answers, which hid regression 3.7. | Failures corrected from 10 to at least 11; a run on new games is open. |
 
 ### Feature improvements
@@ -6545,7 +6545,9 @@ reports keep the original count of 10.
 1. (Done: 3.7.) An unowned mirror species can still hide an error. In the ambiguous Whimsicott answer, the context suggests the
    loser's copy, which was off the field, but the winner's copy had started the turn on it. The old rule flagged the answer only
    because of bug 3.9.
-2. Add the missing tests: 1.4, 4.2, the prompt wording in 4.5, and the checkup gaps listed in ADR-088.
+2. (Done.) Tests now cover 1.4, 4.2, the wording in 4.5 and the checkup gaps listed in ADR-088. Ten rules they cover were
+   broken one at a time, and a test failed each time. The checks for side and for a missing turning-point section were
+   added after that and not checked this way.
 3. Run the checkup on games no rule was tuned on, with the rules frozen first and warnings stored.
 4. A first-run flag on "should have aimed to target Sylveon ... earlier in the match" looked like a false positive because the
    advice was not about the flagged turn. That answer was not stored, so it was not settled or fixed.
