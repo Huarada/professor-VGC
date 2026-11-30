@@ -118,7 +118,7 @@ elsewhere except in tests.
 | bench-only | seen in preview, never switched in — not in play |
 | lead | Pokémon active at turn 1 |
 | timeline | ordered `BattleEvent` list; authority for causality |
-| matchup | a **cross-side** (attacker, defender) pair |
+| matchup | a **cross-side** attacker/defender pair, each with player + species (`Matchup`, ADR-093) |
 | verdict | deterministic damage + speed result for a matchup |
 | turn check | per-turn projected-vs-actual verification |
 | Protect read | classification of a Protect-family use against an **opponent's** move (ADR-006/008/083) |
