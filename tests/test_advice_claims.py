@@ -129,3 +129,63 @@ def test_a_switch_the_log_shows_on_that_turn_is_narration() -> None:
 
 def test_a_lead_pair_is_not_a_presence_claim() -> None:
     assert presence_issues("On turn 1 you should lead with Swampert and Venusaur.", _STATE) == []
+
+
+def test_protect_advice_is_read_in_both_word_orders() -> None:
+    state = _game("|move|p2a: Samurott|Protect|p2a: Samurott", "|-singleturn|p2a: Samurott|Protect",
+                  "|move|p1a: Swampert|Ice Punch|p2b: Pelipper", "|-damage|p2b: Pelipper|70/100", "|turn|2")
+    for text in ("On turn 1, Protect could have saved Samurott-Hisui from Ice Punch.",
+                 "In Turn 1, using **Protect** would have kept Bob's **Samurott-Hisui** healthy.",
+                 "Protect on turn 1 might have protected Samurott-Hisui."):
+        assert any("did use Protect" in issue for issue in presence_issues(text, state)), text
+    for text in ("On turn 1, Protect could have saved Pelipper.",  # it did not use Protect
+                 "On turn 1, Protect from Pelipper could have stalled Samurott-Hisui.",  # Pelipper's Protect
+                 "On turn 1, attacking instead of using Protect would have saved Samurott-Hisui.",  # advises the attack
+                 "On turn 1, attacking rather than **Protect** would have saved Samurott-Hisui.",
+                 "On turn 1, Protect saved Samurott-Hisui and Bob could have attacked with Pelipper."):  # narration
+        assert presence_issues(text, state) == [], text
+
+
+def _mirror(*turn_lines: str) -> GameState:
+    lines = ["|player|p1|Ana|1|1", "|player|p2|Bob|2|1", "|poke|p1|Kingambit, L50|", "|poke|p1|Swampert, L50|",
+             "|poke|p1|Venusaur, L50|", "|poke|p2|Kingambit, L50|", "|poke|p2|Pelipper, L50|", "|poke|p2|Venusaur, L50|",
+             "|start", "|switch|p1a: Kingambit|Kingambit, L50|100/100", "|switch|p1b: Swampert|Swampert, L50|100/100",
+             "|switch|p2a: Kingambit|Kingambit, L50|100/100", "|switch|p2b: Pelipper|Pelipper, L50|100/100",
+             "|turn|1", *turn_lines, "|win|Bob"]
+    return ShowdownReplayParser().parse({"formatid": "gen9championsvgc2026regmb", "log": "\n".join(lines)})
+
+
+def test_in_a_mirror_presence_is_read_for_the_named_side() -> None:
+    state = _mirror("|switch|p2b: Venusaur|Venusaur, L50|100/100", "|move|p2a: Kingambit|Protect|p2a: Kingambit",
+                    "|-singleturn|p2a: Kingambit|Protect", "|move|p1a: Kingambit|Iron Head|p2b: Venusaur",
+                    "|-damage|p2b: Venusaur|70/100", "|turn|2")
+    assert presence_issues("On turn 1, Bob's Kingambit should have used Protect.", state)
+    assert presence_issues("On turn 1, Ana's Kingambit should have used Protect.", state) == []  # hers did not
+    assert presence_issues("On turn 1, Kingambit should have used Protect.", state) == []  # whose is unknown
+    assert presence_issues("Bob's choices were slow. On turn 1, Kingambit should have used Protect.", state)  # Bob's line
+    assert presence_issues("Ana's choices were slow. On turn 1, Kingambit should have used Protect.", state) == []
+    assert presence_issues("Ana and Bob were slow. On turn 1, Kingambit should have used Protect.", state) == []
+    # the line's player is the attacker here, so the target may be either Kingambit
+    assert presence_issues("Bob was slow. On turn 1, Pelipper should have attacked Kingambit.", state) == []
+    assert presence_issues("On turn 1, Ana's Venusaur should have used Sludge Bomb.", state)  # only Bob's was on the field
+    assert presence_issues("On turn 1, Venusaur should have used Sludge Bomb.", state) == []
+
+
+def test_a_pokemon_switched_out_on_a_turn_was_on_the_field_for_its_choices() -> None:
+    state = _mirror("|switch|p2b: Venusaur|Venusaur, L50|100/100", "|move|p1a: Kingambit|Iron Head|p2b: Venusaur",
+                    "|-damage|p2b: Venusaur|70/100", "|turn|2", "|move|p1a: Kingambit|Iron Head|p2b: Venusaur",
+                    "|-damage|p2b: Venusaur|40/100", "|turn|3")
+    assert presence_issues("On turn 1, Pelipper should have used Hurricane.", state) == []
+    assert presence_issues("On turn 2, Pelipper should have used Hurricane.", state)
+
+
+def test_in_a_mirror_one_sides_switch_does_not_hide_advice_to_the_other() -> None:
+    state = _mirror("|switch|p2b: Venusaur|Venusaur, L50|100/100", "|turn|2")
+    assert switch_advice_issues("On turn 1, Ana should have considered switching to Venusaur.", state, [])
+    assert switch_advice_issues("On turn 1, instead of switching to Bob's Venusaur, attacking was better.", state, []) == []
+    assert switch_advice_issues("Turn 1: Switching to Venusaur was fine, instead of attacking.", state, []) == []
+    bobs = [TurnCheck(turn=1, actor="Pelipper", actor_player="p2", move="Hurricane", decision_options=[
+        DecisionOption(kind=DecisionKind.SWITCH, summary="", switch_to="Venusaur")])]
+    quiet = _mirror("|move|p1a: Kingambit|Iron Head|p2b: Pelipper", "|-damage|p2b: Pelipper|70/100", "|turn|2")
+    assert switch_advice_issues("On turn 1, Bob should have considered switching to Venusaur.", quiet, bobs) == []
+    assert switch_advice_issues("On turn 1, Ana should have considered switching to Venusaur.", quiet, bobs)

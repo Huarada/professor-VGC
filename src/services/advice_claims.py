@@ -113,10 +113,23 @@ def ko_claim_issues(answer: str, game_state: GameState, checks: list[TurnCheck])
 
 
 def _team_names(game_state: GameState) -> dict[str, frozenset[str]]:
-    """Every Pokemon on both team sheets (advice may name one that never entered the game) -> who brought it."""
-    names: dict[str, frozenset[str]] = {name: frozenset() for side in game_state.sides for mon in side.team
-                                        for name in [mon.species, *mon.battle_formes]}
-    return names | owners_by_species(game_state)
+    """Every Pokemon on both team sheets (advice may name one that never entered the game) -> whose team has it."""
+    names: dict[str, set[str]] = {}
+    for side in game_state.sides:
+        for mon in side.team:
+            for name in [mon.species, *mon.battle_formes]:
+                names.setdefault(name, set()).add(side.player)
+    return {name: frozenset(players) for name, players in names.items()}
+
+
+def _players_by_label(game_state: GameState) -> dict[str, str]:
+    return {(side.player_name or side.player).casefold(): side.player for side in game_state.sides}
+
+
+def _meant(named: str | None, mon: str, owners: dict[str, frozenset[str]], who: dict[str, str]) -> frozenset[str]:
+    """The players whose ``mon`` the text can mean: the named one if they have it, else everyone who does."""
+    players = owners.get(mon, frozenset())
+    return (players & {who[named.casefold()]} if named else players) or players
 
 
 def switch_advice_issues(answer: str, game_state: GameState, checks: list[TurnCheck]) -> list[str]:
@@ -124,17 +137,24 @@ def switch_advice_issues(answer: str, game_state: GameState, checks: list[TurnCh
     owners = _team_names(game_state)
     if not owners:
         return []
-    listed = [(check.turn, check.actor, option.switch_to) for check in checks for option in check.decision_options
-              if option.kind == DecisionKind.SWITCH]
+    listed = [(check.turn, check.actor, option.switch_to, check.actor_player) for check in checks
+              for option in check.decision_options if option.kind == DecisionKind.SWITCH]
     events = game_state.outcome.events if game_state.outcome else []
-    happened = {(event.turn, event.actor) for event in events if event.kind == "switch"}
+    happened = {(event.turn, event.actor, event.actor_player) for event in events if event.kind == "switch"}
     species = alternation(list(owners))
-    labels = alternation([side.player_name or side.player for side in game_state.sides])
-    owner = rf"(?:{MARK}(?:{labels}){MARK}(?:'s|’s){MARK}\s+)?"
+    who = _players_by_label(game_state)
+    labels = alternation(list(who))
+
+    def owner(group: str) -> str:
+        return rf"(?:{MARK}(?P<{group}>{labels}){MARK}(?:'s|’s){MARK}\s+)?"
+
+    # "Ana should have considered switching to X": the advised player, when the sentence says who it is
+    advised = re.compile(rf"(?<![\w-])({labels}){MARK}\s+(?:should|could|would|might|needs?\s+to|ought\s+to)\b[^,;:.]{{0,40}}$", re.I)
     advice = re.compile(
-        rf"\b(?P<verb>switch\w*)\s+(?:out\s+)?{owner}{MARK}(?P<out>{species}){MARK}\s+(?:out\s+)?(?:to|into|for|with)\s+"
-        rf"{owner}{MARK}(?P<into>{species})(?![\w-])"
-        rf"|\b(?P<verb2>switch\w*|bring\w*)\s+(?:in(?:to)?|to)\s+{owner}{MARK}(?P<only>{species})(?![\w-])", re.I)
+        rf"\b(?P<verb>switch\w*)\s+(?:out\s+)?{owner('who_out')}{MARK}(?P<out>{species}){MARK}\s+(?:out\s+)?(?:to|into|for|with)\s+"
+        rf"{owner('who')}{MARK}(?P<into>{species})(?![\w-])"
+        rf"|\b(?P<verb2>switch\w*|bring\w*)\s+(?:in(?:to)?|to)\s+{owner('who2')}"
+        rf"{MARK}(?P<only>{species})(?![\w-])", re.I)
     issues: list[str] = []
     for sentence in sentences(answer, list(owners)):
         turns = {turn for _, _, group in turn_groups(sentence) for turn in group}
@@ -145,10 +165,14 @@ def switch_advice_issues(answer: str, game_state: GameState, checks: list[TurnCh
                 continue  # a switch that happened is narration, not advice
             into = canonical(match.group("into") or match.group("only"), owners)
             out = canonical(match.group("out"), owners) if match.group("out") else None
-            fits = [entry for entry in listed if entry[2] == into and (out is None or entry[1] == out)
-                    and (len(turns) != 1 or entry[0] in turns)]
+            subject = advised.search(sentence[:match.start()])
+            named = (match.group("who") or match.group("who2") or match.group("who_out")
+                     or (subject.group(1) if subject else None))
+            players = _meant(named, into, owners, who)
+            fits = [entry for entry in listed if entry[2] == into and entry[3] in players
+                    and (out is None or entry[1] == out) and (len(turns) != 1 or entry[0] in turns)]
             # "Turn 6: switching to Incineroar ..." reviews a switch the log shows on that turn: narration, not advice
-            if fits or (len(turns) == 1 and (next(iter(turns)), into) in happened):
+            if fits or (len(turns) == 1 and any((turn, into, player) in happened for turn in turns for player in players)):
                 continue
             where = f" on turn {next(iter(turns))}" if len(turns) == 1 else ""
             source = f" from {out}" if out else ""
@@ -165,69 +189,109 @@ _NOT_THE_SUBJECT = re.compile(r"(?:\b(?:from|by|of)\s+(?:\S+\s+)?|\b(?:switch\w*
 _ADVISED_PROTECT = re.compile(r"\b(?:could|should|would|might|ought\s+to)\s+(?:have\s+)?(?:\w+\s+){0,2}?(?:used\s+|use\s+)?"
                               r"(?:protect|detect)\b|\b(?:protect|detect)\s+(?:\w+\s+){0,3}?(?:should|could|would)\b", re.I)
 _NARRATED_PROTECT = re.compile(r"(?<!have\s)\b(?:used|uses|using|chose|clicked)\s+[*_`]*(?:protect|detect)\b", re.I)
+# "Protect could have saved X": the Pokemon comes after the advice (ADR-089, 3.7)
+_PROTECT_WOULD_SAVE = re.compile(r"\b(?:protect|detect)[*_`]*\s+(?:on\s+turn\s+\d+\s+)?(?:could|should|would|might)\s+(?:have\s+)?"
+                                 r"(?:sav|protect|kept|keep|shield|spar|preserv)\w*\s+$", re.I)
+_INSTEAD_OF = re.compile(r"\b(?:instead\s+of|rather\s+than|not)\s+(?:\w+\s+)?[*_`]*$", re.I)
 _ADVISED_TARGET = re.compile(r"\b(?:could|should|would|might|consider\w*|better)\b[^.;]{0,30}\b(?:target\w*|attack\w*|"
                              r"against|into|at|on)\s+(?:\S+\s+)?$", re.I)
 
 
-def _turn_facts(game_state: GameState) -> tuple[dict[int, set[str]], dict[int, set[str]]]:
-    """turn -> species on the field at some point of it, and turn -> species behind their own Protect that turn."""
-    present: dict[int, set[str]] = {}
-    shielded: dict[int, set[str]] = {}
+def _turn_facts(game_state: GameState) -> tuple[dict[int, set[tuple[str, str]]], dict[int, set[tuple[str, str]]]]:
+    """turn -> (player, base species) on the field at some point of it, and turn -> those behind their own Protect."""
+    present: dict[int, set[tuple[str, str]]] = {}
+    shielded: dict[int, set[tuple[str, str]]] = {}
+    slots: dict[tuple[str, str], tuple[str, str]] = {}
+    bases = _forme_bases(game_state)
+
+    def key(player: str, name: str) -> tuple[str, str]:
+        return player, bases.get((player, name), name)
+
     outcome = game_state.outcome
     for event in outcome.events if outcome else []:
         if event.kind == "switch":
-            present.setdefault(event.turn, set()).add(event.actor)
+            place = (event.actor_player, event.slot)
+            incoming = key(event.actor_player, event.actor)
+            # the Pokemon switched out was still on the field when the turn's choices were made
+            present.setdefault(event.turn, set()).update({incoming, slots.get(place, incoming)})
+            slots[place] = incoming
         if event.kind != "move":
             continue
-        present.setdefault(event.turn, set()).add(event.actor)
+        present.setdefault(event.turn, set()).add(key(event.actor_player, event.actor))
         if event.state is not None:
-            present[event.turn] |= {name for names in event.state.active.values() for name in names}
+            present[event.turn] |= {key(player, name) for player, names in event.state.active.items() for name in names}
         if re.sub(r"[^a-z]", "", event.move.lower()) in _SELF_PROTECT and "failed" not in event.effects:
-            shielded.setdefault(event.turn, set()).add(event.actor)
+            shielded.setdefault(event.turn, set()).add(key(event.actor_player, event.actor))
         shielded.setdefault(event.turn, set()).update(
-            hit.species for hit in event.hits if re.sub(r"[^a-z]", "", hit.blocked_by.lower()) in _SELF_PROTECT)
+            key(hit.player, hit.species) for hit in event.hits
+            if re.sub(r"[^a-z]", "", hit.blocked_by.lower()) in _SELF_PROTECT)
     return present, shielded
+
+
+def _sentences_with_line(answer: str, species: list[str]) -> list[tuple[str, str]]:
+    """Each sentence with the text before it on the same line or bullet."""
+    found: list[tuple[str, str]] = []
+    for line in answer.splitlines():
+        earlier = ""
+        for sentence in sentences(line, species):
+            found.append((sentence, earlier))
+            earlier += sentence + " "
+    return found
 
 
 def presence_issues(answer: str, game_state: GameState) -> list[str]:
     """Advice about turn N for a Pokemon that could not follow it then: not on the field, told to Protect when it did
     Protect, or told to attack a target that was behind Protect. Only a sentence that names its own turn is read, and a
-    switch-in or lead suggestion is never a presence claim (a bench Pokemon is off the field by definition)."""
+    switch-in or lead suggestion is never a presence claim (a bench Pokemon is off the field by definition). A species
+    on both teams with no owner written is flagged only when the fact holds for both copies; Protect advice without an
+    owner is read for the one player named earlier on its line, if any."""
     owners = _team_names(game_state)
     if not owners or game_state.outcome is None:
         return []
-    base = {forme: species for (_, forme), species in _forme_bases(game_state).items()}
+    bases = _forme_bases(game_state)
     present, shielded = _turn_facts(game_state)
+    who = _players_by_label(game_state)
+    label = re.compile(rf"(?<![\w-])(?:{alternation(list(who))})(?![\w-])", re.I)
+    owner = re.compile(rf"(?<![\w-])({alternation(list(who))}){MARK}(?:'s|’s){MARK}\s+$", re.I)
     pokemon = re.compile(rf"(?<![\w-]){MARK}(?P<mon>{alternation(list(owners))})(?![\w-])", re.I)
     issues: list[str] = []
-    for sentence in sentences(answer, list(owners)):
+    for sentence, earlier in _sentences_with_line(answer, list(owners)):
         turns = {turn for _, _, group in turn_groups(sentence) for turn in group}
         if len(turns) != 1 or not _ADVICE.search(sentence):
             continue
         (turn,) = turns
         if turn not in present:
             continue
-        on_field = {base.get(name, name) for name in present[turn]} | present[turn]
-        behind = {base.get(name, name) for name in shielded.get(turn, set())} | shielded.get(turn, set())
         for match in pokemon.finditer(sentence):
             clause = clause_around(sentence, match.start(), match.end())
             mon = canonical(match.group("mon"), owners)
             before = sentence[max(0, match.start() - 40):match.start()].lower()
             if re.match(r"[*_`]*['’]s\b", sentence[match.end():match.end() + 4]) or _NOT_THE_SUBJECT.search(before):
                 continue
-            if mon not in on_field and base.get(mon, mon) not in on_field:
+            left = sentence[:match.start()]
+            named = owner.search(left)
+            copies = {(player, bases.get((player, mon), mon))
+                      for player in _meant(named.group(1) if named else None, mon, owners, who)}
+            on_field = copies & present[turn]
+            if not on_field:
                 if _ADVICE.search(clause):
                     issues.append(f'"{match.group(0).strip("*_` ")}" (turn {turn}): it was not on the field on turn {turn}, '
                                   "so advice for that turn cannot involve it.")
                 continue
-            if mon not in behind and base.get(mon, mon) not in behind:
-                continue
-            # Only advice after the Pokemon is its own ("X could have used Protect"), and a narrated Protect is not advice.
+            behind = shielded.get(turn, set())
+            context = {who[found.group(0).casefold()] for found in label.finditer(earlier + left)}
+            told = on_field  # whose Protect is advised; the line's player says nothing about an attack's target
+            if named is None and len(context) == 1:
+                told = {copy for copy in on_field if copy[0] in context} or on_field
+            # The Pokemon is the subject ("X could have used Protect") or the one saved ("Protect could have saved X");
+            # a narrated Protect is not advice.
             own = clause[max(0, clause.find(match.group(0))):]
-            if (_ADVISED_PROTECT.search(own) and not _NARRATED_PROTECT.search(clause)
-                    and not re.search(r"\binstead\s+of\b", clause, re.I)):
+            saved = _PROTECT_WOULD_SAVE.search(left[:named.start()] if named else left)
+            if told <= behind and ((saved and not _INSTEAD_OF.search(left[:saved.start()])) or (
+                    _ADVISED_PROTECT.search(own) and not _NARRATED_PROTECT.search(clause)
+                    and not re.search(r"\binstead\s+of\b", clause, re.I))):
                 issues.append(f'"{clause.strip()}" (turn {turn}): {mon} did use Protect on turn {turn}.')
-            elif _ADVISED_TARGET.search(before) and not re.search(
+            elif on_field <= behind and _ADVISED_TARGET.search(before) and not re.search(
                     r"\b(?:protect|detect)[*_`]*\s+(?:on|against|from)\s+(?:\S+\s+)?$", before):
                 issues.append(f'"{clause.strip()}" (turn {turn}): {mon} was behind Protect on turn {turn}, so an attack '
                               "into it would have done nothing.")

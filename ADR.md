@@ -6423,7 +6423,7 @@ reports. PR #112 (`--fresh-dir`): `scripts/coaching_testbench.py`.
 
 ## ADR-089 — Register of the BO1 coaching bugs, fixes and improvements (six review points)
 
-Status: accepted (2026-11-30). Documentation only; no runtime change.
+Status: accepted (2026-11-30); kept up to date. The first version was documentation only.
 
 ### Context
 The user reviewed five answers of the 2026-11-24 report and three of the 2026-11-26 report. The second review led to six work
@@ -6455,6 +6455,7 @@ regression test exists. Tests are named without their `test_` prefix.
 | 2.2 | Only threats to the Pokemon leaving were considered, not the other opponent. | The strongest confirmed hit of either opponent decides (#109). | `the_switch_in_is_judged_against_the_other_opponent_too` |
 | 2.3 | The model advised switches the engine did not list. | `switch_advice_issues` joins the correction retry (#110, ADR-086). | `only_switches_the_engine_lists_may_be_advised` |
 | 2.4 | Check bug: a review of a switch that happened was read as advice. | A switch of that species logged on the named turn is narration (#113). | `a_switch_the_log_shows_on_that_turn_is_narration` |
+| 2.5 | Check bug: listed and logged switches were compared by species, so in a mirror one player's switch could hide bad advice to the other. | They are compared by player. The player comes from the owner or from "Ana should ... switching to X"; if neither is written, both count. | `in_a_mirror_one_sides_switch_does_not_hide_advice_to_the_other` |
 
 ### 3. Alternatives
 
@@ -6466,7 +6467,9 @@ regression test exists. Tests are named without their `test_` prefix.
 | 3.4 | Check bug: "used Protect while it could have used ..." was read as Protect advice. | A narrated Protect is not advice (#113). | Case added to the test in 3.3 |
 | 3.5 | Check bug: "Sneasler use Protect against Excadrill" was credited to Excadrill. | The Pokemon must come before the advice; "Protect against X" is not an attack on X (#113). **This caused 3.7.** | Case added to the test in 3.3 |
 | 3.6 | Preventive, no observed case: the second Pokemon of a suggested lead pair could be read as a presence claim. | Lead pairs are excluded (#113). | `a_lead_pair_is_not_a_presence_claim` |
-| 3.7 | **Open regression from #113:** "Protect could have saved Kingambit" is missed although Kingambit used Protect that turn. | Not fixed. Must catch this word order without bringing back 3.5. | None |
+| 3.7 | Regression from #113: "Protect could have saved Kingambit" was missed although Kingambit used Protect that turn. | That word order has its own rule, with "instead of", "rather than" and "not" excluded. | `protect_advice_is_read_in_both_word_orders` |
+| 3.8 | Check bug: presence and Protect facts were kept by species, so in a mirror one copy's Protect was charged to the other. | Facts are kept by player. If no owner is written, both copies must match; Protect advice uses the one player named earlier on the line, if any. | `in_a_mirror_presence_is_read_for_the_named_side` |
+| 3.9 | Check bug: a Pokemon switched out during a turn counted as off the field, so advice about its choice that turn was flagged. | The Pokemon a switch replaces counts as on the field that turn. | `a_pokemon_switched_out_on_a_turn_was_on_the_field_for_its_choices` |
 
 ### 4. Validators and figures
 
@@ -6529,7 +6532,7 @@ This anonymization is for the testbench and checkup. Normal product analyses use
 |---|---|---|---|
 | 1. Allies | 0 of 145 | 1 | A Pokemon credited to the wrong side |
 | 2. Switches | 0 of 145 | 3 | Switches the engine did not list |
-| 3. Alternatives | 0 of 145 | 3 (the stored report says 2) | An attack into Protect; a Pokemon off the field (ambiguous); a Protect already used (3.7, missed by the current check) |
+| 3. Alternatives | 0 of 145 | 3 (the stored report says 2) | An attack into Protect; a Pokemon off the field (ambiguous, no longer flagged since 3.8-3.9); a Protect already used (3.7, missed by #113) |
 | 4. Validators | not checked | 6 | KO claims that are too strong; moves or faints on the wrong turn or side |
 | 5. Coaching | 0 of 145 | 1 | Advice for the winner (text heuristic) |
 | 6. Names | 0 of 145 (1 of 107 Reg M-C games before 6.3) | 0 | |
@@ -6539,12 +6542,14 @@ violation of the rules the checkup tests, not proof that the evidence is correct
 reports keep the original count of 10.
 
 ### Open items
-1. Fix 3.7 and test both word orders.
+1. (Done: 3.7.) An unowned mirror species can still hide an error. In the ambiguous Whimsicott answer, the context suggests the
+   loser's copy, which was off the field, but the winner's copy had started the turn on it. The old rule flagged the answer only
+   because of bug 3.9.
 2. Add the missing tests: 1.4, 4.2, the prompt wording in 4.5, and the checkup gaps listed in ADR-088.
 3. Run the checkup on games no rule was tuned on, with the rules frozen first and warnings stored.
 4. A first-run flag on "should have aimed to target Sylveon ... earlier in the match" looked like a false positive because the
    advice was not about the flagged turn. That answer was not stored, so it was not settled or fixed.
-5. The exception in 2.4 matches turn and species, not player. In a mirror, one player's switch can hide bad advice to the other.
+5. (Done: 2.5.) A mirror switch with no owner or advised player written is still compared with both players.
 6. The anonymizer keeps Pokemon nicknames, which may be personal. They remain in the replay logs of the stored HTML reports. Player
    names also remain in earlier commits; removing them would require rewriting the public history.
 7. Coaching the winner has no production check. Swapped decisions (5.2) and other strategic judgments have no deterministic check.
@@ -6556,7 +6561,17 @@ reports keep the original count of 10.
 
 ### Alternatives considered
 - Leaving this history in separate ADRs and pull requests: rejected because bugs in the checks, such as 3.7, were easy to miss.
-- Fixing 3.7 here: left for its own change, so this one remains documentation only.
+- Fixing 3.7 in the first version: left for its own change, so that version remained documentation only.
+- For 3.8, staying silent whenever a mirror owner is unwritten: rejected because it hid a real error (an unowned Basculegion on a
+  line about Player A).
+
+### Rule comparison for 2.5 and 3.7-3.9 (2026-11-30)
+Old and new checks were compared on 300 stored BO1 answers (recorded, public and simulated games). The report files can hold more than
+one answer about the same game. There were four differences, all checked against the logs. The 3.7 error is flagged again.
+Three "not on the field" flags are gone: two Pokemon had started the turn on the field, and the third is the mirror case in
+open item 1. The other checks did not change. Two draft rules were corrected because of this comparison: one flagged "switching ...
+instead of using Protect would have preserved Charizard", and one hid the Basculegion error above. At least two of the answers no
+longer flagged contain other errors that no check detects.
 
 ### Consequences
 The register shows which fixes lack a guard and which rules have no observed case. It must be kept up to date; the linked ADRs and
@@ -6564,4 +6579,5 @@ tests remain the detailed record.
 
 ### Files touched
 `ADR.md`, `.claude/CLAUDE.md`, `.claude/skills/professorvgc-architect/` (skill and references), `README.md`,
-`docs/architecture.md`, `docs/diagrams/bo1-architecture.mmd`, `docs/architecture-blueprint.html`.
+`docs/architecture.md`, `docs/diagrams/bo1-architecture.mmd`, `docs/architecture-blueprint.html`. Fixes 2.5 and 3.7-3.9:
+`src/services/advice_claims.py`, `tests/test_advice_claims.py`.
