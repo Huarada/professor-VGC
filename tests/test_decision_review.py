@@ -75,6 +75,7 @@ class _ScriptedCalc:
         return SpeedComparison(
             faster=fast[0], slower=fast[1], faster_speed=slow[0], slower_speed=slow[1],
             is_tie=a == d, trick_room=request.field.trick_room,
+            attacker_first=None if a == d else (a > d) != request.field.trick_room,
         )
 
     def move_info(self, gen: int, move: str) -> MoveInfo:
@@ -221,3 +222,25 @@ def test_the_switch_in_is_judged_against_the_other_opponent_too():
                                              "|-damage|p1b: Incineroar|60/100\n|turn|2\n")
     assert _switches(log, {}) == ["Amoonguss"]
     assert _switches(log, {("Rillaboom", "Amoonguss", "Wood Hammer"): 55.0}) == []
+
+
+def _mirror_checks(tailwind_side: str) -> list[TurnCheck]:
+    return _checks("\n".join([
+        "|player|p1|Ash|", "|player|p2|Gary|", "|start",
+        "|switch|p1a: Garchomp|Garchomp, L50|100/100", "|switch|p1b: Incineroar|Incineroar, L50|100/100",
+        "|switch|p2a: Garchomp|Garchomp, L50|100/100", "|switch|p2b: Rillaboom|Rillaboom, L50|100/100",
+        "|turn|1", f"|-sidestart|{tailwind_side}|move: Tailwind",
+        "|move|p1a: Garchomp|Rock Slide|p2a: Garchomp", "|-damage|p2a: Garchomp|90/100",
+        "|move|p2a: Garchomp|Rock Slide|p1a: Garchomp", "|-damage|p1a: Garchomp|90/100", "|turn|2",
+    ]))[1]
+
+
+def test_a_mirror_match_knows_which_copy_moves_first():
+    """Names cannot tell two Garchomp apart, so the order used to be unknown (ADR-093)."""
+    for tailwind_side, faster in (("p1: Ash", "p1"), ("p2: Gary", "p2")):
+        for check in _mirror_checks(tailwind_side):
+            assert check.speed is not None
+            assert (check.speed.faster_player, check.speed.slower_player) == (faster, "p2" if faster == "p1" else "p1")
+            (threat,) = [t for t in check.incoming_threats if t.attacker == "Garchomp"]
+            assert threat.attacker_player != check.actor_player
+            assert threat.moves_first is (threat.attacker_player == faster)

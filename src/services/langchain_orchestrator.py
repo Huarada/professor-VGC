@@ -189,7 +189,7 @@ class LangChainAnalysisOrchestrator:
         history: Sequence[ChatMessage],
     ) -> SelectionPlan:
         species = candidate_species(game_state)
-        side_of = game_state.side_of()
+        sides = rosters(game_state)
         try:
             profile = current_review()
             raw = self._selection_chain.invoke(
@@ -197,7 +197,7 @@ class LangChainAnalysisOrchestrator:
                     "history": history,
                     "input": build_selection_input(
                         game_state.format_id,
-                        rosters(game_state),
+                        sides,
                         request.question,
                         outcome_summary(game_state),
                     ),
@@ -205,8 +205,8 @@ class LangChainAnalysisOrchestrator:
             )
         except Exception:  # noqa: BLE001 - parser/model failure -> deterministic fallback
             raw = "{}"
-        plan = parse_selection(raw, species, side_of)
-        return sanitize_plan(plan, species, self._max_matchups, side_of)
+        plan = parse_selection(raw, species, sides)
+        return sanitize_plan(plan, species, self._max_matchups, sides)
 
 
 def _as_lc_messages(history: Sequence[ChatMessage]) -> list[_LcMessage]:

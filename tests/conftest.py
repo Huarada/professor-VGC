@@ -87,6 +87,7 @@ class FakeCalcEngine:
             slower=request.defender.species,
             faster_speed=120,
             slower_speed=60,
+            attacker_first=True,
         )
 
     def move_info(self, gen: int, move: str) -> MoveInfo:

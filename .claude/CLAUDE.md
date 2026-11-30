@@ -135,7 +135,9 @@ These are hard invariants. Do not regress them.
    from moves and Pokémon confirmed this game. The ground truth is not compiled
    once for the whole game.
 5. **Matchups are cross-side only.** The 1st AI (selection) may never pair two
-   Pokémon from the same roster; a deterministic guardrail enforces it.
+   Pokémon from the same roster; a deterministic guardrail enforces it. A Pokémon is
+   identified by player + species, never by species alone: both sides can bring the
+   same one (ADR-093). BO3 inference uses participant + roster slot.
 6. **Metagame context covers all in-play Pokémon** (both sides), not just the
    leads or the selection focus.
 7. **Chaos rating tiers.** Use the **highest** rating cutoff (e.g. `-1760`) as the

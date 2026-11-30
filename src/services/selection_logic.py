@@ -1,100 +1,87 @@
 """Pure selection-plan logic shared by every orchestration backend.
 
 Includes a deterministic guardrail: a "matchup" only makes sense between two
-Pokemon on OPPOSITE sides. When the model returns same-side or unknown pairs,
-they are dropped and replaced by cross-side defaults, so the calc engine is
-never asked to evaluate a Pokemon against its own teammate.
+Pokemon on OPPOSITE sides. The model names each one as "p1 Garchomp"; a name
+without its side is read as every cross-side pair it can mean, so a species on
+both teams is never given to the wrong player (ADR-093). Same-side and unknown
+pairs are dropped, and with none left the cross-side defaults are used.
 """
 
 from __future__ import annotations
 
-import itertools
 import json
+import re
 from typing import Any, Mapping, Sequence
 
-from src.domain.models import SelectionPlan
+from src.domain.models import Matchup, SelectionPlan
+
+Rosters = Mapping[str, Sequence[str]]
+_SIDE = re.compile(r"^\s*(p[12])(?:'s|’s)?[\s:]+", re.I)
 
 
-def plan_from_payload(data: dict[str, Any]) -> SelectionPlan:
-    """Build a SelectionPlan from an already-decoded JSON mapping."""
-    matchups = [
-        (str(pair[0]), str(pair[1]))
-        for pair in data.get("matchups", [])
-        if isinstance(pair, (list, tuple)) and len(pair) == 2
-    ]
+def _read(text: object) -> tuple[str, str]:
+    """"p1 Garchomp" -> ("p1", "Garchomp"); the side is "" when not written."""
+    name = str(text).strip()
+    side = _SIDE.match(name)
+    return (side.group(1).lower(), name[side.end():].strip()) if side else ("", name)
+
+
+def _owners(text: object, rosters: Rosters) -> list[tuple[str, str]]:
+    side, species = _read(text)
+    return [(player, species) for player, names in rosters.items() if species in names and side in ("", player)]
+
+
+def _cross_side(attacker: object, defender: object, rosters: Rosters) -> list[Matchup]:
+    """Every cross-side matchup the two names can mean (several only for a mirrored species without its side)."""
+    return [Matchup(attacker_player=one, attacker=first, defender_player=two, defender=second)
+            for one, first in _owners(attacker, rosters) for two, second in _owners(defender, rosters) if one != two]
+
+
+def plan_from_payload(data: dict[str, Any], rosters: Rosters) -> SelectionPlan:
+    """Build a SelectionPlan of real, cross-side matchups from an already-decoded JSON mapping."""
+    matchups = [matchup for pair in data.get("matchups", []) if isinstance(pair, (list, tuple)) and len(pair) == 2
+                for matchup in _cross_side(pair[0], pair[1], rosters)]
     return SelectionPlan(
-        focus_species=[str(s) for s in data.get("focus_species", [])],
-        matchups=matchups,
+        focus_species=list(dict.fromkeys(_read(name)[1] for name in data.get("focus_species", []))),
+        matchups=list(dict.fromkeys(matchups)),
         rationale=str(data.get("rationale", "")),
     )
 
 
-def cross_side_matchups(side_of: Mapping[str, str], limit: int = 6) -> list[tuple[str, str]]:
+def cross_side_matchups(rosters: Rosters, limit: int = 6) -> list[Matchup]:
     """Enumerate ordered attacker->defender pairs across opposing sides."""
-    pairs: list[tuple[str, str]] = []
-    species = list(side_of.keys())
-    for attacker, defender in itertools.permutations(species, 2):
-        if side_of.get(attacker) != side_of.get(defender):
-            pairs.append((attacker, defender))
+    everyone = [(player, name) for player, names in rosters.items() for name in names]
+    pairs = [Matchup(attacker_player=one, attacker=first, defender_player=two, defender=second)
+             for one, first in everyone for two, second in everyone if one != two]
     return pairs[:limit]
 
 
-def fallback_plan(species: Sequence[str], side_of: Mapping[str, str] | None) -> SelectionPlan:
+def fallback_plan(species: Sequence[str], rosters: Rosters) -> SelectionPlan:
     """Deterministic degradation when the model output is unusable."""
-    if side_of:
-        matchups = cross_side_matchups(side_of)
-    else:
-        matchups = list(itertools.permutations(list(species)[:4], 2))
     return SelectionPlan(
         focus_species=list(species),
-        matchups=matchups,
+        matchups=cross_side_matchups(rosters),
         rationale="Fallback: model output unusable; derived from the battle state.",
     )
 
 
-def parse_selection(
-    raw: str | dict[str, Any],
-    species: Sequence[str],
-    side_of: Mapping[str, str] | None = None,
-) -> SelectionPlan:
+def parse_selection(raw: str | dict[str, Any], species: Sequence[str], rosters: Rosters) -> SelectionPlan:
     """Parse a raw model response (JSON string or dict) into a SelectionPlan."""
-    if isinstance(raw, dict):
-        try:
-            return plan_from_payload(raw)
-        except (TypeError, ValueError):
-            return fallback_plan(species, side_of)
     try:
-        data = json.loads(raw)
-        return plan_from_payload(data)
-    except (json.JSONDecodeError, TypeError, ValueError):
-        return fallback_plan(species, side_of)
+        data = raw if isinstance(raw, dict) else json.loads(raw)
+        return plan_from_payload(data, rosters)
+    except (json.JSONDecodeError, AttributeError, TypeError, ValueError):
+        return fallback_plan(species, rosters)
 
 
-def sanitize_plan(
-    plan: SelectionPlan,
-    species: Sequence[str],
-    max_matchups: int,
-    side_of: Mapping[str, str] | None = None,
-) -> SelectionPlan:
+def sanitize_plan(plan: SelectionPlan, species: Sequence[str], max_matchups: int, rosters: Rosters) -> SelectionPlan:
     """Keep only real, cross-side matchups and cap the matchup count."""
     valid = set(species)
-    focus = [s for s in plan.focus_species if s in valid] or list(species)
-    matchups: list[tuple[str, str]] = []
-    for a, b in plan.matchups:
-        if a not in valid or b not in valid or a == b:
-            continue
-        # Enforce opposite sides when side membership is known.
-        if side_of is not None and side_of.get(a) == side_of.get(b):
-            continue
-        matchups.append((a, b))
-    if not matchups:
-        if side_of:
-            matchups = cross_side_matchups(side_of, limit=max_matchups)
-        else:
-            matchups = list(itertools.permutations(list(species)[:3], 2))
+    real = [m for m in plan.matchups if m.attacker_player != m.defender_player
+            and m.attacker in rosters.get(m.attacker_player, ()) and m.defender in rosters.get(m.defender_player, ())]
     return SelectionPlan(
-        focus_species=focus,
-        matchups=matchups[:max_matchups],
+        focus_species=[name for name in plan.focus_species if name in valid] or list(species),
+        matchups=(real or cross_side_matchups(rosters, limit=max_matchups))[:max_matchups],
         rationale=plan.rationale,
     )
 

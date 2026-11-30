@@ -6704,3 +6704,54 @@ public uploads, not a random sample of all players. After this result, these gam
 `scripts/coaching_checkup.py` (warnings, commit, model, failed calls and overall summary),
 `scripts/faithfulness_benchmark/replay_corpus.py` (system trust store), `tests/test_coaching_checkup.py`. Results:
 `docs/validation/coaching/2026-11-30-checkup-holdout-145.{json,md}`.
+
+## ADR-093 — Matchups and speed order identify a Pokemon by player and species
+
+Status: accepted (2026-11-30). First P0 finding of the 2026-11-30 audit.
+
+### Context
+Both sides brought the same species in 75 of 200 development games (38%). Matchup selection used `GameState.side_of()`, which
+gives each species to one player. When both sides had a Garchomp, only p1's counted:
+
+- Garchomp against Garchomp was dropped because the names were equal.
+- p2's Garchomp against p1's other Pokemon was dropped as a same-side pair. In the 39 mirror games of a 98-game comparison, 482
+  of the 1,224 real cross-side matchups (39%) could not be selected.
+- A verdict did not say which player owned each Pokemon.
+- Speed results only named the two Pokemon. In a mirror, the decision review could not tell which would move first, so it left
+  the order unknown and could miss speed-control options. It did not report a wrong order.
+
+With a replay, the per-move facts already identified Pokemon by player and species.
+
+### Decision
+- `Matchup` (attacker player, attacker, defender player, defender) replaces pairs of names in `SelectionPlan`. `MatchupVerdict`
+  and the speed results also say who owns each Pokemon.
+- The selection model writes each Pokemon's side ("p1 Garchomp"). If it does not, every cross-side pair the names can mean is
+  kept. A Pokemon is never given to a player who did not bring it. The existing matchup limit still applies.
+- `SpeedComparison.attacker_first` comes from the calculator adapter, which knows both speeds. It is empty for a tie.
+  `owned_by()` adds the players after the calculation, so cached results can be reused safely.
+- **Roster slot:** the audit proposed player + slot + Pokemon. Within one game, player + species is enough: none of 936 recorded
+  or simulated teams repeats a species, and battle slots change during a game. BO3 inference, which follows Pokemon across
+  games, keeps participant + roster slot.
+- `side_of()` remains for input without player data. Its docstring says that it keeps only one owner for a mirrored species.
+
+### Alternatives considered
+- Changing `side_of()` to return several owners: rejected because each caller would still have to choose one.
+- Dropping a mirrored name without a side: rejected because it would still lose valid matchups.
+- Comparing speed by name plus speed value: rejected because the values can be equal, and the adapter already knows the order.
+
+### Consequences
+Evidence before and after, on 98 development games with the real calculator and no model calls (the new fields were ignored):
+
+- **59 games without a mirror:** turn checks, Protect reads and timelines are identical.
+- **39 games with a mirror:** all 1,224 cross-side matchups can be selected, up from 742. The speed order of 34 threats is now
+  known; none was lost or reversed. One speed-control option was added. Nothing else changed.
+
+Tests cover mirrors, p1/p2 swaps, nicknames, names without a side, and the real calculator (including Trick Room and ties). The
+selection prompt changed, but its effect on answers was not measured. This does not fix the text errors found in ADR-092, such
+as advice about the other side's Pokemon.
+
+### Files touched
+`src/domain/models.py`, `src/adapters/calc/smogon_calc_adapter.py`,
+`src/services/{selection_logic,selection_service,adk_orchestrator,langchain_orchestrator,matchup_evaluator,turn_simulator,decision_review}.py`,
+`src/adapters/llm/prompts/{selection_system,explanation_system}.txt`, `src/ui/results.py`,
+`scripts/faithfulness_benchmark/damage_error_metrics.py`, tests, `.claude/CLAUDE.md` and the architect skill's `ddd-map.md`.
