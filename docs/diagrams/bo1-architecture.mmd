@@ -8,5 +8,9 @@ flowchart TD
     truth --> context["Regulation-scoped Chaos and strategy adapters"]
     context --> sources["Firestore and official Smogon data"]
     truth --> explain["LLM explanation with evidence and read-only tools"]
-    explain --> guard["Validate supported rules and roster"]
-    guard --> result["AnalysisResult: answer, evidence and battle viewer"]
+    explain --> guard["Rules and roster guard: at most one correction each"]
+    guard --> checks{"Issues found by narration and advice checks?"}
+    checks -->|"no"| result["AnalysisResult: answer, evidence, warnings and battle viewer"]
+    checks -->|"yes"| retry["One corrected answer, guarded again"]
+    retry --> recheck["Repeat the checks; remaining issues become warnings"]
+    recheck --> result

@@ -15,7 +15,7 @@ svg { max-width: none !important; }
 </head>
 <body><main>
 <h1>ProfessorVGC architecture</h1>
-<p>Current source view: 2026-11-11. Pokemon Champions only; BO1 and BO3 are separate use cases.</p>
+<p>Current source view: 2026-11-30. Pokemon Champions only; BO1 and BO3 are separate use cases.</p>
 <p><a href="architecture.md">Architecture and source map</a> ? <a href="../README.md">Project overview</a> ? <a href="bo3-inference/README.md">Inference methodology</a></p>
 <p>Runtime arrows show calls; dependency arrows show code imports. BO3 infers native stat points and nature from eligible damage. IVs are fixed at 31. Caps: 32 per stat and 66 total. Bounded search remains explicitly incomplete.</p>
 <p>Diagrams load Mermaid from a CDN. Without network access, the Mermaid source remains visible below.</p>
@@ -61,6 +61,22 @@ svg { max-width: none !important; }
     single --&gt; provider
     series --&gt;|&quot;typed series evidence&quot;| provider
     provider --&gt; llm
+</pre></section><section><h2>BO1 review and answer checks</h2><pre class="mermaid">flowchart TD
+    input[&quot;Streamlit BO1: one replay and question&quot;] --&gt; pipeline[&quot;AnalysisPipeline: ADK, LangChain or native&quot;]
+    pipeline --&gt; parse[&quot;Parse replay and validate Champions regulation&quot;]
+    parse --&gt; selection[&quot;Structured matchup selection with deterministic validation&quot;]
+    selection --&gt; truth[&quot;GroundTruthAssembler: typed battle evidence&quot;]
+    truth --&gt; calc[&quot;CalcEngineAdapter: forward damage and speed&quot;]
+    calc --&gt; worker[&quot;Node worker: Champions calculator&quot;]
+    truth --&gt; context[&quot;Regulation-scoped Chaos and strategy adapters&quot;]
+    context --&gt; sources[&quot;Firestore and official Smogon data&quot;]
+    truth --&gt; explain[&quot;LLM explanation with evidence and read-only tools&quot;]
+    explain --&gt; guard[&quot;Rules and roster guard: at most one correction each&quot;]
+    guard --&gt; checks{&quot;Issues found by narration and advice checks?&quot;}
+    checks --&gt;|&quot;no&quot;| result[&quot;AnalysisResult: answer, evidence, warnings and battle viewer&quot;]
+    checks --&gt;|&quot;yes&quot;| retry[&quot;One corrected answer, guarded again&quot;]
+    retry --&gt; recheck[&quot;Repeat the checks; remaining issues become warnings&quot;]
+    recheck --&gt; result
 </pre></section><section><h2>BO3 game-review scheduling</h2><pre class="mermaid">flowchart LR
     replay[&quot;Validated BO3 game&quot;] --&gt; selection[&quot;LLM matchup selection&quot;]
     replay --&gt; prefetch[&quot;Metagame and strategy prefetch&quot;]
