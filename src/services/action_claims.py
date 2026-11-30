@@ -11,7 +11,8 @@ from __future__ import annotations
 import re
 
 from src.domain.models import BattleEvent, GameState
-from src.services.faint_timing import _forme_bases, clause_around, sentences, turn_groups
+from src.services.battle_context import forme_bases
+from src.services.faint_timing import clause_around, sentences, turn_groups
 from src.services.side_attribution import MARK, alternation, canonical, owners_by_species
 
 _HYPOTHETICAL = re.compile(r"\b(?:would|could|might|may|should|can|if|chance|potential|possible|likely|rather)\b", re.I)
@@ -41,7 +42,7 @@ def action_claim_issues(answer: str, game_state: GameState) -> list[str]:
         return []
     labels = {side.player: side.player_name or side.player for side in game_state.sides}
     who = {name.casefold(): player for player, name in labels.items()} | {player: player for player in labels}
-    base = _forme_bases(game_state)
+    base = forme_bases(game_state)
     moves = alternation(sorted({event.move for event in events}))
     holder, species = alternation(list(who)), alternation(list(owners))
     possessive = rf"(?:{MARK}(?P<who>{holder}){MARK}(?:'s|’s){MARK}\s+)?"

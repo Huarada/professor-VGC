@@ -237,8 +237,8 @@ professor-VGC/
 │   │   ├── battle_context.py                 # rosters/candidates/outcome summary
 │   │   ├── turning_point.py                  # BO1 decisive turn + whether the question asks for it
 │   │   ├── wasted_actions.py, side_labels.py # BO1 lost actions / partner synergies; owner names
-│   │   ├── side_attribution.py               # BO1 narration checks + the correction note
-│   │   ├── {faint_timing,action_claims,turning_claim,damage_wording,advice_claims}.py  # BO1 answer checks
+│   │   ├── answer_checks.py                  # BO1 narration checks entry point + the correction note (ADR-090)
+│   │   ├── {side_attribution,faint_timing,action_claims,turning_claim,damage_wording,advice_claims}.py  # BO1 answer checks
 │   │   ├── concept_tracking.py               # recurring-topic signal from memory
 │   │   ├── suggestion_service.py             # improvement intent + sets/stats
 │   │   ├── usage_quota.py                    # per-visitor daily provider quota (ADR-036)

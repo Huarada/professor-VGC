@@ -274,7 +274,8 @@ def run_case(case: Case, container: Any, judge_llm: Any, claim_llm: Any, args: a
     from src.domain.models import AnalysisRequest
     from src.domain.series import Bo3AnalysisRequest
     from src.services.advice_claims import advice_issues
-    from src.services.side_attribution import narration_issues, owners_by_species
+    from src.services.answer_checks import narration_issues
+    from src.services.side_attribution import owners_by_species
 
     question = QUESTIONS[case.question]
     case = Case(case.id, case.mode, case.question, anonymous_games(case.games), case.source)

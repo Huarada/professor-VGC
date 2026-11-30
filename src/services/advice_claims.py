@@ -12,7 +12,9 @@ from __future__ import annotations
 import re
 
 from src.domain.models import DecisionKind, GameState, TurnCheck
-from src.services.faint_timing import _forme_bases, clause_around, sentences, turn_groups
+from src.services.battle_context import forme_bases
+from src.services.battle_moment import protected_by_turn
+from src.services.faint_timing import clause_around, sentences, turn_groups
 from src.services.side_attribution import MARK, alternation, canonical, owners_by_species
 
 _KO_CLAIM = re.compile(r"(?P<guaranteed>guaranteed\s+(?:an?\s+)?)?(?:(?P<n>[1-4])HKO|(?P<o>OHKO|one[-\s]hit\s+KO))", re.I)
@@ -74,7 +76,7 @@ def ko_claim_issues(answer: str, game_state: GameState, checks: list[TurnCheck])
     computed = _computed(checks)
     if not owners or not computed:
         return []
-    base = {forme: species for (_, forme), species in _forme_bases(game_state).items()}
+    base = {forme: species for (_, forme), species in forme_bases(game_state).items()}
     # Every move of the game, not only computed ones: a claim about an uncomputed move must not fall back to an earlier one.
     events = game_state.outcome.events if game_state.outcome else []
     known = ({move for move, _ in computed} | {event.move.casefold() for event in events if event.move}
@@ -181,8 +183,6 @@ def switch_advice_issues(answer: str, game_state: GameState, checks: list[TurnCh
     return list(dict.fromkeys(issues))
 
 
-_SELF_PROTECT = frozenset({"protect", "detect", "spikyshield", "banefulbunker", "kingsshield", "silktrap",
-                           "burningbulwark", "obstruct"})
 # Who the advice is NOT about: an attacker ("from Dragalge"), a switch-in, a suggested lead.
 _NOT_THE_SUBJECT = re.compile(r"(?:\b(?:from|by|of)\s+(?:\S+\s+)?|\b(?:switch\w*|swap\w*|bring\w*|go(?:ing)?)\s+(?:\S+\s+){0,3}?"
                               r"(?:to|into|for|in|with)\s+(?:\S+\s+)?|\blead\w*\s+(?:with\s+)?(?:\S+\s+(?:and|&)\s+)?(?:\S+\s+)?|\bwith\s+)$", re.I)
@@ -200,9 +200,8 @@ _ADVISED_TARGET = re.compile(r"\b(?:could|should|would|might|consider\w*|better)
 def _turn_facts(game_state: GameState) -> tuple[dict[int, set[tuple[str, str]]], dict[int, set[tuple[str, str]]]]:
     """turn -> (player, base species) on the field at some point of it, and turn -> those behind their own Protect."""
     present: dict[int, set[tuple[str, str]]] = {}
-    shielded: dict[int, set[tuple[str, str]]] = {}
     slots: dict[tuple[str, str], tuple[str, str]] = {}
-    bases = _forme_bases(game_state)
+    bases = forme_bases(game_state)
 
     def key(player: str, name: str) -> tuple[str, str]:
         return player, bases.get((player, name), name)
@@ -220,11 +219,8 @@ def _turn_facts(game_state: GameState) -> tuple[dict[int, set[tuple[str, str]]],
         present.setdefault(event.turn, set()).add(key(event.actor_player, event.actor))
         if event.state is not None:
             present[event.turn] |= {key(player, name) for player, names in event.state.active.items() for name in names}
-        if re.sub(r"[^a-z]", "", event.move.lower()) in _SELF_PROTECT and "failed" not in event.effects:
-            shielded.setdefault(event.turn, set()).add(key(event.actor_player, event.actor))
-        shielded.setdefault(event.turn, set()).update(
-            key(hit.player, hit.species) for hit in event.hits
-            if re.sub(r"[^a-z]", "", hit.blocked_by.lower()) in _SELF_PROTECT)
+    shielded = {turn: {key(*mon) for mon in guarded}
+                for turn, guarded in protected_by_turn(outcome.events if outcome else []).items()}
     return present, shielded
 
 
@@ -248,7 +244,7 @@ def presence_issues(answer: str, game_state: GameState) -> list[str]:
     owners = _team_names(game_state)
     if not owners or game_state.outcome is None:
         return []
-    bases = _forme_bases(game_state)
+    bases = forme_bases(game_state)
     present, shielded = _turn_facts(game_state)
     who = _players_by_label(game_state)
     label = re.compile(rf"(?<![\w-])(?:{alternation(list(who))})(?![\w-])", re.I)
