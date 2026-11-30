@@ -72,7 +72,7 @@ from src.services.evidence_prefetch import PrefetchedReviewContext
 from src.services.matchup_evaluator import MatchupEvaluator, collect_strategies
 from src.services.regulation_guard import RegulationGuard
 from src.services.advice_claims import advice_issues
-from src.services.side_attribution import correction_note, narration_issues
+from src.services.answer_checks import correction_note, narration_issues
 from src.services.side_labels import label_sides, side_names
 from src.services.turning_point import asks_turning_point, find_turning_point
 from src.services.wasted_actions import find_ally_synergies, find_wasted_actions

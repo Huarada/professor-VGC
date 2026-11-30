@@ -25,7 +25,7 @@ from src.domain.models import (
 )
 from src.domain.names import to_id
 from src.domain.regulation import calc_generation
-from src.services.battle_moment import BoostLedger, Combatant, MoveMoment
+from src.services.battle_moment import BoostLedger, Combatant, MoveMoment, protected_by_turn
 from src.services.decision_review import DecisionReviewer
 from src.services.matchup_evaluator import MatchupEvaluator
 
@@ -122,25 +122,6 @@ def _berry_contradicted(
     )
 
 
-# Moves that shield only their user; Wide Guard / Quick Guard and the like do not stop every move.
-_SELF_PROTECT = frozenset({"protect", "detect", "spikyshield", "banefulbunker", "kingsshield", "silktrap",
-                           "burningbulwark", "obstruct"})
-
-
-def _protected_by_turn(events: list[BattleEvent]) -> dict[int, set[Combatant]]:
-    """turn -> Pokemon behind their own Protect that turn: they could neither be hit nor attack (ADR-086)."""
-    found: dict[int, set[Combatant]] = {}
-    for event in events:
-        if event.kind != "move":
-            continue
-        if to_id(event.move) in _SELF_PROTECT and "failed" not in event.effects:
-            found.setdefault(event.turn, set()).add((event.actor_player, event.actor))
-        for hit in event.hits:
-            if to_id(hit.blocked_by) in _SELF_PROTECT:
-                found.setdefault(event.turn, set()).add((hit.player, hit.species))
-    return found
-
-
 class TurnReplaySimulator:
     """Re-runs the deterministic engine for each action in the battle timeline."""
 
@@ -164,7 +145,7 @@ class TurnReplaySimulator:
         boosts: BoostLedger = {}
 
         eaten = _items_eaten_per_move(game_state.outcome.events)
-        protected = _protected_by_turn(game_state.outcome.events)
+        protected = protected_by_turn(game_state.outcome.events)
         for index, event in enumerate(game_state.outcome.events):
             if event.kind == "switch":
                 boosts[(event.actor_player, event.actor)] = {}

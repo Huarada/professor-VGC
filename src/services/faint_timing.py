@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 
 from src.domain.models import GameState
+from src.services.battle_context import forme_bases
 from src.services.side_attribution import MARK, alternation, canonical, owners_by_species
 
 _TURN = re.compile(r"(?<![\w-])turns?\s+(\d+(?:\s*(?:,|and|&|-|–|to)\s*\d+)*)(?![\w-])", re.I)
@@ -21,12 +22,6 @@ _HYPOTHETICAL = re.compile(
 _CLAUSE_END = re.compile(r"[,;:()—–]|\s-\s")
 _THIS_TURN = re.compile(r"\b(?:this|that|the same)\s+(?:\w+\s+)?turn\b", re.I)
 _MASK = "․"  # one-dot leader: keeps "Mr. Rime" from being split as a sentence end
-
-
-def _forme_bases(game_state: GameState) -> dict[tuple[str, str], str]:
-    """(player, forme) -> the species the side brought, so a Mega shares its base Pokemon's faint."""
-    return {(side.player, forme): mon.species
-            for side in game_state.sides for mon in side.team for forme in mon.battle_formes}
 
 
 def _faint_turns(game_state: GameState, base: dict[tuple[str, str], str]) -> dict[tuple[str, str], set[int]]:
@@ -79,7 +74,7 @@ def faint_timing_issues(answer: str, game_state: GameState) -> list[str]:
     # "... on Dragonite, which had 2% left, causing a faint": the relative clause belongs to the victim.
     clause = re.compile(rf"(?<![\w-]){possessive}{MARK}(?P<mon>{species}){MARK},?\s+(?:which|who|that)\b[^.;!?]{{0,80}}?"
                         r"(?:caus|result|lead)\w*\s+(?:in\s+|to\s+)?(?:a\s+|its\s+|the\s+)?(?:faint|KO)", re.I)
-    base = _forme_bases(game_state)
+    base = forme_bases(game_state)
     faints = _faint_turns(game_state, base)
     issues: list[str] = []
     previous: set[int] = set()

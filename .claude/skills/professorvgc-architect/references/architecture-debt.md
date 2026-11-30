@@ -19,20 +19,14 @@ misplaced `SmogonSuggestionSource` port, provider-resolution repetition
 (`Container._resolve_provider`), `_noop()`, mutable value objects,
 `BattleEvent.kind` as a plain `str`, and the monolithic `ui/app.py`.
 
+Paid down in ADR-090 (2026-11-30): the import cycle in the BO1 answer checks, the duplicated
+Protect rule and the private helper shared by three modules. The separate Protect list in
+`scripts/coaching_checkup.py` is intentional: it is the independent reading.
+
 ### P2 — `src/api/app.py` builds adapters (ADR-076)
 It imports and creates `FirestoreConversationMemory` and `SqliteConversationMemory`.
 Move their construction to `Container`. `JobStore` is a Protocol in `src/api/jobs.py`;
 move it to the domain only if a service needs it.
-
-### P2 — Cycle in the BO1 answer checks
-`side_attribution.narration_issues` imports four checks inside the function because some
-of them import `side_attribution`. Move `narration_issues` and `correction_note` to their
-own module.
-
-### P2 — Duplicated Protect rule and a shared private helper
-`_SELF_PROTECT` is in both `turn_simulator.py` and `advice_claims.py`; keep one definition.
-The separate list in `scripts/coaching_checkup.py` is intentional: it is the independent
-reading. `_forme_bases` (`faint_timing.py`) is private but imported by two modules.
 
 ### P2 — Growing set of text rules
 Prefer evidence to new regexes (ADR-010). Open cases are in

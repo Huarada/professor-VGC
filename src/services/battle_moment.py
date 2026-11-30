@@ -265,3 +265,22 @@ class MoveMoment:
         if "helping hand" in self.event.effects:
             labels.append(f"Helping Hand ({self.event.actor})")
         return labels
+
+
+# Moves that shield only their user; Wide Guard / Quick Guard and the like do not stop every move.
+_SELF_PROTECT = frozenset({"protect", "detect", "spikyshield", "banefulbunker", "kingsshield", "silktrap",
+                           "burningbulwark", "obstruct"})
+
+
+def protected_by_turn(events: list[BattleEvent]) -> dict[int, set[Combatant]]:
+    """turn -> Pokemon behind their own Protect that turn: they could neither be hit nor attack (ADR-086)."""
+    found: dict[int, set[Combatant]] = {}
+    for event in events:
+        if event.kind != "move":
+            continue
+        if to_id(event.move) in _SELF_PROTECT and "failed" not in event.effects:
+            found.setdefault(event.turn, set()).add((event.actor_player, event.actor))
+        for hit in event.hits:
+            if to_id(hit.blocked_by) in _SELF_PROTECT:
+                found.setdefault(event.turn, set()).add((hit.player, hit.species))
+    return found

@@ -6586,3 +6586,34 @@ tests remain the detailed record.
 `ADR.md`, `.claude/CLAUDE.md`, `.claude/skills/professorvgc-architect/` (skill and references), `README.md`,
 `docs/architecture.md`, `docs/diagrams/bo1-architecture.mmd`, `docs/architecture-blueprint.html`. Fixes 2.5 and 3.7-3.9:
 `src/services/advice_claims.py`, `tests/test_advice_claims.py`.
+
+## ADR-090 — One entry point for the BO1 answer checks and one Protect rule
+
+Status: accepted (2026-11-30). Refactor; no behavior change.
+
+### Context
+`side_attribution.narration_issues` imported other checks inside the function because two of them, `faint_timing` and
+`action_claims`, import `side_attribution`. "Who was behind Protect this turn" was implemented in both `turn_simulator.py` and
+`advice_claims.py`, so the engine and the check on its advice could drift apart. `_forme_bases` was private but imported by two
+other modules.
+
+### Decision
+- `services/answer_checks.py` holds `narration_issues` and `correction_note`. It imports the checks, and none of them imports it.
+- `battle_moment.protected_by_turn` is the only production Protect rule. The simulator uses it directly, and the advice checks
+  convert its result to base species.
+- `battle_context.forme_bases` is public, next to the other roster queries.
+- `scripts/coaching_checkup.py` keeps its own reading of the raw log, so the checkup stays independent.
+
+### Alternatives considered
+- Sharing only the list of Protect moves: rejected because the rule around it would still be duplicated.
+- Moving the advice checks into `answer_checks.py`: not needed to remove the cycle. Their callers already combine the two results.
+
+### Consequences
+The flags on 300 stored answers are identical before and after. So are the turn checks, Protect reads and timelines of 98 real
+games (same hash). No runtime import cycle remains among the `src/services/*.py` modules (subpackages were not checked);
+`evidence_prefetch` imports `ground_truth` only for type checking.
+
+### Files touched
+`src/services/{answer_checks,side_attribution,faint_timing,action_claims,advice_claims,battle_context,battle_moment,turn_simulator,ground_truth}.py`,
+`scripts/coaching_testbench.py`, `tests/test_bo1_side_labels_and_actions.py`, `.claude/CLAUDE.md`, the skill's
+`architecture-debt.md`, `docs/architecture.md`.

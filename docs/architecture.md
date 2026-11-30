@@ -169,7 +169,7 @@ flowchart LR
 | Inference contracts, legal families, HP compatibility and graph components | `src/domain/bo3_inference/` |
 | BO1 evidence and interchangeable orchestration | `src/services/ground_truth.py`, `analysis_service.py`, `adk_orchestrator.py`, `langchain_orchestrator.py` |
 | BO1 evidence for coaching | `src/services/turning_point.py`, `wasted_actions.py`, `side_labels.py`, `decision_review.py` |
-| BO1 answer checks and correction note | `src/services/side_attribution.py`, `faint_timing.py`, `action_claims.py`, `turning_claim.py`, `damage_wording.py`, `advice_claims.py` |
+| BO1 answer checks and correction note | `src/services/answer_checks.py`, `side_attribution.py`, `faint_timing.py`, `action_claims.py`, `turning_claim.py`, `damage_wording.py`, `advice_claims.py` |
 | Coaching validation | `scripts/coaching_testbench.py`, `scripts/coaching_checkup.py` |
 | React/FastAPI beta | `src/api/`, `web/` |
 | BO3 context prefetch and isolated game sessions | `src/services/evidence_prefetch.py`, `series_analysis.py`, `bo3_evidence_publication.py` |

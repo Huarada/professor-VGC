@@ -21,6 +21,12 @@ def rosters(game_state: GameState) -> dict[str, list[str]]:
     return result
 
 
+def forme_bases(game_state: GameState) -> dict[tuple[str, str], str]:
+    """(player, forme) -> the species the side brought, so a Mega shares its base Pokemon's faint."""
+    return {(side.player, forme): mon.species
+            for side in game_state.sides for mon in side.team for forme in mon.battle_formes}
+
+
 def candidate_species(game_state: GameState) -> list[str]:
     """Flat, de-duplicated list of the species worth analyzing."""
     seen: dict[str, None] = {}
