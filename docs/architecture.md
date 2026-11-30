@@ -182,8 +182,8 @@ flowchart LR
 | Composition and presentation | `src/services/container.py`, `src/ui/` |
 
 Domain code has no adapter or service dependency. Services consume domain ports;
-`Container` is the composition root that knows concrete adapters. One exception
-remains: `src/api/app.py` builds its conversation-memory adapters. The UI invokes
+`Container` is the composition root that knows concrete adapters;
+`tests/test_layer_boundaries.py` enforces the dependency rule. The UI invokes
 application use cases and renders typed results. Ports and Adapters separates
 external formats; immutable value objects/checkpoints, candidate factories and
 memoized projections preserve the same inference semantics across backends.

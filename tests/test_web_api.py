@@ -238,7 +238,7 @@ def test_cloud_worker_rejects_unauthenticated_and_foreign_tokens(monkeypatch: An
     import src.api.app as web
 
     monkeypatch.setattr(web, "CloudJobStore", lambda *a, **k: _Store())
-    monkeypatch.setattr(web, "FirestoreConversationMemory", lambda *_: None)
+    monkeypatch.setattr(web.Container, "firestore_memory", lambda *_: None)
     for key, value in {"PROFESSORVGC_WEB_BACKEND": "cloud", "PROFESSORVGC_WEB_ROLE": "worker",
                        "PROFESSORVGC_FIRESTORE_PROJECT_ID": "p", "PROFESSORVGC_WEB_ARTIFACT_BUCKET": "b",
                        "PROFESSORVGC_WEB_WORKER_URL": "https://worker.example",

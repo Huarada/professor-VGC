@@ -84,7 +84,7 @@ ui ──► services (application) ──► domain ◄── adapters (infrast
 | `src/services` | `src.domain`, other services | concrete adapters, SDKs (`openai`, `google.*`, `langchain*`) at module level |
 | `src/adapters` | `src.domain`, SDKs, `src.config` | `src.services`, `src.ui` |
 | `src/ui` | `src.services.container`, `src.domain` models (DTOs) | adapters directly, SDKs |
-| `src/api` (beta, ADR-076) | services, domain, FastAPI; its own job store and task queue SDKs | `src.adapters` (one known exception in `app.py`, see the debt list), battle rules |
+| `src/api` (beta, ADR-076) | services, domain, FastAPI; its own job store and task queue SDKs | `src.adapters`, `src.ui`, battle rules |
 | `services/container.py` | everything | — (it is the only place that knows concrete classes) |
 
 Rules of thumb:

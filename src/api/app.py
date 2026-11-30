@@ -14,10 +14,6 @@ from typing import Any, cast
 from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 
-from src.adapters.memory.firestore_conversation_memory import (
-    FirestoreConversationMemory,
-)
-from src.adapters.memory.sqlite_conversation_memory import SqliteConversationMemory
 from src.api.cloud_jobs import CloudJobStore
 from src.api.cloud_queue import CloudTaskDispatcher, verify_task_token
 from src.api.contracts import AnalysisInput, ImportInput
@@ -86,7 +82,7 @@ def create_app(*, store: JobStore | None = None,
             raise RuntimeError("Cloud web jobs require a Firestore project and private artifact bucket.")
         store = store or CloudJobStore(project, bucket,
                                       quota_collection=os.getenv("PROFESSORVGC_USAGE_QUOTA_COLLECTION", "usage_quota"))
-        memory = FirestoreConversationMemory(project)
+        memory = Container.firestore_memory(project)
         if role == "api" and background:
             dispatcher = CloudTaskDispatcher(
                 project=project, location=os.getenv("PROFESSORVGC_WEB_TASK_LOCATION", ""),
@@ -97,7 +93,7 @@ def create_app(*, store: JobStore | None = None,
         store = store or SqliteJobStore(_ROOT / ".cache" / "web" / "jobs.sqlite3")
         if not isinstance(store, SqliteJobStore):
             raise RuntimeError("Local web jobs require a SQLite job store.")
-        memory = SqliteConversationMemory(store.path)
+        memory = Container.sqlite_memory(store.path)
     if container_factory is None:
         container_factory = lambda: Container(memory=memory)
     runner = AnalysisRunner(store, container_factory)

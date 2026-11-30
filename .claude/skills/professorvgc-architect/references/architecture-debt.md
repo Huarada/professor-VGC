@@ -23,10 +23,11 @@ Paid down in ADR-090 (2026-11-30): the import cycle in the BO1 answer checks, th
 Protect rule and the private helper shared by three modules. The separate Protect list in
 `scripts/coaching_checkup.py` is intentional: it is the independent reading.
 
-### P2 — `src/api/app.py` builds adapters (ADR-076)
-It imports and creates `FirestoreConversationMemory` and `SqliteConversationMemory`.
-Move their construction to `Container`. `JobStore` is a Protocol in `src/api/jobs.py`;
-move it to the domain only if a service needs it.
+Paid down in ADR-091 (2026-11-30): the API no longer builds conversation-memory adapters.
+`tests/test_layer_boundaries.py` enforces the dependency rule.
+
+### P3 — `JobStore` lives in `src/api/jobs.py`
+It is a Protocol used only by the API. Move it to the domain only if a service needs it.
 
 ### P2 — Growing set of text rules
 Prefer evidence to new regexes (ADR-010). Open cases are in
