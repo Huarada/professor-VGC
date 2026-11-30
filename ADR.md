@@ -6549,7 +6549,7 @@ reports keep the original count of 10.
 2. (Done.) Tests now cover 1.4, 4.2, the wording in 4.5 and the checkup gaps listed in ADR-088. Ten rules they cover were
    broken one at a time, and a test failed each time. The checks for side and for a missing turning-point section were
    added after that and not checked this way.
-3. Run the checkup on games no rule was tuned on, with the rules frozen first and warnings stored: see ADR-092.
+3. (Done: ADR-092.) 14 of 145 new answers fail a check, but all 12 unflagged answers that were read also contain errors.
 4. A first-run flag on "should have aimed to target Sylveon ... earlier in the match" looked like a false positive because the
    advice was not about the flagged turn. That answer was not stored, so it was not settled or fixed.
 5. (Done: 2.5.) A mirror switch with no owner or advised player written is still compared with both players.
@@ -6561,7 +6561,10 @@ reports keep the original count of 10.
 8. Not modelled: both opponents hitting the switch-in in the same turn; likely unrevealed moves (such as Weather Ball) and usual
    bring order (such as Kingambit last), which need usage data.
 9. (Done.) `replay_corpus` calls `configure_trust`. It downloaded 220 replays on the machine from ADR-088, with TLS verification on.
-10. Each text rule can add false positives or hide real errors. Prefer fixing the evidence (ADR-010), and compare old and new
+10. Found by ADR-092 and not fixed: the six false positives (two suggested switch-ins and a Pokemon mentioned for later turns
+    read as presence claims; "X fainted Y"; a KO text with a chance to OHKO not accepted as a certain 2HKO; and "from Player B
+    could have"), the kinds of error missed in the 12 answers, and the regulation guard's missing battle formes.
+11. Each text rule can add false positives or hide real errors. Prefer fixing the evidence (ADR-010), and compare old and new
     rules on stored answers before merging a rule change.
 
 ### Alternatives considered
@@ -6646,7 +6649,8 @@ The job store and task queue remain in `src/api`. They belong to the API, so `Jo
 
 ## ADR-092 — Measure the BO1 answers on new games with frozen rules
 
-Status: accepted (2026-11-30). This protocol was written before any answer was generated. Results will be added below.
+Status: accepted (2026-11-30); results added 2026-11-30. The protocol below was written before any answer was generated
+(#120) and has not been changed.
 
 ### Context
 The 145-answer result in ADR-088 was measured on answers that had also been used to adjust the rules, so it says nothing
@@ -6677,10 +6681,26 @@ reliable about new games (ADR-089, M.6). That run did not store warnings either.
 - An LLM judge as the main measure: rejected for low precision (ADR-086).
 - Several answers per game: more expensive, and answers about the same game are not independent.
 
+### Results (commit `a4a020e`, every flag read)
+Full tables: `docs/validation/coaching/2026-11-30-checkup-holdout-145.md`. The protocol was followed, and no call failed.
+
+- **Main result:** 14 of 145 answers fail at least one check (9.7%, 95% CI 5.8-15.6%): allies 2, switches 4, alternatives 5,
+  validators 2, coaching 2, names 0, turning-point section 1. Of those 14, 11 have a log warning. The other three failed only
+  checks that production does not run. The evidence rules passed in all 145 games.
+- **Flag precision:** of 17 flags, 11 are confirmed: 6 by the log, 3 by our switch rule, 1 by a text heuristic and 1 by the
+  turning-point rule. Six are false positives. Ten of the 145 answers (6.9%) have at least one confirmed flag.
+- **Missed errors:** **all 12 unflagged answers that were read contain at least one error.** Examples are advice about the other
+  side's Pokemon, moves never shown, advice that was already followed, and wrong causes, KO claims, battle state or turns. The
+  sample is too small for a rate, but it shows that 9.7% is the share the checks flag, not the share of answers with errors.
+- **Refused answer:** the model refused one custom-rules game because of a Mega used in it. The regulation guard's in-game list
+  leaves out battle formes, so it can flag a Mega that was used. The step that caused the refusal was not recorded.
+- **Decision:** do not respond by adding a pattern for each phrase. Link each factual claim to evidence before delivery.
+
 ### Consequences
 Failing a check does not prove an error, and passing every check does not prove an answer is correct. The games are recent
 public uploads, not a random sample of all players. After this result, these games count as development data.
 
 ### Files touched
 `scripts/coaching_checkup.py` (warnings, commit, model, failed calls and overall summary),
-`scripts/faithfulness_benchmark/replay_corpus.py` (system trust store), `tests/test_coaching_checkup.py`.
+`scripts/faithfulness_benchmark/replay_corpus.py` (system trust store), `tests/test_coaching_checkup.py`. Results:
+`docs/validation/coaching/2026-11-30-checkup-holdout-145.{json,md}`.
