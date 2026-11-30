@@ -94,12 +94,9 @@ class DecisionReviewer:
             return None
 
     @staticmethod
-    def _threat_moves_first(
-        speed: SpeedComparison | None, threat: Combatant, actor: Combatant
-    ) -> bool | None:
-        if speed is None or speed.is_tie or threat[1] == actor[1]:
-            return None  # a tie, or a mirror match the names can't disambiguate
-        return speed.faster == threat[1]
+    def _threat_moves_first(speed: SpeedComparison | None) -> bool | None:
+        """None for a tie; the threat is the attacker of the request, so this also holds in a mirror match."""
+        return None if speed is None or speed.is_tie else speed.attacker_first
 
     # -- public API ---------------------------------------------------------- #
 
@@ -125,9 +122,7 @@ class DecisionReviewer:
                     max_percent=result.max_percent,
                     ko_chance_text=result.ko_chance_text,
                     can_ko=result.max_percent >= (actor_hp if actor_hp is not None else 100.0),
-                    moves_first=self._threat_moves_first(
-                        self._speed(moment, opponent, actor), opponent, actor
-                    ),
+                    moves_first=self._threat_moves_first(self._speed(moment, opponent, actor)),
                 )
             )
         found.sort(key=lambda t: t.max_percent, reverse=True)
@@ -227,9 +222,7 @@ class DecisionReviewer:
                     threat_speed_drop=info.speed_drop_stages if info.speed_control == "speed_drop" else 0,
                     threat_paralyzed=info.speed_control == "paralysis",
                 )
-                if speed is None or self._threat_moves_first(
-                    speed, threat_mon, moment.actor
-                ) is not False:
+                if speed is None or self._threat_moves_first(speed) is not False:
                     continue
                 options.append(
                     DecisionOption(

@@ -119,3 +119,16 @@ def test_speed_boost_changes_real_effective_speed(real_calc):
     )
     # A +2 stage is a clean x2 multiplier on the real stat.
     assert _garchomp_speed(boosted) == _garchomp_speed(neutral) * 2
+
+
+def test_the_engine_says_which_copy_of_a_mirror_moves_first(real_calc):
+    def compare(attacker_spe: int, defender_spe: int, **field):
+        return real_calc.compare_speed(CalcRequest(
+            gen=9, attacker=PokemonSet(species="Garchomp", level=50, evs={"spe": attacker_spe}),
+            defender=PokemonSet(species="Garchomp", level=50, evs={"spe": defender_spe}), move="Tackle", field=field))
+
+    assert compare(252, 0).attacker_first is True and compare(0, 252).attacker_first is False
+    assert compare(252, 0, trick_room=True).attacker_first is False
+    assert compare(0, 252).owned_by("p1", "p2").faster_player == "p2"
+    tie = compare(0, 0).owned_by("p1", "p2")
+    assert tie.is_tie and tie.attacker_first is None and (tie.faster_player, tie.slower_player) == ("p1", "p2")

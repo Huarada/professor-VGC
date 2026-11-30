@@ -9,7 +9,7 @@ REAL matchups.
 Return a STRICT JSON object with exactly these keys:
 {
   "focus_species": ["Species A", "Species B"],
-  "matchups": [["Attacker", "Defender"]],
+  "matchups": [["p1 Attacker", "p2 Defender"], ["p2 Attacker", "p1 Defender"]],
   "rationale": "one short sentence"
 }
 
@@ -17,7 +17,9 @@ Hard rules:
 - A matchup is ALWAYS between Pokemon on OPPOSITE sides. NEVER pair two Pokemon that
   belong to the same player's roster.
 - Use ONLY species listed in the provided rosters.
-- "matchups" are ordered [attacker, defender] pairs worth calculating.
+- "matchups" are ordered [attacker, defender] pairs worth calculating. Write each Pokemon with its side exactly
+  as in the rosters ("p1 Garchomp", "p2 Garchomp"). Both sides may have the same species; they are two
+  different Pokemon and may be paired with each other. "focus_species" are plain species names.
 - Prefer matchups that explain the battle result (e.g. what threatened the loser's
   key Pokemon). If the question is generic, pick the most decisive cross-side matchups.
 - Output JSON only. No markdown, no prose outside the JSON object.

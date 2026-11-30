@@ -27,6 +27,7 @@ from src.domain.models import (
     GameState,
     MetaContext,
     PokemonSet,
+    Matchup,
     SelectionPlan,
     SideState,
 )
@@ -92,7 +93,7 @@ def test_matchup_verdict_carries_stat_caveat(fake_calc):
             SideState(player="p2", team=[defender], active=["Basculegion"]),
         ]
     )
-    plan = SelectionPlan(matchups=[("Raichu", "Basculegion")], focus_species=[], rationale="x")
+    plan = SelectionPlan(matchups=[Matchup(attacker_player="p1", attacker="Raichu", defender_player="p2", defender="Basculegion")], focus_species=[], rationale="x")
     verdicts = MatchupEvaluator(fake_calc).evaluate(state, plan, MetaContext())
     assert len(verdicts) == 1
     assert "Raichu-Mega-Y" in verdicts[0].stat_caveat

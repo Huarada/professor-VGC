@@ -342,7 +342,8 @@ class GameState(BaseModel):
         return list(seen.keys())
 
     def side_of(self) -> dict[str, str]:
-        """Species actually brought -> owning player.
+        """Species actually brought -> one owning player. A species on both sides keeps only the first, so use
+        player + species wherever a side can be known (ADR-093).
 
         Team-preview-only Pokemon never played, so they are excluded; a side
         that never switched anyone in falls back to its full team.
@@ -520,6 +521,18 @@ class SpeedComparison(BaseModel):
     is_tie: bool = False
     trick_room: bool = False
     conditions: list[str] = Field(default_factory=list)
+    attacker_first: bool | None = None
+    """Whether the request's attacker moves first; None on a tie. Names cannot tell a mirror match apart."""
+    faster_player: str = ""
+    slower_player: str = ""
+
+    def owned_by(self, attacker_player: str, defender_player: str) -> SpeedComparison:
+        """This comparison with the player who owns each Pokemon (a tie lists the attacker first)."""
+        if self.attacker_first is None and not self.is_tie:
+            return self
+        first, second = ((defender_player, attacker_player) if self.attacker_first is False
+                         else (attacker_player, defender_player))
+        return self.model_copy(update={"faster_player": first, "slower_player": second})
 
 
 class MatchupVerdict(BaseModel):
@@ -529,6 +542,8 @@ class MatchupVerdict(BaseModel):
 
     attacker: str
     defender: str
+    attacker_player: str = ""
+    defender_player: str = ""
     best_move: str
     best_damage: DamageResult
     speed: SpeedComparison | None = None
@@ -565,13 +580,25 @@ class AnalysisRequest(BaseModel):
     """Prior-game facts supplied by the BO3 use case; never merged into this game's state."""
 
 
+class Matchup(BaseModel):
+    """An ordered attacker -> defender pair on opposite sides. A team never repeats a species, so player + species
+    identifies a Pokemon even when both teams have it (ADR-093)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    attacker_player: str
+    attacker: str
+    defender_player: str
+    defender: str
+
+
 class SelectionPlan(BaseModel):
     """Output of the 1st AI: which species/matchups matter for the question."""
 
     model_config = ConfigDict(frozen=True)
 
     focus_species: list[str] = Field(default_factory=list)
-    matchups: list[tuple[str, str]] = Field(default_factory=list)
+    matchups: list[Matchup] = Field(default_factory=list)
     rationale: str = ""
 
 

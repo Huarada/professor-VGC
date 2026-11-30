@@ -182,24 +182,6 @@ class MatchupEvaluator:
         except CalcEngineError:
             return None
 
-    @staticmethod
-    def resolve_players(
-        game_state: GameState, attacker: str, defender: str
-    ) -> tuple[str, str]:
-        """Owning players of a cross-side matchup, mirror-safe: the defender
-        is looked up on the side OPPOSITE the attacker first."""
-        brought = {
-            side.player: set(side.brought() or [mon.species for mon in side.team])
-            for side in game_state.sides
-        }
-        side_of = game_state.side_of()
-        attacker_player = side_of.get(attacker, "")
-        defender_player = next(
-            (p for p, names in brought.items() if p != attacker_player and defender in names),
-            side_of.get(defender, ""),
-        )
-        return attacker_player, defender_player
-
     def for_format(self, format_id: str | None) -> MatchupEvaluator:
         """This evaluator under the damage rules ``format_id`` is played by."""
         gen = calc_generation(format_id, self._gen)
@@ -223,10 +205,9 @@ class MatchupEvaluator:
         sets = self.index_sets(game_state)
         field = CalcField()
         verdicts: list[MatchupVerdict] = []
-        for attacker_name, defender_name in selection.matchups:
-            attacker_player, defender_player = self.resolve_players(
-                game_state, attacker_name, defender_name
-            )
+        for matchup in selection.matchups:
+            attacker_player, attacker_name = matchup.attacker_player, matchup.attacker
+            defender_player, defender_name = matchup.defender_player, matchup.defender
             attacker = self.enrich_set(
                 sets.get((attacker_player, attacker_name)) or PokemonSet(species=attacker_name),
                 meta,
@@ -239,13 +220,16 @@ class MatchupEvaluator:
             if best is None:
                 continue
             best_move, best_damage = best
+            speed = self._safe_speed(attacker, defender, field)
             verdicts.append(
                 MatchupVerdict(
                     attacker=attacker_name,
                     defender=defender_name,
+                    attacker_player=attacker_player,
+                    defender_player=defender_player,
                     best_move=best_move,
                     best_damage=best_damage,
-                    speed=self._safe_speed(attacker, defender, field),
+                    speed=speed.owned_by(attacker_player, defender_player) if speed else None,
                     stat_caveat=self.forme_caveat(attacker, defender),
                 )
             )

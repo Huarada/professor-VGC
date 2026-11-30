@@ -294,7 +294,8 @@ class TurnReplaySimulator:
         if target is None:
             return None
         try:
-            return calc.compare_speed(moment.request(moment.actor, target, "Tackle"))
+            speed = calc.compare_speed(moment.request(moment.actor, target, "Tackle"))
+            return speed.owned_by(moment.actor[0], target[0])
         except CalcEngineError:
             return None
 

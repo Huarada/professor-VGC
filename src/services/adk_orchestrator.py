@@ -62,8 +62,7 @@ class _SelectionOutput(BaseModel):
 
     Deliberately ``list[list[str]]`` rather than ``list[tuple[str, str]]``
     for ``matchups`` — a tuple has no native JSON-Schema representation, and
-    ``selection_logic.plan_from_payload`` already accepts either a list or a
-    tuple pair, so no downstream change is needed.
+    ``selection_logic.plan_from_payload`` turns each pair into a ``Matchup``.
     """
 
     focus_species: list[str] = Field(default_factory=list)
@@ -362,10 +361,10 @@ class AdkAnalysisOrchestrator:
         history: Sequence[ChatMessage],
     ) -> SelectionPlan:
         species = candidate_species(game_state)
-        side_of = game_state.side_of()
+        sides = rosters(game_state)
         message_text = _render_history(history) + build_selection_input(
             game_state.format_id,
-            rosters(game_state),
+            sides,
             request.question,
             outcome_summary(game_state),
         )
@@ -373,5 +372,5 @@ class AdkAnalysisOrchestrator:
             raw, _events = self._run_agent_bounded(self._selection_runner, message_text)
         except Exception:  # noqa: BLE001 - model failure (including a timeout) -> deterministic fallback
             raw = "{}"
-        plan = parse_selection(raw, species, side_of)
-        return sanitize_plan(plan, species, self._max_matchups, side_of)
+        plan = parse_selection(raw, species, sides)
+        return sanitize_plan(plan, species, self._max_matchups, sides)

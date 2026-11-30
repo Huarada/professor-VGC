@@ -290,6 +290,7 @@ class SmogonCalcAdapter:
                 slower_speed=def_spe,
                 trick_room=trick_room,
                 conditions=conditions,
+                attacker_first=True,
             )
         return SpeedComparison(
             faster=request.defender.species,
@@ -298,6 +299,7 @@ class SmogonCalcAdapter:
             slower_speed=atk_spe,
             trick_room=trick_room,
             conditions=conditions,
+            attacker_first=False,
         )
 
     def move_info(self, gen: int, move: str) -> MoveInfo:

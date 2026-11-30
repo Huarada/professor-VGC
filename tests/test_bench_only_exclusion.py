@@ -55,16 +55,15 @@ def test_candidate_species_and_rosters_exclude_bench_only_pokemon():
 
 def test_cross_side_fallback_never_pairs_bench_only_pokemon():
     state = _state()
-    side_of = state.side_of()
-    pairs = cross_side_matchups(side_of, limit=10)
+    pairs = cross_side_matchups(rosters(state), limit=10)
     assert pairs  # still produces real cross-side pairs
-    assert all("Whimsicott" not in pair for pair in pairs)
+    assert all("Whimsicott" not in (pair.attacker, pair.defender) for pair in pairs)
 
 
 def test_fallback_plan_never_includes_bench_only_pokemon():
     state = _state()
     species = candidate_species(state)
-    plan = fallback_plan(species, state.side_of())
-    flat = {name for pair in plan.matchups for name in pair}
+    plan = fallback_plan(species, rosters(state))
+    flat = {name for pair in plan.matchups for name in (pair.attacker, pair.defender)}
     assert "Whimsicott" not in flat
     assert flat <= set(species)

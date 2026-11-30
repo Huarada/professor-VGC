@@ -26,6 +26,7 @@ from src.domain.models import (
     MetaContext,
     PokemonMetaSummary,
     PokemonSet,
+    Matchup,
     SelectionPlan,
 )
 from src.services.matchup_evaluator import MatchupEvaluator
@@ -142,7 +143,7 @@ def test_usage_data_back_fill_reaches_the_verdict(real_calc, tmp_path):
         "|-damage|p2a: Sinistcha|40/100",
     )
     verdicts = MatchupEvaluator(real_calc).evaluate(
-        state, SelectionPlan(matchups=[("Garchomp", "Sinistcha")]), meta
+        state, SelectionPlan(matchups=[Matchup(attacker_player="p1", attacker="Garchomp", defender_player="p2", defender="Sinistcha")]), meta
     )
     assert len(verdicts) == 1
     description = verdicts[0].best_damage.description
