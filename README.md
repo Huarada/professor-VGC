@@ -160,10 +160,14 @@ arrows show runtime flow, not Python import dependencies.
 One replay produces one review. Deterministic damage/speed evidence and labeled
 metagame assumptions ground the explanation; reverse spread inference is BO3-only.
 
-After the rules and roster guard, BO1 answers are checked against the log and the
-engine. Narration checks cover sides, faints, actions, damage wording and the turning
-turn. Advice checks cover KO claims, switches and which Pokemon could act. If they find
-a problem, the model gets one correction; anything that remains becomes a warning.
+For questions about the game, code writes every fact and reason, and the model only
+selects which ones to show. Its own text is never printed (ADR-097). These answers are
+in English. Questions that are clearly about something else, such as a hypothetical
+item, sets or the metagame, get a free-text answer. After the rules and roster guard,
+free-text BO1 answers are checked against the log and the engine. Narration checks cover sides, faints, actions, damage wording and the turning
+turn. Advice checks cover KO claims, switches, which Pokemon could act, the other side's
+Pokemon and moves never shown. If they find a problem, the model gets one correction.
+Sentences that still fail are removed and named in a warning.
 These checks read limited wording and do not prove that an answer is correct. BO3
 reviews use their claim contract instead.
 
@@ -177,7 +181,12 @@ flowchart TD
     calc --> worker["Node worker: Champions calculator"]
     truth --> context["Regulation-scoped Chaos and strategy adapters"]
     context --> sources["Firestore and official Smogon data"]
-    truth --> explain["LLM explanation with evidence and read-only tools"]
+    truth --> about{"Question about this game?"}
+    about -->|"yes or unclear"| catalog["Code writes the facts and their reasons"]
+    catalog --> choose["LLM selects fact IDs: one correction, then the top facts"]
+    choose --> render["Code writes the whole answer"]
+    render --> result
+    about -->|"clearly not: hypothetical, sets or metagame"| explain["LLM explanation with evidence and read-only tools"]
     explain --> guard["Rules and roster guard: at most one correction each"]
     guard --> checks{"Issues found by narration and advice checks?"}
     checks -->|"no"| result["AnalysisResult: answer, evidence, warnings and battle viewer"]

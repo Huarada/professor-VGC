@@ -253,7 +253,8 @@ def test_analysis_flow_renders_answer_and_decision_review(monkeypatch):
 
     assert not at.exception
     assert not at.error
-    assert any("Talonflame should have protected" in m.value for m in at.markdown)
+    assert any("### Result" in m.value and "could change" in m.value for m in at.markdown)
+    assert not any("Talonflame should have protected" in m.value for m in at.markdown)  # the model's prose (ADR-097)
     captions = "\n".join(c.value for c in at.caption)
     assert "KO threat: Garchomp's Rock Slide" in captions
     assert "Switching Talonflame out to Amoonguss" in captions

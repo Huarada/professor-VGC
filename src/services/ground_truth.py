@@ -73,6 +73,8 @@ from src.services.matchup_evaluator import MatchupEvaluator, collect_strategies
 from src.services.regulation_guard import RegulationGuard
 from src.services.answer_checks import advice_issues, correction_note, narration_issues, without_flagged
 from src.services.side_labels import label_sides, side_names
+from src.services.review_answer import prompt_catalog, review_answer
+from src.services.review_facts import build_review_catalog, reviews_this_game
 from src.services.turning_point import asks_turning_point, find_turning_point
 from src.services.wasted_actions import find_ally_synergies, find_wasted_actions
 from src.services.suggestion_service import build_improvement_context, wants_suggestions
@@ -191,6 +193,10 @@ class GroundTruthAssembler:
                         self._load_meta(context_mons, data_format, game_state.rating, roster))
         turn_checks = self._simulator.simulate(game_state, meta_context)
         single_game = request.series_context is None  # BO1: sides are named, wasted actions and the turning point added
+        protect_reads = self._simulator.build_protect_reads(turn_checks, game_state)
+        turning_point = find_turning_point(game_state) if single_game else None
+        wasted_actions = find_wasted_actions(game_state) if single_game else []
+        ally_synergies = find_ally_synergies(game_state) if single_game else []
         evidence = AnalysisEvidence(
             selection=selection.model_copy(update={
                 "rationale": clean_champions_knowledge(selection.rationale),
@@ -198,7 +204,7 @@ class GroundTruthAssembler:
             meta_context=meta_context,
             verdicts=self._evaluator.evaluate(game_state, selection, meta_context),
             turn_checks=turn_checks,
-            protect_reads=self._simulator.build_protect_reads(turn_checks, game_state),
+            protect_reads=protect_reads,
             strategies=(list(prefetched.strategies) if use_prefetched and prefetched else
                         self._load_strategies(context_mons, data_format, request.question, roster)),
             improvement_suggestions=clean_champions_knowledge(_filter_improvements(
@@ -209,10 +215,14 @@ class GroundTruthAssembler:
             regulation=self._regulation_info(roster),
             series_context=clean_champions_knowledge(request.series_context),
             bo3_claim_plan=request.bo3_claim_plan,
-            turning_point=find_turning_point(game_state) if single_game else None,
-            wasted_actions=find_wasted_actions(game_state) if single_game else [],
-            ally_synergies=find_ally_synergies(game_state) if single_game else [],
+            turning_point=turning_point,
+            wasted_actions=wasted_actions,
+            ally_synergies=ally_synergies,
             side_names=side_names(game_state) if single_game else {},
+            review_catalog=build_review_catalog(
+                request.question, game_state, turn_checks, turning_point=turning_point, wasted=wasted_actions,
+                synergies=ally_synergies, reads=protect_reads,
+            ) if single_game and reviews_this_game(request.question) else None,
         )
         evidence_ready(evidence)
         return evidence
@@ -238,6 +248,9 @@ class GroundTruthAssembler:
         correction note. A BO1 answer that contradicts the log (wrong side, faint on the wrong turn) gets one more retry;
         each sentence that still contradicts it is then removed (ADR-095). Returns the answer and any remaining warnings.
         """
+        if evidence.review_catalog is not None:
+            return review_answer(explain, evidence.review_catalog), []  # the model's text is never printed (ADR-097)
+
         def checked_explain(correction: str) -> str:
             return explain_champions_only(explain, correction, bo3=evidence.series_context is not None, plan=evidence.bo3_claim_plan)
 
@@ -424,14 +437,20 @@ def _mark_own_allies(checks: list[dict[str, Any]], synergies: list[AllySynergy])
             check["own_partner_synergy"] = partner
 
 
-def explanation_system_prompt(prompts: PromptRepository, *, series: bool) -> str:
-    """Shared rules plus the BO1 answer structure, or plus the BO3 rules for series game reviews."""
-    appendix = "explanation_bo3_addendum" if series else "explanation_bo1_structure"
-    return prompts.get("explanation_system") + "\n\n" + prompts.get(appendix)
+def explanation_system_prompt(prompts: PromptRepository, *, series: bool, tools: bool = False) -> str:
+    """Shared rules, the tool rules for agents, then the BO1 or BO3 rules; each mode's output contract comes last."""
+    names = ["explanation_system", *(["explanation_agent_addendum"] if tools else []),
+             "explanation_bo3_addendum" if series else "explanation_bo1_structure"]
+    return "\n\n".join(prompts.get(name) for name in names)
 
 
 def build_explanation_input(question: str, evidence: AnalysisEvidence, correction: str = "") -> str:
     """Render the human-turn text for the explanation stage (shared wording)."""
+    if evidence.review_catalog is not None:
+        catalog = json.dumps(prompt_catalog(evidence.review_catalog), ensure_ascii=False, indent=2)
+        text = (f"User question: {question or '(general analysis)'}\n\nreview_catalog (JSON):\n{catalog}\n\n"
+                'Return the JSON object of the BO1 REVIEW CONTRACT, {"fact_ids": ["ID", ...]}, nothing else.')
+        return f"{text}\n\n{correction}" if correction else text
     context = build_explanation_context(evidence)
     serialized = encode_context(context) if evidence.series_context is not None else json.dumps(context, ensure_ascii=False, indent=2)
     # A BO3 review that carries a claim plan must answer with the JSON contract, not prose.

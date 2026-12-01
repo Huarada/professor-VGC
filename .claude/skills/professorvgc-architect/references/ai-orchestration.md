@@ -22,10 +22,12 @@ AnalysisRequest
   ├─ TurnReplaySimulator.build_protect_reads              → ProtectRead[]
   ├─ collect_strategies                   knowledge (+opt. RAG) → SmogonStrategy[]
   ├─ [wants_suggestions] build_improvement_context        → suggestions
+  ├─ [BO1, question about the game] build_review_catalog  deterministic → facts + reasons
+  │     └─ 2nd AI selects fact ids → review_answer renders everything in code (ADR-097); done
   ├─ build_explanation_context + recurring_concepts       → evidence dict
   ├─ Explanation (2nd AI)                 LLM + bounded read-only tools → answer
   ├─ RegulationGuard                      deterministic   → one correction, then a warning
-  ├─ [BO1] narration_issues + advice_issues  deterministic → one correction, checked again, then failed sentences removed (ADR-095)
+  ├─ [BO1 free text] narration_issues + advice_issues  deterministic → one correction, checked again, then failed sentences removed (ADR-095)
   ├─ ConversationMemory.append(user, assistant)
   └─ AnalysisResult (DTO incl. agent_tool_calls, provider)
 ```
@@ -115,7 +117,8 @@ that code can do.
 ### 2.9 Prompts as versioned artifacts
 - Files in `src/adapters/llm/prompts/*.txt`, loaded with `load_prompt`.
 - Separate the stable system prompt from backend-specific addenda
-  (`explanation_agent_addendum.txt` for tool-calling backends).
+  (`explanation_agent_addendum.txt` for tool-calling backends). It is shared by BO1 and BO3, so it must
+  hold no mode's contract; `explanation_system_prompt` puts the mode's own rules last (ADR-097).
 - A prompt change is a behavior change: add/adjust a test asserting the
   rule is present in the rendered system prompt where practical, and
   consider a benchmark run.

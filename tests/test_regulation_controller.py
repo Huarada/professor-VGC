@@ -187,7 +187,7 @@ def _assembler(chaos_dir: Path, pinned: str | None) -> GroundTruthAssembler:
 
 def test_evidence_is_scoped_and_filtered_to_the_regulation(chaos_dir: Path):
     assembler = _assembler(chaos_dir, MB)
-    request = AnalysisRequest(session_id="s", replay_raw_text=_log(MB), question="q")
+    request = AnalysisRequest(session_id="s", replay_raw_text=_log(MB), question="What if they held other items?")
     state = assembler.prepare(ShowdownReplayParser(), request)
     from src.domain.models import SelectionPlan
 
@@ -208,7 +208,7 @@ def test_auto_mode_follows_the_replay_regulation(chaos_dir: Path):
 
 def test_answers_naming_pokemon_from_another_regulation_are_corrected(chaos_dir: Path):
     assembler = _assembler(chaos_dir, MB)
-    request = AnalysisRequest(session_id="s", replay_raw_text=_log(MB), question="q")
+    request = AnalysisRequest(session_id="s", replay_raw_text=_log(MB), question="What if they held other items?")
     state = assembler.prepare(ShowdownReplayParser(), request)
     from src.domain.models import SelectionPlan
 

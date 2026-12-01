@@ -26,13 +26,14 @@ _SELECTION = json.dumps(
     {"focus_species": ["Garchomp", "Talonflame"], "matchups": [["Garchomp", "Talonflame"]],
      "rationale": "parity"}
 )
+_REVIEW = '{"fact_ids": ["P1"]}'  # a valid choice for a game review (ADR-097)
 _EVIDENCE_FIELDS = (
     "selection", "meta_context", "verdicts", "turn_checks", "protect_reads",
     "strategies", "battle_result",
 )
 
 
-def _native(chaos_path, request: AnalysisRequest, explanation="native answer") -> AnalysisResult:
+def _native(chaos_path, request: AnalysisRequest, explanation=_REVIEW) -> AnalysisResult:
     llm = FakeLLM(selection_json=_SELECTION, explanation=explanation)
     return AnalysisService(
         parser=ShowdownReplayParser(), selector=LLMSelectionService(llm, prompts=PROMPTS),
@@ -41,7 +42,7 @@ def _native(chaos_path, request: AnalysisRequest, explanation="native answer") -
     ).analyze(request)
 
 
-def _langchain(chaos_path, request: AnalysisRequest, explanation="lc answer") -> AnalysisResult:
+def _langchain(chaos_path, request: AnalysisRequest, explanation=_REVIEW) -> AnalysisResult:
     pytest.importorskip("langchain_core")
     from src.adapters.llm.langchain_tools import build_langchain_tools
     from src.services.langchain_orchestrator import LangChainAnalysisOrchestrator
@@ -54,7 +55,7 @@ def _langchain(chaos_path, request: AnalysisRequest, explanation="lc answer") ->
     ).analyze(request)
 
 
-def _adk(chaos_path, request: AnalysisRequest, explanation="adk answer") -> AnalysisResult:
+def _adk(chaos_path, request: AnalysisRequest, explanation=_REVIEW) -> AnalysisResult:
     pytest.importorskip("google.adk")
     from src.adapters.llm.adk_tools import build_adk_tools
     from src.services.adk_orchestrator import AdkAnalysisOrchestrator
@@ -78,6 +79,7 @@ def test_all_backends_produce_identical_evidence(sample_chaos_path):
     for other in (_langchain(sample_chaos_path, request), _adk(sample_chaos_path, request)):
         for name in _EVIDENCE_FIELDS:
             assert getattr(other, name) == getattr(native, name), name
+        assert other.answer == native.answer and native.answer.startswith("### Result")
 
 
 def test_all_backends_render_the_same_verified_bo3_claims(sample_chaos_path):

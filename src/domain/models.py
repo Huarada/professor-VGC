@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from src.domain.champions import validate_champions_input
 from src.domain.narrative_claims import NarrativeClaimPlan
+from src.domain.review_facts import ReviewCatalog
 
 
 class Archetype(str, Enum):
@@ -858,6 +859,8 @@ class AnalysisEvidence(BaseModel):
     ally_synergies: list[AllySynergy] = Field(default_factory=list)
     """BO1 only: what moves did for the user's own partner (ADR-083)."""
     side_names: dict[str, str] = Field(default_factory=dict)
+    review_catalog: ReviewCatalog | None = None
+    """BO1 questions about this game: the only facts the answer may print (ADR-097)."""
     """BO1 only: player id -> display name; every side field in the explanation context is rendered with these."""
 
 

@@ -28,6 +28,15 @@ def test_bo1_prompt_has_no_series_rules_and_bo3_prompt_keeps_all_of_them() -> No
     assert "BO1 ANSWER STRUCTURE" in bo1 and "BO1 ANSWER STRUCTURE" not in bo3 and "Answer structure" not in bo3
 
 
+def test_agent_prompts_keep_each_modes_contract_last_and_never_mix_them() -> None:
+    bo1 = explanation_system_prompt(_prompts, series=False, tools=True)
+    bo3 = explanation_system_prompt(_prompts, series=True, tools=True)
+    assert not any(marker in bo1 for marker in (*_BO3_ONLY, "claim_ids")) and "fact_ids" not in bo3
+    assert bo3.count("BO3 VERIFIED CLAIM CONTRACT") == 1
+    assert bo1.index("On-demand tools") < bo1.index("BO1 REVIEW CONTRACT")
+    assert bo3.index("On-demand tools") < bo3.index("BO3 VERIFIED CLAIM CONTRACT")
+
+
 def test_bo1_prompt_structure_regulation_example_and_callback_order() -> None:
     text = explanation_system_prompt(_prompts, series=False)
     assert "Reg M-B" not in text  # the target regulation moves; examples stay generic

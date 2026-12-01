@@ -79,10 +79,7 @@ class LangChainAnalysisOrchestrator:
         self._agent_max_steps = agent_max_steps
 
         self._selection_system = prompts.get("selection_system")
-        explanation_system = (
-            f"{explanation_system_prompt(prompts, series=series)}\n\n"
-            f"{prompts.get('explanation_agent_addendum')}"
-        )
+        explanation_system = explanation_system_prompt(prompts, series=series, tools=True)
         self._selection_chain = self._build_selection_chain(chat_model)
         self._explanation_agent = self._build_explanation_agent(
             chat_model, list(tools), explanation_system
