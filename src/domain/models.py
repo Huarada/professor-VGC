@@ -77,6 +77,9 @@ class PokemonSet(BaseModel):
     boosts: dict[str, int] = Field(default_factory=dict)
     """Stat stages (-6..+6) at the moment this copy represents; built fresh
     per turn, reset on switch-out, never mutated on the shared set."""
+    types: list[str] = Field(default_factory=list)
+    """Changed types at the moment this copy represents (see ``MonState.types``), like ``boosts``."""
+    type_ability_used: bool = False
 
     @model_validator(mode="before")
     @classmethod
@@ -146,6 +149,11 @@ class MonState(BaseModel):
     status: str = ""  # "par" | "brn" | "psn" | "tox" | "slp" | "frz" | "" (healthy)
     item: str | None = None
     """``None`` = not known yet; ``""`` = confirmed no item; else the item held."""
+    types: list[str] = Field(default_factory=list)
+    """Types while they differ from its own (Protean, Soak...); empty = its own types. ``["unknown"]`` = changed, but
+    the log has not shown to what (Reflect Type, until the turn ends). ADR-106."""
+    type_ability_used: bool = False
+    """Protean or Libero already changed its type since it entered or Mega Evolved, so it gives no more bonus."""
     forme: str = ""
     """Appearance right now when it differs from the roster identity (a Mega,
     Mimikyu-Busted, a Transform target); ``""`` = itself. A forme seen LATER

@@ -26,7 +26,32 @@ class ConditionHandlers(HandlerGroup):
             "-item": self.on_item,
             "-enditem": self.on_enditem,
             "-mega": self.on_mega,
+            "-start": self.on_start,
+            "-formechange": self.on_formechange,
         }
+
+    # -- types -------------------------------------------------------------- #
+
+    def on_start(self, parts: list[str]) -> None:
+        """``typechange|Water``, ``typechange|???/Fighting`` (Double Shock), ``typechange|[from] move: Reflect Type``
+        (the types only appear in a ``[silent]`` line at the end of the turn) and ``typeadd|Ghost``."""
+        if len(parts) <= 4 or parts[3] not in ("typechange", "typeadd"):
+            return
+        key = self.state.roster.resolve(parts[2])
+        if key is None:
+            return
+        value = parts[4].strip()
+        if parts[3] == "typeadd" or not value or value.startswith("["):
+            types = ["unknown"]  # a third type, or types not shown yet: the engine cannot calculate with them
+        else:
+            types = value.split("/")
+        source = to_id(tag_value(parts[4:], "from").removeprefix("ability:"))
+        self.state.combatants.change_types(key, types, by_ability=source in ("protean", "libero"))
+
+    def on_formechange(self, parts: list[str]) -> None:
+        key = self.state.roster.resolve(parts[2]) if len(parts) > 2 else None
+        if key is not None:
+            self.state.combatants.types.pop(key, None)  # the new forme brings its own types
 
     # -- status ------------------------------------------------------------- #
 

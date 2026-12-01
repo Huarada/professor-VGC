@@ -7367,3 +7367,48 @@ answered from the log, the engine or the usage data.
 `src/domain/{lookups,models,interfaces}.py`, `src/services/{lookup_questions,lookup_answers,explanation,ground_truth,turn_simulator,
 review_facts,container}.py`, the ADK and LangChain backends, the calculator and its adapter, the testbench scripts, tests, README,
 architecture docs, the BO1 diagram, `.claude/CLAUDE.md` and the architect skill.
+
+## ADR-106 — The engine uses types changed during the battle
+
+Status: accepted (2026-12-01). Second fix from the 2026-12-01 validation.
+
+### Context
+Protean, Libero, Soak, Reflect Type and other effects can change a Pokemon's type. The engine always used its original types. In one
+game, Protean had made Meowscarada Electric, so Aura Sphere was no longer super effective. The engine projected 77.8-91.5%, but the
+log shows 44%. The fact audit only checks engine figures for consistency, so it could not find this.
+
+### Decision
+- **Parser:** `MonState` records changed types at each move. Switching, a new forme or Transform restores the Pokemon's own types.
+  After Reflect Type, the types are `unknown` until the log shows them at the end of the turn. An added third type is also `unknown`.
+- **Protean and Libero:** their bonus ends once they change the type. It comes back when the Pokemon enters, Mega Evolves or
+  transforms. Their first move still gets the bonus, because it starts before the type changes.
+- **Engine:** the changed types replace both of the Pokemon's own types. `@smogon/calc` merges the override into its own type list, so
+  `["Electric"]` alone became `["Electric", "Dark"]`. A single type is now padded with `???`, which is neutral to every move.
+  `unknown`, three or misspelled types are refused, never guessed, so that calculation is left out.
+
+### Validation
+- **Against observed damage** (real engine, every usable downloaded game with a type change): 100 games, one of them refused for other
+  mechanics. Of the 1,615 earlier damage checks in the other 99, 96 projections changed and one is no longer calculated. Of those 96, 41
+  can be compared; the rest were knockouts, blocks, critical hits or had no damage to compare.
+
+  | | Old | New |
+  |---|---|---|
+  | Within 2 points of the observed damage | 0 of 41 | 26 of 41 |
+  | Closer to the observed damage than the other version | 2 | 39 |
+
+- **The hits where the new version is farther** (2): for Play Rough, White Herb had removed an Attack drop, but the parser
+  does not apply that yet (fixed separately). Two errors had partly canceled each other out. The Bellibolt hit was not explained.
+- **In the same games, Protean or Libero worked once per stay on the field in 81 of 84 stays.** In the other 3, Greninja Mega Evolved
+  between the two activations. The first version of this fix, and its test, wrongly kept the ability used after a Mega.
+- New Python tests cover each log format, when types and abilities are restored, and whether the types reach the engine. New Node tests
+  cover replacing both types, the attacker's bonus and refused types.
+- Observed damage also depends on assumed sets, so the old and new versions can both be wrong for other reasons.
+
+### Consequences
+- Damage checks, alternatives, incoming threats and Protect reads use the changed types, and so does the advice built on them.
+- BO3 spread inference still leaves out hits after a type change, as before. Matchup lookups start from each Pokemon's own types.
+- Protean's type change is only known after the log shows it, so projections of a future move do not include it.
+
+### Files touched
+`src/domain/models.py`, the Showdown log parser, `src/services/battle_moment.py`, `src/adapters/calc/smogon_calc_adapter.py`,
+`node_calc/src/calcEngine.js` and tests.

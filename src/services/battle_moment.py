@@ -67,9 +67,10 @@ class MoveMoment:
                 status, item = mon.status, mon.item
                 # Only the forme it has AT THIS MOVE: not a Mega it evolves into
                 # later, not Mimikyu-Busted while the disguise still holds.
-                base = base.model_copy(
-                    update={"battle_formes": [mon.forme] if mon.forme else []}
-                )
+                base = base.model_copy(update={
+                    "battle_formes": [mon.forme] if mon.forme else [],
+                    "types": list(mon.types), "type_ability_used": mon.type_ability_used,
+                })
                 base = self._transformed(base, mon.forme)
             cached = self._evaluator.enrich_set(
                 base, self._meta, status=status, item=item, boosts=self._boosts.get(who, {}),

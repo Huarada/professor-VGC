@@ -178,6 +178,10 @@ class SmogonCalcAdapter:
             payload["ivs"] = mon.ivs.as_dict()
         if mon.boosts:
             payload["boosts"] = dict(mon.boosts)
+        if mon.types:
+            payload["types"] = list(mon.types)
+        if mon.type_ability_used:
+            payload["typeAbilityUsed"] = True
         return payload
 
     @staticmethod
