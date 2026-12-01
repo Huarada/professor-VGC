@@ -26,6 +26,8 @@ _EXPECTED_COMMANDS = {
     # conditions
     "-status", "-curestatus", "-cureteam", "-ability", "-boost", "-unboost",
     "-item", "-enditem", "-mega", "-copyboost", "-start", "-formechange",
+    "-setboost", "-swapboost", "-invertboost", "-clearboost", "-clearpositiveboost", "-clearnegativeboost",
+    "-clearallboost",
 }
 
 
