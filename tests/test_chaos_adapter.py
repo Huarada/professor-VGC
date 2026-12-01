@@ -64,7 +64,8 @@ def test_percentages_use_the_category_own_weight_not_raw_count(tmp_path):
                 "Raw count": 1_000_000,  # deliberately unrelated to the sums below
                 "Abilities": {"Intimidate": 996.0, "Blaze": 4.0},  # sums to 1000
                 "Items": {"Sitrus Berry": 600.0, "Safety Goggles": 400.0},  # sums to 1000
-                "Moves": {"Fake Out": 3000.0, "Flare Blitz": 1000.0},  # sums to 4000 (own total)
+                # Four moves per set, so this sums to 4000. Each value is the weight of the sets with that move.
+                "Moves": {"Fake Out": 960.0, "Flare Blitz": 900.0, "Parting Shot": 850.0, "Knock Off": 700.0, "": 590.0},
             }
         },
     }
@@ -74,7 +75,9 @@ def test_percentages_use_the_category_own_weight_not_raw_count(tmp_path):
     summary = ChaosAdapter(path).get_pokemon_summary("Incineroar")
     assert summary.top_abilities["Intimidate"] == pytest.approx(0.996)
     assert summary.top_items["Sitrus Berry"] == pytest.approx(0.6)
-    assert summary.top_moves["Fake Out"] == pytest.approx(0.75)
+    # 96% of the sets have Fake Out. Dividing by the moves' own total gave 24% (ADR-104).
+    assert summary.top_moves["Fake Out"] == pytest.approx(0.96)
+    assert "" not in summary.top_moves
 
 
 def test_species_name_normalization(sample_chaos_path):
