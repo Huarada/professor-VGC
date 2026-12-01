@@ -9,7 +9,7 @@ from src.adapters.parsers.showdown_parser import ShowdownReplayParser
 from src.config import Settings
 from src.domain.bo3_inference.models import InferenceOptions
 from src.domain.exceptions import LLMProviderError
-from src.domain.models import AnalysisEvidence, AnalysisResult, ChatMessage, MetaContext, SelectionPlan
+from src.domain.models import AnalysisEvidence, AnalysisResult, ChatMessage, ExplanationMode, MetaContext, SelectionPlan
 from src.services.bo3_evidence_publication import evidence_ready
 from src.services.ground_truth import build_result
 from src.domain.series import Bo3AnalysisRequest
@@ -78,7 +78,8 @@ def test_series_summary_starts_from_ordered_evidence_before_game_narration_finis
     class Pipeline:
         def analyze(self, req):
             number = req.series_context["game"]
-            facts = AnalysisEvidence(selection=SelectionPlan(), meta_context=MetaContext(),
+            facts = AnalysisEvidence(mode=ExplanationMode.BO3_REVIEW, series_context=req.series_context,
+                                     selection=SelectionPlan(), meta_context=MetaContext(),
                                      battle_result=f"verified game {number}")
             evidence_ready(facts)
             game_explanations_waiting.wait()
@@ -108,7 +109,8 @@ def test_overlap_opt_out_waits_for_game_explanations():
     class Pipeline:
         def analyze(self, req):
             number = req.series_context["game"]
-            facts = AnalysisEvidence(selection=SelectionPlan(), meta_context=MetaContext())
+            facts = AnalysisEvidence(mode=ExplanationMode.BO3_REVIEW, series_context=req.series_context,
+                                     selection=SelectionPlan(), meta_context=MetaContext())
             evidence_ready(facts)
             with lock:
                 completed.append(number)
@@ -135,7 +137,8 @@ def test_overlapped_and_sequential_summary_receive_the_same_game_evidence():
         class Pipeline:
             def analyze(self, req):
                 number = req.series_context["game"]
-                facts = AnalysisEvidence(selection=SelectionPlan(), meta_context=MetaContext(),
+                facts = AnalysisEvidence(mode=ExplanationMode.BO3_REVIEW, series_context=req.series_context,
+                                         selection=SelectionPlan(), meta_context=MetaContext(),
                                          battle_result=f"verified game {number}")
                 evidence_ready(facts)
                 return build_result(request=req, evidence=facts, answer=f"Game {number}", provider="fake")

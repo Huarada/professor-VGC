@@ -178,6 +178,7 @@ flowchart LR
 | Inference contracts, legal families, HP compatibility and graph components | `src/domain/bo3_inference/` |
 | BO1 evidence and interchangeable orchestration | `src/services/ground_truth.py`, `analysis_service.py`, `adk_orchestrator.py`, `langchain_orchestrator.py` |
 | BO1 evidence for coaching | `src/services/turning_point.py`, `wasted_actions.py`, `side_labels.py`, `decision_review.py` |
+| Explanation modes: choice, prompt, input and validation | `src/services/explanation.py` |
 | BO1 code-written reviews: facts, advice rules, selection and rendering | `src/domain/review_facts.py`, `src/services/review_facts.py`, `review_answer.py` |
 | BO1 free-text answer checks and correction note | `src/services/answer_checks.py`, `side_attribution.py`, `faint_timing.py`, `action_claims.py`, `turning_claim.py`, `damage_wording.py`, `advice_claims.py`, `advice_scope.py` |
 | Coaching validation | `scripts/coaching_testbench.py`, `scripts/coaching_checkup.py` |

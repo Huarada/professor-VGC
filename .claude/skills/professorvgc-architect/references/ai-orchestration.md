@@ -22,7 +22,8 @@ AnalysisRequest
   ├─ TurnReplaySimulator.build_protect_reads              → ProtectRead[]
   ├─ collect_strategies                   knowledge (+opt. RAG) → SmogonStrategy[]
   ├─ [wants_suggestions] build_improvement_context        → suggestions
-  ├─ [BO1, question about the game] build_review_catalog  deterministic → facts + reasons
+  ├─ explanation_mode                     deterministic   → BO1_REVIEW | BO1_FREE_TEXT | BO3_REVIEW (ADR-098)
+  ├─ [BO1_REVIEW] build_review_catalog  deterministic → facts + reasons
   │     └─ 2nd AI selects fact ids → review_answer renders everything in code (ADR-097); done
   ├─ build_explanation_context + recurring_concepts       → evidence dict
   ├─ Explanation (2nd AI)                 LLM + bounded read-only tools → answer

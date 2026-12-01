@@ -43,7 +43,7 @@ Fine while only adapters use it (it is an adapter-internal port). Move it to
 `domain/interfaces.py` if a service ever needs it.
 
 ### P3 — Long modules that are still cohesive
-`domain/models.py` (~870 lines), `services/container.py` and `ground_truth.py` (~500 each),
+`domain/models.py` (~870 lines), `services/container.py` (~500),
 `ui/battle_panel.py` (~480) and `turn_simulator.py` (~440). The log reader was split into
 the `showdown_log` package in ADR-032. Split further only along a real seam
 (e.g. the field/status/item ledger into its own class) — not by line count.

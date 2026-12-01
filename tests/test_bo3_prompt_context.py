@@ -22,7 +22,8 @@ from src.services.bo3_prompt_context import (
     compact_bo3_context,
     encode_context,
 )
-from src.services.ground_truth import build_explanation_input, build_result
+from src.services.explanation import build_explanation_input
+from src.services.ground_truth import build_result
 from src.services.series_analysis import Bo3AnalysisService
 from tests.conftest import PROMPTS, SAMPLE_DIR, FakeLLM, build_evidence
 from tests.test_bo3_context_encoding import expand_evidence

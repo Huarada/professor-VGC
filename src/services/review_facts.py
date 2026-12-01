@@ -83,15 +83,18 @@ def reviews_this_game(question: str) -> bool:
     return bool(asks_turning_point(question) or _REVIEWS_GAME.search(question) or not _BEYOND_GAME.search(question))
 
 
+def has_recorded_battle(game_state: GameState) -> bool:
+    """False for a team without a log: there is no game to review."""
+    return game_state.outcome is not None and bool(game_state.outcome.events) and len(game_state.sides) == 2
+
+
 def build_review_catalog(
     question: str, game_state: GameState, checks: Sequence[TurnCheck], *, turning_point: TurningPoint | None,
     wasted: Sequence[WastedAction], synergies: Sequence[AllySynergy], reads: Sequence[ProtectRead],
-) -> ReviewCatalog | None:
-    """The facts for this question, or None when the input has no recorded battle (a team without a log)."""
+) -> ReviewCatalog:
+    """The facts for this question about a recorded battle (see ``has_recorded_battle``)."""
     outcome = game_state.outcome
     moves = [(index, event) for index, event in enumerate(outcome.events) if event.kind == "move" and event.move] if outcome else []
-    if outcome is None or not outcome.events or len(game_state.sides) != 2:
-        return None
     game = _Game(game_state)
     decider = turning_point if asks_turning_point(question) else None
     advised = _advised_players(question, game)

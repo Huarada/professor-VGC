@@ -18,7 +18,8 @@ from src.services.answer_checks import narration_issues
 from src.services.battle_context import outcome_summary
 from src.services.damage_wording import remaining_hp_as_damage_issues
 from src.services.faint_timing import faint_timing_issues
-from src.services.ground_truth import build_explanation_context, parse_replay
+from src.services.explanation import build_explanation_context
+from src.services.ground_truth import parse_replay
 from src.services.side_labels import label_sides, label_text, side_names
 from src.services.wasted_actions import find_wasted_actions
 from tests.conftest import build_evidence

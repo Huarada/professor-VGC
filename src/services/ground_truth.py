@@ -10,17 +10,8 @@ Pokemon, and the answer checked before it is returned.
 
 from __future__ import annotations
 
-import json
-import logging
 from typing import Any, Callable, Sequence
 
-from src.domain.bo3_inference.narration import (
-    UNVALIDATED_INVESTMENT_NOTICE,
-    coaching_context,
-    contains_numerical_attributes,
-    contains_numerical_investment,
-    contains_speculative_original_spread,
-)
 from src.domain.champions import (
     clean_champions_knowledge,
     forbidden_references,
@@ -33,18 +24,17 @@ from src.domain.interfaces import (
     ConversationMemory,
     LogParser,
     MetaStatsProvider,
-    PromptRepository,
     RegulationCatalog,
     SmogonSuggestionSource,
     StrategyKnowledgeProvider,
 )
 from src.domain.models import (
     AgentToolInvocation,
-    AllySynergy,
     AnalysisEvidence,
     AnalysisRequest,
     AnalysisResult,
     ChatMessage,
+    ExplanationMode,
     GameState,
     MetaContext,
     PokemonMetaSummary,
@@ -52,35 +42,27 @@ from src.domain.models import (
     SelectionPlan,
     SmogonStrategy,
 )
-from src.domain.narrative_claims import NarrativeClaimPlan
 from src.domain.regulation import RegulationRoster, RegulationScope
 from src.services.battle_context import (
     candidate_species,
     context_species,
     outcome_summary,
 )
-from src.services.bo3_claim_plan import prompt_claim_plan, render_claim_plan
 from src.services.bo3_evidence_publication import evidence_ready
-from src.services.bo3_narrative_validation import validate_draft
-from src.services.bo3_prompt_context import (
-    checked_bo3_message,
-    compact_bo3_context,
-    encode_context,
-)
 from src.services.concept_tracking import recurring_concepts
 from src.services.evidence_prefetch import PrefetchedReviewContext
+from src.services.explanation import explain_bo3, explain_champions_only, explanation_mode
 from src.services.matchup_evaluator import MatchupEvaluator, collect_strategies
 from src.services.regulation_guard import RegulationGuard
 from src.services.answer_checks import advice_issues, correction_note, narration_issues, without_flagged
-from src.services.side_labels import label_sides, side_names
-from src.services.review_answer import prompt_catalog, review_answer
-from src.services.review_facts import build_review_catalog, reviews_this_game
-from src.services.turning_point import asks_turning_point, find_turning_point
+from src.services.side_labels import side_names
+from src.services.review_answer import review_answer
+from src.services.review_facts import build_review_catalog
+from src.services.turning_point import find_turning_point
 from src.services.wasted_actions import find_ally_synergies, find_wasted_actions
 from src.services.suggestion_service import build_improvement_context, wants_suggestions
 from src.services.turn_simulator import TurnReplaySimulator
 
-_LOGGER = logging.getLogger(__name__)
 
 class GroundTruthAssembler:
     """Builds the :class:`AnalysisEvidence` bundle for one analysis turn."""
@@ -192,12 +174,14 @@ class GroundTruthAssembler:
         meta_context = (prefetched.meta_context if use_prefetched and prefetched else
                         self._load_meta(context_mons, data_format, game_state.rating, roster))
         turn_checks = self._simulator.simulate(game_state, meta_context)
-        single_game = request.series_context is None  # BO1: sides are named, wasted actions and the turning point added
+        mode = explanation_mode(request, game_state)
+        single_game = mode is not ExplanationMode.BO3_REVIEW  # sides are named, wasted actions and the turning point added
         protect_reads = self._simulator.build_protect_reads(turn_checks, game_state)
         turning_point = find_turning_point(game_state) if single_game else None
         wasted_actions = find_wasted_actions(game_state) if single_game else []
         ally_synergies = find_ally_synergies(game_state) if single_game else []
         evidence = AnalysisEvidence(
+            mode=mode,
             selection=selection.model_copy(update={
                 "rationale": clean_champions_knowledge(selection.rationale),
             }),
@@ -222,7 +206,7 @@ class GroundTruthAssembler:
             review_catalog=build_review_catalog(
                 request.question, game_state, turn_checks, turning_point=turning_point, wasted=wasted_actions,
                 synergies=ally_synergies, reads=protect_reads,
-            ) if single_game and reviews_this_game(request.question) else None,
+            ) if mode is ExplanationMode.BO1_REVIEW else None,
         )
         evidence_ready(evidence)
         return evidence
@@ -244,32 +228,39 @@ class GroundTruthAssembler:
         evidence: AnalysisEvidence,
         game_state: GameState,
     ) -> tuple[str, list[str]]:
-        """Run ``explain``; if the answer names an illegal Pokemon, retry once with a
-        correction note. A BO1 answer that contradicts the log (wrong side, faint on the wrong turn) gets one more retry;
-        each sentence that still contradicts it is then removed (ADR-095). Returns the answer and any remaining warnings.
-        """
+        """Run ``explain`` with its mode's validation. Returns the answer and any remaining warnings."""
         if evidence.review_catalog is not None:
             return review_answer(explain, evidence.review_catalog), []  # the model's text is never printed (ADR-097)
+        if evidence.mode is ExplanationMode.BO3_REVIEW:
+            return self._regulation_pass(
+                lambda correction: explain_bo3(explain, correction, plan=evidence.bo3_claim_plan), evidence, game_state)
+        return self._checked_free_text(explain, evidence, game_state)
 
+    def _checked_free_text(
+        self, explain: Callable[[str], str], evidence: AnalysisEvidence, game_state: GameState,
+    ) -> tuple[str, list[str]]:
+        """After the regulation check, an answer that contradicts the log (wrong side, faint on the wrong turn) gets one
+        more retry; each sentence that still contradicts it is then removed (ADR-095)."""
         def checked_explain(correction: str) -> str:
-            return explain_champions_only(explain, correction, bo3=evidence.series_context is not None, plan=evidence.bo3_claim_plan)
+            return explain_champions_only(explain, correction)
 
-        answer, warnings = self._regulation_pass(checked_explain, checked_explain(""), evidence, game_state)
-        if evidence.series_context is not None:
-            return answer, warnings
+        answer, warnings = self._regulation_pass(checked_explain, evidence, game_state)
         issues = narration_issues(answer, game_state) + advice_issues(answer, game_state, evidence.turn_checks)
         if not issues:
             return answer, warnings
         answer, warnings = self._regulation_pass(
-            checked_explain, checked_explain(correction_note(issues)), evidence, game_state)
+            checked_explain, evidence, game_state, correction_note(issues))
         remaining = narration_issues(answer, game_state) + advice_issues(answer, game_state, evidence.turn_checks)
         answer, removed, unplaced = without_flagged(answer, remaining)
         return answer, warnings + [f"Removed from the answer because it contradicts the log: {issue}" for issue in removed] + [
             f"The answer may contradict the log: {issue}" for issue in unplaced]
 
     def _regulation_pass(
-        self, checked_explain: Callable[[str], str], answer: str, evidence: AnalysisEvidence, game_state: GameState,
+        self, checked_explain: Callable[[str], str], evidence: AnalysisEvidence, game_state: GameState,
+        correction: str = "",
     ) -> tuple[str, list[str]]:
+        """One answer; if it names an illegal Pokemon, one retry with a correction note."""
+        answer = checked_explain(correction)
         roster = self._roster()
         if evidence.regulation is None:
             return answer, []
@@ -336,140 +327,6 @@ def parse_replay(parser: LogParser, request: AnalysisRequest) -> GameState:
         return GameState()
     validate_champions_input(source)
     return parser.parse(source)
-
-
-def explain_champions_only(
-    explain: Callable[[str], str], correction: str = "", *, bo3: bool = False,
-    plan: NarrativeClaimPlan | None = None,
-) -> str:
-    """Correct once; reject foreign mechanics and safely omit unvalidated BO3 prose."""
-    for attempt in range(2):
-        answer = explain(correction)
-        draft = None
-        issues: tuple[str, ...] = ()
-        if bo3 and plan is not None:
-            draft, issues = validate_draft(answer, plan)
-            if draft is not None:
-                answer = draft.analysis
-        foreign = forbidden_references(answer)
-        investment = bo3 and (contains_numerical_investment(answer) or contains_numerical_attributes(answer))
-        speculative = bo3 and contains_speculative_original_spread(answer)
-        if not foreign and not investment and not speculative and not issues:
-            if plan is not None and draft is not None:
-                return render_claim_plan(plan, draft.claim_ids, answer)
-            return answer
-        if bo3 and plan is not None:
-            reasons = (*issues, *(('unsupported rules',) if foreign else ()),
-                       *(('unvalidated numerical attributes',) if investment else ()),
-                       *(('speculative original spread',) if speculative else ()))
-            _LOGGER.warning("BO3 narrative validation attempt %s rejected: %s", attempt + 1, "; ".join(reasons))
-        if attempt:
-            if plan is not None:
-                return render_claim_plan(plan, tuple(claim.id for claim in plan.claims), fallback=True)
-            if foreign:
-                raise UnsupportedRulesError("The explanation included unsupported rules. Please retry the analysis.")
-            _LOGGER.warning("BO3 unvalidated stat-spread narrative omitted after the bounded correction")
-            return UNVALIDATED_INVESTMENT_NOTICE
-        if issues:
-            correction += "\nCorrect the structured BO3 draft: " + " ".join(issues)
-        if foreign:
-            correction += ("\nRewrite using Pokemon Champions rules only. Mega Evolution is the "
-                           "only permitted special battle mechanic. Remove all references to other games' mechanics.")
-        if investment:
-            correction += ("\nRemove numerical investment allocations, baseline builds and legacy EV conversions. "
-                           "Champions uses native stat points: at most 32 per stat and 66 total; IVs are fixed at 31. "
-                           "The deterministic tables report all numerical investment and card attributes. "
-                           "Do not claim exact Speed or other attributes from assumed-set projections. "
-                           "Explain uncertainty and battle adjustments in prose instead.")
-        if speculative:
-            correction += ("\nDo not substitute typical species spreads or likely maximized stats for unknown original values. "
-                           "Declared natures/items/abilities are facts, not typical guesses. Use the trusted computed bounds; "
-                           "explain unchanged intervals honestly. Keep hypothetical future team preparation clearly separate.")
-    raise AssertionError("The explanation retry loop must return or raise")
-
-
-def build_explanation_context(evidence: AnalysisEvidence) -> dict[str, Any]:
-    """Assemble the trusted-context payload for the 2nd AI."""
-    context: dict[str, Any] = {
-        "battle_result": evidence.battle_result,
-        "turn_by_turn_checks": [t.model_dump(mode="json") for t in evidence.turn_checks],
-        "protect_reads": [p.model_dump(mode="json") for p in evidence.protect_reads],
-        "meta_context": evidence.meta_context.model_dump(mode="json"),
-        "deterministic_verdicts": [v.model_dump(mode="json") for v in evidence.verdicts],
-        # retrieval_note is UI provenance only; the answer must not narrate plumbing.
-        "strategies": [
-            s.model_dump(mode="json", exclude={"retrieval_note"}) for s in evidence.strategies
-        ],
-        # Usually [] (see concept_tracking.py).
-        "recurring_concepts": list(evidence.recurring_concepts),
-        "improvement_suggestions": dict(evidence.improvement_suggestions),
-        "selection_rationale": evidence.selection.rationale,
-    }
-    if evidence.turning_point is not None:
-        context["turning_point"] = evidence.turning_point.model_dump(mode="json")
-    if evidence.series_context is None:
-        context["wasted_actions"] = [w.model_dump(mode="json") for w in evidence.wasted_actions]
-        context["ally_synergies"] = [a.model_dump(mode="json") for a in evidence.ally_synergies]
-        _mark_own_allies(context["turn_by_turn_checks"], evidence.ally_synergies)
-        if evidence.side_names:
-            context = label_sides(context, evidence.side_names)
-    if evidence.regulation is not None:
-        context["regulation"] = evidence.regulation.model_dump(mode="json")
-    if evidence.bo3_claim_plan is not None:
-        context["verified_claim_plan"] = prompt_claim_plan(evidence.bo3_claim_plan)
-    if evidence.series_context is not None:
-        context["series_context"] = evidence.series_context
-    if evidence.series_context is not None:
-        return compact_bo3_context(dict(coaching_context(context)))
-    return context
-
-
-def _mark_own_allies(checks: list[dict[str, Any]], synergies: list[AllySynergy]) -> None:
-    """Say on each move entry which of its targets was the user's own partner, so it is never read as an opponent."""
-    for check in checks:
-        for damage in check["damage_checks"]:
-            if damage["target_player"] == check["actor_player"]:
-                damage["own_partner"] = True
-        partner = [f"{s.ally}: {s.result}" for s in synergies
-                   if (s.turn, s.actor_player, s.actor, s.move) ==
-                   (check["turn"], check["actor_player"], check["actor"], check["move"])]
-        if partner:
-            check["own_partner_synergy"] = partner
-
-
-def explanation_system_prompt(prompts: PromptRepository, *, series: bool, tools: bool = False) -> str:
-    """Shared rules, the tool rules for agents, then the BO1 or BO3 rules; each mode's output contract comes last."""
-    names = ["explanation_system", *(["explanation_agent_addendum"] if tools else []),
-             "explanation_bo3_addendum" if series else "explanation_bo1_structure"]
-    return "\n\n".join(prompts.get(name) for name in names)
-
-
-def build_explanation_input(question: str, evidence: AnalysisEvidence, correction: str = "") -> str:
-    """Render the human-turn text for the explanation stage (shared wording)."""
-    if evidence.review_catalog is not None:
-        catalog = json.dumps(prompt_catalog(evidence.review_catalog), ensure_ascii=False, indent=2)
-        text = (f"User question: {question or '(general analysis)'}\n\nreview_catalog (JSON):\n{catalog}\n\n"
-                'Return the JSON object of the BO1 REVIEW CONTRACT, {"fact_ids": ["ID", ...]}, nothing else.')
-        return f"{text}\n\n{correction}" if correction else text
-    context = build_explanation_context(evidence)
-    serialized = encode_context(context) if evidence.series_context is not None else json.dumps(context, ensure_ascii=False, indent=2)
-    # A BO3 review that carries a claim plan must answer with the JSON contract, not prose.
-    closing = ("Return the JSON object of the BO3 VERIFIED CLAIM CONTRACT (claim_ids and analysis), nothing else."
-               if evidence.bo3_claim_plan is not None else "Write the final ProfessorVGC explanation.")
-    if evidence.turning_point is not None and not asks_turning_point(question):
-        # The numbered structure in the prompt pulled the section into coaching answers (ADR-087).
-        closing = ("This question does not ask what decided the game: write no Turning point section or heading "
-                   "(at most one sentence about it inside another section). " + closing)
-    text = (
-        f"User question: {question or '(general analysis)'}\n\n"
-        "Trusted context (JSON):\n"
-        f"{serialized}\n\n"
-        f"{closing}"
-    )
-    rendered = f"{text}\n\n{correction}" if correction else text
-    if evidence.series_context is not None:
-        return checked_bo3_message(rendered)
-    return rendered
 
 
 def remember_turn(memory: ConversationMemory, request: AnalysisRequest, answer: str) -> None:

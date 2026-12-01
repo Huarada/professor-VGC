@@ -7,9 +7,9 @@ import json
 from src.adapters.llm.prompts import FilePromptRepository
 from src.adapters.memory.conversation_memory import InMemoryConversationMemory
 from src.adapters.parsers.showdown_parser import ShowdownReplayParser
-from src.domain.models import AnalysisRequest
+from src.domain.models import AnalysisRequest, ExplanationMode
 from src.services.analysis_service import AnalysisService
-from src.services.ground_truth import explanation_system_prompt
+from src.services.explanation import explanation_system_prompt
 from src.services.selection_service import LLMSelectionService
 from tests.conftest import PROMPTS, FakeLLM, build_evidence
 
@@ -18,8 +18,8 @@ _prompts = FilePromptRepository()
 
 
 def test_bo1_prompt_has_no_series_rules_and_bo3_prompt_keeps_all_of_them() -> None:
-    bo1 = explanation_system_prompt(_prompts, series=False)
-    bo3 = explanation_system_prompt(_prompts, series=True)
+    bo1 = explanation_system_prompt(_prompts, ExplanationMode.BO1_FREE_TEXT)
+    bo3 = explanation_system_prompt(_prompts, ExplanationMode.BO3_REVIEW)
     assert not any(marker in bo1 for marker in _BO3_ONLY)
     assert all(marker in bo3 for marker in _BO3_ONLY)
     shared = _prompts.get("explanation_system")
@@ -29,8 +29,8 @@ def test_bo1_prompt_has_no_series_rules_and_bo3_prompt_keeps_all_of_them() -> No
 
 
 def test_agent_prompts_keep_each_modes_contract_last_and_never_mix_them() -> None:
-    bo1 = explanation_system_prompt(_prompts, series=False, tools=True)
-    bo3 = explanation_system_prompt(_prompts, series=True, tools=True)
+    bo1 = explanation_system_prompt(_prompts, ExplanationMode.BO1_FREE_TEXT, tools=True)
+    bo3 = explanation_system_prompt(_prompts, ExplanationMode.BO3_REVIEW, tools=True)
     assert not any(marker in bo1 for marker in (*_BO3_ONLY, "claim_ids")) and "fact_ids" not in bo3
     assert bo3.count("BO3 VERIFIED CLAIM CONTRACT") == 1
     assert bo1.index("On-demand tools") < bo1.index("BO1 REVIEW CONTRACT")
@@ -38,7 +38,7 @@ def test_agent_prompts_keep_each_modes_contract_last_and_never_mix_them() -> Non
 
 
 def test_bo1_prompt_structure_regulation_example_and_callback_order() -> None:
-    text = explanation_system_prompt(_prompts, series=False)
+    text = explanation_system_prompt(_prompts, ExplanationMode.BO1_FREE_TEXT)
     assert "Reg M-B" not in text  # the target regulation moves; examples stay generic
     for section in ("1. Result:", "2. Turning point:", "3. Decisions:", "4. What to change:"):
         assert section in text

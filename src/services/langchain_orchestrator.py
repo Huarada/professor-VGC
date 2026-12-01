@@ -22,16 +22,16 @@ from src.domain.models import (
     AnalysisRequest,
     AnalysisResult,
     ChatMessage,
+    ExplanationMode,
     GameState,
     SelectionPlan,
 )
 from src.services.battle_context import candidate_species, outcome_summary, rosters
 from src.services.bo3_review_telemetry import current_review, langchain_handler
 from src.services.evidence_prefetch import prefetch_during_selection
+from src.services.explanation import build_explanation_input, explanation_system_prompt
 from src.services.ground_truth import (
     GroundTruthAssembler,
-    build_explanation_input,
-    explanation_system_prompt,
     build_result,
     load_champions_history,
     remember_turn,
@@ -67,7 +67,6 @@ class LangChainAnalysisOrchestrator:
         provider_name: str = "langchain",
         max_matchups: int = 6,
         agent_max_steps: int = 20,
-        series: bool = False,
     ) -> None:
         self._parser = parser
         self._evidence = evidence
@@ -79,11 +78,12 @@ class LangChainAnalysisOrchestrator:
         self._agent_max_steps = agent_max_steps
 
         self._selection_system = prompts.get("selection_system")
-        explanation_system = explanation_system_prompt(prompts, series=series, tools=True)
         self._selection_chain = self._build_selection_chain(chat_model)
-        self._explanation_agent = self._build_explanation_agent(
-            chat_model, list(tools), explanation_system
-        )
+        self._explanation_agents = {
+            mode: self._build_explanation_agent(
+                chat_model, list(tools), explanation_system_prompt(prompts, mode, tools=True))
+            for mode in ExplanationMode
+        }
 
     def _build_selection_chain(self, chat_model: BaseChatModel) -> Runnable[Any, Any]:
         from langchain_core.output_parsers import JsonOutputParser
@@ -156,7 +156,7 @@ class LangChainAnalysisOrchestrator:
         ]
         try:
             profile = current_review()
-            agent_result = self._explanation_agent.invoke(
+            agent_result = self._explanation_agents[evidence.mode].invoke(
                 {"messages": messages},
                 config={"recursion_limit": self._agent_max_steps,
                         **({"callbacks": [langchain_handler(profile)]} if profile else {})},
