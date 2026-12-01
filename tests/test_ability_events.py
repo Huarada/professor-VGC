@@ -1,8 +1,8 @@
 """Regression: ability activations (Intimidate, Trace, Download, ...) are
 real, observable ground truth Showdown emits via `-ability` — the parser
 used to drop these entirely, leaving the explanation AI with zero
-turn-by-turn visibility into abilities (reported: "senti falta da
-descricao de habilidade turno a turno"). Confirmed activations are now
+turn-by-turn visibility into abilities (reported: the
+turn-by-turn ability description was missing). Confirmed activations are now
 captured as their own ordered timeline event AND back-filled onto the
 PokemonSet itself, so later calc requests use the real ability instead of
 a Chaos-guessed one.
