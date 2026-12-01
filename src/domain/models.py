@@ -257,6 +257,9 @@ class BattleOutcome(BaseModel):
     kos: list[KOEvent] = Field(default_factory=list)
     events: list[BattleEvent] = Field(default_factory=list)  # ordered timeline
     highlights: list[str] = Field(default_factory=list)  # human-readable faint list
+    hp_by_turn: dict[int, dict[str, float]] = Field(default_factory=dict)
+    """HP percent of every Pokemon seen so far once each turn is over, residual damage and healing included
+    (turn -> ``BattleSnapshot.key`` -> HP; turn 0 is the leads)."""
     forfeited_player: str | None = None  # "p1" | "p2" — set when THIS player quit early
     forfeited_name: str | None = None
     """Set when the game ended by forfeit, not by a team being defeated — the

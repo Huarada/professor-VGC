@@ -152,12 +152,16 @@ class ParseState:
         """Close the log and freeze everything into the domain aggregate."""
         self.field.close(self.turn)
         self.timeline.finalize_texts()
+        # The last turn has no "|turn|" line after it, so the current HP is its end.
+        ends = {frame.turn: frame.hp for frame in self.frames} | {self.turn: self.combatants.hp}
+        outcome = self.timeline.outcome(self.roster).model_copy(update={"hp_by_turn": {
+            turn: {BattleSnapshot.key(*key): value for key, value in hp.items()} for turn, hp in ends.items()}})
         state = GameState(
             started_at=self.started_at,
             inference_exclusions=sorted(self.inference_exclusions),
             turn=self.turn,
             sides=self.roster.sides(),
-            outcome=self.timeline.outcome(self.roster),
+            outcome=outcome,
             field=self.field.conditions(),
         )
         if self.format_id:
