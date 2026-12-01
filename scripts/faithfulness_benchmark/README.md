@@ -630,8 +630,8 @@ in any fixture — different species, different verbs, different sentence
 shapes ("Talonflame's Brave Bird has a 62% chance to OHKO Corviknight",
 "Sinistcha ends the turn at 12% HP", ...) — proving the rules generalize
 from the system's own vocabulary rather than having memorized this
-benchmark's ten specific sentences, which is exactly the "não viciado
-pelos testes" requirement this round was built to satisfy.
+benchmark's ten specific sentences, which is exactly the "not biased
+by the tests" requirement this round was built to satisfy.
 
 **Result (run6, same 10 fixtures — superseded by the n=30 Primary Result
 above, which uses this exact filter): 88.0% strict / 89.2% lenient vs 77.3%

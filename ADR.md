@@ -1674,9 +1674,8 @@ of HEAD calls as the first visit; after the fix, it makes zero.
 
 ### Context
 The user asked to remove every reference to "Oracle"/"OracleVGC" from the
-product: "o produto open source que estamos programando agora é
-definitivamente Professor VGC" (the open-source product we're building now
-is definitively Professor VGC). This is a breaking change for anyone with an
+product, because the open-source product being built now
+is definitively Professor VGC. This is a breaking change for anyone with an
 existing `.env` (the settings' env-var prefix is part of the change), so
 before touching code the user was asked, via `AskUserQuestion`, what the new
 env-var prefix should be — confirmed: `PROFESSORVGC_`.
