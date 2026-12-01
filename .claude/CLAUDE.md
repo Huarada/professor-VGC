@@ -811,7 +811,7 @@ X-Forwarded-For entry (`PROFESSORVGC_TRUSTED_PROXY_HOPS`, default 1), never from
 client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.example`.
 
 
-## 26. BO1 coaching evidence, checks and validation (ADR-078 to ADR-099)
+## 26. BO1 coaching evidence, checks and validation (ADR-078 to ADR-102)
 
 - **Prompts (ADR-078/081/099):** BO1 reviews use only `explanation_bo1_review.txt`, and their agent has no
   tools. BO1 free text adds `explanation_bo1_structure.txt` and BO3 reviews add `explanation_bo3_addendum.txt` to the
@@ -843,6 +843,15 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   and can hide real errors (ADR-089, item 3.7). For every rule change, test a real error it
   must catch and a correct sentence it must ignore. Compare old and new flags on stored
   answers, and check each difference against its source.
+- **Fact audit (ADR-102):** `scripts/review_audit.py` checks every fact a review can print against its own reading of
+  the log and must never import `src`. If you add or reword a fact, add its format there plus a wrong version that the
+  tests must catch. An unknown format is reported as `unread` and fails the corpus tests.
+- **Stored games (ADR-102):** `tests/fixtures/testbench/` holds anonymized public games. Only `sample` gives rates; `hard`
+  games were chosen for rare situations. Never store names, nicknames, replay numbers, links or real times, never commit
+  the list of original replays (`data/replays/cache/`), and never add a frozen game or its players.
+- **Selection checks (ADR-102):** read what the answer shows, not only what the model chose (ADR-099). Report needs no fact
+  can meet (`unavailable`) apart. The questions were written for the testbench, not collected from users. The
+  selection judge also judges a deliberately worse control, to test whether the judge itself can be trusted.
 - **Validation:** `python -m scripts.coaching_testbench` (reports with a judge;
   `--fresh N --fresh-dir DIR` for unseen games) and `python -m scripts.coaching_checkup
   --dir DIR --count N --answers N` (pass/fail per review point). With `--answers 0`, the

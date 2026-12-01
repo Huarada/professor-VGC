@@ -371,8 +371,8 @@ calls. With `--answers 0`, the checkup makes none, but still needs replays in th
 the Node calculator and local Chaos data:
 
 ```powershell
-.\.venv-windows\Scripts\python.exe -m scripts.coaching_testbench --fresh 9
-.\.venv-windows\Scripts\python.exe -m scripts.coaching_checkup --dir data/replays/cache/regmc --count 100 --answers 0
+.\.venv-windows\Scripts\python.exe -m scripts.coaching_checkup                            # free: facts of the stored games
+.\.venv-windows\Scripts\python.exe -m scripts.coaching_testbench --corpus sample --limit 34  # paid: model answers
 ```
 
 Known bugs, fixes, results and limits: [ADR-088 and ADR-089](ADR.md).

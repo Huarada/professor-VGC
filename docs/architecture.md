@@ -181,7 +181,7 @@ flowchart LR
 | Explanation modes: choice, prompt, input and validation | `src/services/explanation.py` |
 | BO1 code-written reviews: facts, advice rules, selection and rendering | `src/domain/review_facts.py`, `src/services/review_facts.py`, `review_answer.py` |
 | BO1 free-text answer checks and correction note | `src/services/answer_checks.py`, `side_attribution.py`, `faint_timing.py`, `action_claims.py`, `turning_claim.py`, `damage_wording.py`, `advice_claims.py`, `advice_scope.py` |
-| Coaching validation | `scripts/coaching_testbench.py`, `scripts/coaching_checkup.py` |
+| Coaching validation | `scripts/coaching_testbench.py`, `scripts/coaching_checkup.py`, `scripts/review_testbench.py` (reviews), `scripts/review_audit.py` (facts against the log) and `scripts/testbench_corpus.py` (real games) |
 | React/FastAPI beta | `src/api/`, `web/` |
 | BO3 context prefetch and isolated game sessions | `src/services/evidence_prefetch.py`, `series_analysis.py`, `bo3_evidence_publication.py` |
 | Progressive deterministic BO3 presentation | `src/services/series_analysis.py`, `src/ui/series.py`, `src/ui/loading.py` |

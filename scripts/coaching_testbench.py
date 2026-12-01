@@ -2,9 +2,12 @@
 
     python -m scripts.coaching_testbench --provider openai --out docs/validation/coaching
 
+    python -m scripts.coaching_testbench --corpus sample --limit 85   # the anonymized real games (ADR-102)
+
 Every case is a full pipeline pass over a recorded replay or series (real calculator, real Chaos tiers from
-``data/chaos-cache``, the configured orchestrator). Each answer is scored two ways and stored verbatim in a Markdown
-report so two runs (a prompt change, another model) can be compared side by side:
+``data/chaos-cache``, the configured orchestrator), and every answer is stored verbatim in a Markdown report. Code-written
+BO1 reviews are scored by ``review_testbench``. Answers written by the model (BO1 free text and BO3) are scored two ways,
+so two runs (a prompt change, another model) can be compared side by side:
 
 - deterministic checks, no model involved: contradictions with the log (wrong side, a faint on the wrong turn),
   damage claims verified against the damage the raw log shows (the log-grounded benchmark's extractor and verifier),
@@ -26,13 +29,16 @@ import statistics
 import subprocess
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+
+if TYPE_CHECKING:
+    from scripts.review_selection import Asked
 
 SERIES_DIR = ROOT / "tests" / "fixtures" / "series"
 REPLAY_DIR = ROOT / "tests" / "fixtures" / "replays"
@@ -66,6 +72,38 @@ class Case:
     question: str
     games: list[dict[str, Any]]
     source: str
+    asked: Asked | None = None  # corpus BO1 cases: the question filled in for this game
+    group: str = ""  # corpus group: its rates are never mixed with another group's
+
+    @property
+    def kind(self) -> str:
+        """How the question should be answered: a code-written review, or text by the model."""
+        return "review" if self.asked is not None and self.asked.question.review else "text"
+
+
+def corpus_cases(group: str, limit: int = 0) -> list[Case]:
+    """The stored real games (ADR-102). BO1 questions rotate. A question its game cannot answer moves to the next one.
+    Games the product must refuse are left out: the corpus tests check them, without a model."""
+    from scripts.battle_log import read_battle
+    from scripts.review_selection import QUESTIONS as BO1_QUESTIONS
+    from scripts.review_selection import ask
+    from scripts.testbench_corpus import load_cases
+
+    cases: list[Case] = []
+    for index, entry in enumerate(load_cases(group)):
+        if "refused" in entry["situations"]:
+            continue
+        source = f"anonymized public {'series' if group == 'series' else 'game'}, {', '.join(entry['situations']) or 'no tag'}"
+        if group == "series":
+            key = ("coach_series", "spread")[index % 2]
+            cases.append(Case(f"bo3-{entry['id']}-{key}", "bo3", key, entry["games"], source, group=group))
+            continue
+        battle = read_battle(entry["games"][0]["log"])
+        rotated = [BO1_QUESTIONS[(index + shift) % len(BO1_QUESTIONS)] for shift in range(len(BO1_QUESTIONS))]
+        asked = next(found for question in rotated if (found := ask(question, battle)) is not None)
+        cases.append(Case(f"bo1-{entry['id']}-{asked.question.key}", "bo1", asked.question.key, entry["games"], source,
+                          asked, group))
+    return cases[:limit or None]
 
 
 def _series_games(series_id: str) -> list[dict[str, Any]]:
@@ -76,7 +114,10 @@ def _series_games(series_id: str) -> list[dict[str, Any]]:
 
 
 def group(row_or_id: dict[str, Any] | str) -> str:
-    """bo1, bo1-sim (simulated games, random move choice) or bo3: simulated rows are never mixed with real play."""
+    """Rows of different groups are never mixed in one rate: simulated games play at random, and the corpus groups
+    (ADR-102) were chosen in different ways. Reviews written by code and answers written by the model also differ."""
+    if isinstance(row_or_id, dict) and row_or_id.get("group"):
+        return f"{row_or_id['group']}-{row_or_id['kind']}"
     ident = row_or_id if isinstance(row_or_id, str) else row_or_id["id"]
     return "bo1-sim" if ident.startswith("bo1sim-") else ident[:3]
 
@@ -279,15 +320,22 @@ def run_case(case: Case, container: Any, judge_llm: Any, claim_llm: Any, args: a
     from src.services.answer_checks import advice_issues
     from src.services.answer_checks import narration_issues
     from src.services.side_attribution import owners_by_species
+    from scripts.battle_log import read_battle
+    from scripts.review_selection import BY_KEY, ask
+    from scripts.review_testbench import judge_selection, recorded_reviews, score_review
 
-    question = QUESTIONS[case.question]
-    case = Case(case.id, case.mode, case.question, anonymous_games(case.games), case.source)
+    question = case.asked.text if case.asked else QUESTIONS[case.question]
+    if not case.group:  # corpus games are stored anonymized
+        case = replace(case, games=anonymous_games(case.games))
+    if case.mode == "bo1" and case.asked is None:
+        case = replace(case, asked=ask(BY_KEY[case.question], read_battle(str(case.games[0]["log"]))))
     rejections = _Rejections()
     logging.getLogger().addHandler(rejections)
     start = time.monotonic()
     if case.mode == "bo1":
-        result: Any = container.build_pipeline(args.provider, args.orchestrator).analyze(
-            AnalysisRequest(session_id=case.id, replay_json=case.games[0], question=question, provider=args.provider))
+        with recorded_reviews() as reviews:
+            result: Any = container.build_pipeline(args.provider, args.orchestrator).analyze(
+                AnalysisRequest(session_id=case.id, replay_json=case.games[0], question=question, provider=args.provider))
         answer, per_game = result.answer, [result]
         warnings = list(result.regulation_warnings)
         turning = result.turning_point.turn if result.turning_point is not None else None
@@ -306,6 +354,26 @@ def run_case(case: Case, container: Any, judge_llm: Any, claim_llm: Any, args: a
     seconds = round(time.monotonic() - start, 1)
     logging.getLogger().removeHandler(rejections)
 
+    row: dict[str, Any] = {
+        "players": [str(p) for p in case.games[0].get("players", [])], "group": case.group, "kind": case.kind,
+        "id": case.id, "mode": case.mode, "question_key": case.question, "question": question, "source": case.source,
+        "seconds": seconds, "chars": len(answer), "answer": answer, "warnings": warnings,
+        "turning_point_turn": turning,
+        "turning_point": result.turning_point.model_dump(mode="json") if case.mode == "bo1" and result.turning_point else None,
+        "replays": [replay_entry(case, i, game, analysis.battle_result)
+                    for i, (game, analysis) in enumerate(zip(case.games, per_game))],
+    }
+    if case.mode == "bo1" and reviews:  # written by code: there is no model prose to check
+        catalog = reviews[0]["catalog"]
+        row |= {"game_answers": [], "sections": None, "presents_turning_point": None, "contradictions": [],
+                "advice_sentences": advice_sentences(answer), "damage_claims": [], "figures_outside_evidence": [],
+                "validation_rejections": [], "fallback_notice": False, "judge": None}
+        if case.asked is not None:
+            row["review"] = score_review(case.asked, str(case.games[0]["log"]), reviews[0], answer)
+            row["selection_judge"] = None if args.no_judge else judge_selection(
+                judge_llm, case.id, question, catalog, row["review"]["shown"])
+        return row
+
     parser = ShowdownReplayParser()
     band = ToleranceBand(relative=0.05)
     species = list(owners_by_species(parser.parse(case.games[0])))
@@ -318,36 +386,35 @@ def run_case(case: Case, container: Any, judge_llm: Any, claim_llm: Any, args: a
         claims += score_game(claim_llm, game, analysis, extract_observed_hits(str(game["log"])), band)
     evidence_text = result.model_dump_json()
     texts = [answer] + [g.answer for g in per_game]
-    return {
-        "players": [str(p) for p in case.games[0].get("players", [])],
-        "id": case.id, "mode": case.mode, "question_key": case.question, "question": question, "source": case.source,
-        "seconds": seconds, "chars": len(answer), "answer": answer,
+    return row | {
         "game_answers": [g.answer for g in per_game] if case.mode == "bo3" else [],
         "sections": sections_present(answer) if case.mode == "bo1" else None,
-        "turning_point_turn": turning, "presents_turning_point": presents_turning_point(answer, turning, species),
+        "presents_turning_point": presents_turning_point(answer, turning, species),
         "advice_sentences": advice_sentences(answer),
-        "contradictions": contradictions, "damage_claims": claims, "warnings": warnings,
+        "contradictions": contradictions, "damage_claims": claims,
         "figures_outside_evidence": figures_outside_evidence(" ".join(texts), evidence_text),
         "validation_rejections": rejections.reasons,
         "fallback_notice": "did not pass evidence validation" in answer.lower(),
-        "judge": judge(judge_llm, question, answer, evidence),
-        "turning_point": result.turning_point.model_dump(mode="json") if case.mode == "bo1" and result.turning_point else None,
-        "replays": [replay_entry(case, i, game, analysis.battle_result) for i, (game, analysis) in enumerate(zip(case.games, per_game))],
+        "judge": None if args.no_judge else judge(judge_llm, question, answer, evidence),
     }
 
 
 # ---- report ----------------------------------------------------------------------------------------------------
 
 def render(report: dict[str, Any]) -> str:
+    from scripts.review_testbench import render_reviews
+
     out = [f"# Coaching testbench: {report['provider']} / {report['model']}", "",
            f"- date: {report['date']}", f"- commit: {report['commit']}", f"- orchestrator: {report['orchestrator']}", f"- grader (judge and claim extractor): {report['grader']}",
            f"- cases: {len(report['rows'])}", "",
            "Deterministic columns come first; the judge scores are subjective (one grader-model call per answer).", ""]
-    for mode in ("bo1", "bo1-sim", "bo3"):
+    for mode in sorted({group(r) for r in report["rows"]}):
         rows = [r for r in report["rows"] if group(r) == mode]
-        if not rows:
-            continue
         s = summarize(rows)
+        if any(r.get("review") for r in rows):
+            out += [f"## {mode.upper()} summary", "",
+                    f"{s['answers']} answers, {s['errors']} errors, {s['seconds_mean']} s on average", "", *render_reviews(rows)]
+            continue
         out += [f"## {mode.upper()} summary", "",
                 "| answers | errors | mean s | contradictions | damage claims correct | unsupported figures | warnings |",
                 "|---|---|---|---|---|---|---|",
@@ -375,6 +442,15 @@ def render(report: dict[str, Any]) -> str:
         out += [f"### {r['id']}", ""]
         if "error" in r:
             out += [f"Error: {r['error']}", ""]
+            continue
+        if r.get("review"):
+            review = r["review"]
+            missed = [need for need, met in review["needs"].items() if not met["answer"]]
+            out += [f"Source: {r['source']}. Question: {r['question'] or '(empty: general review)'}", "",
+                    f"Facts: {review['facts']}, problems {review['fact_problems'] or 'none'}, unread "
+                    f"{review['unread_facts'] or 'none'}. Shown: {review['shown']}. Needs missed: {missed or 'none'}. "
+                    f"Selection judge: {r.get('selection_judge') or 'not run'}.", "",
+                    *(f"> {line}" if line else ">" for line in r["answer"].splitlines()), ""]
             continue
         out += [f"Source: {r['source']}. Question: {r['question']}", "",
                 f"Checks: contradictions {r['contradictions'] or 'none'}; warnings "
@@ -414,11 +490,14 @@ def rebuild_html(json_path: Path, sim_dir: Path, fresh_dir: Path = FRESH_DIR) ->
     report = json.loads(json_path.read_text(encoding="utf-8"))
     sim_games = sum(r["id"].startswith("bo1sim-") for r in report["rows"])
     fresh = sum(r["id"].startswith("bo1-fresh-") for r in report["rows"])
-    cases = {c.id: c for c in build_cases(sim_dir=sim_dir, sim_games=sim_games) + (fresh_cases(fresh, fresh_dir) if fresh else [])}
+    stored = [case for name in ("sample", "hard", "series") for case in corpus_cases(name)]
+    cases = {c.id: c for c in build_cases(sim_dir=sim_dir, sim_games=sim_games)
+             + (fresh_cases(fresh, fresh_dir) if fresh else []) + stored}
     rows = []
     for row in report["rows"]:
         case = cases[row["id"]]
-        case = Case(case.id, case.mode, case.question, anonymous_games(case.games), case.source)
+        if not case.group:
+            case = replace(case, games=anonymous_games(case.games))
         parser = ShowdownReplayParser()
         replays = [replay_entry(case, i, game, outcome_summary(parser.parse(game))) for i, game in enumerate(case.games)]
         rows.append(anonymized({**row, "replays": replays, "players": [str(p) for p in case.games[0].get("players", [])]}, anonymize))
@@ -451,6 +530,10 @@ def main() -> None:
                         help="run ONLY this many unused public BO1 replays from --fresh-dir, one question each")
     parser.add_argument("--fresh-dir", type=Path, default=FRESH_DIR,
                         help="folder of public replays for --fresh (e.g. data/replays/cache/regmc for Reg M-C)")
+    parser.add_argument("--corpus", choices=("sample", "hard", "series"),
+                        help="run ONLY this group of the stored real games (ADR-102); only 'sample' gives rates")
+    parser.add_argument("--limit", type=int, default=0, help="with --corpus: how many cases (0 = all)")
+    parser.add_argument("--no-judge", action="store_true", help="skip the judges; model answers still use the claim extractor")
     parser.add_argument("--rebuild-html", type=Path, default=None, help="rewrite the HTML of a stored JSON run and exit")
     args = parser.parse_args()
     if args.rebuild_html:
@@ -478,19 +561,26 @@ def main() -> None:
     report: dict[str, Any] = {"provider": args.provider, "model": model, "orchestrator": args.orchestrator or settings.orchestrator,
                               "grader": grader,
                               "date": date.today().isoformat(), "commit": commit, "rows": []}
-    selected = (fresh_cases(args.fresh, args.fresh_dir) if args.fresh
+    selected = (corpus_cases(args.corpus, args.limit) if args.corpus
+                else fresh_cases(args.fresh, args.fresh_dir) if args.fresh
                 else build_cases(quick=args.quick, sim_dir=args.sim_dir, sim_games=args.sim_games))
     cases = [c for c in selected if args.only in c.id]
     stem = f"{report['date']}-{args.provider}-{model}".replace("/", "_") + ("-quick" if args.quick else "") + (f"-sim{args.sim_games}" if args.sim_games else "") + (f"-fresh{args.fresh}" if args.fresh else "") + (f"-{args.fresh_dir.name}" if args.fresh and args.fresh_dir != FRESH_DIR else "")
+    if args.corpus:
+        stem += f"-corpus-{args.corpus}{args.limit or ''}"
     args.out.mkdir(parents=True, exist_ok=True)
     try:
         for index, case in enumerate(cases, 1):
             print(f"[{index}/{len(cases)}] {case.id} ...", flush=True)
             try:
                 row = run_case(case, container, judge_llm, claim_llm, args)
-                print(f"   {row['seconds']}s contradictions={len(row['contradictions'])} judge={row['judge']}", flush=True)
+                if row.get("review"):
+                    print(f"   {row['seconds']}s fact problems={len(row['review']['fact_problems'])} "
+                          f"needs={row['review']['needs']} judge={row['selection_judge']}", flush=True)
+                else:
+                    print(f"   {row['seconds']}s contradictions={len(row['contradictions'])} judge={row['judge']}", flush=True)
             except Exception as exc:  # noqa: BLE001 - one failing case must not end the run
-                row = {"id": case.id, "mode": case.mode, "error": f"{type(exc).__name__}: {str(exc)[:300]}"}
+                row = {"id": case.id, "mode": case.mode, "group": case.group, "kind": case.kind, "error": f"{type(exc).__name__}: {str(exc)[:300]}"}
                 print(f"   ERROR {row['error']}", flush=True)
             report["rows"].append(row)
             safe = {**report, "rows": [anonymized(r, anonymize) for r in report["rows"]]}
