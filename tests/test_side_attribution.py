@@ -12,7 +12,7 @@ from src.domain.models import AnalysisRequest, GameState, PokemonSet, SideState
 from src.services.analysis_service import AnalysisService
 from src.services.selection_service import LLMSelectionService
 from src.services.side_attribution import side_attribution_issues
-from tests.conftest import PROMPTS, FakeLLM, build_evidence
+from tests.conftest import PROMPTS, FakeLLM, build_evidence, noticed
 
 _REPLAY = Path(__file__).parent / "fixtures" / "replays" / "gen9championsvgc2026regmb-2691463439.json"
 _SELECTION = json.dumps({"focus_species": [], "matchups": []})
@@ -73,7 +73,7 @@ def test_service_retries_once_with_the_correction(sample_chaos_path: Path) -> No
     right = "Player A could have kept Diggersby in and protected."
     llm = _Scripted(wrong, right)
     result = _run(sample_chaos_path, llm)
-    assert result.answer == right and not any("may contradict the log" in w for w in result.regulation_warnings)
+    assert result.answer == noticed(right) and not any("may contradict the log" in w for w in result.regulation_warnings)
     assert sum(not call["json_mode"] for call in llm.calls) == 2  # one answer, one corrected answer
 
 
@@ -82,6 +82,6 @@ def test_service_removes_what_remains_says_so_and_never_loops(sample_chaos_path:
     wrong = f"{kept} Switching Diggersby to Klefki on turn 3 would have helped."
     llm = _Scripted(wrong, wrong)
     result = _run(sample_chaos_path, llm)
-    assert result.answer == kept
+    assert result.answer == noticed(kept)
     assert any(w.startswith("Removed from the answer because it contradicts the log") for w in result.regulation_warnings)
     assert sum(not call["json_mode"] for call in llm.calls) == 2

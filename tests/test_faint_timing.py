@@ -13,7 +13,7 @@ from src.services.analysis_service import AnalysisService
 from src.services.faint_timing import faint_timing_issues
 from src.services.ground_truth import parse_replay
 from src.services.selection_service import LLMSelectionService
-from tests.conftest import PROMPTS, FakeLLM, build_evidence
+from tests.conftest import PROMPTS, FakeLLM, build_evidence, noticed
 
 _REPLAYS = Path(__file__).parent / "fixtures" / "replays"
 _SELECTION = json.dumps({"focus_species": [], "matchups": []})
@@ -96,7 +96,7 @@ def test_service_corrects_a_misplaced_faint_once(sample_chaos_path: Path) -> Non
         parser=ShowdownReplayParser(), selector=LLMSelectionService(llm, prompts=PROMPTS),
         evidence=build_evidence(sample_chaos_path), llm=llm, memory=InMemoryConversationMemory(), prompts=PROMPTS)
     result = service.analyze(AnalysisRequest(session_id="s", replay_json=replay, question="What if they held other items?"))
-    assert result.answer == right and not any("contradict" in w for w in result.regulation_warnings)
+    assert result.answer == noticed(right) and not any("contradict" in w for w in result.regulation_warnings)
     corrected = llm.calls[-1]["messages"][-1].content
     assert "Dragonite fainted on turn 12" in corrected
 

@@ -7295,3 +7295,75 @@ edited.
 
 ### Files touched
 `src/adapters/chaos/chaos_adapter.py`, `src/domain/models.py` and `tests/test_chaos_adapter.py`.
+
+## ADR-105 — Item, matchup and usage questions are answered by code
+
+Status: accepted (2026-12-01). First fix from the 2026-12-01 validation, approved by the user: code decides what can be proved.
+
+### Context
+In that run, 10 of 11 Focus Sash answers claimed a benefit the log rules out, and the product's checks found none. Reading the other
+free-text answers showed the same kind of problem:
+- **Sets:** a Choice Scarf next to Protect or Calm Mind, and "256 HP / 256 SpA", although Champions allows at most 32 per stat.
+- **Matchups:** a Pokemon that needs three hits would win "before" the other can respond, 67-80% damage had a "62.5% chance to OHKO",
+  and a winner was named with no figure for its damage.
+
+There are too many ways to word these mistakes for one text rule each (ADR-092). But all four kinds of question in that run can be
+answered from the log, the engine or the usage data.
+
+### Decision
+- **New mode, `BO1_LOOKUP`:** `parse_lookup` recognizes three kinds of question: another item, a one-on-one matchup, and usage or sets.
+  The whole question must match. Any extra condition, such as "with Tailwind up", sends it to free text. `LookupAnswers` writes
+  the whole answer and the explanation model is not called. The earlier matchup-selection call still happens.
+- **Item:** a Focus Sash is checked against the HP before the knockout. For other items, the engine recalculates each action. If the
+  Pokemon's item is unknown, the comparison starts from no item, and other Pokemon never get an assumed Berry. Otherwise, a
+  difference could come from the assumption. A Choice item lists the moves it would have blocked. Items that can be used up,
+  a Mega Stone holder, and items missing from the engine's Champions list (such as Choice Band) are explained, not calculated.
+- **Matchup:** code shows each side's damage, hits and speed. It names a winner only when the faster one surely knocks out the other
+  before it acts, and no priority move, item or ability that the rules know about can stop it. Otherwise, it can only say who is
+  ahead by the numbers. It leaves out hit counts when a one-time effect, such as a Berry, is part of the calculation.
+- **Usage:** code shows the real shares, and each Mega separately. Data for a base form is never shown as its Mega. It says that common
+  does not mean best, and shows what the Pokemon revealed in this game.
+- **Engine names:** the new `dexNames` command lists the engine's items and abilities, because an unknown item could change nothing
+  without any error.
+- **Other questions** still use free text, with a notice that only some claims are checked. The notice is added to the result, so it
+  never enters the conversation memory.
+- **Testbench:** `scripts/lookup_audit.py` checks the answers without importing `src`. The four old free-text questions are now
+  lookups, and two open questions were added so that free text is still measured. Results include the mode.
+
+### Validation
+- **Every Pokemon:** for all 1,505 Pokemon in the 197 stored BO1 games that can be analyzed, the Focus Sash answer agrees with the
+  independent reading of the log.
+- **Real engine, no model:** all four testbench questions, wherever a game could answer them, gave 777 questions. All were recognized.
+  There were 8,364 checks, no problems and no unread answers.
+- **Full product** (ADK, gpt-4o-mini, 37 hard games): every lookup and review used the expected mode. The 8 lookups passed all 80
+  checks and took 2.8 s on average. The free-text answers (4 of them to the new questions) are not measured by this change.
+- **Reading the answers found problems the audit could not:**
+  - The first version named 32 winners. Their arithmetic was right, but several conclusions were wrong. Snarl weakens the next hit,
+    Kingambit often has Sucker Punch, "no move to compare" was read as no damage, and Rage Fist was left out because the engine
+    could not calculate it. Only a sure first-hit knockout now names a winner: 1 of 176 matchups, which was read by hand.
+  - When the item was unknown, a comparison could start from an assumed item, and the base form's usage could appear as a Mega.
+- **Checks that cover more cases found more:** Ditto copying Scrafty-Mega needed no Mega Stone, and Meowstic becomes Meowstic-M-Mega,
+  which the first Mega fix missed. A usage question asked for a player's name when both had the Pokemon. The audit also skipped some
+  usage lists without saying so; now it must read all of them.
+- Full suite: 2045 passed, 1 skipped. All 42 Node tests pass.
+
+### Alternatives considered
+- More text checks: rejected for the reason above.
+- Letting the model comment on the code's answer: rejected, because comments were wrong or empty before (ADR-097).
+- Naming the winner of a longer exchange with a list of abilities to avoid: tried and removed. It missed moves, and the list
+  would never be complete.
+
+### Consequences
+- These answers are in English, less conversational and often say that the numbers do not settle the question. They need one
+  fewer model call.
+- The engine can still be wrong, for example about type changes (the next fix). Details the log does not show are assumed, and the
+  answer says so.
+- The questions must be in English and use one of the known wordings. Others still use free text, where mistakes remain possible.
+- "Moves that it could not have chosen" follows the logged moves. It does not cover moves called by other moves or an item lost
+  or received during the battle.
+- The questions changed, so this testbench is not comparable with the 2026-12-01 run.
+
+### Files touched
+`src/domain/{lookups,models,interfaces}.py`, `src/services/{lookup_questions,lookup_answers,explanation,ground_truth,turn_simulator,
+review_facts,container}.py`, the ADK and LangChain backends, the calculator and its adapter, the testbench scripts, tests, README,
+architecture docs, the BO1 diagram, `.claude/CLAUDE.md` and the architect skill.

@@ -162,9 +162,10 @@ metagame assumptions ground the explanation; reverse spread inference is BO3-onl
 
 For questions about the game, code writes every fact and reason, and the model only
 selects which ones to show. Its own text is never printed (ADR-097). These answers are
-in English. Questions that are clearly about something else, such as a hypothetical
-item, sets or the metagame, get a free-text answer. After the rules and roster guard,
-free-text BO1 answers are checked against the log and the engine. Narration checks cover sides, faints, actions, damage wording and the turning
+in English. Some questions about something else are also answered by code, with no
+explanation call: what another item would have changed, how two Pokemon compare one on one,
+and what a Pokemon usually runs (ADR-105). Other questions get a free-text answer with a
+notice that only some of its claims are checked. After the rules and roster guard, free-text BO1 answers are checked against the log and the engine. Narration checks cover sides, faints, actions, damage wording and the turning
 turn. Advice checks cover KO claims, switches, which Pokemon could act, the other side's
 Pokemon and moves never shown. If they find a problem, the model gets one correction.
 Sentences that still fail are removed and named in a warning.
@@ -186,7 +187,10 @@ flowchart TD
     catalog --> choose["LLM selects fact IDs: one correction, then the top facts"]
     choose --> render["Code writes the whole answer"]
     render --> result
-    about -->|"clearly not: hypothetical, sets or metagame"| explain["LLM explanation with evidence and read-only tools"]
+    about -->|"clearly not: hypothetical, sets or metagame"| known{"Item, matchup or usage question code fully understands?"}
+    known -->|"yes"| lookup["Code answers from the log, engine and usage data: no explanation call"]
+    lookup --> result
+    known -->|"no"| explain["LLM explanation with evidence, read-only tools and a notice"]
     explain --> guard["Rules and roster guard: at most one correction each"]
     guard --> checks{"Issues found by narration and advice checks?"}
     checks -->|"no"| result["AnalysisResult: answer, evidence, warnings and battle viewer"]
@@ -372,7 +376,7 @@ the Node calculator and local Chaos data:
 
 ```powershell
 .\.venv-windows\Scripts\python.exe -m scripts.coaching_checkup                            # free: facts of the stored games
-.\.venv-windows\Scripts\python.exe -m scripts.coaching_testbench --corpus sample --limit 34  # paid: model answers
+.\.venv-windows\Scripts\python.exe -m scripts.coaching_testbench --corpus sample --limit 38  # paid: model answers
 ```
 
 Known bugs, fixes, results and limits: [ADR-088 and ADR-089](ADR.md).

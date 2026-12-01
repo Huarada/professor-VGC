@@ -240,6 +240,7 @@ def main() -> None:
     from scripts import coaching_testbench as bench
     from scripts.battle_log import read_battle
     from scripts.faithfulness_benchmark.bench_container import build_container
+    from scripts.lookup_audit import audit_lookup
     from scripts.review_selection import BY_KEY, ask
     from scripts.review_testbench import recorded_reviews, score_review
     from src.adapters.parsers.showdown_parser import ShowdownReplayParser
@@ -276,14 +277,20 @@ def main() -> None:
                     row["error"] = type(exc).__name__  # one failed call must not lose a paid run
                 else:
                     row["text"], row["warnings"] = result.answer, list(result.regulation_warnings)
-                    if reviews and asked:
+                    if result.mode == "bo1_lookup":
+                        row["answer"] = {"8_facts": []}
+                        if asked and asked.question.kind == "lookup":
+                            found = audit_lookup(asked, read_battle(str(game["log"])), result.answer, bench.CHAOS_CACHE,
+                                                 str(game["formatid"]))
+                            row["answer"]["8_facts"] = found.problems + [f"could not be read: {text}" for text in found.unread]
+                    elif reviews and asked:
                         review = score_review(asked, str(game["log"]), reviews[0], result.answer)
                         row["answer"] = review_failures(review, result.answer, question, names)
                     else:
                         row["answer"] = answer_failures(
                             result.answer, case.question, question, state, result.turn_checks, names)
                     if case.group:
-                        del row["answer"]["6_names"]
+                        row["answer"].pop("6_names", None)
             rows.append(row)
             failed = [k for layer in ("evidence", "answer") for k, v in row.get(layer, {}).items() if v]
             print(f"[{index + 1}/{len(cases)}] {case.id} fails={failed}", flush=True)

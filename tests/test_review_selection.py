@@ -57,7 +57,7 @@ def _check(key: str, reply: str | list[str], answer: str = "", **names: Any) -> 
 def test_every_question_reaches_the_expected_mode(question: Any) -> None:
     asked = [found for battle in _BATTLES if (found := ask(question, battle)) is not None]
     assert len(asked) > len(_BATTLES) // 2
-    assert all(reviews_this_game(found.text) is question.review and "{" not in found.text for found in asked)
+    assert all(reviews_this_game(found.text) is (question.kind == "review") and "{" not in found.text for found in asked)
 
 
 def test_a_question_is_skipped_when_the_game_cannot_answer_it() -> None:
@@ -216,7 +216,7 @@ def test_corpus_groups_and_kinds_never_share_a_rate() -> None:
     cases = [case for name in ("sample", "hard", "series") for case in bench.corpus_cases(name)]
     assert len({case.id for case in cases}) == len(cases)
     assert {bench.group({"id": case.id, "group": case.group, "kind": case.kind}) for case in cases} == {
-        "sample-review", "sample-text", "hard-review", "hard-text", "series-text"}
+        "sample-review", "sample-lookup", "sample-text", "hard-review", "hard-lookup", "hard-text", "series-text"}
     asked = {case.question for case in cases if case.group == "sample"}
     assert asked == set(BY_KEY) and len(bench.corpus_cases("sample", 5)) == 5
     assert all(case.asked is not None for case in cases if case.mode == "bo1")

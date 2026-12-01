@@ -15,8 +15,8 @@ from typing import Any
 
 RUBRIC = ("grounded", "actionable", "specific", "consistent", "honest")
 GROUPS = (("bo1", "BO1, real replays"), ("bo1-sim", "BO1, simulated (random moves)"), ("bo3", "BO3 series"),
-          ("sample-review", "Sample, reviews"), ("sample-text", "Sample, free text"),
-          ("hard-review", "Hard games, reviews"), ("hard-text", "Hard games, free text"),
+          ("sample-review", "Sample, reviews"), ("sample-lookup", "Sample, lookups"), ("sample-text", "Sample, free text"),
+          ("hard-review", "Hard games, reviews"), ("hard-lookup", "Hard games, lookups"), ("hard-text", "Hard games, free text"),
           ("series-text", "Corpus BO3 series"))
 
 
@@ -120,6 +120,10 @@ def _review_checks(review: dict[str, Any]) -> str:
 def _checks(row: dict[str, Any]) -> str:
     if row.get("review"):
         return _review_checks(row["review"])
+    if row.get("lookup"):
+        problems, unread = len(row["lookup"]["problems"]), len(row["lookup"]["unread"])
+        return (_badge(f"{problems} problem(s) in {row['lookup']['checks']} checks against the log or usage data", "bad" if problems else "ok")
+                + (_badge("the audit could not read this answer", "bad") if unread else ""))
     claims = row["damage_claims"]
     good = sum(c["verdict"] == "correct" for c in claims)
     bad = sum(c["verdict"] == "incorrect" for c in claims)

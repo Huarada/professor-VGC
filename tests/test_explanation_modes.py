@@ -7,18 +7,20 @@ from pydantic import ValidationError
 
 from src.adapters.llm.prompts import FilePromptRepository
 from src.adapters.parsers.showdown_parser import ShowdownReplayParser
+from src.domain.lookups import Lookup, LookupKind
 from src.domain.models import AnalysisEvidence, AnalysisRequest, ExplanationMode, MetaContext, SelectionPlan
 from src.domain.review_facts import ReviewCatalog
-from src.services.explanation import explanation_mode, explanation_system_prompt
+from src.services.explanation import MODEL_MODES, explanation_mode, explanation_system_prompt
 from src.services.ground_truth import parse_replay
 from tests import test_adk_orchestrator as adk
 from tests import test_langchain_orchestrator as langchain
-from tests.conftest import build_evidence
+from tests.conftest import FakeDex, build_evidence
 from tests.test_decision_review import _LOG_ATTACKED
 
 _REVIEW, _FREE, _BO3 = ExplanationMode.BO1_REVIEW, ExplanationMode.BO1_FREE_TEXT, ExplanationMode.BO3_REVIEW
+_LOOKUP = ExplanationMode.BO1_LOOKUP
 _ASKED = {_REVIEW: "What should the loser have done?", _FREE: "What if they held other items?",
-          _BO3: "What should the loser have done?"}
+          _BO3: "What should the loser have done?", _LOOKUP: "What if Garchomp had held a Focus Sash?"}
 
 
 def _request(mode: ExplanationMode) -> AnalysisRequest:
@@ -30,9 +32,12 @@ def _request(mode: ExplanationMode) -> AnalysisRequest:
 def test_the_request_decides_the_mode_and_the_evidence_carries_it(sample_chaos_path, mode) -> None:
     request = _request(mode)
     state = parse_replay(ShowdownReplayParser(), request)
-    evidence = build_evidence(sample_chaos_path).assemble(
+    evidence = build_evidence(sample_chaos_path, dex=FakeDex()).assemble(
         request=request, game_state=state, selection=SelectionPlan(), history=[])
-    assert explanation_mode(request, state) is evidence.mode is mode
+    assert evidence.mode is mode and (evidence.lookup_answer is not None) == (mode is _LOOKUP)
+    lookup = Lookup(kind=LookupKind.USAGE, pokemon=(("", "Garchomp"),))
+    # A lookup never replaces a review of this game or a BO3 review.
+    assert explanation_mode(request, state, lookup) is (_LOOKUP if mode is _FREE else mode)
 
 
 def test_a_team_without_a_log_has_no_game_to_review() -> None:
@@ -44,13 +49,14 @@ def test_a_team_without_a_log_has_no_game_to_review() -> None:
 @pytest.mark.parametrize("fields", [
     {"mode": _BO3}, {"mode": _FREE, "series_context": {"game": 1}}, {"mode": _REVIEW},
     {"mode": _FREE, "review_catalog": ReviewCatalog(result="", advised=(), facts=())},
+    {"mode": _LOOKUP}, {"mode": _FREE, "lookup_answer": "x"},
 ])
 def test_evidence_must_match_its_mode(fields) -> None:
     with pytest.raises(ValidationError):
         AnalysisEvidence(selection=SelectionPlan(), meta_context=MetaContext(), **fields)
 
 
-@pytest.mark.parametrize("mode", list(ExplanationMode))
+@pytest.mark.parametrize("mode", MODEL_MODES)
 def test_one_agent_pipeline_uses_the_right_prompt_and_tools_for_every_mode(
     sample_chaos_path, mode,
 ) -> None:

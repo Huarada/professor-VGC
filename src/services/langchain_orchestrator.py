@@ -22,14 +22,18 @@ from src.domain.models import (
     AnalysisRequest,
     AnalysisResult,
     ChatMessage,
-    ExplanationMode,
     GameState,
     SelectionPlan,
 )
 from src.services.battle_context import candidate_species, outcome_summary, rosters
 from src.services.bo3_review_telemetry import current_review, langchain_handler
 from src.services.evidence_prefetch import prefetch_during_selection
-from src.services.explanation import build_explanation_input, explanation_system_prompt, explanation_tools
+from src.services.explanation import (
+    MODEL_MODES,
+    build_explanation_input,
+    explanation_system_prompt,
+    explanation_tools,
+)
 from src.services.ground_truth import (
     GroundTruthAssembler,
     build_result,
@@ -82,7 +86,7 @@ class LangChainAnalysisOrchestrator:
         self._explanation_agents = {
             mode: self._build_explanation_agent(
                 chat_model, explanation_tools(mode, tools), explanation_system_prompt(prompts, mode, tools=True))
-            for mode in ExplanationMode
+            for mode in MODEL_MODES
         }
 
     def _build_selection_chain(self, chat_model: BaseChatModel) -> Runnable[Any, Any]:

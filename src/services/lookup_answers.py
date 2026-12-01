@@ -1,0 +1,417 @@
+"""Answers to lookup questions, written entirely by code (ADR-105).
+
+In free text, the model said a Focus Sash would save a Pokemon that was already hurt, put Protect on a Choice Scarf set
+and picked one-on-one winners its own figures did not support. Here, every sentence comes from the log, the damage
+engine or the usage data. When those cannot settle the question, the answer says so.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Iterator
+from typing import Literal
+
+from src.domain.exceptions import CalcEngineError
+from src.domain.interfaces import CalcEngineAdapter, DexCatalog
+from src.domain.lookups import Lookup, LookupKind
+from src.domain.models import (
+    CalcRequest,
+    DamageResult,
+    GameState,
+    MetaContext,
+    PokemonMetaSummary,
+    PokemonSet,
+)
+from src.domain.names import to_id
+from src.domain.regulation import calc_generation
+from src.services.battle_moment import Combatant, MoveMoment
+from src.services.matchup_evaluator import MatchupEvaluator
+from src.services.review_facts import PRIORITY_MOVES, UNRELIABLE_MOVES
+from src.services.side_labels import side_names
+from src.services.turn_simulator import TurnReplaySimulator
+
+_COMMON_MOVE = 0.2  # share of sets
+_MAX_LINES = 8
+# These can keep a Pokemon alive or heal it, so a hit count alone does not say when it faints.
+_EXTRA_LIFE_ITEMS = frozenset({"focussash", "focusband", "leftovers", "shellbell"})
+_EXTRA_LIFE_ABILITIES = frozenset({"sturdy", "disguise", "multiscale", "shadowshield", "iceface"})
+# These act as soon as a Pokemon enters, and the engine only applies them when they are set for a calculation.
+_ON_ENTRY = frozenset(map(to_id, (
+    "Intimidate", "Trace", "Imposter", "Costar", "Slow Start", "Drizzle", "Drought", "Sand Stream", "Snow Warning",
+    "Electric Surge", "Grassy Surge", "Misty Surge", "Psychic Surge", "Orichalcum Pulse", "Hadron Engine")))
+_PRIORITY_ABILITIES = frozenset(map(to_id, ("Gale Wings", "Triage", "Prankster")))
+_WEAKER_AFTER_USE = frozenset(map(to_id, (
+    "Knock Off", "Draco Meteor", "Overheat", "Leaf Storm", "Fleur Cannon", "Make It Rain", "Psycho Boost", "Superpower", "Hyper Beam",
+    "Giga Impact", "Eruption", "Water Spout", "Dragon Energy", "Head Smash", "Mind Blown", "Steel Beam", "Double Shock",
+    "Burn Up")))
+_ONCE = ("Berry", "Gem", "Multiscale", "Shadow Shield")  # in a calculation: an effect that only works on the first hit
+_REPEATS = ("Each hit count assumes that every hit lands and does the same damage. It ignores critical hits, healing, recoil, "
+            "Protect, switches, stat changes and other effects that act during the battle.")
+
+
+def _used_up(item: str) -> bool:
+    return item.endswith((" Berry", " Herb", " Seed", " Gem")) or item in ("Air Balloon", "Eject Button", "Red Card", "Focus Band")
+
+
+def _range(result: DamageResult) -> str:
+    return f"{result.min_percent:g}-{result.max_percent:g}%"
+
+
+class LookupAnswers:
+    def __init__(self, calc: CalcEngineAdapter, dex: DexCatalog, default_gen: int) -> None:
+        self._calc = calc
+        self._dex = dex
+        self._default_gen = default_gen
+
+    def known_items(self, format_id: str) -> list[str]:
+        """Items this format has, and items from the main games, so a missing one is named instead of ignored."""
+        return [*self._dex.dex_names(9, "items"), *self._dex.dex_names(self._gen(format_id), "items")]
+
+    def _gen(self, format_id: str) -> int:
+        return calc_generation(format_id, self._default_gen)
+
+    def answer(self, lookup: Lookup, game_state: GameState, meta: MetaContext) -> str:
+        names = side_names(game_state)
+        pokemon = []
+        for player, species in lookup.pokemon:
+            owners = [side.player for side in game_state.sides if any(mon.species == species for mon in side.team)]
+            if not player and len(owners) > 1 and lookup.kind is not LookupKind.USAGE:  # usage is the same for both
+                both = " and ".join(names[owner] for owner in owners)
+                return f"Both {both} have {species}. Ask again with the player's name, such as \"{names[owners[0]]}'s {species}\"."
+            if player and player not in owners:
+                return f"{names[player]} does not have {species} in this game."
+            pokemon.append((player or (owners[0] if len(owners) == 1 else ""), species))
+        if lookup.kind is LookupKind.ITEM:
+            return self._item(pokemon[0], lookup.item, game_state, meta, names)
+        if lookup.kind is LookupKind.MATCHUP:
+            return self._matchup(pokemon[0], pokemon[1], game_state, meta, names)
+        return self._usage(pokemon[0], game_state, meta, names)
+
+    @staticmethod
+    def _label(who: Combatant, names: dict[str, str]) -> str:
+        return f"{names[who[0]]}'s {who[1]}" if who[0] in names else who[1]
+
+    def _names(self, gen: int, kind: Literal["items", "abilities"]) -> dict[str, str]:
+        return {to_id(name): name for name in self._dex.dex_names(gen, kind)}
+
+    def _move_name(self, gen: int, move: str) -> str:
+        try:
+            return self._calc.move_info(gen, move).name or move
+        except CalcEngineError:
+            return move
+
+    # -- usage ------------------------------------------------------------------- #
+
+    def _usage(self, who: Combatant, game_state: GameState, meta: MetaContext, names: dict[str, str]) -> str:
+        gen, species = self._gen(game_state.format_id), who[1]
+        parts = [f"### What {species} usually runs"]
+        formes = [species, *sorted(name for name in meta.pokemon_stats if name.startswith(f"{species}-Mega"))]
+        shown_usage: set[tuple[str, str]] = set()
+        for title, stats in (("Highest rating tier with data", meta.pokemon_stats),
+                             ("This game's rating tier", meta.current_tier_stats)):
+            for forme in formes:
+                summary = stats.get(forme)
+                if forme != species and summary == stats.get(species):
+                    continue  # this tier has no data for the Mega, so the lookup fell back to its base
+                if summary is not None and not summary.is_empty() and (forme, summary.source) not in shown_usage:
+                    shown_usage.add((forme, summary.source))
+                    parts.append(f"**{forme}: {title}** ({summary.source})\n" + self._usage_lines(summary, gen))
+        if not shown_usage:
+            return f"The app has no usage data for {species} in this regulation, so it cannot say what is common."
+        notes = ["Each figure is the share of sets with that item, ability or move. It shows what is common, not what would "
+                 "help this team most. The app cannot work that out.",
+                 "Items and moves are counted separately, so the most common ones may not come from the same set."]
+        if len({forme for forme, _ in shown_usage}) > 1:
+            notes.append(f"The usage data counts {species} and its Mega Evolutions separately. The app does not have how often "
+                         "each one is used, so these lists cannot be combined.")
+        if any("choicescarf" in map(to_id, stats[species].top_items) for stats in (meta.pokemon_stats, meta.current_tier_stats)
+               if species in stats):
+            notes.append("Choice Scarf only lets its holder repeat one move until it switches out, so it does not fit with "
+                         "Protect or moves that raise stats.")
+        for side in game_state.sides:
+            for mon in side.team:
+                if mon.species == species and who[0] in ("", side.player):
+                    known = [f"item {mon.item}" if mon.item else "item not shown",
+                             f"ability {mon.ability}" if mon.ability else "ability not shown",
+                             "moves " + ", ".join(mon.moves) if mon.moves else "no moves shown"]
+                    parts.append(f"**{self._label((side.player, species), names)} in this game:** {'; '.join(known)}.")
+        return "\n\n".join([*parts, "*" + " ".join(notes) + "*"])
+
+    def _usage_lines(self, summary: PokemonMetaSummary, gen: int) -> str:
+        items, abilities = self._names(gen, "items"), self._names(gen, "abilities")
+        rows = [("Items", {items.get(to_id(k), k): v for k, v in summary.top_items.items()}),
+                ("Abilities", {abilities.get(to_id(k), k): v for k, v in summary.top_abilities.items()}),
+                ("Moves", {self._move_name(gen, k): v for k, v in summary.top_moves.items()})]
+        return "\n".join(f"- {title}: " + ", ".join(f"{name} {share * 100:.1f}%" for name, share in values.items() if share >= 0.001)
+                         for title, values in rows if values)
+
+    # -- one on one ---------------------------------------------------------------- #
+
+    def _matchup(
+        self, first: Combatant, second: Combatant, game_state: GameState, meta: MetaContext, names: dict[str, str],
+    ) -> str:
+        gen = self._gen(game_state.format_id)
+        evaluator = MatchupEvaluator(self._calc, gen)
+        sets = evaluator.index_sets(game_state)
+        full = {who: evaluator.enrich_set(sets.get(who) or PokemonSet(species=who[1]), meta) for who in (first, second)}
+        one, two = self._label(first, names), self._label(second, names)
+        parts = [f"### {one} against {two}, one on one"]
+        best: dict[Combatant, DamageResult | None] = {}
+        lines = []
+        for attacker, defender in ((first, second), (second, first)):
+            found = self._best_move(full[attacker], full[defender], meta, gen)
+            best[attacker] = found[1] if found else None
+            label = f"**{self._label(attacker, names)} into {self._label(defender, names)}:**"
+            if found is None:
+                lines.append(f"- {label} the app found no move it can compare. That does not mean it cannot do damage.")
+                continue
+            origin, result = found
+            lines.append(f"- {label} {self._move_name(gen, result.move)} ({origin}) does {_range(result)}. "
+                         f"{self._hits(result)} Calculation: {result.description}")
+        parts.append("\n".join(lines))
+        faster = self._faster(first, second, full, gen)
+        if faster is None:
+            parts.append("**Speed:** the engine could not say which one moves first, or they tie.")
+        else:
+            who, high, low = faster
+            parts.append(f"**Speed:** {self._label(who, names)} moves first with moves of the same priority ({high} against {low}).")
+        parts.append("**Result:** " + self._verdict(first, second, full, best, faster, meta, names))
+        parts.append(
+            "*Both start at full HP with no weather, terrain, screens or other field effects. These are the strongest reliable "
+            "moves that each one showed in this game, or that are among its most common moves and on at least 20% of its sets. "
+            "They leave out priority and delayed moves, moves the engine cannot calculate here, and moves that need a condition, "
+            "lock the user in, have low accuracy or get weaker after use. Other moves could do more damage. Each one uses the "
+            "last form it had in this game, such as a Mega. Details that the log does not show use the most common ones. "
+            f"{_REPEATS}*")
+        return "\n\n".join(parts)
+
+    def _best_move(
+        self, attacker: PokemonSet, defender: PokemonSet, meta: MetaContext, gen: int,
+    ) -> tuple[str, DamageResult] | None:
+        """The reliable move with the highest minimum damage, and why it is a candidate."""
+        found: list[tuple[str, DamageResult]] = []
+        for move, origin in self._candidates(attacker, meta).items():
+            if to_id(move) in UNRELIABLE_MOVES | _WEAKER_AFTER_USE:
+                continue
+            try:
+                if self._calc.move_info(gen, move).is_damaging:
+                    found.append((origin, self._calc.calculate(CalcRequest(
+                        gen=gen, attacker=attacker, defender=defender, move=self._move_name(gen, move), spread_hit=False))))
+            except CalcEngineError:
+                continue
+        useful = [entry for entry in found if entry[1].max_percent > 0]
+        return max(useful, key=lambda entry: entry[1].min_percent, default=None)
+
+    @staticmethod
+    def _candidates(mon: PokemonSet, meta: MetaContext) -> dict[str, str]:
+        """Moves shown in this game and common ones (of those the usage summary keeps), with why each is here."""
+        found = {move: "shown in this game" for move in mon.moves}
+        seen = {to_id(move) for move in mon.moves}
+        for name in (mon.species, *mon.battle_formes):  # a Mega has its own usage data
+            usage = meta.pokemon_stats.get(name)
+            for move, share in (usage.top_moves if usage else {}).items():
+                if share >= _COMMON_MOVE and to_id(move) not in seen:
+                    seen.add(to_id(move))
+                    found[move] = f"on {share * 100:.1f}% of {name} sets"
+        return found
+
+    @staticmethod
+    def _hit_count(result: DamageResult | None) -> tuple[float, float]:
+        """Fewest and most hits to knock out from full HP (infinite when it cannot, or when it is not known)."""
+        if result is None or result.max_percent <= 0:
+            return math.inf, math.inf
+        most = math.ceil(100 / result.min_percent) if result.min_percent > 0 else math.inf
+        fewest = math.ceil(100 / result.max_percent)
+        return (fewest, most) if most == 1 or not any(word in result.description for word in _ONCE) else (1, math.inf)
+
+    def _hits(self, result: DamageResult) -> str:
+        fewest, most = self._hit_count(result)
+        if most == math.inf:
+            return "There is no hit count, because the damage can be 0% or something in the calculation only affects one hit."
+        if fewest == most:
+            return f"It needs {most} {'hit' if most == 1 else 'hits'}."
+        return f"It needs {fewest} to {most} hits."
+
+    def _faster(
+        self, first: Combatant, second: Combatant, full: dict[Combatant, PokemonSet], gen: int,
+    ) -> tuple[Combatant, int, int] | None:
+        try:
+            speed = self._calc.compare_speed(CalcRequest(gen=gen, attacker=full[first], defender=full[second], move="Tackle"))
+        except CalcEngineError:
+            return None
+        if speed.attacker_first is None or speed.is_tie:
+            return None
+        return (first if speed.attacker_first else second), speed.faster_speed, speed.slower_speed
+
+    def _verdict(
+        self, first: Combatant, second: Combatant, full: dict[Combatant, PokemonSet], best: dict[Combatant, DamageResult | None],
+        faster: tuple[Combatant, int, int] | None, meta: MetaContext, names: dict[str, str],
+    ) -> str:
+        """A winner only when the faster one surely knocks out the other before it acts.
+
+        Longer exchanges are never called: stat drops, priority, healing and other effects change later hits."""
+        unsettled = "These numbers do not settle who would win."
+        for who, other in ((first, second), (second, first)):
+            acts_first = faster is not None and faster[0] == who
+            needs, allowed = self._hit_count(best[who])[1], self._hit_count(best[other])[0]
+            if needs == 1 and acts_first:
+                item, ability = to_id(full[other].item), to_id(full[other].ability)
+                if (item in _EXTRA_LIFE_ITEMS or item.endswith("berry") or ability in _EXTRA_LIFE_ABILITIES | _PRIORITY_ABILITIES
+                        or any(to_id(mon.ability) in _ON_ENTRY for mon in full.values())
+                        or any(to_id(move) in PRIORITY_MOVES for move in self._candidates(full[other], meta))):
+                    return (f"{self._label(who, names)} moves first, and every damage roll is a knockout, but an item, ability or "
+                            f"priority move here can change that. {unsettled}")
+                return (f"With these sets, {self._label(who, names)} wins if its first hit lands: it moves first, and every "
+                        "damage roll is a knockout. A different set can change this.")
+            if best[other] is not None and (needs < allowed or (needs == allowed != math.inf and acts_first)):
+                return (f"By the hit counts and speed alone, {self._label(who, names)} is ahead, but effects during a longer "
+                        f"exchange can change that. {unsettled}")
+        return unsettled
+
+    # -- another item ---------------------------------------------------------------- #
+
+    def _item(
+        self, who: Combatant, item: str, game_state: GameState, meta: MetaContext, names: dict[str, str],
+    ) -> str:
+        gen, label = self._gen(game_state.format_id), self._label(who, names)
+        title = f"### If {label} had held {item}"
+        if to_id(item) not in self._names(gen, "items"):
+            return f"{title}\n\nThe damage engine's item list for this regulation does not have {item}."
+        side = next((side for side in game_state.sides if side.player == who[0]), None)
+        mon = next((mon for mon in side.team if mon.species == who[1]), None) if side else None
+        if side is None or mon is None or game_state.outcome is None or not game_state.outcome.events:
+            return f"{title}\n\n{who[1]} has no recorded battle here, so the app cannot say what the item would have changed."
+        if to_id(mon.item) == to_id(item):
+            return f"{title}\n\nThe log shows that it already held {item} in this game."
+        if who[1] not in side.brought():
+            return f"{title}\n\n{label} was not brought into this game, so the item would not have changed it."
+        # Its own Mega, not one it copied with Transform: Ditto can become Scrafty-Mega without a stone.
+        # A base can be shorter or longer than the name: Floette-Eternal has Floette-Mega, Meowstic has Meowstic-M-Mega.
+        bases = {forme: f"{forme.split('-Mega')[0]}-" for forme in mon.battle_formes if "-Mega" in forme}
+        mega = next((forme for forme, base in bases.items()
+                     if f"{who[1]}-".startswith(base) or base.startswith(f"{who[1]}-")), None)
+        if mega is not None:
+            return (f"{title}\n\nIt became {mega} in this game, which needs its Mega Stone. With {item}, it could not have Mega "
+                    "Evolved, so the turns after that would have been different. The app cannot work out that game.")
+        if to_id(item) == "focussash":
+            return f"{title}\n\n{self._sash(who, game_state)}"
+        if _used_up(item):
+            return (f"{title}\n\n{item} can be used up, or it only works at certain moments. The app does not work out when that "
+                    "would happen, so it cannot say what would have changed.")
+        blocked = self._choice_lock(who, game_state) if to_id(item).startswith("choice") else []
+        changes = self._item_changes(who, item, game_state, meta, names, known_item=mon.item is not None)
+        parts = [title]
+        if blocked:
+            parts.append(f"**Moves it could not have chosen:** {item} only lets its holder repeat its first move until it "
+                         "switches out.\n" + "\n".join(f"- {line}" for line in blocked))
+        if changes:
+            more = f"\n- {len(changes) - _MAX_LINES} more changes are not shown." if len(changes) > _MAX_LINES else ""
+            parts.append("**What the engine would change, one action at a time:**\n"
+                         + "\n".join(f"- {line}" for line in changes[:_MAX_LINES]) + more)
+        else:
+            parts.append("The engine found no change to the damage or the speed order of the moves in this game.")
+        parts.append(
+            f"*The first figures use the item {who[1]} had at that moment, or no item if the log does not show it. Other Pokemon use "
+            "the item shown or the most common one, but never a Berry that is only assumed. Each line changes only that action. "
+            "HP, knockouts and later turns stay as the log shows them, so this does not say who would have won. It covers damage and Speed. It does not cover other "
+            "effects, such as healing, recoil, flinching, accuracy, or changes to how long weather or screens last.*")
+        return "\n\n".join(parts)
+
+    @staticmethod
+    def _sash(who: Combatant, game_state: GameState) -> str:
+        """A Focus Sash leaves its holder at 1 HP when one hit would knock it out from full HP."""
+        outcome = game_state.outcome
+        assert outcome is not None
+        works = "A Focus Sash only works when one hit would knock its holder out from full HP."
+        for event in outcome.events:
+            for hit in event.hits:
+                if (hit.player, hit.species) != who or hit.hp_after != 0.0:
+                    continue
+                before = event.state.mon(*who).hp_percent if event.state is not None else None
+                move = f"{event.actor}'s {event.move} knocked it out on turn {event.turn}"
+                if before is None:
+                    return f"{works} {move}, but the log does not show its HP before that hit, so this cannot be settled."
+                if before < 100:
+                    return f"{works} {move}, when it had {before:g}% HP. The Sash would not have prevented that knockout."
+                if event.hit_count > 1:
+                    return (f"{works} {move} from full HP, but that move hit {event.hit_count} times. The Sash can only stop "
+                            "the first hit, so it would not have been enough by itself.")
+                return (f"{works} {move} from full HP. Unless something had removed or blocked the Sash, it would have left "
+                        f"{who[1]} at 1 HP. The app cannot work out the rest of the game after that.")
+        if any((ko.player, ko.fainted) == who for ko in outcome.kos):
+            return f"{works} It fainted, but not from a move's direct damage, so the Sash would not have prevented that."
+        return f"{works} It never fainted in this game, so the Sash would not have prevented a knockout."
+
+    @staticmethod
+    def _choice_lock(who: Combatant, game_state: GameState) -> list[str]:
+        outcome = game_state.outcome
+        assert outcome is not None
+        locked, found = "", []
+        for event in outcome.events:
+            if (event.actor_player, event.actor) != who:
+                continue
+            if event.kind == "switch":
+                locked = ""
+            elif event.kind == "move" and event.move:
+                locked = locked or event.move
+                if to_id(event.move) != to_id(locked):
+                    found.append(f"Turn {event.turn}: it used {event.move}, after {locked}.")
+        return found
+
+    def _item_changes(
+        self, who: Combatant, item: str, game_state: GameState, meta: MetaContext, names: dict[str, str], *, known_item: bool,
+    ) -> list[str]:
+        """Each action whose damage or speed order changes. An assumed item is never compared with the new one: the
+        difference could come from the assumption, such as a Berry that halves a hit."""
+        def as_played(moment: MoveMoment, attacker: Combatant, defender: Combatant) -> CalcRequest:
+            request = moment.request(attacker, defender, moment.event.move)
+            for role, mon in (("attacker", attacker), ("defender", defender)):
+                assumed = not moment.item_known(mon) and not (mon == who and known_item)
+                if assumed and (mon == who or to_id(getattr(request, role).item).endswith("berry")):
+                    request = self._holding(request, None, attacker=role == "attacker")
+            return request
+
+        lines: list[str] = []
+        order_shown: set[Combatant] = set()
+        for moment in TurnReplaySimulator(self._calc, self._default_gen).moments(game_state, meta):
+            for attacker, defender in self._involving(who, moment):
+                before = as_played(moment, attacker, defender)
+                after = self._holding(before, item, attacker=attacker == who)
+                label = f"Turn {moment.turn}: {self._label(attacker, names)}'s {moment.event.move} into {self._label(defender, names)}"
+                try:
+                    if self._calc.move_info(before.gen, moment.event.move).is_damaging:
+                        old, new = self._calc.calculate(before), self._calc.calculate(after)
+                        if (old.min_percent, old.max_percent) != (new.min_percent, new.max_percent):
+                            hp = moment.hp(defender)
+                            left = f", with {defender[1]} at {hp:g}% HP" if hp is not None else ""
+                            lines.append(f"{label}{left}: {_range(old)} ({old.ko_chance_text or 'no KO'}) would become "
+                                         f"{_range(new)} ({new.ko_chance_text or 'no KO'}).")
+                except CalcEngineError:
+                    continue
+            if moment.actor != who:
+                continue
+            for rival in moment.opponents():
+                before = as_played(moment, who, rival)
+                try:
+                    old_speed = self._calc.compare_speed(before).attacker_first
+                    new_speed = self._calc.compare_speed(self._holding(before, item, attacker=True)).attacker_first
+                except CalcEngineError:
+                    continue
+                if old_speed is not new_speed and rival not in order_shown:
+                    order_shown.add(rival)
+                    order = {True: "before", False: "after", None: "in a speed tie with"}
+                    lines.append(f"Turn {moment.turn}: with moves of the same priority, it would go from acting {order[old_speed]} "
+                                 f"to acting {order[new_speed]} {self._label(rival, names)}.")
+        return lines
+
+    @staticmethod
+    def _involving(who: Combatant, moment: MoveMoment) -> Iterator[tuple[Combatant, Combatant]]:
+        for target in moment.targets():
+            if target[0] != moment.actor[0] and who in (moment.actor, target):
+                yield moment.actor, target
+
+    @staticmethod
+    def _holding(request: CalcRequest, item: str | None, *, attacker: bool) -> CalcRequest:
+        role = "attacker" if attacker else "defender"
+        changed = getattr(request, role).model_copy(update={"item": item})
+        return request.model_copy(update={role: changed})

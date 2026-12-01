@@ -18,16 +18,18 @@ from src.domain.champions import (
     require_champions_format,
     validate_champions_input,
 )
-from src.domain.exceptions import UnsupportedRulesError
+from src.domain.exceptions import CalcEngineError, UnsupportedRulesError
 from src.domain.interfaces import (
     CalcEngineAdapter,
     ConversationMemory,
+    DexCatalog,
     LogParser,
     MetaStatsProvider,
     RegulationCatalog,
     SmogonSuggestionSource,
     StrategyKnowledgeProvider,
 )
+from src.domain.lookups import Lookup
 from src.domain.models import (
     AgentToolInvocation,
     AnalysisEvidence,
@@ -51,7 +53,14 @@ from src.services.battle_context import (
 from src.services.bo3_evidence_publication import evidence_ready
 from src.services.concept_tracking import recurring_concepts
 from src.services.evidence_prefetch import PrefetchedReviewContext
-from src.services.explanation import explain_bo3, explain_champions_only, explanation_mode
+from src.services.explanation import (
+    FREE_TEXT_NOTICE,
+    explain_bo3,
+    explain_champions_only,
+    explanation_mode,
+)
+from src.services.lookup_answers import LookupAnswers
+from src.services.lookup_questions import parse_lookup
 from src.services.matchup_evaluator import MatchupEvaluator, collect_strategies
 from src.services.regulation_guard import RegulationGuard
 from src.services.answer_checks import advice_issues, correction_note, narration_issues, without_flagged
@@ -79,6 +88,7 @@ class GroundTruthAssembler:
         regulation_catalog: RegulationCatalog | None = None,
         guard: RegulationGuard | None = None,
         prefetch_enabled: bool = True,
+        dex: DexCatalog | None = None,
     ) -> None:
         self._meta = meta_provider
         self._strategy = strategy_provider
@@ -89,6 +99,7 @@ class GroundTruthAssembler:
         self._catalog = regulation_catalog
         self._guard = guard or RegulationGuard(None)
         self.prefetch_enabled = prefetch_enabled
+        self._lookups = LookupAnswers(calc_engine, dex, default_gen) if dex is not None else None
 
     # -- regulation ---------------------------------------------------------- #
 
@@ -166,7 +177,10 @@ class GroundTruthAssembler:
     ) -> AnalysisEvidence:
         # Metagame/Smogon context covers EVERY Pokemon in play (both sides),
         # not just the selection focus, so the AI can reason about the full game.
-        context_mons = context_species(game_state, selection.focus_species)
+        lookup = self._lookup(request.question, game_state)
+        mode = explanation_mode(request, game_state, lookup)
+        asked = self._lookup_species(lookup) if lookup and mode is ExplanationMode.BO1_LOOKUP else []
+        context_mons = context_species(game_state, [*selection.focus_species, *asked])
         use_prefetched = (prefetched is not None and prefetched.species == tuple(context_mons)
                           and prefetched.data_format == self._data_format(game_state))
         data_format = prefetched.data_format if use_prefetched and prefetched else self._data_format(game_state)
@@ -174,7 +188,6 @@ class GroundTruthAssembler:
         meta_context = (prefetched.meta_context if use_prefetched and prefetched else
                         self._load_meta(context_mons, data_format, game_state.rating, roster))
         turn_checks = self._simulator.simulate(game_state, meta_context)
-        mode = explanation_mode(request, game_state)
         single_game = mode is not ExplanationMode.BO3_REVIEW  # sides are named, wasted actions and the turning point added
         protect_reads = self._simulator.build_protect_reads(turn_checks, game_state)
         turning_point = find_turning_point(game_state) if single_game else None
@@ -207,9 +220,31 @@ class GroundTruthAssembler:
                 request.question, game_state, turn_checks, turning_point=turning_point, wasted=wasted_actions,
                 synergies=ally_synergies, reads=protect_reads,
             ) if mode is ExplanationMode.BO1_REVIEW else None,
+            lookup_answer=self._lookups.answer(lookup, game_state, meta_context)
+            if self._lookups and lookup and mode is ExplanationMode.BO1_LOOKUP else None,
         )
         evidence_ready(evidence)
         return evidence
+
+    def _lookup(self, question: str, game_state: GameState) -> Lookup | None:
+        """The question as a lookup. None when there is no match, a Pokemon is not legal or the engine is unavailable."""
+        if self._lookups is None:
+            return None
+        roster, in_game = self._roster(), set(game_state.involved_species())
+        try:
+            mentioned = self._guard.mentioned(question)
+            lookup = parse_lookup(question, game_state, mentioned, self._lookups.known_items(game_state.format_id))
+        except CalcEngineError:
+            return None
+        if lookup is None or any(name not in in_game and not roster.allows(name) for _, name in lookup.pokemon):
+            return None
+        return lookup
+
+    def _lookup_species(self, lookup: Lookup) -> list[str]:
+        """The species asked about and their legal Megas, which the usage data lists on their own."""
+        species = [name for _, name in lookup.pokemon]
+        legal = self._guard.legal_display_names(self._roster().legal)
+        return [*species, *(name for name in legal if any(name.startswith(f"{base}-Mega") for base in species))]
 
     def _improvements(
         self, request: AnalysisRequest, selection: SelectionPlan, game_state: GameState,
@@ -231,6 +266,8 @@ class GroundTruthAssembler:
         """Run ``explain`` with its mode's validation. Returns the answer and any remaining warnings."""
         if evidence.review_catalog is not None:
             return review_answer(explain, evidence.review_catalog), []  # the model's text is never printed (ADR-097)
+        if evidence.lookup_answer is not None:
+            return evidence.lookup_answer, []  # no explanation call (ADR-105)
         if evidence.mode is ExplanationMode.BO3_REVIEW:
             return self._regulation_pass(
                 lambda correction: explain_bo3(explain, correction, plan=evidence.bo3_claim_plan), evidence, game_state)
@@ -349,7 +386,9 @@ def build_result(
     agent_tool_calls: Sequence[AgentToolInvocation] = (),
     regulation_warnings: Sequence[str] = (),
 ) -> AnalysisResult:
-    """The UI DTO for one completed analysis turn."""
+    """The UI DTO for one completed analysis turn. The free-text notice is added only here, so it never enters memory."""
+    if evidence.mode is ExplanationMode.BO1_FREE_TEXT:
+        answer += f"\n\n{FREE_TEXT_NOTICE}"
     return AnalysisResult(
         session_id=request.session_id,
         question=request.question,
@@ -367,4 +406,5 @@ def build_result(
         provider=provider,
         regulation=evidence.regulation,
         regulation_warnings=list(regulation_warnings),
+        mode=evidence.mode,
     )

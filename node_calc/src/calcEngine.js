@@ -483,4 +483,10 @@ function speciesNames(genNum) {
   return Array.from(Generations.get(genNum).species, (s) => s.name);
 }
 
-module.exports = { calcDamage, calcRolls, compareSpeed, formeResolves, moveInfo, speciesNames, buildPokemon, rulesFor };
+/** Display names of every item or ability the generation has. */
+function dexNames(genNum, kind) {
+  if (kind !== 'items' && kind !== 'abilities') throw new Error(`Unknown name kind: ${kind}`);
+  return Array.from(Generations.get(genNum)[kind], (entry) => entry.name);
+}
+
+module.exports = { calcDamage, calcRolls, compareSpeed, formeResolves, moveInfo, speciesNames, dexNames, buildPokemon, rulesFor };
