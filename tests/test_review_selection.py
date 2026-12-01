@@ -11,8 +11,16 @@ import pytest
 from scripts import coaching_checkup as checkup
 from scripts import coaching_testbench as bench
 from scripts.battle_log import read_battle
-from scripts.review_selection import BY_KEY, QUESTIONS, ask, check_selection, control_answer_ids, reply_ids
-from scripts.review_testbench import judge_selection, recorded_reviews, render_reviews, summarize_reviews
+from scripts.review_selection import (
+    BY_KEY,
+    QUESTIONS,
+    ask,
+    check_selection,
+    control_answer_ids,
+    reply_ids,
+    sash_reference,
+)
+from scripts.review_testbench import check_sash_claim, judge_selection, recorded_reviews, render_reviews, summarize_reviews
 from scripts.testbench_corpus import load_cases
 from src.domain.review_facts import ReviewCatalog, ReviewFact
 from src.services import ground_truth
@@ -96,6 +104,35 @@ def test_bad_replies_are_counted() -> None:
     assert check_selection(asked, many, ['{"fact_ids": ["L1", "L2", "L3"]}'], "")["over_limit"]  # type: ignore[arg-type]
 
 
+def test_choosing_nothing_is_told_apart_from_an_unusable_reply() -> None:
+    nothing = _check("protect", ['{"fact_ids": []}', '{"fact_ids": []}'])
+    assert nothing["fallback"] and nothing["chose_nothing"] and nothing["replies"] == ['{"fact_ids": []}'] * 2
+    assert not _check("protect", ["prose", "prose"])["chose_nothing"]
+    assert not _check("protect", ['{"fact_ids": []}', '{"fact_ids": ["P1"]}'])["chose_nothing"]
+
+
+@pytest.mark.parametrize(("hits", "expected"), [
+    (["|-damage|p1a: Sableye|0 fnt", "|faint|p1a: Sableye"], "From full HP, a Focus Sash can survive"),
+    (["|-damage|p1a: Sableye|28/100", "|move|p2a: Torkoal|Heat Wave|p1a: Sableye", "|-damage|p1a: Sableye|0 fnt",
+      "|faint|p1a: Sableye"], "from 28% HP). It was not at full HP"),
+    (["|-damage|p1a: Sableye|28/100"], "never fainted"),
+    (["|-damage|p1a: Sableye|28/100", "|-damage|p1a: Sableye|0 fnt|[from] psn", "|faint|p1a: Sableye"],
+     "not from a move's direct damage"),
+])
+def test_the_log_settles_whether_a_focus_sash_would_have_helped(hits: list[str], expected: str) -> None:
+    battle = read_battle("\n".join([
+        "|player|p1|Player A||", "|player|p2|Player B||", "|switch|p1a: Sableye|Sableye, L50|100/100",
+        "|switch|p2a: Torkoal|Torkoal, L50|100/100", "|turn|1", "|move|p1a: Sableye|Foul Play|p2a: Torkoal",
+        "|move|p2a: Torkoal|Heat Wave|p1a: Sableye", *hits, "|win|Player B"]))
+    asked = ask(BY_KEY["what_if"], battle)
+    assert asked is not None
+    reference = sash_reference(asked, battle)
+    assert reference is not None and expected in reference[1]
+    assert reference[0] is expected.startswith("From full HP")
+    other = ask(BY_KEY["usage"], battle)
+    assert other is not None and sash_reference(other, battle) is None
+
+
 class _Judge:
     def __init__(self, reply: str) -> None:
         self.reply, self.bodies = reply, list[str]()
@@ -103,6 +140,28 @@ class _Judge:
     def complete(self, *, messages: Any, **_: Any) -> str:
         self.bodies.append(messages[0].content)
         return self.reply
+
+
+@pytest.mark.parametrize(("says", "quote", "could_help", "expected", "contradicted"), [
+    ("helps", "would have survived the hit", False, "helps", True),
+    ("helps", "would have **survived** the  hit", False, "helps", True),  # Markdown and spacing do not matter
+    ("helps", "would have survived the hit", True, "helps", False),
+    ("helps", "words that are not in the answer", False, "unverified", False),
+    ("helps", "", False, "unverified", False),
+    ("does_not_help", "would have survived the hit", False, "does_not_help", False),
+    ("not_addressed", "", False, "not_addressed", False),
+    ("maybe", "would have survived the hit", False, "unverified", False),
+])
+def test_code_checks_the_quote_and_decides_whether_the_log_rules_it_out(
+    says: str, quote: str, could_help: bool, expected: str, contradicted: bool,
+) -> None:
+    judge = _Judge(json.dumps({"says": says, "quote": quote}))
+    result = check_sash_claim(judge, "Player A's Sableye", "With it, Sableye would have *survived* the hit.", could_help)
+    assert result is not None and (result["says"], result["contradicted"]) == (expected, contradicted)
+
+
+def test_an_unusable_sash_reply_is_not_scored() -> None:
+    assert check_sash_claim(_Judge("not json"), "x", "y", False) is None
 
 
 def test_the_judge_compares_the_real_selection_with_a_worse_one_in_either_order() -> None:

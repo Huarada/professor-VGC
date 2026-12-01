@@ -7219,3 +7219,51 @@ The testbench missed errors for three reasons:
 ### Files touched
 `scripts/{battle_log,review_audit,review_selection,review_testbench,testbench_corpus}.py`, `scripts/coaching_{testbench,checkup,report_html}.py`,
 `tests/fixtures/testbench`, tests, README, `docs/architecture.md`, `.claude/CLAUDE.md` and the architect skill.
+
+## ADR-103 — Judges get the model's evidence, and code decides whether a claim is wrong
+
+Status: accepted (2026-12-01). Corrects the testbench after its first full run (ADR-102).
+
+### Context
+Reading the answers from that run against the logs showed that some results came from the testbench, not the product:
+- **Missing evidence:** the 1-5 judge did not receive the usage data that the model had. It gave the 11 answers about common items
+  a mean of 1.45 for `grounded`. But all 22 item percentages that could be extracted, from 8 of those answers, match the usage
+  files.
+- **Wrong comparison:** in BO1 free text, damage for hypothetical situations was compared with the damage in the log.
+- **Missed errors:** 11 answers said what would change if a Pokemon had held a Focus Sash. The Sash works only from full HP. Checked
+  by hand against the logs, 10 claim a benefit that the log rules out, and the other does not say what the Sash would do. A Sash
+  would not have prevented any knockout in these games. The text checks found nothing, and the judge's mean `grounded` score was 2.91.
+- **Lost replies:** the report did not keep the model's replies. It also did not separate a valid empty choice ("no fact answers
+  this") from an unusable reply.
+
+### Decision
+- The judge now also receives the usage data for both tiers and the stored summaries of tool results. BO1 free-text damage is no
+  longer compared with the log.
+- **Focus Sash check:** the log says whether a Sash could have helped (`sash_reference`). The grader model only reports what the
+  answer says and quotes it. Code checks that the quote is in the answer, then decides whether the log rules it out
+  (`check_sash_claim`). A missing or changed quote is `unverified`, never an error.
+- Reports keep the model's replies and count `chose_nothing` apart from unusable replies.
+
+### Validation
+- **Usage:** regrading the same 11 answers raised their mean `grounded` score from 1.45 to 4.73. Stored answers had no tool results,
+  so the new judge did not see any.
+- **A first attempt failed:** given the log's proof and asked whether the answer agreed, gpt-4o said "yes" for 10 of the 11 answers and
+  matched only 1 hand label. This verdict was removed.
+- **Focus Sash:** the new check matches all 11 hand labels, made before it existed. It flagged none of 11 control answers with the
+  right conclusion. The controls were easy, because they copy the proof almost word for word. All 11 games have the same truth (the
+  Sash does not help), so this is not an accuracy rate, and the check has not been tested on real answers where the Sash does help.
+- **The 1-5 scores still miss errors:** after the fix, the same Focus Sash answers got a mean `grounded` score of 3.09, higher than
+  before, although 10 were wrong. Do not use this score to decide whether facts are right.
+- Full suite: 1793 passed, 1 skipped.
+
+### Alternatives considered
+- Asking the judge to compare the answer with the proof: rejected, because it failed as described above.
+- Regular expressions for the Sash claims: rejected because the wording varies too much (ADR-092).
+- Generating the 43 answers again: not needed, because only their grades were wrong.
+
+### Consequences
+Scores from before this change are not comparable for BO1 free text. Each Focus Sash answer needs one more grader call. Other
+free-text facts still have no such check.
+
+### Files touched
+`scripts/{coaching_testbench,review_selection,review_testbench}.py`, tests and `.claude/CLAUDE.md`.

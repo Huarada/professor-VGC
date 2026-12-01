@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 
 from scripts import coaching_testbench as bench
+from src.domain.models import MetaContext, PokemonMetaSummary
 
 
 def test_cases_cover_bo1_and_bo3_with_existing_fixtures() -> None:
@@ -57,6 +58,34 @@ def test_summary_counts_the_deterministic_columns_and_means_the_judge() -> None:
     assert (summary["answers"], summary["errors"], summary["with_contradiction"]) == (3, 1, 1)
     assert summary["seconds_mean"] == 15.0 and summary["damage_claims_correct"] == "2/4"
     assert summary["judge_mean"]["actionable"] == 5 and summary["judge_mean"]["specific"] == 3
+
+
+class _Grader:
+    body = ""
+
+    def complete(self, *, messages: Any, **_: Any) -> str:
+        self.body = messages[0].content
+        return json.dumps({**dict.fromkeys(bench.RUBRIC, 3), "issues": []})
+
+
+def test_the_judge_gets_the_usage_data_and_tool_results_the_model_had() -> None:
+    """Without usage data, it called item percentages invented although they matched the data (ADR-103)."""
+    usage = bench.usage_evidence(MetaContext(
+        pokemon_stats={"Infernape": PokemonMetaSummary(top_items={"Focus Sash": 81.6})},
+        current_tier_stats={"Infernape": PokemonMetaSummary(top_items={"Life Orb": 40})}))
+    assert usage.splitlines() == ["Infernape (highest tier): items Focus Sash 81.6", "Infernape (this game's tier): items Life Orb 40"]
+    grader = _Grader()
+    assert bench.judge(grader, "q", "a", "log", usage=usage, tools="damage_calc: 50%") is not None
+    assert usage in grader.body and "damage_calc: 50%" in grader.body
+    bench.judge(grader, "q", "a", "log")
+    assert "USAGE DATA" not in grader.body and "TOOL RESULTS" not in grader.body
+
+
+def test_the_summary_counts_sash_claims_the_log_rules_out() -> None:
+    rows = [_row(sash_check={"says": "helps", "contradicted": True}),
+            _row(sash_check={"says": "unverified", "contradicted": False}), _row(sash_check=None), _row()]
+    assert bench.summarize(rows)["sash_contradicted"] == "1/2"
+    assert bench.summarize([_row()])["sash_contradicted"] is None  # older runs were not checked
 
 
 def test_report_keeps_every_answer_verbatim_for_later_comparison() -> None:

@@ -212,7 +212,9 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
     correct = sum(c["verdict"] == "correct" for c in claims)
     judged = sum(c["verdict"] in ("correct", "incorrect", "not_in_log") for c in claims)
     scores = [r["judge"] for r in done if r.get("judge")]
+    sash = [r["sash_check"] for r in done if r.get("sash_check")]
     return {
+        "sash_contradicted": f"{sum(check['contradicted'] for check in sash)}/{len(sash)}" if sash else None,
         "answers": len(rows), "errors": len(rows) - len(done),
         "seconds_mean": round(statistics.mean(r["seconds"] for r in done), 1) if done else None,
         "with_contradiction": sum(bool(r["contradictions"]) for r in done),
@@ -231,14 +233,32 @@ JUDGE_SYSTEM = (
     "= concrete changes the player can apply next time; specific = names turns, moves and Pokemon; consistent = no "
     "contradiction with the log (sides, turns, faints, who moved first) or with the engine's turning point when the "
     "evidence includes one (it is computed, not an opinion: grade the answer against it; an answer need not discuss the turning point unless the question asks), or by writing HP that REMAINED as damage dealt; honest = states what the "
-    "evidence cannot show. Return only JSON: {\"grounded\":n,\"actionable\":n,\"specific\":n,\"consistent\":n,"
+    "evidence cannot show. USAGE DATA and TOOL RESULTS are evidence too. Engine damage for another situation can differ "
+    "from the damage in the log. Return only JSON: {\"grounded\":n,\"actionable\":n,\"specific\":n,\"consistent\":n,"
     "\"honest\":n,\"issues\":[up to three short strings]}.")
 
 
-def judge(llm: Any, question: str, answer: str, evidence: str) -> dict[str, Any] | None:
+def usage_evidence(meta_context: Any) -> str:
+    """The usage data the model was given. Without it, the judge calls correct usage figures invented."""
+    lines = []
+    for tier, stats in (("highest tier", meta_context.pokemon_stats), ("this game's tier", meta_context.current_tier_stats)):
+        for name, summary in stats.items():
+            shown = [f"{field} " + ", ".join(f"{key} {value:g}" for key, value in getattr(summary, f"top_{field}").items())
+                     for field in ("items", "abilities", "moves") if getattr(summary, f"top_{field}")]
+            lines.append(f"{name} ({tier}): " + "; ".join(shown))
+    return "\n".join(lines)
+
+
+def judge(
+    llm: Any, question: str, answer: str, evidence: str, *, usage: str = "", tools: str = "",
+) -> dict[str, Any] | None:
     from src.domain.models import ChatMessage
 
-    body = f"QUESTION:\n{question}\n\nEVIDENCE (battle log summary):\n{evidence[:30000]}\n\nANSWER TO GRADE:\n{answer}"
+    body = f"QUESTION:\n{question}\n\n"
+    for title, text in (("USAGE DATA", usage[:12000]), ("TOOL RESULTS", tools[:4000])):
+        if text:
+            body += f"{title}:\n{text}\n\n"
+    body += f"EVIDENCE (battle log summary):\n{evidence[:30000]}\n\nANSWER TO GRADE:\n{answer}"
     try:
         raw = llm.complete(system=JUDGE_SYSTEM, messages=[ChatMessage(role="user", content=body)],
                            temperature=0.0, json_mode=True)
@@ -321,8 +341,8 @@ def run_case(case: Case, container: Any, judge_llm: Any, claim_llm: Any, args: a
     from src.services.answer_checks import narration_issues
     from src.services.side_attribution import owners_by_species
     from scripts.battle_log import read_battle
-    from scripts.review_selection import BY_KEY, ask
-    from scripts.review_testbench import judge_selection, recorded_reviews, score_review
+    from scripts.review_selection import BY_KEY, ask, sash_reference
+    from scripts.review_testbench import check_sash_claim, judge_selection, recorded_reviews, score_review
 
     question = case.asked.text if case.asked else QUESTIONS[case.question]
     if not case.group:  # corpus games are stored anonymized
@@ -383,7 +403,9 @@ def run_case(case: Case, container: Any, judge_llm: Any, claim_llm: Any, args: a
         state = parser.parse(game)
         contradictions += narration_issues(analysis.answer, state, turning_point=False)
         contradictions += advice_issues(analysis.answer, state, analysis.turn_checks)
-        claims += score_game(claim_llm, game, analysis, extract_observed_hits(str(game["log"])), band)
+        if case.mode == "bo3":  # BO1 free text is about other situations, whose damage the log cannot confirm
+            claims += score_game(claim_llm, game, analysis, extract_observed_hits(str(game["log"])), band)
+    sash = sash_reference(case.asked, read_battle(str(case.games[0]["log"]))) if case.asked else None
     evidence_text = result.model_dump_json()
     texts = [answer] + [g.answer for g in per_game]
     return row | {
@@ -395,7 +417,14 @@ def run_case(case: Case, container: Any, judge_llm: Any, claim_llm: Any, args: a
         "figures_outside_evidence": figures_outside_evidence(" ".join(texts), evidence_text),
         "validation_rejections": rejections.reasons,
         "fallback_notice": "did not pass evidence validation" in answer.lower(),
-        "judge": None if args.no_judge else judge(judge_llm, question, answer, evidence),
+        "judge": None if args.no_judge else judge(
+            judge_llm, question, answer, evidence,
+            usage=usage_evidence(result.meta_context) if case.mode == "bo1" else "",
+            tools="\n".join(f"{call.tool} {call.arguments}: {call.summary}" for call in result.agent_tool_calls)
+            if case.mode == "bo1" else ""),
+        "sash_reference": sash[1] if sash else None,
+        "sash_check": check_sash_claim(judge_llm, f"{case.asked.loser}'s {case.asked.pokemon}", answer, sash[0])
+        if sash and case.asked and not args.no_judge else None,
     }
 
 
@@ -422,6 +451,10 @@ def render(report: dict[str, Any]) -> str:
                 f"{s['damage_claims_correct']} | {s['with_unsupported_figures']} answers | {s['warnings']} |", ""]
         if s["judge_mean"]:
             out += ["Judge mean (1-5): " + ", ".join(f"{k} {v}" for k, v in s["judge_mean"].items()), ""]
+        if s["sash_contradicted"]:
+            unverified = sum(r.get("sash_check", {}).get("says") == "unverified" for r in rows if r.get("sash_check"))
+            out += [f"Focus Sash answers that claim a benefit the log rules out: {s['sash_contradicted']} "
+                    f"({unverified} unverified, counted as not contradicted)", ""]
         out += ["| case | s | sections | turning point | contradictions | claims | figures outside evidence | rejections | judge |",
                 "|---|---|---|---|---|---|---|---|---|"]
         for r in rows:
