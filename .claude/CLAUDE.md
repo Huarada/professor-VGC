@@ -811,7 +811,7 @@ X-Forwarded-For entry (`PROFESSORVGC_TRUSTED_PROXY_HOPS`, default 1), never from
 client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.example`.
 
 
-## 26. BO1 coaching evidence, checks and validation (ADR-078 to ADR-102)
+## 26. BO1 coaching evidence, checks and validation (ADR-078 to ADR-103)
 
 - **Prompts (ADR-078/081/099):** BO1 reviews use only `explanation_bo1_review.txt`, and their agent has no
   tools. BO1 free text adds `explanation_bo1_structure.txt` and BO3 reviews add `explanation_bo3_addendum.txt` to the
@@ -852,6 +852,9 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
 - **Selection checks (ADR-102):** read what the answer shows, not only what the model chose (ADR-099). Report needs no fact
   can meet (`unavailable`) apart. The questions were written for the testbench, not collected from users. The
   selection judge also judges a deliberately worse control, to test whether the judge itself can be trusted.
+- **Judges (ADR-103):** give a judge the same evidence as the model, and compare it with hand labels before using its
+  verdict. To check a fact, the model only finds and quotes the claim; code checks the quote and decides. The 1-5
+  scores do not show whether an answer is right. Never compare damage for a hypothetical with the log.
 - **Validation:** `python -m scripts.coaching_testbench` (reports with a judge;
   `--fresh N --fresh-dir DIR` for unseen games) and `python -m scripts.coaching_checkup
   --dir DIR --count N --answers N` (pass/fail per review point). With `--answers 0`, the

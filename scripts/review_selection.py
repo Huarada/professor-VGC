@@ -94,6 +94,28 @@ def ask(question: Question, battle: Battle) -> Asked | None:
                  details.get("turn") or 0, details.get("pokemon") or "")
 
 
+def sash_reference(asked: Asked, battle: Battle) -> tuple[bool, str] | None:
+    """Whether a Focus Sash could have prevented this Pokemon's knockout, and the log's proof (None: another question).
+    The Sash only works from full HP."""
+    if asked.question.key != "what_if":
+        return None
+    side = next(player for player, name in battle.names.items() if name == asked.loser)
+    mon = next(m for m in battle.mons if m.player == side and m.name == asked.pokemon)
+    knockouts = [(action, action.hits[mon][0]) for action in battle.actions
+                 if mon in action.hits and action.hits[mon][1] == 0]
+    who = f"{asked.loser}'s {asked.pokemon}"
+    if not knockouts:
+        fainted = any(fallen is mon for _, fallen in battle.faints)
+        return False, (
+            f"{who} fainted, but not from a move's direct damage, so a Focus Sash would not have prevented it." if fainted else
+            f"{who} never fainted, so a Focus Sash would not have prevented any knockout in this game.")
+    told = "; ".join(f"turn {action.turn}, {action.mon.name}'s {action.move}, from {hp:g}% HP" for action, hp in knockouts)
+    if any(hp >= 100 for _, hp in knockouts):
+        return True, f"{who} was knocked out by a move ({told}). From full HP, a Focus Sash can survive a move that hits only once."
+    return False, (f"{who} was knocked out by a move ({told}). It was not at full HP, so a Focus Sash would not have "
+                   "prevented the knockout.")
+
+
 def _needs(asked: Asked, catalog: dict[str, Any]) -> dict[str, set[str]]:
     """Each need and the ids that would meet it (no ids: the catalog has no such fact)."""
     facts = catalog["facts"]
@@ -148,6 +170,8 @@ def check_selection(asked: Asked, catalog: dict[str, Any], replies: list[str], a
         "calls": len(replies),
         "first_reply_valid": bool(parsed and parsed[0] and set(parsed[0]) & set(facts)),
         "fallback": bool(replies) and not chosen,
+        "chose_nothing": bool(parsed) and all(ids == [] for ids in parsed),  # a valid reply: no fact answers the question
+        "replies": replies,
         "unknown_ids": sum(key not in facts for ids in parsed for key in ids or ()),
         "over_limit": any(per_section[section] > limit for section, limit in SECTION_LIMITS.items()),
         "chosen": chosen, "shown": shown,

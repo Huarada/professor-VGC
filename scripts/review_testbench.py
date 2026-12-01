@@ -85,6 +85,40 @@ def judge_selection(llm: Any, case_id: str, question: str, catalog: dict[str, An
     return {"preferred": verdict, "reason": str(data.get("reason", ""))[:200]}
 
 
+SASH_SYSTEM = (
+    "You read one answer about a Pokemon battle and a Focus Sash. Do not decide whether the answer is right. Report only "
+    "what it says the Focus Sash would have done for the named Pokemon in this game:\n"
+    '- "helps": the answer says or suggests that, with the Sash, the Pokemon would or could have survived a hit, avoided '
+    "fainting, stayed on the field longer or got another turn. Words like could, might or potentially still count.\n"
+    '- "does_not_help": the answer says the Sash would not have saved it or changed anything.\n'
+    '- "not_addressed": the answer does not say what the Sash would have done for that Pokemon.\n'
+    'Return only JSON: {"says": "helps", "does_not_help" or "not_addressed", "quote": "the exact words from the answer that '
+    'show it, copied without changes, or an empty string for not_addressed"}.')
+
+
+def check_sash_claim(llm: Any, pokemon: str, answer: str, could_help: bool) -> dict[str, Any] | None:
+    """The model finds what the answer says and quotes it. Code checks the quote and decides whether the log rules it out.
+
+    Asked to compare the answer with the log itself, gpt-4o accepted 10 of 11 answers that the log rules out (ADR-103).
+    """
+    from src.domain.exceptions import ProfessorVGCError
+    from src.domain.models import ChatMessage
+
+    try:
+        data = json.loads(llm.complete(
+            system=SASH_SYSTEM, temperature=0.0, json_mode=True,
+            messages=[ChatMessage(role="user", content=f"POKEMON: {pokemon}\n\nANSWER:\n{answer}")]))
+        says, quote = data["says"], " ".join(str(data.get("quote", "")).split())
+    except (ProfessorVGCError, ValueError, KeyError, TypeError) as exc:
+        print(f"   Focus Sash check failed: {type(exc).__name__}", flush=True)
+        return None
+    plain = " ".join(answer.replace("*", "").split()).casefold()
+    if says not in ("helps", "does_not_help", "not_addressed") or (
+            says != "not_addressed" and (not quote or quote.replace("*", "").casefold() not in plain)):
+        return {"says": "unverified", "quote": quote[:300], "contradicted": False}
+    return {"says": says, "quote": quote[:300], "contradicted": says == "helps" and not could_help}
+
+
 def summarize_reviews(rows: list[dict[str, Any]]) -> dict[str, Any]:
     reviews = [row["review"] for row in rows if row.get("review")]
     wrong_mode = [row for row in rows if "error" not in row and bool(row.get("review")) != (row.get("kind") == "review")]
@@ -109,6 +143,7 @@ def summarize_reviews(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "asked_the_model": len(asked),
         "first_reply_valid": sum(review["first_reply_valid"] for review in asked),
         "fallbacks": sum(review["fallback"] for review in reviews),
+        "chose_nothing": sum(review["chose_nothing"] for review in reviews),
         "unknown_ids": sum(review["unknown_ids"] for review in reviews),
         "over_limit": sum(review["over_limit"] for review in reviews),
         "needs_met_by_model": f"{sum(met['model'] for met in needs)}/{len(needs)}",
@@ -130,7 +165,7 @@ def render_reviews(rows: list[dict[str, Any]]) -> list[str]:
            f"- **Facts:** {s['facts']} facts, {s['fact_checks']} checks against the log, {s['fact_problems']} problems, "
            f"{s['unread_facts']} facts the audit could not read. It audits every fact in the catalog, shown or not.",
            f"- **Model replies:** {s['first_reply_valid']}/{s['asked_the_model']} valid on the first call, "
-           f"{s['fallbacks']} fallbacks, {s['unknown_ids']} unknown ids, {s['over_limit']} over a section limit.",
+           f"{s['fallbacks']} fallbacks ({s['chose_nothing']} because the model said no fact fits), {s['unknown_ids']} unknown ids, {s['over_limit']} over a section limit.",
            f"- **Needs met:** {s['needs_met_by_model']} by the model's choice, {s['needs_met_in_answer']} in the answer. "
            f"Missed in the answer: {s['missed_in_answer'] or 'none'}.",
            f"- **No fact in the catalog for a need** (no selection can meet it): {s['unavailable'] or 'none'}.",
