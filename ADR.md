@@ -6983,3 +6983,51 @@ rule is wrong, and the model can select facts that are less useful. Selection wa
 `src/domain/{review_facts,models}.py`, `src/services/{review_facts,review_answer,ground_truth,analysis_service}.py`,
 `src/services/{adk_orchestrator,langchain_orchestrator,bo3_narrative_validation}.py`, the BO1 and agent prompts, tests, README,
 architecture docs and the BO1 diagram, `.claude/CLAUDE.md` and the architect skill.
+
+## ADR-098 — One explanation mode per request, chosen in one place
+
+Status: accepted (2026-12-01). The user approved splitting the modes before the BO3 free-text work.
+
+### Context
+The explanation stage has three output contracts: fact ids for BO1 reviews (ADR-097), prose for other BO1 questions, and
+verified claims for BO3 game reviews. No single value said which one applied. ADK and LangChain fixed the prompt when the
+pipeline was built (`series=True`), while the input, validation and native backend checked `series_context`, `review_catalog` or
+`bo3_claim_plan`. Nothing ensured that they agreed. Mixed contracts had already caused a real bug: a BO3 contract in the BO1
+prompt doubled the paid calls (ADR-097).
+
+### Decision
+- **One choice:** `explanation_mode(request, game_state)` returns `BO1_REVIEW`, `BO1_FREE_TEXT` or `BO3_REVIEW`. It needs the game as
+  well as the question, because a team without a log has no game to review.
+- **Checked data:** `AnalysisEvidence.mode` is required. Evidence whose series data or review catalog does not match its mode is
+  rejected when it is built.
+- **One module:** `services/explanation.py` holds the choice, prompts, inputs and text validation. They were moved out of
+  `ground_truth.py`, which still runs the regulation and log checks. `explain_champions_only(bo3=...)` became
+  `explain_champions_only` for BO1 free text and `explain_bo3` for BO3.
+- **Agents:** ADK and LangChain build one explanation agent per mode and pick it with `evidence.mode`. The `series` flag was removed
+  from both backends and the container. The number of model calls does not change.
+- **Still shared:** the parser, engine, evidence, regulation check and all three backends.
+
+### Validation
+- **Same requests and answers:** a fake model recorded each backend before and after the change. For each backend, it covered the
+  22 development games (reviews), 12 free-text runs on 4 games, one team without a log, and one BO3 series with and without
+  inference. Most first replies were deliberately invalid, to trigger corrections. All 111 runs and 357 calls were
+  identical: system prompts, messages, tool names, the native backend's JSON flag, answers and warnings. No paid calls were
+  made. This does not cover inputs outside that set or tool calls made by a real model.
+- **Build time** (median of 15, test fakes): ADK went from 4.8 to 5.4 ms and LangChain from 11.1 to 22.5 ms.
+- New tests check the choice of mode, reject mismatched evidence, and check that one ADK or LangChain pipeline sends the right
+  prompt in all three modes. Full suite: 1247 passed, 1 skipped.
+
+### Alternatives considered
+- Separate BO1 and BO3 pipelines: rejected because every engine, parser and evidence fix would be needed twice.
+- Inferring the mode from the evidence fields: rejected because building those fields already needs the choice.
+- A class per mode: not needed for three small sets of functions.
+
+### Consequences
+Adding a mode means adding its rules, input and validation. A missing rules or input entry raises an error, but a new mode without
+its own validation would use the BO1 free-text checks. All three BO1 and BO3 agents are built for each pipeline, even though a
+request uses only one.
+BO1 reviews still use the long shared prompt; the next change gives them their own.
+
+### Files touched
+`src/domain/models.py`, `src/services/{explanation,ground_truth,evidence_prefetch,review_facts,series_analysis,container}.py`, the three
+backends, tests, `docs/architecture.md`, `.claude/CLAUDE.md` and the architect skill.

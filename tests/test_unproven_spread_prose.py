@@ -6,7 +6,7 @@ from src.domain.bo3_inference.narration import (
     UNVALIDATED_INVESTMENT_NOTICE,
     contains_speculative_original_spread,
 )
-from src.services.ground_truth import explain_champions_only
+from src.services.explanation import explain_bo3, explain_champions_only
 
 
 @pytest.mark.parametrize("text", [
@@ -23,7 +23,7 @@ def test_unproven_original_spread_claim_gets_one_correction_then_safe_omission(t
         corrections.append(correction)
         return text
 
-    assert explain_champions_only(explain, bo3=True) == UNVALIDATED_INVESTMENT_NOTICE
+    assert explain_bo3(explain) == UNVALIDATED_INVESTMENT_NOTICE
     assert len(corrections) == 2 and "Declared natures/items/abilities are facts" in corrections[1]
     assert explain_champions_only(lambda correction: text) == text  # BO1 statistical coaching keeps its own contract
 
@@ -35,4 +35,4 @@ def test_unproven_original_spread_claim_gets_one_correction_then_safe_omission(t
 ])
 def test_declarations_uncertainty_and_explicit_future_preparation_are_not_original_spread_claims(text):
     assert not contains_speculative_original_spread(text)
-    assert explain_champions_only(lambda correction: text, bo3=True) == text
+    assert explain_bo3(lambda correction: text) == text

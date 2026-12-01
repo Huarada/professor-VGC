@@ -239,6 +239,7 @@ professor-VGC/
 │   │   ├── battle_context.py                 # rosters/candidates/outcome summary
 │   │   ├── turning_point.py                  # BO1 decisive turn + whether the question asks for it
 │   │   ├── wasted_actions.py, side_labels.py # BO1 lost actions / partner synergies; owner names
+│   │   ├── explanation.py                    # explanation modes: choice, prompt, input, validation (ADR-098)
 │   │   ├── review_facts.py, review_answer.py # BO1 code-written reviews (ADR-097)
 │   │   ├── answer_checks.py                  # BO1 narration checks entry point + the correction note (ADR-090)
 │   │   ├── {side_attribution,faint_timing,action_claims,turning_claim,damage_wording,advice_claims,advice_scope}.py  # BO1 answer checks
@@ -375,7 +376,7 @@ replay JSON/log + question
   `PromptRepository` and (for agents) the injected tools; register in
   `Container.build_pipeline` and add it to `tests/test_backend_parity.py`.
 - **New evidence:** add it once in `GroundTruthAssembler`/`AnalysisEvidence`
-  (and `build_explanation_context`); every backend gets it.
+  (and `build_explanation_context` in `explanation.py`); every backend gets it.
 - **New agent tool:** add a method to `EvidenceTools` (Gemini-safe signature:
   no default values); add its LangChain schema in `langchain_tools.py`.
 - **New battle-log fact:** add a handler method to the matching group in
@@ -696,7 +697,7 @@ verified by the real worker; its hidden investment is not evaluation ground trut
 ### BO3 investment-unit boundary (ADR-048 follow-up)
 
 Both per-game BO3 explanations and the series synthesis use the shared bounded
-output guard in `ground_truth.explain_champions_only(bo3=True)`. Numerical
+output guard in `explanation.explain_bo3`. Numerical
 investment belongs to typed tables even when inference is disabled. Reject legacy
 EV notation and allocation prose in English/Portuguese; request one correction,
 then raise a typed error. This is a format guard, not a semantic accuracy proof.
@@ -810,7 +811,7 @@ X-Forwarded-For entry (`PROFESSORVGC_TRUSTED_PROXY_HOPS`, default 1), never from
 client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.example`.
 
 
-## 26. BO1 coaching evidence, checks and validation (ADR-078 to ADR-097)
+## 26. BO1 coaching evidence, checks and validation (ADR-078 to ADR-098)
 
 - **Prompts (ADR-078/081):** BO1 adds `explanation_bo1_structure.txt` and BO3 reviews add
   `explanation_bo3_addendum.txt` to the shared prompt. Never put one mode's rules in
@@ -827,7 +828,10 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   comments were wrong or empty in both prototypes. Advice needs a rule that says why it was better, and
   nothing that makes it unplayable, visible only in hindsight or dependent on another move order. When in
   doubt, leave it out. Check rule changes by reading real advice, not only counts. Answers are in English.
-- **Prompts per mode:** the agent addendum is shared, so never put a mode's output contract in it.
+- **Explanation modes (ADR-098):** `explanation.explanation_mode` is the only place that chooses
+  `BO1_REVIEW`, `BO1_FREE_TEXT` or `BO3_REVIEW`. `AnalysisEvidence.mode` carries the choice and is checked
+  against its data. Prompt, input and validation all read it; never infer the mode from other fields or fix it
+  when building a pipeline. The agent addendum is shared, so never put a mode's output contract in it.
 - **Free-text answer checks (BO1):** these cover questions beyond the game. `narration_issues` covers sides, faints, actions, damage
   wording and the turning turn. `advice_issues` covers KO claims, switches, presence, the other side's Pokemon
   and moves the log never shows for that Pokemon (ADR-096).

@@ -52,7 +52,8 @@ from src.services.bo3_prompt_context import (
     encode_context,
 )
 from src.services.bo3_review_telemetry import ReviewProfiler, active_review
-from src.services.ground_truth import build_result, explain_champions_only, parse_replay
+from src.services.explanation import explain_bo3
+from src.services.ground_truth import build_result, parse_replay
 from src.services.regulation_guard import RegulationGuard
 
 
@@ -371,14 +372,14 @@ class Bo3AnalysisService:
                 raise LLMProviderError("The BO3 explanation was empty.")
             return answer
 
-        answer = explain_champions_only(explain, bo3=True, plan=plan)
+        answer = explain_bo3(explain, plan=plan)
         self._report("Stage 3 of 3 — Checking the final explanation against Champions rules and the registered teams...")
         if self._catalog is not None:
             roster = self._catalog.roster(evidence.format_id)
             violations = self._guard.violations(answer, roster)
             if violations:
-                answer = explain_champions_only(
-                    explain, self._guard.correction_note(violations, evidence.format_id), bo3=True, plan=plan,
+                answer = explain_bo3(
+                    explain, self._guard.correction_note(violations, evidence.format_id), plan=plan,
                 )
                 if self._guard.violations(answer, roster):
                     raise SeriesValidationError("The series summary included Pokemon outside its regulation.")

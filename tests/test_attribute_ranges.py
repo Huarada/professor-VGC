@@ -121,10 +121,10 @@ def test_numerical_attribute_claims_cannot_be_narrated_as_observed_exact_stats(t
         UNVALIDATED_INVESTMENT_NOTICE,
         contains_numerical_attributes,
     )
-    from src.services.ground_truth import explain_champions_only
+    from src.services.explanation import explain_bo3
 
     assert contains_numerical_attributes(text)
-    assert explain_champions_only(lambda correction: text, bo3=True) == UNVALIDATED_INVESTMENT_NOTICE
+    assert explain_bo3(lambda correction: text) == UNVALIDATED_INVESTMENT_NOTICE
 
 
 @pytest.mark.parametrize("text", ["Speed rose by 2 stages.", "Attack was 2 stages higher.", "Shadow Ball dealt 32% damage."])

@@ -140,7 +140,7 @@ def test_summary_rejects_allocations_even_when_inference_is_disabled():
 @pytest.mark.parametrize("bo3", [True, False])
 def test_shared_per_game_stage_checks_bo3_allocations_without_changing_bo1(sample_chaos_path, bo3):
     from src.domain.models import AnalysisRequest
-    from src.services.ground_truth import explain_champions_only
+    from src.services.explanation import explain_bo3
     from tests.conftest import build_evidence
 
     assembler = build_evidence(sample_chaos_path)
@@ -164,7 +164,7 @@ def test_shared_per_game_stage_checks_bo3_allocations_without_changing_bo1(sampl
         assert "252 SpA" in answer and len(calls) == 1
     # Mechanics and allocation failures share one retry budget rather than nesting loops.
     calls.clear()
-    assert explain_champions_only(explain, bo3=True) == UNVALIDATED_INVESTMENT_NOTICE
+    assert explain_bo3(explain) == UNVALIDATED_INVESTMENT_NOTICE
     assert len(calls) == 2
 
 
@@ -213,7 +213,7 @@ def test_bo3_narration_context_omits_investment_without_mutating_typed_evidence(
 @pytest.mark.parametrize("bo3", [True, False])
 def test_shared_context_projection_applies_only_to_bo3(sample_chaos_path, bo3):
     from src.domain.models import AnalysisRequest
-    from src.services.ground_truth import build_explanation_context
+    from src.services.explanation import build_explanation_context
     from tests.conftest import build_evidence
 
     assembler = build_evidence(sample_chaos_path)
@@ -242,14 +242,14 @@ def test_summary_context_is_sanitized_but_returned_inference_retains_numeric_tab
 
 def test_foreign_mechanics_still_fail_closed_after_the_single_correction():
     from src.domain.exceptions import UnsupportedRulesError
-    from src.services.ground_truth import explain_champions_only
+    from src.services.explanation import explain_bo3
 
     calls = []
     def explain(correction):
         calls.append(correction)
         return "Use Terastallization with 252 SpA."
     with pytest.raises(UnsupportedRulesError):
-        explain_champions_only(explain, bo3=True)
+        explain_bo3(explain)
     assert len(calls) == 2
 
 
@@ -266,9 +266,9 @@ def test_mechanical_quantities_are_not_false_positive_investment(text):
 
 
 def test_recovery_logs_the_reason_without_logging_the_unvalidated_model_text(caplog):
-    from src.services.ground_truth import explain_champions_only
+    from src.services.explanation import explain_bo3
 
     unsafe = "private-marker 252 SpA / 252 Spe"
-    assert explain_champions_only(lambda correction: unsafe, bo3=True) == UNVALIDATED_INVESTMENT_NOTICE
+    assert explain_bo3(lambda correction: unsafe) == UNVALIDATED_INVESTMENT_NOTICE
     assert "narrative omitted" in caplog.text
     assert "private-marker" not in caplog.text

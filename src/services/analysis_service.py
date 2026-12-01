@@ -24,10 +24,9 @@ from src.domain.models import (
     ChatMessage,
 )
 from src.services.evidence_prefetch import prefetch_during_selection
+from src.services.explanation import build_explanation_input, expects_json, explanation_system_prompt
 from src.services.ground_truth import (
     GroundTruthAssembler,
-    build_explanation_input,
-    explanation_system_prompt,
     build_result,
     load_champions_history,
     remember_turn,
@@ -92,8 +91,8 @@ class AnalysisService:
             content=build_explanation_input(request.question, evidence, correction),
         )
         return self._llm.complete(
-            system=explanation_system_prompt(self._prompts, series=request.series_context is not None),
+            system=explanation_system_prompt(self._prompts, evidence.mode),
             messages=[*history, user_turn],
             temperature=0.3,
-            json_mode=request.bo3_claim_plan is not None or evidence.review_catalog is not None,
+            json_mode=expects_json(evidence),
         )

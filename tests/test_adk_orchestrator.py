@@ -149,7 +149,7 @@ def test_bo3_thinking_level_reaches_both_adk_agents(sample_chaos_path):
     from google.genai import types
 
     orchestrator = _build(sample_chaos_path, _FakeAdkModel(["{}", "x"]), thinking_level="low")
-    for agent in (orchestrator._selection_agent, orchestrator._explanation_agent):
+    for agent in (orchestrator._selection_agent, *orchestrator._explanation_agents.values()):
         assert agent.generate_content_config.thinking_config.thinking_level == types.ThinkingLevel.LOW
 
 

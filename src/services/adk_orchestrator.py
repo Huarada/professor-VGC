@@ -29,16 +29,16 @@ from src.domain.models import (
     AnalysisRequest,
     AnalysisResult,
     ChatMessage,
+    ExplanationMode,
     GameState,
     SelectionPlan,
 )
 from src.services.battle_context import candidate_species, outcome_summary, rosters
 from src.services.bo3_review_telemetry import current_review
 from src.services.evidence_prefetch import prefetch_during_selection
+from src.services.explanation import build_explanation_input, explanation_system_prompt
 from src.services.ground_truth import (
     GroundTruthAssembler,
-    build_explanation_input,
-    explanation_system_prompt,
     build_result,
     load_champions_history,
     remember_turn,
@@ -155,7 +155,6 @@ class AdkAnalysisOrchestrator:
         agent_max_llm_calls: int = 20,
         agent_timeout_seconds: float = 180.0,
         thinking_level: str | None = None,
-        series: bool = False,
     ) -> None:
         from google.adk.agents import Agent
         from google.adk.runners import Runner
@@ -217,23 +216,22 @@ class AdkAnalysisOrchestrator:
             session_service=self._session_service,
         )
 
-        explanation_instruction = explanation_system_prompt(prompts, series=series, tools=True)
-        self._explanation_agent = Agent(
+        self._explanation_agents = {mode: Agent(
             name="professorvgc_explanation",
             model=model,
-            instruction=explanation_instruction,
+            instruction=explanation_system_prompt(prompts, mode, tools=True),
             tools=list(tools),
             generate_content_config=generation_config,
             before_model_callback=before_model,
             after_model_callback=after_model,
             before_tool_callback=before_tool,
             after_tool_callback=after_tool,
-        )
-        self._explanation_runner = Runner(
-            agent=self._explanation_agent,
+        ) for mode in ExplanationMode}
+        self._explanation_runners = {mode: Runner(
+            agent=agent,
             app_name=_APP_NAME,
             session_service=self._session_service,
-        )
+        ) for mode, agent in self._explanation_agents.items()}
 
     async def _run_agent(self, runner: Any, message_text: str) -> tuple[str, list[Any]]:
         """Run one agent turn on a fresh session; return the final text and
@@ -342,7 +340,7 @@ class AdkAnalysisOrchestrator:
         # Wrap raw SDK failures in the typed error the UI renders (ADR-011);
         # tool failures never get here (they return {"ok": False}).
         try:
-            answer, events = self._run_agent_bounded(self._explanation_runner, message_text)
+            answer, events = self._run_agent_bounded(self._explanation_runners[evidence.mode], message_text)
         except LLMProviderError:
             raise  # already the typed error _run_agent_bounded raises on timeout — don't re-wrap it
         except Exception as exc:  # noqa: BLE001 - many SDK exception types
