@@ -276,7 +276,7 @@ def run_case(case: Case, container: Any, judge_llm: Any, claim_llm: Any, args: a
     from src.adapters.parsers.showdown_parser import ShowdownReplayParser
     from src.domain.models import AnalysisRequest
     from src.domain.series import Bo3AnalysisRequest
-    from src.services.advice_claims import advice_issues
+    from src.services.answer_checks import advice_issues
     from src.services.answer_checks import narration_issues
     from src.services.side_attribution import owners_by_species
 

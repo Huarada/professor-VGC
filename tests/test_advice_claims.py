@@ -136,12 +136,14 @@ def test_protect_advice_is_read_in_both_word_orders() -> None:
                   "|move|p1a: Swampert|Ice Punch|p2b: Pelipper", "|-damage|p2b: Pelipper|70/100", "|turn|2")
     for text in ("On turn 1, Protect could have saved Samurott-Hisui from Ice Punch.",
                  "In Turn 1, using **Protect** would have kept Bob's **Samurott-Hisui** healthy.",
-                 "Protect on turn 1 might have protected Samurott-Hisui."):
+                 "Protect on turn 1 might have protected Samurott-Hisui.",
+                 "Bob should have used Protect on Samurott-Hisui (Turn 1) against Ice Punch."):
         assert any("did use Protect" in issue for issue in presence_issues(text, state)), text
     for text in ("On turn 1, Protect could have saved Pelipper.",  # it did not use Protect
                  "On turn 1, Protect from Pelipper could have stalled Samurott-Hisui.",  # Pelipper's Protect
                  "On turn 1, attacking instead of using Protect would have saved Samurott-Hisui.",  # advises the attack
                  "On turn 1, attacking rather than **Protect** would have saved Samurott-Hisui.",
+                 "On turn 1, Bob should have attacked instead of using Protect on Samurott-Hisui.",
                  "On turn 1, Protect saved Samurott-Hisui and Bob could have attacked with Pelipper."):  # narration
         assert presence_issues(text, state) == [], text
 

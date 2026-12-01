@@ -192,6 +192,9 @@ _NARRATED_PROTECT = re.compile(r"(?<!have\s)\b(?:used|uses|using|chose|clicked)\
 # "Protect could have saved X": the Pokemon comes after the advice (ADR-089, 3.7)
 _PROTECT_WOULD_SAVE = re.compile(r"\b(?:protect|detect)[*_`]*\s+(?:on\s+turn\s+\d+\s+)?(?:could|should|would|might)\s+(?:have\s+)?"
                                  r"(?:sav|protect|kept|keep|shield|spar|preserv)\w*\s+$", re.I)
+# "should have used Protect on X": X is the one that Protects (ADR-096)
+_PROTECT_ON = re.compile(r"\b(?:could|should|would|might|ought\s+to|consider\w*|better)\b[^.;]{0,40}?\b(?:use|used|using)\s+"
+                         r"[*_`]*(?:protect|detect)[*_`]*\s+(?:on|with)\s+[*_`]*$", re.I)
 _INSTEAD_OF = re.compile(r"\b(?:instead\s+of|rather\s+than|not)\s+(?:\w+\s+)?[*_`]*$", re.I)
 _ADVISED_TARGET = re.compile(r"\b(?:could|should|would|might|consider\w*|better)\b[^.;]{0,30}\b(?:target\w*|attack\w*|"
                              r"against|into|at|on)\s+(?:\S+\s+)?$", re.I)
@@ -283,7 +286,10 @@ def presence_issues(answer: str, game_state: GameState) -> list[str]:
             # a narrated Protect is not advice.
             own = clause[max(0, clause.find(match.group(0))):]
             saved = _PROTECT_WOULD_SAVE.search(left[:named.start()] if named else left)
-            if told <= behind and ((saved and not _INSTEAD_OF.search(left[:saved.start()])) or (
+            protect_on = _PROTECT_ON.search(left[:named.start()] if named else left)
+            if protect_on and re.search(r"\b(?:instead\s+of|rather\s+than)\b", protect_on.group(0), re.I):
+                protect_on = None
+            if told <= behind and (protect_on or (saved and not _INSTEAD_OF.search(left[:saved.start()])) or (
                     _ADVISED_PROTECT.search(own) and not _NARRATED_PROTECT.search(clause)
                     and not re.search(r"\binstead\s+of\b", clause, re.I))):
                 issues.append(f'"{clause.strip()}" (turn {turn}): {mon} did use Protect on turn {turn}.')
@@ -292,8 +298,3 @@ def presence_issues(answer: str, game_state: GameState) -> list[str]:
                 issues.append(f'"{clause.strip()}" (turn {turn}): {mon} was behind Protect on turn {turn}, so an attack '
                               "into it would have done nothing.")
     return list(dict.fromkeys(issues))
-
-
-def advice_issues(answer: str, game_state: GameState, checks: list[TurnCheck]) -> list[str]:
-    return (ko_claim_issues(answer, game_state, checks) + switch_advice_issues(answer, game_state, checks)
-            + presence_issues(answer, game_state))
