@@ -219,7 +219,9 @@ class _Game:
         text = f"{blocker} blocked {self._label(read.attacker_player, read.attacker)}'s {read.move}."
         stake = f"{read.value_denied.projected_min_percent:g}-{read.value_denied.projected_max_percent:g}%"
         if read.was_immediate_ko_threat:
-            reason = (f"The engine projected {stake} damage ({read.value_denied.projected_ko_text}), "
+            hp = read.value_denied.target_hp_before_percent
+            had = f"{read.blocker} had {hp:g}% HP. " if hp is not None else ""  # a 45% hit only knocks out from low HP
+            reason = (f"{had}The engine projected {stake} damage ({read.value_denied.projected_ko_text}), "
                       "so the block avoided a possible knockout that turn.")
         else:
             reason = (f"The engine projected {stake} damage and no one-hit KO."

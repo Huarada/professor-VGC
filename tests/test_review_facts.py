@@ -13,6 +13,7 @@ from src.domain.models import (
     DecisionOption,
     GameState,
     OptimalMoveOption,
+    ProtectRead,
     TurnCheck,
     TurnDamageCheck,
     WastedAction,
@@ -184,6 +185,22 @@ def test_key_plays_show_every_target_and_the_losses_so_far() -> None:
     assert fact.text == ("Ana's Garchomp used Dragon Claw: Bob's Pelipper was knocked out from 40% HP; "
                          "Ana's Sableye (its own partner) was knocked out from 10% HP.")
     assert "By the end of turn 1, Ana had lost 1 and Bob had lost 1 Pokemon." in fact.reason
+
+
+def test_a_blocked_knockout_says_how_much_hp_the_blocker_had() -> None:
+    """"44.1-51.6% damage (guaranteed OHKO)" reads as a mistake without the HP it started from (ADR-101)."""
+    state = _state("|turn|1", *_HIT, "|turn|2")
+    read = ProtectRead(
+        turn=1, blocker="Pelipper", blocker_player="p2", attacker="Garchomp", attacker_player="p1", move="Dragon Claw",
+        is_spread_move=False, is_genuine_read=True, was_immediate_ko_threat=True, misallocated=False,
+        value_denied=_damage(target_hp_before_percent=40.0, projected_min_percent=44.1, projected_max_percent=51.6,
+                             projected_ko_text="guaranteed OHKO"))
+    checks = [TurnCheck(turn=1, actor="Garchomp", actor_player="p1", move="Dragon Claw")]
+    catalog = build_review_catalog("Coach the losing player.", state, checks, turning_point=None, wasted=(),
+                                   synergies=(), reads=(read,))
+    (fact,) = [fact for fact in catalog.facts if "blocked" in fact.text]
+    assert fact.reason == ("Pelipper had 40% HP. The engine projected 44.1-51.6% damage (guaranteed OHKO), "
+                           "so the block avoided a possible knockout that turn.")
 
 
 def test_one_action_blocked_by_two_targets_is_one_lost_action() -> None:
