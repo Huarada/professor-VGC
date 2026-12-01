@@ -130,6 +130,7 @@ against ground truth → LLM judge (style-blindness checked) → statistics
 (Fisher's exact). Condition A (pipeline) vs B (naive baseline).
 - Use it to justify orchestration/prompt changes with numbers.
 - It costs real API calls: **ask the user before running it.**
+- BO1 review facts are checked against an independent log reading (`scripts/review_audit.py`, ADR-102).
 - Coaching is checked with `scripts/coaching_testbench.py` (judge, human-review HTML) and
   `scripts/coaching_checkup.py` (pass/fail per review point). An LLM judge or auditor
   is only for triage. Keep the grader fixed, and measure error rates on games

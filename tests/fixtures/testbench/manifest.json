@@ -1,0 +1,2693 @@
+{
+ "version": 1,
+ "seed": "testbench-v1",
+ "cases": [
+  {
+   "id": "series-mb-01",
+   "group": "series",
+   "format": "gen9championsvgc2026regmbbo3",
+   "games": 3,
+   "situations": [
+    "charge_or_recharge",
+    "short",
+    "survived_on_1",
+    "trick_room"
+   ],
+   "sha256": "1111f87d8566510e81fcacfa88006ae12843cc91318904a13eb296f5b8219a1e"
+  },
+  {
+   "id": "series-mb-02",
+   "group": "series",
+   "format": "gen9championsvgc2026regmbbo3",
+   "games": 3,
+   "situations": [
+    "recoil_knockout",
+    "residual_knockout",
+    "screens",
+    "short"
+   ],
+   "sha256": "7953ad5b56ffb969531dd95dd306202bce662acaa2d2291fce2650aebe8e9ccc"
+  },
+  {
+   "id": "series-mb-03",
+   "group": "series",
+   "format": "gen9championsvgc2026regmbbo3",
+   "games": 2,
+   "situations": [
+    "hazards",
+    "short",
+    "survived_on_1",
+    "tailwind"
+   ],
+   "sha256": "44f49c75a66180a3cfe86202c504db168614a9aa44d292b17e155ebedaf4a961"
+  },
+  {
+   "id": "series-mb-04",
+   "group": "series",
+   "format": "gen9championsvgc2026regmbbo3",
+   "games": 3,
+   "situations": [
+    "screens",
+    "self_knockout",
+    "short",
+    "survived_on_1"
+   ],
+   "sha256": "a7b0ceb2d21be59a607bd432ff9fe3f28fbf967763f633f6c95aeb662260c393"
+  },
+  {
+   "id": "series-mb-05",
+   "group": "series",
+   "format": "gen9championsvgc2026regmbbo3",
+   "games": 3,
+   "situations": [
+    "charge_or_recharge",
+    "redirection",
+    "tailwind"
+   ],
+   "sha256": "570434a50de6e0c934341bd105dff98964d9d87b19ac00d1c59e62250942b8f1"
+  },
+  {
+   "id": "series-mb-06",
+   "group": "series",
+   "format": "gen9championsvgc2026regmbbo3",
+   "games": 3,
+   "situations": [
+    "charge_or_recharge",
+    "sleep",
+    "survived_on_1",
+    "tailwind"
+   ],
+   "sha256": "83a4506006750e0547d60f3d3b0f53cab900fa508c60e252fc045b1bd6f5f507"
+  },
+  {
+   "id": "series-mb-07",
+   "group": "series",
+   "format": "gen9championsvgc2026regmbbo3",
+   "games": 3,
+   "situations": [
+    "charge_or_recharge",
+    "hazards",
+    "survived_on_1",
+    "tailwind"
+   ],
+   "sha256": "9b1821e589db076b5d6c779ef876044b671285a264984db9310cc226473d8ad2"
+  },
+  {
+   "id": "series-mb-08",
+   "group": "series",
+   "format": "gen9championsvgc2026regmbbo3",
+   "games": 2,
+   "situations": [
+    "charge_or_recharge",
+    "disguise",
+    "short",
+    "survived_on_1",
+    "tailwind"
+   ],
+   "sha256": "aa4649d8311b7cda0661775b44e1fdd3dbba77cd76d71590feb27f6596d44a12"
+  },
+  {
+   "id": "series-mb-09",
+   "group": "series",
+   "format": "gen9championsvgc2026regmbbo3",
+   "games": 2,
+   "situations": [
+    "charge_or_recharge",
+    "confusion",
+    "recoil_knockout",
+    "residual_knockout",
+    "taunt",
+    "trick_room"
+   ],
+   "sha256": "cc246b35a0e612368482529dacd6437f7ec3c77be92df37c79d107b7406007ab"
+  },
+  {
+   "id": "series-mb-10",
+   "group": "series",
+   "format": "gen9championsvgc2026regmbbo3",
+   "games": 3,
+   "situations": [
+    "encore",
+    "screens",
+    "survived_on_1",
+    "tailwind",
+    "taunt",
+    "wide_guard"
+   ],
+   "sha256": "bf07e74913e19a8cce97ec16d738fbde9e04a0183096126bde9c932e0645e992"
+  },
+  {
+   "id": "series-mb-11",
+   "group": "series",
+   "format": "gen9championsvgc2026regmbbo3",
+   "games": 3,
+   "situations": [
+    "disable",
+    "encore",
+    "sleep",
+    "survived_on_1",
+    "tailwind"
+   ],
+   "sha256": "4e8c4f36af0db4d7c3d434950c5d9efce3b201c0882fd3ee78f2308fdafb3674"
+  },
+  {
+   "id": "series-mb-12",
+   "group": "series",
+   "format": "gen9championsvgc2026regmbbo3",
+   "games": 2,
+   "situations": [
+    "recoil_knockout",
+    "short",
+    "substitute",
+    "tailwind"
+   ],
+   "sha256": "f5ac0fc97d59e024938f9be87f9848bc4a4ff408fbc2a37943feec32af5a603c"
+  },
+  {
+   "id": "series-mb-13",
+   "group": "series",
+   "format": "gen9championsvgc2026regmbbo3",
+   "games": 3,
+   "situations": [
+    "redirection",
+    "residual_knockout",
+    "short",
+    "survived_on_1",
+    "tailwind"
+   ],
+   "sha256": "e038c469531d6fc1c65992763fd041f9c6320a65fe64fa5708c760855aa6963c"
+  },
+  {
+   "id": "series-mb-14",
+   "group": "series",
+   "format": "gen9championsvgc2026regmbbo3",
+   "games": 2,
+   "situations": [
+    "charge_or_recharge",
+    "short",
+    "survived_on_1",
+    "tailwind"
+   ],
+   "sha256": "e89da23dc61c5f3fa8beec51101040377dea2eaa9df57b890d2b798b2505a5e5"
+  },
+  {
+   "id": "series-mb-15",
+   "group": "series",
+   "format": "gen9championsvgc2026regmbbo3",
+   "games": 2,
+   "situations": [
+    "screens"
+   ],
+   "sha256": "a729c4db1e9a8a4b2d6e007fd327076142a6fe1da9014236f500ff3b98be48b0"
+  },
+  {
+   "id": "series-mc-01",
+   "group": "series",
+   "format": "gen9championsvgc2026regmcbo3",
+   "games": 2,
+   "situations": [
+    "charge_or_recharge",
+    "confusion",
+    "recoil_knockout",
+    "short",
+    "terrain",
+    "wide_guard"
+   ],
+   "sha256": "7ea7aca3532f2ff01ddc99487148084c0a382f3ec9fe14d85920a421c30b82ed"
+  },
+  {
+   "id": "series-mc-02",
+   "group": "series",
+   "format": "gen9championsvgc2026regmcbo3",
+   "games": 3,
+   "situations": [
+    "redirection",
+    "residual_knockout",
+    "survived_on_1",
+    "tailwind",
+    "terrain"
+   ],
+   "sha256": "9cb43a8786a646c96b8fa4e1f548f174f9bcc2b45a9e23bab680fd21d90375a3"
+  },
+  {
+   "id": "series-mc-03",
+   "group": "series",
+   "format": "gen9championsvgc2026regmcbo3",
+   "games": 3,
+   "situations": [
+    "mirror",
+    "redirection",
+    "short",
+    "survived_on_1",
+    "terrain"
+   ],
+   "sha256": "24d41991fd5588ab970de786c8c1c8c5960d1e19dc4919b6af19a5da2c3ba1f7"
+  },
+  {
+   "id": "sample-mb-01",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "forced_switch",
+    "redirection",
+    "residual_knockout",
+    "screens",
+    "trick_room",
+    "wide_guard"
+   ],
+   "sha256": "e621051cdd5c64c47a9e60994d1e7c8bde4f3fc54ff446b4694dfa4276e616bf"
+  },
+  {
+   "id": "sample-mb-02",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "forfeit",
+    "short"
+   ],
+   "sha256": "d41e5b862bbf6a475d745cfc0a3ff4a35ef6c6172d979c91dfd0215be2d51779"
+  },
+  {
+   "id": "sample-mb-03",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "illusion"
+   ],
+   "sha256": "c385b1d2aef95d51a651121154a1cdaaa7e0b28a7dae93feb92b18157e162236"
+  },
+  {
+   "id": "sample-mb-04",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "residual_knockout"
+   ],
+   "sha256": "9a559f8437ef80641def00b383dec3a92265c292442c3e0fbba3eaf57846990d"
+  },
+  {
+   "id": "sample-mb-05",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "illusion",
+    "survived_on_1",
+    "trick_room"
+   ],
+   "sha256": "a36d131b336f94d5c26df296fa04f68c63d5dfc5c516794adf103d70b3f31e1b"
+  },
+  {
+   "id": "sample-mb-06",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "ally_switch",
+    "charge_or_recharge",
+    "forced_switch",
+    "screens",
+    "tailwind"
+   ],
+   "sha256": "6fb4faae45a95f8f10b8794011410b71cba8f6c4aba1974c52d73606c5877e68"
+  },
+  {
+   "id": "sample-mb-07",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "freeze",
+    "tailwind"
+   ],
+   "sha256": "0853a98ffbbbaadde6ebfc3d738bcffd15edab62d7e18068445c8837ea27f227"
+  },
+  {
+   "id": "sample-mb-08",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "residual_knockout",
+    "tailwind"
+   ],
+   "sha256": "65eb0a11511638984120e101dd61f743f7c5ce99864645390ea22536b5a201db"
+  },
+  {
+   "id": "sample-mb-09",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "trick_room"
+   ],
+   "sha256": "31af74caa7c3641fdcf8153449d0b5f53d88a74939358c7a78d83218ba374330"
+  },
+  {
+   "id": "sample-mb-10",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "destiny_bond",
+    "disable",
+    "tailwind",
+    "taunt",
+    "terrain"
+   ],
+   "sha256": "e90fa1d06525618748817c1dec93c2502f963cd64676c86abfc7578533a3ebcd"
+  },
+  {
+   "id": "sample-mb-11",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "sleep",
+    "tailwind"
+   ],
+   "sha256": "6a2c459158bc14e3dd2102edea525c2b7a9500c2394a6d8477b079a03335c67b"
+  },
+  {
+   "id": "sample-mb-12",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "redirection"
+   ],
+   "sha256": "dde8e519643be52255c63f703e85b2cd1f65a39636f0c11efcc658d2a7b81344"
+  },
+  {
+   "id": "sample-mb-13",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "perish_song",
+    "redirection",
+    "terrain"
+   ],
+   "sha256": "ddeff5a6622f4c43063b6017a2dd696f1150295a46164ea9ac233866abad7c78"
+  },
+  {
+   "id": "sample-mb-14",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "survived_on_1"
+   ],
+   "sha256": "7876ceb527c8c6f676feee6c48b1ef78d69215cb0e0f9fcebdcce3b30c698bc1"
+  },
+  {
+   "id": "sample-mb-15",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "disable",
+    "encore",
+    "short",
+    "tailwind"
+   ],
+   "sha256": "e21492d5b1419cd6db6f0a3ce218652f6f1233c7993b5f65407ef0131d6bab16"
+  },
+  {
+   "id": "sample-mb-16",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "screens",
+    "short",
+    "sleep",
+    "survived_on_1",
+    "taunt",
+    "trick_room"
+   ],
+   "sha256": "8593b27c96e9728c6038fdc26c9563eccd17c6201a0db867c8bb7fb08ed8d5dc"
+  },
+  {
+   "id": "sample-mb-17",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "disable",
+    "encore",
+    "survived_on_1"
+   ],
+   "sha256": "23b2fb5ad20240d5f3e2669e927f5b17c186bdbb6655989d5de01569c296fb68"
+  },
+  {
+   "id": "sample-mb-18",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "survived_on_1"
+   ],
+   "sha256": "9d982009046821a3a9117192e4e9d84dd91288377e28ff7cf58078b1c8f32e23"
+  },
+  {
+   "id": "sample-mb-19",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "ally_switch",
+    "charge_or_recharge",
+    "illusion",
+    "short"
+   ],
+   "sha256": "cb08c4b030bed6fd3433a6ed7e26864480351a6aa62b7a53fafc1a607f7d1033"
+  },
+  {
+   "id": "sample-mb-20",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "encore",
+    "survived_on_1"
+   ],
+   "sha256": "ea04c48b3beacf5111fdad63db368cbab676b63b1a172d34646403eac6b7a4a4"
+  },
+  {
+   "id": "sample-mb-21",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "survived_on_1",
+    "tailwind"
+   ],
+   "sha256": "7eca60a16bb809eb1763cf3c39c1c65d2673f0b5fae2e9976f912973662e4a63"
+  },
+  {
+   "id": "sample-mb-22",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [],
+   "sha256": "ad98d5a8f03aa3f206f93cc3fecf0cc65dfdb38db12e21c4ba09cdad97db8849"
+  },
+  {
+   "id": "sample-mb-23",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "disguise",
+    "screens",
+    "trick_room"
+   ],
+   "sha256": "01390d8977d5ea4805f1c6eedc0c77468f4e1815321d42f548a658a93f2f0fa5"
+  },
+  {
+   "id": "sample-mb-24",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "confusion",
+    "encore",
+    "sleep"
+   ],
+   "sha256": "c0ad23db0e7d5ffe3534e2c1f5722a9e27f495a6370683f99bfecdf32ace383a"
+  },
+  {
+   "id": "sample-mb-25",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "tailwind"
+   ],
+   "sha256": "3e729975cb7911b0365b21fc1cc498cc7c92eda36e1eec56817207bc981ea750"
+  },
+  {
+   "id": "sample-mb-26",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "screens"
+   ],
+   "sha256": "dca39d5171a6b12d9a87eae6a7804aa3722a7f3176954f9d2ab7301e34b4dd49"
+  },
+  {
+   "id": "sample-mb-27",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "illusion",
+    "short"
+   ],
+   "sha256": "d41d6d5c9461f4ad366d533a64bcf0dc5791cb0d41a5a75e8b14b08924d57638"
+  },
+  {
+   "id": "sample-mb-28",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "confusion",
+    "perish_song",
+    "recoil_knockout",
+    "tailwind"
+   ],
+   "sha256": "11c20037c0aa562d387cbd8d6485788e17e92c23153f2d05555b3f14b696f195"
+  },
+  {
+   "id": "sample-mb-29",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "screens",
+    "taunt"
+   ],
+   "sha256": "5f82f1d7476b6067e3cce896cb2e385a82e6ba7cc6868f2c197dc5d091b147bb"
+  },
+  {
+   "id": "sample-mb-30",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "redirection",
+    "survived_on_1",
+    "tailwind",
+    "trick_room"
+   ],
+   "sha256": "6cd658a24816fc7672935970b2e76ea32da3303241cb80ac3190bd5ceb722e19"
+  },
+  {
+   "id": "sample-mb-31",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "encore",
+    "sleep",
+    "survived_on_1",
+    "tailwind"
+   ],
+   "sha256": "c288284179616bf80d83231fbe46bce9ec37c9976bb2860db8cecc03884c7259"
+  },
+  {
+   "id": "sample-mb-32",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "disable",
+    "illusion"
+   ],
+   "sha256": "2b6ac7c81132bf78415c2ace1b6d34240a8702b6166fa48aae65391456e4a368"
+  },
+  {
+   "id": "sample-mb-33",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "short",
+    "trick_room"
+   ],
+   "sha256": "69fc0a57129ad60b3672d33487623a812b212e2f24030071ec993df60dbde43e"
+  },
+  {
+   "id": "sample-mb-34",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "hazards",
+    "recoil_knockout",
+    "short",
+    "survived_on_1",
+    "trick_room"
+   ],
+   "sha256": "f74453d275ed20f62c23cb80d41bb4caec1ce4ef1db578a71ed7e78781be68df"
+  },
+  {
+   "id": "sample-mb-35",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "tailwind"
+   ],
+   "sha256": "0dc130260f72fea6827e1798dbb3db31468bb98e3ef0a18749fff4691e88f798"
+  },
+  {
+   "id": "sample-mb-36",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "recoil_knockout"
+   ],
+   "sha256": "5e210cf4dbee766d8cea3eb6ae821e446cd910437506968857006bc849fa2e64"
+  },
+  {
+   "id": "sample-mb-37",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "short",
+    "tailwind"
+   ],
+   "sha256": "c8a3fe33b54a283cd551f26bab20fb12cdaab3e17d47e510ef0935e45c695f33"
+  },
+  {
+   "id": "sample-mb-38",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "mirror",
+    "screens"
+   ],
+   "sha256": "958692e22bcc7d8795cd2ad17cea04a608e830ba11cc7634cee0c9c9e1b3d6b0"
+  },
+  {
+   "id": "sample-mb-39",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "survived_on_1",
+    "tailwind"
+   ],
+   "sha256": "6740c8b7b9ad175e7cc564a726e269872fa9c8442a048aa2fe5c775a10298003"
+  },
+  {
+   "id": "sample-mb-40",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "residual_knockout",
+    "screens",
+    "short"
+   ],
+   "sha256": "dfbaf8080f15adbb563fa1c2670dce5044ed9c7dab2ab1710c9d36e24c790ed1"
+  },
+  {
+   "id": "sample-mb-41",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "residual_knockout",
+    "tailwind",
+    "trick_room"
+   ],
+   "sha256": "162283f37f26628c6f5c4922d434cadb782a65fd3ab5edfe7100b3816ff2f472"
+  },
+  {
+   "id": "sample-mb-42",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [],
+   "sha256": "58592bcdd347a773966302854ce8893c538f13f197e496c30a856b6b00b89810"
+  },
+  {
+   "id": "sample-mb-43",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "screens",
+    "survived_on_1",
+    "tailwind",
+    "trick_room"
+   ],
+   "sha256": "829493013ec8a01c5c17210c97906a5b11e53af828e42eb17c874d93d50e1d86"
+  },
+  {
+   "id": "sample-mb-44",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "redirection"
+   ],
+   "sha256": "74f89a7bea8ff25e31d33a5de2327dbef4adafe4555295f5fb7547781c00afdf"
+  },
+  {
+   "id": "sample-mb-45",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "tailwind"
+   ],
+   "sha256": "402c601d348a84f346cce69bb1b41cb8a8bfd4ed74a54e61f73fa5b6144bf473"
+  },
+  {
+   "id": "sample-mb-46",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "ally_switch",
+    "recoil_knockout",
+    "tailwind",
+    "trick_room"
+   ],
+   "sha256": "2e58003067ca4946676fd834a0919d07fa4bb2ae2b883df40edf4fe79d730213"
+  },
+  {
+   "id": "sample-mb-47",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge"
+   ],
+   "sha256": "9be561abe055e118c2ca35317194c3571b9a155b84b8b765f7cdecb559b5eeac"
+  },
+  {
+   "id": "sample-mb-48",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "sleep"
+   ],
+   "sha256": "fee155aba3d3b5422198f3a385034e10868c001f1cc30a46daf1c91bf7600df6"
+  },
+  {
+   "id": "sample-mb-49",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "encore",
+    "redirection",
+    "survived_on_1",
+    "tailwind"
+   ],
+   "sha256": "777d287420ba3de26d23d385551e4f7fb470859cafe80b994851fdc3971799ed"
+  },
+  {
+   "id": "sample-mb-50",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "redirection"
+   ],
+   "sha256": "11607eb3a039c8f23cdae23f8fef9a4de88b6670e74dfb898892a74966562c09"
+  },
+  {
+   "id": "sample-mb-51",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "tailwind",
+    "taunt",
+    "trick_room"
+   ],
+   "sha256": "51e31bfe0518c8358751b94d06e22e42989f9bec4ef1cd7fc8e928ed5dc4fd2e"
+  },
+  {
+   "id": "sample-mb-52",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "residual_knockout",
+    "tailwind"
+   ],
+   "sha256": "33679b4c42ac67a973b52e7a34059f844af31a30c12dc1dfe4b6ce9b22acff1a"
+  },
+  {
+   "id": "sample-mb-53",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "redirection",
+    "sleep",
+    "survived_on_1"
+   ],
+   "sha256": "7251e5d3b0926a1da9e8a7044ea5fe0a87cec75a87014dab08b555a6582650d8"
+  },
+  {
+   "id": "sample-mb-54",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "trick_room"
+   ],
+   "sha256": "96267081a37b570f572cb69ab081be76822c71721cbf0485bbfe56fdf233349d"
+  },
+  {
+   "id": "sample-mb-55",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "trick_room"
+   ],
+   "sha256": "922bb322c94feb4d9c00dde93b9510e11b0cd1b06c24d9ddde8e11b4980aad7d"
+  },
+  {
+   "id": "sample-mb-56",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "encore",
+    "illusion",
+    "short",
+    "survived_on_1",
+    "trick_room"
+   ],
+   "sha256": "4e22e83b72f62f88ad43019c08036c4c9a80ee51a69ae5a83a8f74db22120cdd"
+  },
+  {
+   "id": "sample-mb-57",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "encore",
+    "residual_knockout",
+    "screens",
+    "sleep",
+    "wide_guard"
+   ],
+   "sha256": "7792f83cb9d13376ac00de1d7cf3368b74484d1de1e2b59b68084983b575263b"
+  },
+  {
+   "id": "sample-mb-58",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "screens",
+    "trick_room"
+   ],
+   "sha256": "de7210a0322029770655cde4066068610c32d73eda69e7cc12bda047824bb131"
+  },
+  {
+   "id": "sample-mb-59",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "hazards",
+    "mirror",
+    "short"
+   ],
+   "sha256": "f50ff9cfffda1a034a1fe35e7b770382c56ae9b296fc47867e1c34e4b1f7be84"
+  },
+  {
+   "id": "sample-mb-60",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "mirror",
+    "survived_on_1",
+    "tailwind"
+   ],
+   "sha256": "0b19c9d353493d2b5db28f689c620ea4c63060cc58a7eaf8a4c3c4930c3d7df0"
+  },
+  {
+   "id": "sample-mb-61",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "destiny_bond",
+    "redirection",
+    "sleep",
+    "survived_on_1"
+   ],
+   "sha256": "19ec5882a2f928267ff5ba7a18bf9325580ccfd1da5a09a226df6a78b55a76a7"
+  },
+  {
+   "id": "sample-mb-62",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "perish_song",
+    "residual_knockout"
+   ],
+   "sha256": "6c310f13bb0efe0032da8ad15ff357a2a40ff078762c32e2738f83f6db7f41bf"
+  },
+  {
+   "id": "sample-mb-63",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "mirror"
+   ],
+   "sha256": "b59a13252768c4da346987ff5386aa18481baeb9f855912e5f01fa297e802089"
+  },
+  {
+   "id": "sample-mb-64",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "illusion",
+    "redirection"
+   ],
+   "sha256": "4abe44bbf436391998d70e7d64c121d467e361aa3a8fa94fa28b8553f59f241d"
+  },
+  {
+   "id": "sample-mb-65",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "item_swap"
+   ],
+   "sha256": "0f524615551ff024465cbbd936de4ec9bf90a4492b347e2a16455321d3720dbb"
+  },
+  {
+   "id": "sample-mb-66",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "redirection",
+    "tailwind",
+    "trick_room"
+   ],
+   "sha256": "64f08e3e6cec9f8b396cfe52cbfc13b8d6f1924a1bafc6f32e6565fba6b7c281"
+  },
+  {
+   "id": "sample-mb-67",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "recoil_knockout",
+    "screens",
+    "tailwind"
+   ],
+   "sha256": "5c3c46d1889c8ff4cba87a7e47187e4d3af4092735d5e6aecbc08bb3cb3e8b88"
+  },
+  {
+   "id": "sample-mb-68",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "encore",
+    "tailwind"
+   ],
+   "sha256": "a059caa7f519fb6afab9bf800f1316e1d1f36bb43cd55cb8195250949bbf6d69"
+  },
+  {
+   "id": "sample-mb-69",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "destiny_bond",
+    "forced_switch",
+    "screens",
+    "terrain",
+    "trick_room"
+   ],
+   "sha256": "80321faa9c06590dc14da38b83c8ec3e31d8dbd6f0b53e6f06e08488d9a3acb7"
+  },
+  {
+   "id": "sample-mb-70",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "recoil_knockout",
+    "screens",
+    "survived_on_1",
+    "tailwind"
+   ],
+   "sha256": "3c31f10c90e1d300eeefc2e3347ee8643e912faeb1a8aae9701855b17a5a39a2"
+  },
+  {
+   "id": "sample-mb-71",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "wide_guard"
+   ],
+   "sha256": "859ec2cfe1213cc671ace91cabd51f1821a1fe2a6ae92587969d7c63ae32a012"
+  },
+  {
+   "id": "sample-mb-72",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "illusion",
+    "sleep",
+    "survived_on_1"
+   ],
+   "sha256": "b76297f28083c3292093b9d94069a97b91988f12bb894eb2a0538a6ffb24877c"
+  },
+  {
+   "id": "sample-mb-73",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "encore",
+    "residual_knockout",
+    "tailwind"
+   ],
+   "sha256": "8b4383bae21f06c9c82407fe1dc6596b047d17d471e90f9a59291adfc2972616"
+  },
+  {
+   "id": "sample-mb-74",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "redirection",
+    "survived_on_1"
+   ],
+   "sha256": "51ed9ad3ed57ca826e5d8db61b3c77e908dcfa8cab0ab6b153d5e8ac8003a492"
+  },
+  {
+   "id": "sample-mb-75",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "transform"
+   ],
+   "sha256": "ae5015bf0e0e971e590da59efd0c9d5324086a1d174e21443ef5e3e470c90bb1"
+  },
+  {
+   "id": "sample-mb-76",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "encore",
+    "screens",
+    "survived_on_1"
+   ],
+   "sha256": "14af6ce976a37166a0fee9fa52e2aeb4ffcf7cc2976f966344c02874a41765d1"
+  },
+  {
+   "id": "sample-mb-77",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "residual_knockout",
+    "survived_on_1"
+   ],
+   "sha256": "c29654c9c676f58a1a00421ed6bf2e099f1a78de2293c21ee8975f6e75328e26"
+  },
+  {
+   "id": "sample-mb-78",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "tailwind"
+   ],
+   "sha256": "5f5f6a3e51f3891f761d71a1f9b8bbecde42ad69bf34654d7e59100bbf6d1fc0"
+  },
+  {
+   "id": "sample-mb-79",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "mirror",
+    "screens",
+    "tailwind",
+    "trick_room"
+   ],
+   "sha256": "4b01f7b72cab255a487c6896f92b963823c3d5cf5d566d88ee4142ce2bbfe7aa"
+  },
+  {
+   "id": "sample-mb-80",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "residual_knockout",
+    "wide_guard"
+   ],
+   "sha256": "c5de81a2ae4f52353c3a23226b574707389b2de7a26de9341c8eda0ec7afd4c1"
+  },
+  {
+   "id": "sample-mc-01",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "forfeit",
+    "recoil_knockout",
+    "screens",
+    "survived_on_1",
+    "terrain"
+   ],
+   "sha256": "2dc567156ffe21cee468277c6abc4ea2d2b851a76a1e651d9172b7d79f74c2f8"
+  },
+  {
+   "id": "sample-mc-02",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "encore",
+    "mirror",
+    "tailwind"
+   ],
+   "sha256": "2a7f7b7a17569d5b6440a1369379dc78d485b41c7233100176a50c3814f74186"
+  },
+  {
+   "id": "sample-mc-03",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "ally_switch",
+    "screens",
+    "short",
+    "trick_room"
+   ],
+   "sha256": "3c82ea04474db25791bce3e9b01614a56bba2affdab8d6e0ecac804feb46ddae"
+  },
+  {
+   "id": "sample-mc-04",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "encore",
+    "screens"
+   ],
+   "sha256": "1966a634088d6592ec93d426f8ee48a8892533b1fcec1037b2a8a253d5018220"
+  },
+  {
+   "id": "sample-mc-05",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "ally_switch",
+    "hazards",
+    "tailwind",
+    "trick_room"
+   ],
+   "sha256": "f0c2737d889f13ef72bb8fa1bb788904e3b1db5d25199330021501d7fe2e08bd"
+  },
+  {
+   "id": "sample-mc-06",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "forfeit",
+    "mirror",
+    "terrain"
+   ],
+   "sha256": "3570bda70c22edd619c07851509b19ae0487ccedc78d67740271206815630cc0"
+  },
+  {
+   "id": "sample-mc-07",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "mirror",
+    "tailwind"
+   ],
+   "sha256": "78c9a97930669df49928917eba559df0f82d7d55e16eb7e730ed61fac5c9a309"
+  },
+  {
+   "id": "sample-mc-08",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "item_swap",
+    "short",
+    "survived_on_1",
+    "taunt"
+   ],
+   "sha256": "4a14409996eb5c8c72ad2758aa419917563a467d9471bd76421581c964b964f2"
+  },
+  {
+   "id": "sample-mc-09",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "ally_switch",
+    "disguise",
+    "terrain",
+    "trick_room",
+    "wide_guard"
+   ],
+   "sha256": "38d3f4f4ad4edde35b75b2d0d6d682da3a15bb93fcbfaf8cebb5c40587fe1b34"
+  },
+  {
+   "id": "sample-mc-10",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "mirror",
+    "survived_on_1",
+    "tailwind",
+    "terrain"
+   ],
+   "sha256": "253366e5767ff66c966a09c832c57270d24a9a332a05caf87a0c0bc1da67bf46"
+  },
+  {
+   "id": "sample-mc-11",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "forfeit",
+    "mirror",
+    "terrain"
+   ],
+   "sha256": "6a3b46268937701f5836ec34a32d4df50c41950ae23fbb8c8b104707a7e37250"
+  },
+  {
+   "id": "sample-mc-12",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "redirection",
+    "taunt",
+    "terrain",
+    "trick_room"
+   ],
+   "sha256": "1e054435a77ce0e52f56b40d9bb65f4f53c383fc9519484e0fdf7c969d0a8d0f"
+  },
+  {
+   "id": "sample-mc-13",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [],
+   "sha256": "23c8d229d8d3bd5afa95f921ea7aadc7470df309a594495aef734533b3f3301b"
+  },
+  {
+   "id": "sample-mc-14",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "forfeit",
+    "terrain",
+    "trick_room"
+   ],
+   "sha256": "46da7b8fe475b55e632184ab44ad0cea46c0b6135064c0fc220fc8256a01d0d6"
+  },
+  {
+   "id": "sample-mc-15",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "screens"
+   ],
+   "sha256": "123fc52707fd04bded6dea6233deaafd618cc5abae3a3938ba77a4d712cc423f"
+  },
+  {
+   "id": "sample-mc-16",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "confusion",
+    "forfeit"
+   ],
+   "sha256": "a771a06048ae52cdb86a4ec107cf772122968e82b6a3e034ef79f0cb2bebef9a"
+  },
+  {
+   "id": "sample-mc-17",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "sleep",
+    "survived_on_1",
+    "tailwind"
+   ],
+   "sha256": "86f13f22e85f8846357665346f1f3ccf8963a342c695503692daf2f4498a14b4"
+  },
+  {
+   "id": "sample-mc-18",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "survived_on_1",
+    "trick_room"
+   ],
+   "sha256": "5a63bfa84bb2be0109afe8a0ba78b435d79eb442102ebe41f1c8062c2271011f"
+  },
+  {
+   "id": "sample-mc-19",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "terrain"
+   ],
+   "sha256": "8670d56d0abe41fc205033bfbef908b109b7c5e558b9dfdaf2073017bb7f5354"
+  },
+  {
+   "id": "sample-mc-20",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "mirror",
+    "short",
+    "survived_on_1"
+   ],
+   "sha256": "afcfef2031dad7feb77eaf562c6895e93dfd72f65394e53296c23da474a972b6"
+  },
+  {
+   "id": "sample-mc-21",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "redirection",
+    "short",
+    "survived_on_1",
+    "terrain",
+    "trick_room"
+   ],
+   "sha256": "98a956610ca5dc427b04e7eb596db5bf547dcbd1344a83d635870a104bdd86a4"
+  },
+  {
+   "id": "sample-mc-22",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "forfeit",
+    "mirror",
+    "terrain"
+   ],
+   "sha256": "c741cc77a19ecd0a238561b673eaa068f416f0642367db7ac303a34ba148c700"
+  },
+  {
+   "id": "sample-mc-23",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "forfeit",
+    "short"
+   ],
+   "sha256": "3d58d30ff43fcf7c938936265014b997f9bde9eab84cf2f7e23656d01ac663aa"
+  },
+  {
+   "id": "sample-mc-24",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "mirror",
+    "redirection",
+    "survived_on_1",
+    "terrain",
+    "wide_guard"
+   ],
+   "sha256": "3821972d438f181d1d3f1c09abc0aebd26d78c1bf0348f65208bccbd70f447ab"
+  },
+  {
+   "id": "sample-mc-25",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "redirection",
+    "terrain"
+   ],
+   "sha256": "04a4369cf90483aac65a88d099711a26a88ca7dc0883d818ec0e19a6418561d8"
+  },
+  {
+   "id": "sample-mc-26",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "redirection",
+    "survived_on_1",
+    "tailwind"
+   ],
+   "sha256": "c6816f981e77dbf1501bd8ee28ce533eac4ff9aa557f7cdb3394375431645acb"
+  },
+  {
+   "id": "sample-mc-27",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "forfeit",
+    "redirection",
+    "skill_swap",
+    "sleep"
+   ],
+   "sha256": "87c5232a2e2e961a1a1800cba2a0604caabd1d9c4bb160c2af8913c96b62323f"
+  },
+  {
+   "id": "sample-mc-28",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "mirror",
+    "short"
+   ],
+   "sha256": "0b7a808588d39bb1e62e5dae964874c76f65e3e33b9cc49018bd2f2ed080b110"
+  },
+  {
+   "id": "sample-mc-29",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "screens"
+   ],
+   "sha256": "975d5ff771d48601a28b92ae8ee10c7a555451ffa2406040e02088f0bf2c3a3f"
+  },
+  {
+   "id": "sample-mc-30",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "tailwind",
+    "terrain",
+    "trick_room"
+   ],
+   "sha256": "119de8f854ee197d9385d6a699b9f1492ead942c0c106ceb1d4fb1c2548f76fa"
+  },
+  {
+   "id": "sample-mc-31",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "redirection",
+    "short",
+    "terrain",
+    "transform"
+   ],
+   "sha256": "ac2692b25618439562172842dd9f36ca31503a9740737466ea8f6d6bbf6d9831"
+  },
+  {
+   "id": "sample-mc-32",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "redirection",
+    "residual_knockout",
+    "screens"
+   ],
+   "sha256": "04a5c273759cacf5343bcaeb20f3f4d7366af3d58baf33743721008b7580a5a1"
+  },
+  {
+   "id": "sample-mc-33",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "forfeit",
+    "mirror",
+    "redirection",
+    "sleep",
+    "terrain",
+    "trick_room"
+   ],
+   "sha256": "0b04f91fdbaa9a9cc4319dbf8c2866b195acc7ee663ad45fe3135923577ea656"
+  },
+  {
+   "id": "sample-mc-34",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "forfeit",
+    "screens",
+    "short",
+    "trick_room"
+   ],
+   "sha256": "9114ee80f881c6277392c01657af5a7f66be259555312f2c950b4596906ad4de"
+  },
+  {
+   "id": "sample-mc-35",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "trick_room"
+   ],
+   "sha256": "36342123a960bdf63964d9d40229f980bc070f7be59803a3c5c78866a34e638d"
+  },
+  {
+   "id": "sample-mc-36",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "forfeit",
+    "redirection",
+    "screens",
+    "short",
+    "terrain"
+   ],
+   "sha256": "191382909ce235838ba7ca172549bab6c85e058734510e4ea65dc77d88b11f6b"
+  },
+  {
+   "id": "sample-mc-37",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "mirror",
+    "redirection",
+    "terrain"
+   ],
+   "sha256": "7c338df40e8b1ded14cb0dd6e242f2db7169c9c69135b7c124ef3949716e66cb"
+  },
+  {
+   "id": "sample-mc-38",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "forfeit",
+    "perish_song",
+    "redirection",
+    "tailwind",
+    "terrain"
+   ],
+   "sha256": "dbc27ba49cd2ef5ee5600f273a358aa1359eced4fe75f1ab9010c1a42da1763b"
+  },
+  {
+   "id": "sample-mc-39",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "encore",
+    "redirection",
+    "screens",
+    "terrain"
+   ],
+   "sha256": "84e28280dfe264970c7b9e630379d00ced927eb4881385da17c31d62306638ee"
+  },
+  {
+   "id": "sample-mc-40",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "survived_on_1",
+    "terrain",
+    "trick_room"
+   ],
+   "sha256": "13c67fa8d07c2011d0d3e9823a638cde02ecd44c2d020e702f647a0e94531011"
+  },
+  {
+   "id": "sample-mc-41",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "trick_room"
+   ],
+   "sha256": "948e04c31b55cf537166a78bce20d59479e9ed0ea6141b19084fd570a5a63cd3"
+  },
+  {
+   "id": "sample-mc-42",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "redirection",
+    "screens",
+    "sleep",
+    "tailwind",
+    "terrain"
+   ],
+   "sha256": "293ecf852a65e33183216b06a14e3dcc64a9d593c40d92a3604e797f01f1829c"
+  },
+  {
+   "id": "sample-mc-43",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "forfeit",
+    "self_knockout",
+    "short",
+    "skill_swap",
+    "survived_on_1"
+   ],
+   "sha256": "085153d9d47210f1f3d60f06dcdb779e14dda998709af5fba25f1d97e4b3a03e"
+  },
+  {
+   "id": "sample-mc-44",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "sleep",
+    "survived_on_1",
+    "tailwind"
+   ],
+   "sha256": "1f8013bf388932e2ae8fa88fcc1ab55dde9c53902ce71dfa24715817ee596049"
+  },
+  {
+   "id": "sample-mc-45",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "forfeit",
+    "perish_song",
+    "terrain"
+   ],
+   "sha256": "89a05029567d5392e82efa2159a981a3470b54be67ffd7be9c3b1bee47900521"
+  },
+  {
+   "id": "sample-mc-46",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "forfeit",
+    "redirection",
+    "screens",
+    "short",
+    "taunt",
+    "terrain"
+   ],
+   "sha256": "95317979e70baee3dd1d01fd1aa8e8e678fdca3dff73ed8148919c456213d316"
+  },
+  {
+   "id": "sample-mc-47",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "forfeit",
+    "mirror",
+    "perish_song",
+    "sleep",
+    "terrain",
+    "trick_room"
+   ],
+   "sha256": "f39226821d0c2b6b89bc89da32446740a237d37f296521a00389fa0cd360054c"
+  },
+  {
+   "id": "sample-mc-48",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "encore",
+    "redirection",
+    "tailwind"
+   ],
+   "sha256": "2a8fffde6ba7b519fd8db4d5fe378e01a08361d05caf4ed75c18c1c085cdd06a"
+  },
+  {
+   "id": "sample-mc-49",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "tailwind"
+   ],
+   "sha256": "8ff628e975de1212469588924f59d2ef349f3e9b47d4c34a1b60accc9041a010"
+  },
+  {
+   "id": "sample-mc-50",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "forfeit",
+    "perish_song",
+    "redirection",
+    "short",
+    "terrain"
+   ],
+   "sha256": "79c3c1cdd74e396a4dafcaadd7a9e6489a4514c59166f2b3fc0b447a5e31ff53"
+  },
+  {
+   "id": "sample-mc-51",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "forfeit",
+    "sleep",
+    "terrain"
+   ],
+   "sha256": "7d4c4236894800a9ca5d19cbbb949fd49e77947a91db7d2e98bbbb144b762891"
+  },
+  {
+   "id": "sample-mc-52",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "recoil_knockout",
+    "terrain",
+    "trick_room"
+   ],
+   "sha256": "0ba1384e69550cef8dd235a1b793580e2c5802a9b440566b7f79787f6c718dcf"
+  },
+  {
+   "id": "sample-mc-53",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "forfeit",
+    "redirection",
+    "short",
+    "survived_on_1",
+    "terrain",
+    "trick_room",
+    "wide_guard"
+   ],
+   "sha256": "a485ed2c360bc883f8724b3fa0bb373b4e811e35e10152f10acc8c7ef0b0e404"
+  },
+  {
+   "id": "sample-mc-54",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "forfeit",
+    "screens",
+    "sleep",
+    "taunt",
+    "terrain"
+   ],
+   "sha256": "29d0aad42c6dd49c4610ccd5c1aa11f9ef295e6294cd7c23a74cf4b804401954"
+  },
+  {
+   "id": "sample-mc-55",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "screens",
+    "tailwind",
+    "terrain"
+   ],
+   "sha256": "a5a77d4ac56793c409558b06a862ec093ffa4328856db5b7ac80e32c3e4b4893"
+  },
+  {
+   "id": "sample-mc-56",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "short",
+    "survived_on_1",
+    "terrain"
+   ],
+   "sha256": "236b441660c8769b6cd6d27351ee0e8b4b475892522ad36b9557ddb084a132ea"
+  },
+  {
+   "id": "sample-mc-57",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "forfeit",
+    "mirror",
+    "short",
+    "tailwind",
+    "terrain"
+   ],
+   "sha256": "01bd12d2370d269ed498c7ddd7ed2c5c2613edcb42d73b2dff58439cf96a66d0"
+  },
+  {
+   "id": "sample-mc-58",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "hazards",
+    "redirection",
+    "screens",
+    "survived_on_1"
+   ],
+   "sha256": "2dd67b8020b09db2c017a56fab3ead09d7ba7b69fe24438f448db27f3419d0af"
+  },
+  {
+   "id": "sample-mc-59",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "survived_on_1",
+    "tailwind"
+   ],
+   "sha256": "b4f52720e78a662992421d10b2c5238ec2fbb14529fb9da29e7b3466b01e0a4d"
+  },
+  {
+   "id": "sample-mc-60",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "short"
+   ],
+   "sha256": "0bd501226ea30394446e559cd7df9f1bac690094ca688f3df903bb8ac3849347"
+  },
+  {
+   "id": "sample-mc-61",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "forfeit",
+    "terrain",
+    "trick_room"
+   ],
+   "sha256": "9045587bb65015aa8b5632c5a8bc6e74d5d9a4ef2f060bff35cdec3670b9b713"
+  },
+  {
+   "id": "sample-mc-62",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "perish_song",
+    "residual_knockout",
+    "survived_on_1",
+    "tailwind",
+    "terrain"
+   ],
+   "sha256": "1128e3f93e65f1b24f2e2b315330a3681583866f0e201a73a1f511b3bfe5f0be"
+  },
+  {
+   "id": "sample-mc-63",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "forfeit",
+    "short"
+   ],
+   "sha256": "0367ee10a4567ff1f1e143bbf6843ca3ac6dade1e2622aa6c2cec253b991a705"
+  },
+  {
+   "id": "sample-mc-64",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "forfeit",
+    "short",
+    "trick_room"
+   ],
+   "sha256": "b487192a563c0e76a5a2c72a506e04d244df99df7ced516698d3a192d93cd977"
+  },
+  {
+   "id": "sample-mc-65",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "tailwind",
+    "terrain"
+   ],
+   "sha256": "6f9d13ba60d89aa063d1313776a4cd5b36c70812e01296b096ac5cb0a468c851"
+  },
+  {
+   "id": "sample-mc-66",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "forfeit",
+    "hazards",
+    "redirection",
+    "sleep",
+    "survived_on_1",
+    "trick_room"
+   ],
+   "sha256": "ef2bb535ca262a6ee099fed7616eea1cbe1b78ae92fe040f1966aa8c203ae582"
+  },
+  {
+   "id": "sample-mc-67",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "sleep",
+    "trick_room"
+   ],
+   "sha256": "49b889330d9fbaa051f2b205b2f6e305cd3371b9ab18959bb09281f4b4f4caac"
+  },
+  {
+   "id": "sample-mc-68",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "mirror",
+    "screens"
+   ],
+   "sha256": "9ced2ad1aa529331959830d7cfdc07c948356cf1eabf62c8d206bedd90b98edf"
+  },
+  {
+   "id": "sample-mc-69",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "terrain"
+   ],
+   "sha256": "0c61fb837eebb4f8f20d9aa5b969144731c105b9d6253f270314f9afedc1f452"
+  },
+  {
+   "id": "sample-mc-70",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "redirection",
+    "terrain",
+    "trick_room"
+   ],
+   "sha256": "aa2cd39f762de56adb77766de0e41745829d2f87967ad291ff288053027ea1f6"
+  },
+  {
+   "id": "sample-mc-71",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "confusion",
+    "forfeit",
+    "screens",
+    "tailwind"
+   ],
+   "sha256": "180cd9745dec0645bc4d38b43bfb09cd5313f8515b8034f50decf77881e3b7fb"
+  },
+  {
+   "id": "sample-mc-72",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "mirror",
+    "recoil_knockout",
+    "short",
+    "tailwind"
+   ],
+   "sha256": "3c665dd0a8b1c0c2f5355afb1da5d328897e38dcde9eff63c8e839d220fa4f8f"
+  },
+  {
+   "id": "sample-mc-73",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "ally_switch",
+    "mirror",
+    "terrain",
+    "trick_room"
+   ],
+   "sha256": "2d850eaeeb43ec2eac5f1ade3ed3e87f67576756c71f477e03dd92dfd1537822"
+  },
+  {
+   "id": "sample-mc-74",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "forfeit",
+    "short",
+    "survived_on_1",
+    "terrain"
+   ],
+   "sha256": "404ed37037baf59fc4216204b34b7168220b3b976456d4f52240b778e7b7ed4f"
+  },
+  {
+   "id": "sample-mc-75",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "tailwind"
+   ],
+   "sha256": "456bd39b3051c7da4d0718764564780b9f360b34acfc35afe6cacedb328195ef"
+  },
+  {
+   "id": "sample-mc-76",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "forfeit",
+    "screens",
+    "short",
+    "skill_swap"
+   ],
+   "sha256": "e3f9a2138ee1223bb3870a54cc4becf0036d20925f6e2e7d456e6e4ea5f33f4c"
+  },
+  {
+   "id": "sample-mc-77",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "forfeit",
+    "trick_room"
+   ],
+   "sha256": "84a5906bee06fb0ccc69371f52173cbe617da19cdd0396519c9889ffd5d73167"
+  },
+  {
+   "id": "sample-mc-78",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "screens",
+    "terrain"
+   ],
+   "sha256": "32e747c18b2812afcc7e1ce8e937f3d270c8cc62ae2c09a93affd8cbcaaadef6"
+  },
+  {
+   "id": "sample-mc-79",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "disable",
+    "encore",
+    "hazards",
+    "mirror",
+    "survived_on_1",
+    "taunt"
+   ],
+   "sha256": "d622959bf2c664d147d35be2aca32a1aaca977f84d729fbd865dbebad95a4ef7"
+  },
+  {
+   "id": "sample-mc-80",
+   "group": "sample",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "encore",
+    "forfeit"
+   ],
+   "sha256": "6649cf7f0942b18d5dd301b8ef550da276b84d273a0c557b63d8aa0b5c845116"
+  },
+  {
+   "id": "hard-confusion-5",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "confusion",
+    "wide_guard"
+   ],
+   "sha256": "a77114b3e5b707380617c1bcfecb990f68c0e2225e1ab3a25d2e0293a7acce58"
+  },
+  {
+   "id": "hard-custom-rules-1",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "custom_rules",
+    "survived_on_1",
+    "terrain"
+   ],
+   "sha256": "c03cf3571e62f4d3a2ad80bc5fd3bb837b00bcac5b1a41220725ae2831dbc468"
+  },
+  {
+   "id": "hard-custom-rules-2",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "custom_rules",
+    "refused",
+    "screens",
+    "survived_on_1",
+    "tailwind",
+    "terrain"
+   ],
+   "sha256": "f483925ff38cdeefa2e88197b80f3d2ba11fb9892412f03f31159a4fa8c7d27d"
+  },
+  {
+   "id": "hard-custom-rules-3",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "custom_rules",
+    "survived_on_1",
+    "tailwind"
+   ],
+   "sha256": "8ff4380ea816260178262669b76d16a12008a73b2414fb5961151e8f2a9c8512"
+  },
+  {
+   "id": "hard-custom-rules-4",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "custom_rules",
+    "residual_knockout",
+    "tailwind",
+    "trick_room"
+   ],
+   "sha256": "6a9026cb463ba55fb536a9f75396711fd8d5f089bdbdc4507557945c9e764735"
+  },
+  {
+   "id": "hard-custom-rules-5",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "custom_rules",
+    "short",
+    "tailwind"
+   ],
+   "sha256": "8f9833bf853bdbca43843ded6143da163c54071a35009b568a86af0ec3df1af0"
+  },
+  {
+   "id": "hard-delayed-hit-1",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "delayed_hit",
+    "recoil_knockout",
+    "screens"
+   ],
+   "sha256": "73ff0fefac4d95733ea3ddc013a65d468ddba2da8dc24b2957921facf1609b8b"
+  },
+  {
+   "id": "hard-delayed-hit-2",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "delayed_hit",
+    "survived_on_1"
+   ],
+   "sha256": "4fe80ed46466dd02d749bfb33f2ffbab58ecfa18aea615b6c1f937e7bccd1aa5"
+  },
+  {
+   "id": "hard-destiny-bond-4",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "destiny_bond",
+    "redirection",
+    "residual_knockout",
+    "trick_room"
+   ],
+   "sha256": "4bd8a428a77c8c13fbcaffdaba6078121ad1318be93a04821040c3081a97d8ec"
+  },
+  {
+   "id": "hard-destiny-bond-5",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "destiny_bond",
+    "encore",
+    "survived_on_1"
+   ],
+   "sha256": "4c5e22b1ceca2f2e16f5fe15da0a6e6e1dbe137ea843cae851295745799849b7"
+  },
+  {
+   "id": "hard-disguise-3",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "disguise",
+    "forfeit",
+    "screens"
+   ],
+   "sha256": "cbabd3cfec65e14906ddd98abcebec3e8f03a67afd3fb04fc85ad045a63f8209"
+  },
+  {
+   "id": "hard-disguise-4",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "ally_switch",
+    "disguise",
+    "wide_guard"
+   ],
+   "sha256": "754206a4e7c382b6719d38c6d0efa57570f605d15479a526739a6b8fff0a3c24"
+  },
+  {
+   "id": "hard-disguise-5",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "disguise",
+    "freeze"
+   ],
+   "sha256": "b152726b55eadcd3503a58f0f36aca4950ab14a7e095a7765dca9b3d92570e38"
+  },
+  {
+   "id": "hard-forced-switch-4",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "forced_switch",
+    "short",
+    "trick_room"
+   ],
+   "sha256": "793cf93fcdc8928f7db50d851acbbfaaddece5a3272d6b73839241ca5adb90f8"
+  },
+  {
+   "id": "hard-forced-switch-5",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "encore",
+    "forced_switch",
+    "trick_room"
+   ],
+   "sha256": "ffbbf145e6af8bf305f00f1486f18d215468eecf16b610290b28f87dccdbf657"
+  },
+  {
+   "id": "hard-freeze-3",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "freeze",
+    "screens",
+    "tailwind"
+   ],
+   "sha256": "092c6bf7270d56fa15d0402f51e9af1c7611dd135a7c224f181b3ee1914e295f"
+  },
+  {
+   "id": "hard-freeze-4",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "freeze",
+    "residual_knockout",
+    "screens",
+    "tailwind",
+    "taunt",
+    "terrain"
+   ],
+   "sha256": "d4752692189c3842f1d4a4bc2ea9c9110378a27114fc43dd3869b3cad078af68"
+  },
+  {
+   "id": "hard-freeze-5",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "ally_switch",
+    "freeze",
+    "screens",
+    "short"
+   ],
+   "sha256": "6ce635edfcb83f181a288d4d9d8a3df1fb31e60e9043e3d7e42df391a59b3e63"
+  },
+  {
+   "id": "hard-item-swap-3",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "item_swap",
+    "recoil_knockout",
+    "trick_room"
+   ],
+   "sha256": "38a529882e0fff16dc645407d3aa1cb0a1a29ab30f98540650cbd4733c45d879"
+  },
+  {
+   "id": "hard-item-swap-4",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "encore",
+    "item_swap",
+    "redirection"
+   ],
+   "sha256": "b0ff04783e75a99cdb59eb62b2c57068308d5ca40f53018a32d088ab2803853d"
+  },
+  {
+   "id": "hard-item-swap-5",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "item_swap",
+    "survived_on_1",
+    "tailwind"
+   ],
+   "sha256": "23f672bc8010775dd389542927001026e4c474c5fa932ac73bc06a5d93ab26a1"
+  },
+  {
+   "id": "hard-quick-guard-1",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "quick_guard",
+    "survived_on_1",
+    "tailwind"
+   ],
+   "sha256": "480d89290d9073698aaa5119c47bb87008696974bc0c14675f552d5dee5cfe56"
+  },
+  {
+   "id": "hard-quick-guard-2",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "custom_rules",
+    "quick_guard",
+    "screens",
+    "terrain",
+    "trick_room"
+   ],
+   "sha256": "daa74375977a1d07d2158cf443adbb8d2143a08e1e2936ad1acdd74eb4e412d1"
+  },
+  {
+   "id": "hard-refused-2",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "custom_rules",
+    "redirection",
+    "refused",
+    "screens",
+    "short"
+   ],
+   "sha256": "0947c2df5bc2a812c48fbdb58ebb3f67abb125d8cb548b346ddc5235263c2e78"
+  },
+  {
+   "id": "hard-refused-3",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "custom_rules",
+    "refused",
+    "tailwind"
+   ],
+   "sha256": "57ddd8bcb7c2128dd30f8c471284c3b19d6cf0b8f88ddcd6e020b46660677f67"
+  },
+  {
+   "id": "hard-refused-4",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "custom_rules",
+    "refused"
+   ],
+   "sha256": "5c222c2d9b455c0be5669e74fbbf275b2f8e63f7068ff4d24e96c98096684852"
+  },
+  {
+   "id": "hard-refused-5",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "custom_rules",
+    "refused",
+    "screens"
+   ],
+   "sha256": "ecc7f0d801d37ad59395cbbe6963dd68a7b8b4a196deaa405a21b34cc92d04d7"
+  },
+  {
+   "id": "hard-revival-1",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "revival",
+    "self_knockout",
+    "survived_on_1",
+    "tailwind",
+    "terrain"
+   ],
+   "sha256": "ad244610a09bf6a8ef442a2770baabebdd54713ef4b64189dfd4bcd7b86f7913"
+  },
+  {
+   "id": "hard-revival-2",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "encore",
+    "forced_switch",
+    "redirection",
+    "revival",
+    "screens",
+    "terrain"
+   ],
+   "sha256": "2dea801bc98055521f2efbaef5a088db1b5dd3f45df6a6f5c491137d1c0930ef"
+  },
+  {
+   "id": "hard-self-knockout-3",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "disable",
+    "self_knockout",
+    "short",
+    "survived_on_1"
+   ],
+   "sha256": "130c8227da822e8db7be88bd4fd131ba230a487c185ccda1034161fb78680b1d"
+  },
+  {
+   "id": "hard-self-knockout-4",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "self_knockout",
+    "survived_on_1",
+    "trick_room"
+   ],
+   "sha256": "339602682b87f4c0c52b9c15c50f8af8aed806355847f53c6d5cdd83e893b6f0"
+  },
+  {
+   "id": "hard-self-knockout-5",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "self_knockout",
+    "trick_room"
+   ],
+   "sha256": "7ab14c3e6bc700e7f84e78131dc320b93b431332c1ad93d3c12f518846d53e58"
+  },
+  {
+   "id": "hard-skill-swap-4",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "screens",
+    "skill_swap",
+    "taunt",
+    "trick_room"
+   ],
+   "sha256": "11f8f3203bc8b87f93541a04f8cb239fe5e74f786b4d9ef164913c1295ae84f5"
+  },
+  {
+   "id": "hard-skill-swap-5",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "recoil_knockout",
+    "skill_swap"
+   ],
+   "sha256": "4288b6a86ac2a200d84a44ea875f42ee40ecf07675142e98142a9c0480f720d9"
+  },
+  {
+   "id": "hard-substitute-1",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "screens",
+    "substitute"
+   ],
+   "sha256": "c9a3463f9182e6d1f0039fa860f0dd78f4cf2f955bdc4ee2356306835c65541a"
+  },
+  {
+   "id": "hard-substitute-2",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "screens",
+    "substitute",
+    "survived_on_1",
+    "tailwind"
+   ],
+   "sha256": "24c7ae3511427cc9daae4d64a0302db858e46adeb24ca75ade7a3020d6b46ef2"
+  },
+  {
+   "id": "hard-substitute-3",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmc",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "redirection",
+    "short",
+    "substitute",
+    "terrain"
+   ],
+   "sha256": "5b06aaeaae5c48a4ee66e496b91f5ad1a3dbca4f090ca792f6280e09cef5bc02"
+  },
+  {
+   "id": "hard-substitute-4",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "charge_or_recharge",
+    "freeze",
+    "substitute",
+    "survived_on_1"
+   ],
+   "sha256": "ee33d260a81632ba639f6beef8c41de9743ef243130311c05e8aeb4396c3a382"
+  },
+  {
+   "id": "hard-substitute-5",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "freeze",
+    "redirection",
+    "substitute"
+   ],
+   "sha256": "78f754b4ee85a3f17ebb93c4ab5595b055ea4c6e539090bdf10ca8a0ca4e124b"
+  },
+  {
+   "id": "hard-transform-3",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "hazards",
+    "survived_on_1",
+    "transform"
+   ],
+   "sha256": "d6b9d261ac37d5ccde157a68f7ded07d725da0b936613e1a7cd7eface0e36278"
+  },
+  {
+   "id": "hard-transform-4",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "residual_knockout",
+    "tailwind",
+    "transform"
+   ],
+   "sha256": "a8e9ef09b060d25e60e8164b0dca05fa9b2c5b4e2c7721d514683a0597f753dc"
+  },
+  {
+   "id": "hard-transform-5",
+   "group": "hard",
+   "format": "gen9championsvgc2026regmb",
+   "games": 1,
+   "situations": [
+    "survived_on_1",
+    "tailwind",
+    "transform",
+    "trick_room"
+   ],
+   "sha256": "4517e2e679ddb85207036254542338809bd78b6ca268b8b0260d59367d22ff8e"
+  }
+ ]
+}

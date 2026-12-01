@@ -14,11 +14,16 @@ import re
 from typing import Any
 
 RUBRIC = ("grounded", "actionable", "specific", "consistent", "honest")
-GROUPS = (("bo1", "BO1, real replays"), ("bo1-sim", "BO1, simulated (random moves)"), ("bo3", "BO3 series"))
+GROUPS = (("bo1", "BO1, real replays"), ("bo1-sim", "BO1, simulated (random moves)"), ("bo3", "BO3 series"),
+          ("sample-review", "Sample, reviews"), ("sample-text", "Sample, free text"),
+          ("hard-review", "Hard games, reviews"), ("hard-text", "Hard games, free text"),
+          ("series-text", "Corpus BO3 series"))
 
 
-def group_of(case_id: str) -> str:
-    return "bo1-sim" if case_id.startswith("bo1sim-") else case_id[:3]
+def group_of(row: dict[str, Any]) -> str:
+    if row.get("group"):
+        return f"{row['group']}-{row['kind']}"
+    return "bo1-sim" if row["id"].startswith("bo1sim-") else str(row["id"])[:3]
 
 
 def _inline(text: str) -> str:
@@ -95,7 +100,26 @@ def _badge(label: str, tone: str) -> str:
     return f'<span class="badge {tone}">{html.escape(label)}</span>'
 
 
+def _review_checks(review: dict[str, Any]) -> str:
+    problems, unread = len(review["fact_problems"]), len(review["unread_facts"])
+    missed = [need for need, met in review["needs"].items() if not met["answer"]]
+    out = [_badge(f"{problems} fact problem(s) in the catalog" if problems else
+                  f"all {review['facts']} catalog facts match the log", "bad" if problems else "ok")]
+    if unread:
+        out.append(_badge(f"{unread} fact(s) the audit could not read", "bad"))
+    out.append(_badge("does not show: " + ", ".join(missed), "warn") if missed else _badge("shows what the question needs", "ok"))
+    if review["unavailable"]:
+        out.append(_badge("no fact for: " + ", ".join(review["unavailable"]), "warn"))
+    if review["advised_right"] is False:
+        out.append(_badge("advice for the wrong player", "bad"))
+    if review["fallback"]:
+        out.append(_badge("the model's choice was unusable; the top facts were shown", "warn"))
+    return "".join(out)
+
+
 def _checks(row: dict[str, Any]) -> str:
+    if row.get("review"):
+        return _review_checks(row["review"])
     claims = row["damage_claims"]
     good = sum(c["verdict"] == "correct" for c in claims)
     bad = sum(c["verdict"] == "incorrect" for c in claims)
@@ -185,7 +209,7 @@ def _replays(row: dict[str, Any], index: int) -> str:
 
 
 def _case(row: dict[str, Any], index: int) -> str:
-    group = group_of(row["id"])
+    group = group_of(row)
     head = f'<h2 id="{html.escape(row["id"])}">{html.escape(row["id"])}</h2>'
     if "error" in row:
         return f'<article data-group="{group}" data-id="{html.escape(row["id"])}">{head}<p class="err">Error: {html.escape(row["error"])}</p></article>'
@@ -277,7 +301,7 @@ load();
 def render_html(report: dict[str, Any]) -> str:
     rows = report["rows"]
     stamp = f"{report['date']}-{report['provider']}-{report['model']}"
-    counts = {key: sum(group_of(r["id"]) == key for r in rows) for key, _ in GROUPS}
+    counts = {key: sum(group_of(r) == key for r in rows) for key, _ in GROUPS}
     filters = '<button class="on" data-filter="all">All ' + str(len(rows)) + "</button>" + "".join(
         f'<button data-filter="{key}">{label} {counts[key]}</button>' for key, label in GROUPS if counts[key])
     cases = "\n".join(_case(row, i) for i, row in enumerate(rows))

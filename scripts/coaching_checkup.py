@@ -1,13 +1,17 @@
-"""Pass/fail checkup of the six BO1 coaching fixes (ADR-083 to ADR-087) over many games, without a human reader.
+"""Pass/fail checkup of BO1 coaching over many games, without a human reader.
 
-Each fix is checked twice where it can be:
-  evidence - the engine's own output obeys the fix (no LLM; every game);
-  answer   - the final answer the user would read does not show the error (OpenAI answers; --answers).
+Each item is checked twice where it can be:
+  evidence - the engine's own output obeys the rule (no LLM; every game);
+  answer   - the final answer the user would read does not show the error (model answers; --answers).
 
-    python -m scripts.coaching_checkup --dir data/replays/cache/regmc --count 100 --answers 40
+    python -m scripts.coaching_checkup                                     # the stored sample, evidence only (free)
+    python -m scripts.coaching_checkup --answers 40                        # and 40 model answers (paid)
+    python -m scripts.coaching_checkup --dir data/replays/cache/regmc --count 100
 
-The answer checks for items 2-4 are the same validators the pipeline retries on, so a failure means the error reached
-the user after the one correction retry; they cannot see strategic mistakes. Items 1 and 5 use text heuristics.
+Code-written reviews (ADR-097) are checked as facts against the log (item 8) and as a selection against the question
+(item 9). The text rules (items 1-5) apply only to text the model wrote. For items 2-4 they are the same validators the
+pipeline retries on, so a failure means the error reached the user after the one correction retry. Items 1 and 5 use text
+heuristics. None of them can see strategic mistakes. The six original fixes are ADR-083 to ADR-087.
 """
 
 from __future__ import annotations
@@ -35,13 +39,15 @@ ITEMS = {
     "5_coaching": "Coaching: the timeline names the loser; loser-coaching answers do not coach the winner",
     "6_names": "Names: no real player name reaches the model or the answer",
     "7_turning": "Turning point: the section appears exactly when the question asks for it (ADR-087)",
+    "8_facts": "Facts: every fact a review could print matches an independent reading of the log (ADR-102)",
+    "9_selection": "Selection: the review shows what the question needs, with advice for the right player (ADR-102)",
 }
 _PROTECT_MOVES = r"Protect|Detect|Spiky Shield|Baneful Bunker|King's Shield|Silk Trap|Burning Bulwark|Obstruct"
 _SINGLETURN = re.compile(rf"^\|-singleturn\|(p[12])[a-d]: ([^|]+)\|(?:move: )?(?:{_PROTECT_MOVES})\s*$")
 _SWITCH = re.compile(r"^\|(?:switch|drag|replace)\|(p[12])[a-d]: ([^|]+)\|([^,|]+)")
 LOG_WARNING = "may contradict the log"  # GroundTruthAssembler's warning after the correction retry
 REMOVED = "Removed from the answer because it contradicts the log"  # a sentence removed after it (ADR-095)
-_ANSWER_ONLY = ("4_validators", "7_turning")  # claims in prose; the evidence has nothing to check
+_ANSWER_ONLY = ("4_validators", "7_turning", "9_selection")  # the evidence has nothing to check
 _WASTE = r"(?:wasted|misplay|mistake|ineffective|pointless|no effect|did nothing|immune|unaffected)"
 _PARTNER = re.compile(r"\b(?:partner|ally|allied|teammate|own)\b", re.I)
 
@@ -67,9 +73,16 @@ def _same(a: str, b: str) -> bool:
 
 def evidence_failures(game: dict[str, Any], state: Any, evidence: Any, real_names: list[str]) -> dict[str, list[str]]:
     """Ways the engine's evidence breaks one of the fixes (empty lists = pass)."""
+    from scripts.review_audit import audit_review
     from src.services.wasted_actions import find_ally_synergies, find_wasted_actions
 
     fails: dict[str, list[str]] = {key: [] for key in ITEMS if key not in _ANSWER_ONLY}
+    catalog = getattr(evidence, "review_catalog", None)
+    if catalog is None:
+        del fails["8_facts"]  # this question is answered in free text
+    else:
+        audit = audit_review(str(game["log"]), catalog.model_dump(mode="json"))
+        fails["8_facts"] += audit.problems + [f"could not be read: {fact}" for fact in audit.unread]
     teams = {side.player: {mon.species for mon in side.team} for side in state.sides}
     for wasted in find_wasted_actions(state):
         if wasted.target_player == wasted.actor_player:
@@ -119,7 +132,7 @@ def answer_failures(answer: str, question_key: str, question: str, state: Any, c
     from src.services.turning_point import asks_turning_point
     from src.services.wasted_actions import find_ally_synergies
 
-    fails: dict[str, list[str]] = {key: [] for key in ITEMS}
+    fails: dict[str, list[str]] = {key: [] for key in ITEMS if key not in ("8_facts", "9_selection")}
     fails["1_allies"] += side_attribution_issues(answer, state) + own_side_advice_issues(answer, state)
     labels = {side.player: side.player_name or side.player for side in state.sides}
     for synergy in find_ally_synergies(state):
@@ -149,6 +162,25 @@ def answer_failures(answer: str, question_key: str, question: str, state: Any, c
     has_section = "turning point" in sections_present(answer)
     if has_section != asks_turning_point(question):
         fails["7_turning"].append("turning-point section " + ("without being asked" if has_section else "missing"))
+    return fails
+
+
+def review_failures(review: dict[str, Any], answer: str, question: str, real_names: list[str]) -> dict[str, list[str]]:
+    """The same, for a code-written review (``review_testbench.score_review``)."""
+    from scripts.coaching_testbench import sections_present
+    from src.services.turning_point import asks_turning_point
+
+    fails: dict[str, list[str]] = {
+        "6_names": ["a real player name is in the answer" for name in real_names if name.casefold() in answer.casefold()][:1],
+        "7_turning": [],
+        "8_facts": review["fact_problems"] + [f"could not be read: {fact}" for fact in review["unread_facts"]],
+        "9_selection": [f"does not show: {need}" for need, met in review["needs"].items() if not met["answer"]],
+    }
+    if review["advised_right"] is False:
+        fails["9_selection"].append("advice for the wrong player")
+    # A game without a turning point (such as a forfeit) has no section to show.
+    if "turning point" in sections_present(answer) and not asks_turning_point(question):
+        fails["7_turning"].append("turning-point section without being asked")
     return fails
 
 
@@ -192,8 +224,10 @@ def any_failure(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--dir", type=Path, default=ROOT / "data" / "replays" / "cache")
-    parser.add_argument("--count", type=int, default=100, help="games checked at the evidence layer")
+    parser.add_argument("--dir", type=Path, help="downloaded replays to use instead of the stored games")
+    parser.add_argument("--corpus", choices=("sample", "hard"), default="sample",
+                        help="which stored games to use (ADR-102); only 'sample' gives rates")
+    parser.add_argument("--count", type=int, default=0, help="games checked at the evidence layer (0 = all stored games)")
     parser.add_argument("--answers", type=int, default=0, help="of those, how many get an OpenAI answer checked")
     parser.add_argument("--provider", default="openai")
     parser.add_argument("--out", type=Path, default=ROOT / "docs" / "validation" / "coaching")
@@ -204,37 +238,52 @@ def main() -> None:
     from scripts.local_runtime import configure_trust
     configure_trust(windows=os.name == "nt")
     from scripts import coaching_testbench as bench
+    from scripts.battle_log import read_battle
     from scripts.faithfulness_benchmark.bench_container import build_container
+    from scripts.review_selection import BY_KEY, ask
+    from scripts.review_testbench import recorded_reviews, score_review
     from src.adapters.parsers.showdown_parser import ShowdownReplayParser
     from src.domain.exceptions import ProfessorVGCError
     from src.domain.models import AnalysisRequest, SelectionPlan
     from src.services.ground_truth import parse_replay
 
     logging.basicConfig(level=logging.WARNING)
-    cases = bench.fresh_cases(args.count, args.dir)
+    cases = bench.fresh_cases(args.count or 100, args.dir) if args.dir else bench.corpus_cases(args.corpus, args.count)
+    source = args.dir.name if args.dir else f"corpus-{args.corpus}"
     container = build_container(str(bench.CHAOS_CACHE))
     rows: list[dict[str, Any]] = []
-    stem = f"{date.today().isoformat()}-checkup-{args.dir.name}-{len(cases)}"
+    stem = f"{date.today().isoformat()}-checkup-{source}-{len(cases)}"
     try:
         for index, case in enumerate(cases):
             original = case.games[0]
-            game = bench.anonymous_games([original])[0]
-            names = real_player_names(original)
-            question = bench.QUESTIONS[case.question]
+            game = original if case.group else bench.anonymous_games([original])[0]  # stored games are already anonymous
+            names = [] if case.group else real_player_names(original)
+            asked = case.asked or ask(BY_KEY[case.question], read_battle(str(game["log"])))
+            question = asked.text if asked else bench.QUESTIONS[case.question]
             request = AnalysisRequest(session_id=case.id, replay_json=game, question=question, provider=args.provider)
             state = parse_replay(ShowdownReplayParser(), request)
             evidence = container.ground_truth(args.provider).assemble(
                 request=request, game_state=state, selection=SelectionPlan(), history=[])
             row: dict[str, Any] = {"id": case.id, "question_key": case.question,
                                    "evidence": evidence_failures(game, state, evidence, names)}
+            if case.group:
+                del row["evidence"]["6_names"]  # the stored games have no real names to look for (the tests check that)
             if index < args.answers:
                 try:
-                    result = container.build_pipeline(args.provider, None).analyze(request)
+                    with recorded_reviews() as reviews:
+                        result = container.build_pipeline(args.provider, None).analyze(request)
                 except ProfessorVGCError as exc:
                     row["error"] = type(exc).__name__  # one failed call must not lose a paid run
                 else:
                     row["text"], row["warnings"] = result.answer, list(result.regulation_warnings)
-                    row["answer"] = answer_failures(result.answer, case.question, question, state, result.turn_checks, names)
+                    if reviews and asked:
+                        review = score_review(asked, str(game["log"]), reviews[0], result.answer)
+                        row["answer"] = review_failures(review, result.answer, question, names)
+                    else:
+                        row["answer"] = answer_failures(
+                            result.answer, case.question, question, state, result.turn_checks, names)
+                    if case.group:
+                        del row["answer"]["6_names"]
             rows.append(row)
             failed = [k for layer in ("evidence", "answer") for k, v in row.get(layer, {}).items() if v]
             print(f"[{index + 1}/{len(cases)}] {case.id} fails={failed}", flush=True)
@@ -245,7 +294,7 @@ def main() -> None:
         commit = subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
         dirty = subprocess.run([*git, "status", "--porcelain", "--", "src", "scripts", "node_calc"],
                                capture_output=True, text=True).stdout.strip()
-        report = {"date": date.today().isoformat(), "dir": args.dir.name, "items": ITEMS,
+        report = {"date": date.today().isoformat(), "dir": source, "items": ITEMS,
                   "commit": commit + ("+changes" if dirty else ""), "provider": args.provider,
                   "model": getattr(settings, f"{args.provider}_model", ""), "orchestrator": settings.orchestrator,
                   "any_failure": any_failure(rows),

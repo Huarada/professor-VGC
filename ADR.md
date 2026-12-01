@@ -7157,3 +7157,65 @@ A block that avoided a possible knockout now starts with the blocker's HP, such 
 
 ### Files touched
 `src/services/review_facts.py` and `tests/test_review_facts.py`.
+
+## ADR-102 — A testbench of real games that audits every fact
+
+Status: accepted (2026-12-01). The user asked for more real games, with names hidden, and for better tests.
+
+### Context
+The testbench missed errors for three reasons:
+- **Size and variety:** it used 3 recorded BO1 games, game 1 of 3 series, and 4 of the 23 public series already stored. Its unseen
+  games left out forfeits and games shorter than 6 turns, and it had only three BO1 questions.
+- **Wrong target:** its checks looked for mistakes in model prose. Since ADR-097, code writes BO1 reviews, so those checks had
+  almost nothing to find.
+- **No independent reference:** it used the engine's own turning point as the right answer, so it could not see ADR-100's error. In
+  ADR-099, an answer met minimum checks while showing far fewer useful facts.
+
+### Decision
+- **Real games** (`scripts/testbench_corpus.py`, `tests/fixtures/testbench`): 249 public games in 220 cases. The random `sample` is the only
+  group used for rates. `hard` covers rare situations, including mechanics the product must refuse. `series` has complete BO3
+  series. Frozen games, and all other games by their players, are left out.
+- **Privacy:** only an allow-list of battle lines is stored. Names, nicknames, replay numbers, links, avatars and real times
+  are removed or replaced. The build stops if it finds a private string from the originals. Older fixtures still have replay
+  numbers: removing them now would not remove them from the git history, which is kept.
+- **Fact audit** (`scripts/review_audit.py`, `battle_log.py`): its own log reader checks every fact in the catalog, shown or not, as
+  well as the result, leads and turning point. It imports nothing from `src`. A text it does not recognize is reported as `unread`.
+- **Selection** (`scripts/review_selection.py`): 17 questions, 4 of them free text. For each one, the testbench compares what the model
+  chose with what the answer shows. Needs that no catalog fact can meet are reported as `unavailable`.
+- **Judge** (`scripts/review_testbench.py`): it compares the real selection with a deliberately worse one, in an order that
+  varies by case. How often it prefers the real one says whether the judge can be trusted, not whether the advice is good.
+- **Reports and checkup:** groups and answer types never share a rate, and answers in the wrong mode are counted. Text checks
+  apply only to text the model wrote. The checkup uses the stored sample by default and adds items 8 (facts) and 9 (selection).
+  It skips the names item for stored games, where it could never fail. Those games are checked by tests instead.
+
+### Validation
+- **Finding errors:** in 1,137 public games, the audit found ADR-100 and ADR-101's errors (1,186 differences). After both fixes, its
+  103,727 checks found none, and it read all 18,156 facts. Four of the disputed turning points were also checked by hand.
+- **The audit can fail:** tests change each kind of fact to make it wrong, and all 28 wrong versions are caught. One change that
+  stays true is accepted. Unknown texts are reported.
+- **The audit was wrong first:** it did not recognize an Illusion in two games, and it did not allow for knockouts that also need
+  damage after the hit, such as a sandstorm. Both were fixed in the audit, and the product did not change.
+- **Anonymization:** it did not change any move, HP value, knockout or result in 263 games of an earlier, larger selection, and the
+  build found no private string. Tests check every stored line, that no game is repeated, and that none is in the frozen set
+  or in older fixtures.
+- **In CI:** the tests check the facts of every stored BO1 game with a fake damage engine, so checks on engine figures are
+  skipped. They also check that refused games are refused and that all series are valid. With the real engine, the checkup
+  found no failures in the sample or in the hard games.
+- **First live run (14 answers):** it already found two things the old testbench could not: a play the model chose was cut from the
+  answer, and one question had no facts about speed control. The full run is reported separately.
+
+### Alternatives considered
+- Only adding more games: rejected because prose checks would still find almost nothing in code-written reviews.
+- Keeping replay numbers so readers can open the original: rejected because the page shows the players' names.
+- Downloading the games at test time: rejected because tests would need a network and public replays can disappear.
+- Scoring selections from 1 to 5 with a judge: rejected because there would be no way to check the judge.
+
+### Consequences
+- A new or reworded fact needs a matching audit format, or the corpus tests fail.
+- The stored games add about 1.4 MB of text. Changing them makes earlier runs impossible to compare.
+- The audit cannot judge strategy or the engine's projected damage. The questions are ours, not real users' questions.
+- These are development games. They do not replace the final measurement on the frozen cases.
+
+### Files touched
+`scripts/{battle_log,review_audit,review_selection,review_testbench,testbench_corpus}.py`, `scripts/coaching_{testbench,checkup,report_html}.py`,
+`tests/fixtures/testbench`, tests, README, `docs/architecture.md`, `.claude/CLAUDE.md` and the architect skill.
