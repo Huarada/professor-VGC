@@ -118,8 +118,8 @@ that code can do.
 ### 2.9 Prompts as versioned artifacts
 - Files in `src/adapters/llm/prompts/*.txt`, loaded with `load_prompt`.
 - Separate the stable system prompt from backend-specific addenda
-  (`explanation_agent_addendum.txt` for tool-calling backends). It is shared by BO1 and BO3, so it must
-  hold no mode's contract; `explanation_system_prompt` puts the mode's own rules last (ADR-097).
+  (`explanation_agent_addendum.txt` for tool-calling backends). BO1 free text and BO3 share it, so it must
+  hold no mode's contract. BO1 reviews use only `explanation_bo1_review.txt`, with no tools (ADR-099); `explanation_system_prompt` puts the mode's own rules last (ADR-097).
 - A prompt change is a behavior change: add/adjust a test asserting the
   rule is present in the rendered system prompt where practical, and
   consider a benchmark run.

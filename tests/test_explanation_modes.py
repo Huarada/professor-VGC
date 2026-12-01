@@ -51,19 +51,26 @@ def test_evidence_must_match_its_mode(fields) -> None:
 
 
 @pytest.mark.parametrize("mode", list(ExplanationMode))
-def test_one_agent_pipeline_uses_the_right_prompt_for_every_mode(
+def test_one_agent_pipeline_uses_the_right_prompt_and_tools_for_every_mode(
     sample_chaos_path, mode,
 ) -> None:
     """The mode used to be fixed when the pipeline was built, so it could disagree with the request."""
     sent: list[str] = []
+    offered: list[set[str]] = []
+    bound: list[int] = []
 
     class RecordingModel(adk._FakeAdkModel):
         async def generate_content_async(self, llm_request, stream=False):
             sent.append(str(llm_request.config.system_instruction))
+            offered.append(set(llm_request.tools_dict))
             async for response in super().generate_content_async(llm_request, stream):
                 yield response
 
     class RecordingChat(langchain._ToolCapableFakeChatModel):
+        def bind_tools(self, tools, **kwargs):
+            bound.append(len(tools))
+            return self
+
         def _generate(self, messages, *args, **kwargs):
             sent.append(str(messages[0].content))
             return super()._generate(messages, *args, **kwargs)
@@ -72,6 +79,8 @@ def test_one_agent_pipeline_uses_the_right_prompt_for_every_mode(
     expected = explanation_system_prompt(FilePromptRepository(), mode, tools=True)
     adk._build(sample_chaos_path, RecordingModel(["{}", reply])).analyze(_request(mode))
     assert expected in sent[-1]
+    assert offered[-1] == (set() if mode is _REVIEW else {"damage_calc", "chaos_meta_stats", "smogon_strategy"})
     chat = RecordingChat(messages=iter([langchain.AIMessage(content="{}"), langchain.AIMessage(content=reply)]))
     langchain._build(sample_chaos_path, chat).analyze(_request(mode))
     assert sent[-1] == expected
+    assert bound == ([] if mode is _REVIEW else [3])  # create_agent binds tools only when the mode has some

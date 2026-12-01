@@ -811,11 +811,11 @@ X-Forwarded-For entry (`PROFESSORVGC_TRUSTED_PROXY_HOPS`, default 1), never from
 client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.example`.
 
 
-## 26. BO1 coaching evidence, checks and validation (ADR-078 to ADR-098)
+## 26. BO1 coaching evidence, checks and validation (ADR-078 to ADR-099)
 
-- **Prompts (ADR-078/081):** BO1 adds `explanation_bo1_structure.txt` and BO3 reviews add
-  `explanation_bo3_addendum.txt` to the shared prompt. Never put one mode's rules in
-  the shared file. BO3 keeps p1/p2 and its claim contract.
+- **Prompts (ADR-078/081/099):** BO1 reviews use only `explanation_bo1_review.txt`, and their agent has no
+  tools. BO1 free text adds `explanation_bo1_structure.txt` and BO3 reviews add `explanation_bo3_addendum.txt` to the
+  shared prompt. Never put one mode's rules in the shared file. BO3 keeps p1/p2 and its claim contract.
 - **Evidence (BO1):** the engine chooses `turning_point` (ADR-079). Every Pokemon is
   named with its owner, and only `actual_damage_percent` is damage dealt (ADR-082).
   `wasted_actions` lists losses against opponents; partner effects go to `ally_synergies`,

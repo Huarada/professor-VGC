@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any, Callable
+from typing import Any, Callable, Sequence
 
 from src.domain.bo3_inference.narration import (
     UNVALIDATED_INVESTMENT_NOTICE,
@@ -33,7 +33,6 @@ from src.services.turning_point import asks_turning_point
 _LOGGER = logging.getLogger(__name__)
 
 _MODE_RULES = {
-    ExplanationMode.BO1_REVIEW: "explanation_bo1_structure",
     ExplanationMode.BO1_FREE_TEXT: "explanation_bo1_structure",
     ExplanationMode.BO3_REVIEW: "explanation_bo3_addendum",
 }
@@ -54,9 +53,17 @@ def explanation_mode(request: AnalysisRequest, game_state: GameState) -> Explana
 
 
 def explanation_system_prompt(prompts: PromptRepository, mode: ExplanationMode, *, tools: bool = False) -> str:
-    """Shared rules, the tool rules for agents, then the mode's own rules; its output contract comes last."""
+    """A BO1 review has its own short prompt. The other modes get the shared rules, the tool rules for agents, then
+    their own rules; the output contract comes last."""
+    if mode is ExplanationMode.BO1_REVIEW:
+        return prompts.get("explanation_bo1_review")
     names = ["explanation_system", *(["explanation_agent_addendum"] if tools else []), _MODE_RULES[mode]]
     return "\n\n".join(prompts.get(name) for name in names)
+
+
+def explanation_tools(mode: ExplanationMode, tools: Sequence[Any]) -> list[Any]:
+    """A BO1 review only chooses fact ids, so its agent has no tools."""
+    return [] if mode is ExplanationMode.BO1_REVIEW else list(tools)
 
 
 def expects_json(evidence: AnalysisEvidence) -> bool:

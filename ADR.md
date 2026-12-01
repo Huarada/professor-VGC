@@ -7031,3 +7031,71 @@ BO1 reviews still use the long shared prompt; the next change gives them their o
 ### Files touched
 `src/domain/models.py`, `src/services/{explanation,ground_truth,evidence_prefetch,review_facts,series_analysis,container}.py`, the three
 backends, tests, `docs/architecture.md`, `.claude/CLAUDE.md` and the architect skill.
+
+## ADR-099 — BO1 reviews have their own short prompt and no tools
+
+Status: accepted (2026-12-01). Second part of the mode split (ADR-098).
+
+### Context
+A BO1 review only asks the model for fact ids. Even so, agents received about 35 KB of instructions, almost all for writing prose and
+using tools. The review contract came last and told the model to ignore them. This cost tokens on every call, and the
+instructions could conflict again (ADR-097).
+
+### Decision
+- BO1 reviews use only `explanation_bo1_review.txt` (1.6 KB), in all three backends. The shared rules, the tool rules and the
+  free-text answer structure are left out, and the review contract was removed from the free-text prompt.
+- `explanation_tools` gives the BO1 review agent no tools. BO1 free text and BO3 still share the common and tool rules.
+- The prompt says that ids come only from `review_catalog.facts`, that the result, turning point and leads have no id, and that a
+  coaching answer also needs the plays and lost actions that show what went wrong.
+
+### Validation (the 22 development games; the frozen cases were not used)
+Full product, ADK and gpt-4o-mini. Each prompt was run twice on the 22 games, because the same prompt gives different choices from
+run to run. Scores use the model's first reply. All runs had the same catalogs, with no tool calls or second model calls.
+
+Before any run, the checks were fixed: each choice must fit its question type, wherever the catalog allows it. A new prompt
+would pass if every first reply was valid and it met at least as many checks as the lower old run.
+
+**The first draft passed but was worse.** It met 38 of 40 checks in both runs, against 36 for the old prompt. But coaching answers
+fell from 4.3-4.7 facts to 1.5-1.7 and the model chose no key plays for them. It also used ids that do not exist 4 and 5 times,
+mostly `turning_point`. The prompt was corrected, and two requirements were added **after seeing these results**: at least one key
+play in coaching answers (10 more checks) and no unknown ids.
+
+| | Old prompt | First draft | Final prompt |
+|---|---|---|---|
+| Valid first replies | 22, 22 | 22, 22 | 22, 22 |
+| Original checks met, of 40 | 36, 36 | 38, 38 | 37, 38 |
+| All checks met, of 50 | 45, 45 | 38, 38 | 47, 48 |
+| Unknown ids (code drops them) | 0, 0 | 4, 5 | 0, 1 |
+| Facts shown per coaching answer | 4.3, 4.7 | 1.5, 1.7 | 5.3, 5.0 |
+| Replies over a section limit (code trims them) | 6, 5 | 4, 4 | 6, 7 |
+| Typical first reply (median, seconds) | 1.69, 1.63 | 1.39, 1.37 | 1.61, 1.64 |
+
+The final prompt meets the original rule but **not** the no-unknown-ids requirement: one run had one unknown id. It was not tuned
+again for that single case.
+
+- **More lost actions:** coaching answers show 10 or 11 of the advised side's 12 lost actions, up from 4 to 6. They also show 4 to 6
+  of the other side's, up from 2 or 3. Turning-point answers show 8 to 10 of the other side's, up from 4 or 5. These help the
+  loser less.
+- **Speed:** there was no clear gain. Token use was not measured.
+- **Reading:** six pairs of old and new answers were read in full.
+- **Other backends:** LangChain and native were each run once on 6 games with the final prompt. All first replies were valid.
+- **Requests** (the same fake-model recording as ADR-098): BO3 is byte-identical in all three backends. In free text, only the
+  review contract and the blank lines around it are gone from the prompt. Review messages are unchanged, and their system prompt
+  is at most 1.7 KB. Review agents have no tools. All 111 fake-model answers are the same.
+
+These are small counts from games used during development, so they do not prove that the choices improved. Two runs of the same
+prompt also do not cover all of its variation. The checks measure whether the choice fits the question, not whether it is good
+coaching. Other models, including Gemini, and other question wordings were not tested.
+
+### Alternatives considered
+- Keep the long prompt and only remove the tools: rejected because the prose rules would still conflict with the contract.
+- Shipping the first draft because it passed the rule: rejected after looking at what the answers showed.
+
+### Consequences
+Changes to the free-text rules no longer affect BO1 reviews. Rules that should apply to both must be added to both. Checks of
+selection quality must look at what each answer shows, not only at whether it meets a minimum. The testbench redesign needs to
+include this.
+
+### Files touched
+`src/adapters/llm/prompts/{explanation_bo1_review,explanation_bo1_structure}.txt`, `src/services/{explanation,adk_orchestrator,
+langchain_orchestrator}.py`, tests, `docs/architecture.md`, `.claude/CLAUDE.md` and the architect skill.

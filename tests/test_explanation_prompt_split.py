@@ -33,8 +33,18 @@ def test_agent_prompts_keep_each_modes_contract_last_and_never_mix_them() -> Non
     bo3 = explanation_system_prompt(_prompts, ExplanationMode.BO3_REVIEW, tools=True)
     assert not any(marker in bo1 for marker in (*_BO3_ONLY, "claim_ids")) and "fact_ids" not in bo3
     assert bo3.count("BO3 VERIFIED CLAIM CONTRACT") == 1
-    assert bo1.index("On-demand tools") < bo1.index("BO1 REVIEW CONTRACT")
+    assert bo1.index("On-demand tools") < bo1.index("BO1 ANSWER STRUCTURE")
     assert bo3.index("On-demand tools") < bo3.index("BO3 VERIFIED CLAIM CONTRACT")
+
+
+def test_the_review_prompt_is_short_and_holds_only_its_own_contract() -> None:
+    review = explanation_system_prompt(_prompts, ExplanationMode.BO1_REVIEW, tools=True)
+    assert len(review) < 2500 and review.rstrip().endswith("Write no prose.") and '{"fact_ids": ["ID", ...]}' in review
+    assert not any(marker in review for marker in (*_BO3_ONLY, "claim_ids", "BO1 ANSWER STRUCTURE", "On-demand tools",
+                                                   "damage_calc", "turn_by_turn_checks"))
+    assert review == explanation_system_prompt(_prompts, ExplanationMode.BO1_REVIEW)  # the same in every backend
+    for mode in (ExplanationMode.BO1_FREE_TEXT, ExplanationMode.BO3_REVIEW):
+        assert "fact_ids" not in explanation_system_prompt(_prompts, mode, tools=True)
 
 
 def test_bo1_prompt_structure_regulation_example_and_callback_order() -> None:
