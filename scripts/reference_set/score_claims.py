@@ -35,7 +35,7 @@ def main() -> None:
     from scripts.faithfulness_benchmark.bench_container import build_container
     from src.adapters.parsers.showdown_parser import ShowdownReplayParser
     from src.domain.models import AnalysisRequest, SelectionPlan
-    from src.services.advice_claims import advice_issues
+    from src.services.answer_checks import advice_issues
     from src.services.answer_checks import narration_issues
     from src.services.ground_truth import parse_replay
 

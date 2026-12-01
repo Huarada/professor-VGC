@@ -240,7 +240,7 @@ professor-VGC/
 │   │   ├── turning_point.py                  # BO1 decisive turn + whether the question asks for it
 │   │   ├── wasted_actions.py, side_labels.py # BO1 lost actions / partner synergies; owner names
 │   │   ├── answer_checks.py                  # BO1 narration checks entry point + the correction note (ADR-090)
-│   │   ├── {side_attribution,faint_timing,action_claims,turning_claim,damage_wording,advice_claims}.py  # BO1 answer checks
+│   │   ├── {side_attribution,faint_timing,action_claims,turning_claim,damage_wording,advice_claims,advice_scope}.py  # BO1 answer checks
 │   │   ├── concept_tracking.py               # recurring-topic signal from memory
 │   │   ├── suggestion_service.py             # improvement intent + sets/stats
 │   │   ├── usage_quota.py                    # per-visitor daily provider quota (ADR-036)
@@ -808,7 +808,7 @@ X-Forwarded-For entry (`PROFESSORVGC_TRUSTED_PROXY_HOPS`, default 1), never from
 client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.example`.
 
 
-## 26. BO1 coaching evidence, checks and validation (ADR-078 to ADR-095)
+## 26. BO1 coaching evidence, checks and validation (ADR-078 to ADR-096)
 
 - **Prompts (ADR-078/081):** BO1 adds `explanation_bo1_structure.txt` and BO3 reviews add
   `explanation_bo3_addendum.txt` to the shared prompt. Never put one mode's rules in
@@ -820,7 +820,8 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   has a "Loser:" line. Partner-block exclusion, safe switches and Protect-aware
   alternatives are computed in shared code, so they also apply to BO3 reviews (ADR-083/085/086).
 - **Answer checks (BO1):** `narration_issues` covers sides, faints, actions, damage
-  wording and the turning turn. `advice_issues` covers KO claims, switches and presence.
+  wording and the turning turn. `advice_issues` covers KO claims, switches, presence, the other side's Pokemon
+  and moves the log never shows for that Pokemon (ADR-096).
   Together they allow one correction retry. Each sentence that still fails is then removed and named in
   `regulation_warnings`; an issue without a quote stays a warning (ADR-095). Never loop. They read limited wording and do not prove that an answer is correct.
 - **Turning-point section:** `asks_turning_point` decides from keywords in the question

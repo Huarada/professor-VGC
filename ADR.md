@@ -6856,3 +6856,45 @@ are checks for advice about the other side's Pokemon, moves never shown and play
 ### Files touched
 `src/services/{answer_checks,ground_truth,advice_claims,faint_timing}.py`, `scripts/reference_set/score_claims.py`,
 `scripts/coaching_checkup.py`, tests, `tests/fixtures/reference/README.md`, `.claude/CLAUDE.md`.
+
+## ADR-096 — BO1 advice must be for the advised player's own Pokemon and moves the log shows
+
+Status: accepted (2026-12-01). Second step of the coaching-fidelity work (audit P0-2b).
+
+### Context
+After ADR-095, 27 of the 35 labelled errors in `claims.json` still passed every check. The most common kind was advice for a
+Pokemon the advised player could not control, such as "Player B should have switched out Farigiraf" when Player A brought
+Farigiraf. Advice with a move the Pokemon never used came next: CLAUDE.md §8 already limits advice to confirmed moves.
+
+### Decision
+- `services/advice_scope.py`:
+  - `own_side_advice_issues` flags advice telling a player to switch out, or Protect with, a Pokemon that only the other player
+    brought. The advised player is the last player named before the action, if a modal verb follows the name, or else the player
+    in a header such as "Player B should have:" above a list. A mirrored species is never flagged.
+  - `unshown_move_issues` flags "X could have used M", "X had the option to set up M" and "using Protect on X" when X never
+    used M in the game. Only moves that some Pokemon used in the game are recognized. In the first form, X must come right before
+    the advice word: in "Diggersby, whereas it could have used Freeze-Dry", the move belongs to someone else.
+- `presence_issues` now also reads "should have used Protect on X" (ADR-089, 3.7 style) when X did Protect on that turn.
+- `advice_issues` moved to `answer_checks.py`, the single entry point (ADR-090). The correction note asks for moves the log shows.
+- The checkup counts the new issues under items 1 and 3.
+
+### Results
+On `claims.json` (development data), the checks now remove 14 of 35 errors, up from 8, and still flag 0 of 20 correct claims:
+advice 8 of 13, attribution 6 of 15. On 361 stored BO1 answers, the changed rules add 14 flags and remove none. All 14 were checked
+against the log: 9 wrong-side switches, 4 moves never used and 1 Protect already used. A first draft also bound a move to the last
+Pokemon before it; on the stored answers this gave 10 false positives, so it was narrowed as described. An existing test caught a
+false positive of the new Protect form ("consider replacing Protect on X"), so it requires "use Protect on X".
+
+### Alternatives considered
+- Leaving moves to the prompt rule only: rejected because the stored answers break it.
+- Any move a Pokemon can learn: rejected because BO1 has no team sheet; the rule is moves the log shows.
+- Binding a move to the nearest Pokemon before it: rejected for the false positives above.
+
+### Consequences
+"Using Protect with X" is flagged when X never used Protect, even though most Pokemon carry it. That is the product's rule, not
+a fact about the battle. A move no Pokemon used, such as an unseen Tailwind, is not recognized, so that advice still passes.
+Causality, calculation, certainty and BO3 errors are still not caught.
+
+### Files touched
+`src/services/{advice_scope,advice_claims,answer_checks,ground_truth}.py`, `scripts/{coaching_checkup,coaching_testbench}.py`,
+`scripts/reference_set/score_claims.py`, tests, `.claude/CLAUDE.md`.

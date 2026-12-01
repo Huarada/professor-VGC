@@ -112,6 +112,7 @@ def answer_failures(answer: str, question_key: str, question: str, state: Any, c
     from scripts.coaching_testbench import sections_present
     from src.services.action_claims import action_claim_issues
     from src.services.advice_claims import ko_claim_issues, presence_issues, switch_advice_issues
+    from src.services.advice_scope import own_side_advice_issues, unshown_move_issues
     from src.services.damage_wording import remaining_hp_as_damage_issues
     from src.services.faint_timing import faint_timing_issues
     from src.services.side_attribution import side_attribution_issues
@@ -119,7 +120,7 @@ def answer_failures(answer: str, question_key: str, question: str, state: Any, c
     from src.services.wasted_actions import find_ally_synergies
 
     fails: dict[str, list[str]] = {key: [] for key in ITEMS}
-    fails["1_allies"] += side_attribution_issues(answer, state)
+    fails["1_allies"] += side_attribution_issues(answer, state) + own_side_advice_issues(answer, state)
     labels = {side.player: side.player_name or side.player for side in state.sides}
     for synergy in find_ally_synergies(state):
         mirrored = any(_same(synergy.ally, mon.species) for side in state.sides if side.player != synergy.actor_player
@@ -135,7 +136,7 @@ def answer_failures(answer: str, question_key: str, question: str, state: Any, c
             if synergy.move.casefold() in sentence.casefold() and of_ally and not _PARTNER.search(sentence):
                 fails["1_allies"].append(f"partner synergy called a waste: {sentence.strip()[:160]}")
     fails["2_switches"] += switch_advice_issues(answer, state, checks)
-    fails["3_alternatives"] += presence_issues(answer, state)
+    fails["3_alternatives"] += presence_issues(answer, state) + unshown_move_issues(answer, state)
     fails["4_validators"] += (ko_claim_issues(answer, state, checks) + action_claim_issues(answer, state)
                               + faint_timing_issues(answer, state) + remaining_hp_as_damage_issues(answer, state))
     outcome = state.outcome

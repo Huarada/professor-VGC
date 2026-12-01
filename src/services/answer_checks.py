@@ -5,8 +5,10 @@ from __future__ import annotations
 
 import re
 
-from src.domain.models import GameState
+from src.domain.models import GameState, TurnCheck
 from src.services.action_claims import action_claim_issues
+from src.services.advice_claims import ko_claim_issues, presence_issues, switch_advice_issues
+from src.services.advice_scope import own_side_advice_issues, unshown_move_issues
 from src.services.damage_wording import remaining_hp_as_damage_issues
 from src.services.faint_timing import faint_timing_issues
 from src.services.side_attribution import side_attribution_issues
@@ -26,6 +28,13 @@ def narration_issues(answer: str, game_state: GameState, *, turning_point: bool 
     return issues + turning_point_issues(answer, game_state) if turning_point else issues
 
 
+def advice_issues(answer: str, game_state: GameState, checks: list[TurnCheck]) -> list[str]:
+    """Advice the evidence contradicts: KO claims, switches, presence, the other side's Pokemon and moves never shown."""
+    return (ko_claim_issues(answer, game_state, checks) + switch_advice_issues(answer, game_state, checks)
+            + presence_issues(answer, game_state) + own_side_advice_issues(answer, game_state)
+            + unshown_move_issues(answer, game_state))
+
+
 def correction_note(issues: list[str]) -> str:
     lines = "\n".join(f"- {issue}" for issue in issues)
     return ("CORRECTION: your previous answer contradicts the battle log:\n" + lines +
@@ -34,7 +43,7 @@ def correction_note(issues: list[str]) -> str:
             "point you name is turning_point.turn) are the "
             "only authority on sides, on which move each Pokemon used on which turn and on which turn each Pokemon "
             "fainted. Rewrite the full answer so every Pokemon is attributed to its own side, advice names only Pokemon "
-            "from the advised player's roster, every move and faint is placed on the turn the log shows, KO claims match "
+            "from the advised player's roster and only moves the log shows that Pokemon using, every move and faint is placed on the turn the log shows, KO claims match "
             "the engine's KO text for that move, target and turn, and every switch you advise is a listed switch option.")
 
 
