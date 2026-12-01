@@ -75,7 +75,7 @@ svg { max-width: none !important; }
     guard --&gt; checks{&quot;Issues found by narration and advice checks?&quot;}
     checks --&gt;|&quot;no&quot;| result[&quot;AnalysisResult: answer, evidence, warnings and battle viewer&quot;]
     checks --&gt;|&quot;yes&quot;| retry[&quot;One corrected answer, guarded again&quot;]
-    retry --&gt; recheck[&quot;Repeat the checks; remaining issues become warnings&quot;]
+    retry --&gt; recheck[&quot;Repeat the checks; remove each failed sentence and name it in the warnings&quot;]
     recheck --&gt; result
 </pre></section><section><h2>BO3 game-review scheduling</h2><pre class="mermaid">flowchart LR
     replay[&quot;Validated BO3 game&quot;] --&gt; selection[&quot;LLM matchup selection&quot;]

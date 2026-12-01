@@ -83,6 +83,9 @@ Use the **first** category, in this order, that explains what is wrong:
 
 The subtypes are in `scripts/reference_set/claims.py`. BO1 and BO3 share the categories but keep their own rules.
 
+To score the product's checks on the claims, run `python -m scripts.reference_set.score_claims`. It calls no model and needs
+Node for the engine evidence. A claim counts as flagged when the product would remove its sentence (ADR-095).
+
 ### Limits
 
 - The claims were not chosen at random, so **their proportions are not error rates**.

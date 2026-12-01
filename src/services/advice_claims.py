@@ -271,7 +271,7 @@ def presence_issues(answer: str, game_state: GameState) -> list[str]:
             on_field = copies & present[turn]
             if not on_field:
                 if _ADVICE.search(clause):
-                    issues.append(f'"{match.group(0).strip("*_` ")}" (turn {turn}): it was not on the field on turn {turn}, '
+                    issues.append(f'"{clause.strip()}" (turn {turn}): {mon} was not on the field on turn {turn}, '
                                   "so advice for that turn cannot involve it.")
                 continue
             behind = shielded.get(turn, set())

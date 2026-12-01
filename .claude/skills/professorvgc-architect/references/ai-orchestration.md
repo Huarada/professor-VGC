@@ -25,7 +25,7 @@ AnalysisRequest
   ├─ build_explanation_context + recurring_concepts       → evidence dict
   ├─ Explanation (2nd AI)                 LLM + bounded read-only tools → answer
   ├─ RegulationGuard                      deterministic   → one correction, then a warning
-  ├─ [BO1] narration_issues + advice_issues  deterministic → one correction, checked again, then warnings
+  ├─ [BO1] narration_issues + advice_issues  deterministic → one correction, checked again, then failed sentences removed (ADR-095)
   ├─ ConversationMemory.append(user, assistant)
   └─ AnalysisResult (DTO incl. agent_tool_calls, provider)
 ```
