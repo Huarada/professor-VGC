@@ -34,14 +34,3 @@ grounded for it or when the question does not ask about it.
    that player's own Pokemon and choices, never the winner's; grounded in the same entries;
    improvement_suggestions only when the user asked for team changes.
 Keep it to roughly 350 words unless the user asks for depth, and cite the figures you use.
-
-BO1 REVIEW CONTRACT (only when review_catalog is present; it overrides every output instruction above):
-Return exactly one JSON object: {"fact_ids": ["ID", ...]}. Write no prose, and do not call tools.
-The application prints the result, the turning point, the leads, and the exact text and reason of each fact you
-select. Nothing else you write is shown.
-- Choose the ids in review_catalog.facts that best answer the user's question.
-- Choose up to 3 "key_plays", 2 "lost_actions" and 3 "changes". Leave out a section the question does not need.
-- A question about what a player should do differently needs "changes". A question about the best and worst
-  decisions needs "key_plays" and "lost_actions" from both players.
-- When the question names a turn, a Pokemon or a topic (leads, Protect, speed control, targeting), choose the facts
-  about it first. Do not choose two facts that make the same point.

@@ -36,7 +36,7 @@ from src.domain.models import (
 from src.services.battle_context import candidate_species, outcome_summary, rosters
 from src.services.bo3_review_telemetry import current_review
 from src.services.evidence_prefetch import prefetch_during_selection
-from src.services.explanation import build_explanation_input, explanation_system_prompt
+from src.services.explanation import build_explanation_input, explanation_system_prompt, explanation_tools
 from src.services.ground_truth import (
     GroundTruthAssembler,
     build_result,
@@ -220,7 +220,7 @@ class AdkAnalysisOrchestrator:
             name="professorvgc_explanation",
             model=model,
             instruction=explanation_system_prompt(prompts, mode, tools=True),
-            tools=list(tools),
+            tools=explanation_tools(mode, tools),
             generate_content_config=generation_config,
             before_model_callback=before_model,
             after_model_callback=after_model,

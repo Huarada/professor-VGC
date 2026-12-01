@@ -97,8 +97,8 @@ read this choice. OpenAI keeps its own provider behavior.
 ## BO1 review and answer checks
 
 For questions about the game, code writes every fact and reason, and the model only
-selects which ones to show. Its own text is never printed (ADR-097). These answers are
-in English. Questions that are clearly about something else, such as a hypothetical
+selects which ones to show. Its own text is never printed (ADR-097). That call has its
+own short prompt and no tools (ADR-099). These answers are in English. Questions that are clearly about something else, such as a hypothetical
 item, sets or the metagame, get a free-text answer. After the rules and roster guard,
 free-text BO1 answers are checked against the log and the engine. Narration checks cover sides, faints, actions, damage wording and the turning
 turn. Advice checks cover KO claims, switches, which Pokemon could act, the other side's
