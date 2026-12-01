@@ -48,6 +48,46 @@ def test_turning_point_on_recorded_games(replay_id: str, turn: int, faints: set[
     assert len(point.candidates) == 3 and len({c.turn for c in point.candidates}) == 3
 
 
+def _two_on_two(*turns: str) -> GameState:
+    log = "\n".join([
+        "|player|p1|Ana|1|", "|player|p2|Bob|2|", "|teamsize|p1|2", "|teamsize|p2|2",
+        "|poke|p1|Garchomp, L50|", "|poke|p1|Basculegion, L50|", "|poke|p2|Rotom-Wash, L50|", "|poke|p2|Sableye, L50|",
+        "|start", "|switch|p1a: Garchomp|Garchomp, L50|100/100", "|switch|p1b: Basculegion|Basculegion, L50|100/100",
+        "|switch|p2a: Rotom|Rotom-Wash, L50|100/100", "|switch|p2b: Sableye|Sableye, L50|100/100", *turns])
+    return parse_replay(ShowdownReplayParser(), AnalysisRequest(session_id="s", replay_raw_text=log, question="q"))
+
+
+@pytest.mark.parametrize(("after_the_hit", "hp"), [
+    ("|-damage|p1b: Basculegion|60/100|[from] Recoil", 160.0),  # recoil
+    ("|-damage|p1b: Basculegion|54/100|[from] Sandstorm\n|upkeep", 154.0),  # end-of-turn damage
+    ("|-damage|p1b: Basculegion|40/100\n|-heal|p1b: Basculegion|65/100|[from] item: Sitrus Berry", 165.0),
+])
+def test_hp_is_read_after_everything_that_happened_in_the_turn(after_the_hit: str, hp: float) -> None:
+    """It used to miss everything after the last move's direct hits (ADR-100)."""
+    point = find_turning_point(_two_on_two(
+        "|turn|1", "|move|p1b: Basculegion|Wave Crash|p2a: Rotom", "|-damage|p2a: Rotom|0 fnt", "|faint|p2a: Rotom",
+        after_the_hit, "|turn|2", "|move|p1a: Garchomp|Earthquake|p2b: Sableye", "|-damage|p2b: Sableye|0 fnt",
+        "|faint|p2b: Sableye", "|win|Ana"))
+    assert point is not None and point.turn == 1
+    assert next(row for row in point.candidates if row.turn == 1).winner_hp == hp
+
+
+def test_damage_after_the_last_hit_can_change_the_turning_point() -> None:
+    point = find_turning_point(_two_on_two(
+        "|turn|1", "|move|p1a: Garchomp|Earthquake|p2a: Rotom", "|-damage|p2a: Rotom|40/100",
+        "|turn|2", "|move|p1a: Garchomp|Earthquake|p2a: Rotom", "|-damage|p2a: Rotom|30/100",
+        "|move|p2a: Rotom|Recover|p2a: Rotom", "|-heal|p2a: Rotom|80/100",  # back to a 20-point lead
+        "|turn|3", "|move|p1a: Garchomp|Earthquake|p2a: Rotom", "|-damage|p2a: Rotom|0 fnt", "|faint|p2a: Rotom", "|win|Ana"))
+    assert point is not None and (point.turn, point.rule) == (3, "lead_held_to_the_end")
+
+
+def test_the_last_turn_counts_damage_after_its_final_hit() -> None:
+    state = _two_on_two(
+        "|turn|1", "|move|p1b: Basculegion|Wave Crash|p2a: Rotom", "|-damage|p2a: Rotom|0 fnt", "|faint|p2a: Rotom",
+        "|-damage|p1b: Basculegion|38/100|[from] Recoil", "|win|Ana")
+    assert state.outcome is not None and state.outcome.hp_by_turn[1]["p1:Basculegion"] == 38.0
+
+
 def test_the_winner_is_the_side_that_won_the_game() -> None:
     state = _state("2691404852")
     point = find_turning_point(state)

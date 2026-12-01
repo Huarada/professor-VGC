@@ -7099,3 +7099,39 @@ include this.
 ### Files touched
 `src/adapters/llm/prompts/{explanation_bo1_review,explanation_bo1_structure}.txt`, `src/services/{explanation,adk_orchestrator,
 langchain_orchestrator}.py`, tests, `docs/architecture.md`, `.claude/CLAUDE.md` and the architect skill.
+
+## ADR-100 — The turning point reads HP once the turn is really over
+
+Status: accepted (2026-12-01). Found by the independent log audit for the testbench work, and corrects ADR-079.
+
+### Context
+ADR-079 says each side's HP is read at the end of every turn. In practice, it used the HP recorded before the turn's last move,
+plus that move's direct hits. Everything after that was missing: recoil, healing moves, berries, weather, poison and other
+residual effects. Some of it was counted on the next turn instead, and the last turn never counted it. The error could change
+both the printed HP and the turn chosen. No earlier check saw this, because the testbench used the engine's own turning point as
+its reference.
+
+### Decision
+- The parser already saved HP at the end of each turn for the replay panel. `BattleOutcome.hp_by_turn` now exposes it. The last
+  turn uses the final HP in the log.
+- `turning_point.py` reads `hp_by_turn`, and the partial reconstruction was removed. The rule and its 50% margin do not change.
+
+### Validation
+- **Independent reading:** a separate reader, which imports nothing from `src`, recomputed the HP totals, the number of Pokemon left
+  and the chosen turn. It used 1,149 cached public games, with no frozen game and none of the players in those games. 12 use
+  mechanics the product refuses. Of the other 1,137, 1,045 have a turning point.
+  - **Before:** the turn was wrong in 89 games (8.5%). In 323 more, the turn was right but at least one HP total was wrong.
+  - **After:** 5,225 checks, no differences.
+- Four disputed games were checked by hand in the raw log, and the independent reading was right in all four. The causes were recoil,
+  `Recover`, a Sitrus Berry and a turn just below the 50% margin.
+- New tests cover recoil, end-of-turn damage, berries, healing moves, a changed turn and the last turn.
+- These are public games, not a random sample of all games, so 8.5% is not a rate for every user.
+
+### Consequences
+- BO1 reviews, BO1 free text and the turning-point check now use the corrected turn. BO3 reviews do not use it.
+- Turning-point figures and scores from earlier reports were measured against the old turn. Do not compare them with new runs.
+- `hp_by_turn` is not added to any prompt.
+
+### Files touched
+`src/domain/models.py`, `src/adapters/parsers/showdown_log/state.py`, `src/services/turning_point.py` and
+`tests/test_turning_point.py`.
