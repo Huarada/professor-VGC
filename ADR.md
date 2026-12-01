@@ -6563,7 +6563,7 @@ reports keep the original count of 10.
    bring order (such as Kingambit last), which need usage data.
 9. (Done.) `replay_corpus` calls `configure_trust`. It downloaded 220 replays on the machine from ADR-088, with TLS verification on.
 10. Found by ADR-092 and not fixed: the six false positives (two suggested switch-ins and a Pokemon mentioned for later turns
-    read as presence claims; "X fainted Y"; a KO text with a chance to OHKO not accepted as a certain 2HKO; and "from Player B
+    read as presence claims; "X fainted Y", fixed by ADR-095; a KO text with a chance to OHKO not accepted as a certain 2HKO; and "from Player B
     could have"), the kinds of error missed in the 12 answers, and the regulation guard's missing battle formes.
 11. Found by ADR-094 and not fixed: replays with custom rules can carry an official format name. The product accepts most of them
     and does not say that their legality may differ from the official regulation.
@@ -6810,3 +6810,49 @@ product's answers.
 ### Files touched
 `scripts/reference_set/`, `tests/fixtures/reference/`, `tests/test_reference_set.py`, `scripts/coaching_testbench.py`,
 `.claude/CLAUDE.md` and the architect skill.
+
+## ADR-095 — A BO1 sentence that still contradicts the log is removed, not delivered
+
+Status: accepted (2026-12-01). First step of the coaching-fidelity work (audit P0-2b).
+
+### Context
+After the one correction retry, a BO1 answer that still failed a check was delivered unchanged, with a warning. The user could
+read the wrong statement before the warning. `claims.json` (ADR-094) makes it possible to measure the checks on known errors
+and known correct statements without the frozen cases.
+
+### Decision
+- After the retry, `without_flagged` (`services/answer_checks.py`) removes every sentence that a remaining issue quotes. It keeps
+  the list marker of a line, and drops a line left with only markdown. Each removal is listed in the warnings as "Removed from the
+  answer because it contradicts the log: ...". An issue that quotes no text, such as the turning turn, or whose quote is not found
+  stays as the old "may contradict the log" warning. All three backends use this shared step.
+- The "not on the field" issue now quotes the whole clause, not only the Pokemon's name, so the removal finds the right sentence.
+- The faint check no longer reads "Hippowdon fainted Player A's Toxicroak" as Hippowdon fainting (ADR-089, item 10). Across 364
+  stored BO1 answers, this was the only change in its flags.
+- `scripts/reference_set/score_claims.py` scores the checks on `claims.json`: a claim counts as flagged when the product would
+  remove its sentence. It calls no model; the engine evidence needs Node.
+
+### Results on the labelled claims (development data)
+| | Before | After |
+|---|---|---|
+| Errors removed | 8 of 35 flagged, but delivered with a warning | 8 of 35 |
+| Correct claims flagged | 1 of 20 | 0 of 20 |
+
+By category, 6 of 13 advice errors and 2 of 15 attribution errors are caught. None of the causality, calculation, certainty or
+BO3 errors are caught: BO3 reviews do not run these checks. The claims were not sampled at random, so these are not rates.
+
+### Alternatives considered
+- Keeping the warning only: rejected because the wrong statement still reached the user first.
+- A second retry: rejected; the checks must never loop, and each call is paid.
+- Replacing the sentence with the checker's explanation: rejected for now because a false positive would then add a wrong
+  statement. The warning names what was removed and why.
+- Removing the whole paragraph: rejected because it removes correct content as well.
+
+### Consequences
+A known contradiction no longer reaches the user as a statement. A false positive now removes a correct sentence, so the cost of
+each false positive is higher. ADR-092 found 6 among 17 flags, and one of those is fixed here. Removing a sentence can leave the
+next sentence without its subject. Coverage is still the main gap: 27 of the 35 labelled errors pass every check. The next steps
+are checks for advice about the other side's Pokemon, moves never shown and plays already made, then BO3.
+
+### Files touched
+`src/services/{answer_checks,ground_truth,advice_claims,faint_timing}.py`, `scripts/reference_set/score_claims.py`,
+`scripts/coaching_checkup.py`, tests, `tests/fixtures/reference/README.md`, `.claude/CLAUDE.md`.

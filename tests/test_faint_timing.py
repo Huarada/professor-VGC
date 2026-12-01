@@ -134,3 +134,11 @@ def test_a_counterfactual_word_in_another_clause_does_not_hide_a_wrong_faint() -
     assert clause_around(sentence, start, start + len("fainted Rotom-Fan")) == "since it fainted Rotom-Fan"
     other = "If it had protected, X would have fainted"
     assert clause_around(other, other.index("X"), len(other)) == " X would have fainted"
+
+
+def test_fainted_used_as_knocked_out_names_the_victim_not_the_attacker() -> None:
+    state = _state()
+    assert faint_timing_issues("On turn 12, Player B's **Kingambit** fainted Player A's **Dragonite**.", state) == []
+    assert faint_timing_issues("On turn 12, Kingambit fainted Dragonite with Sucker Punch.", state) == []
+    assert faint_timing_issues("On turn 10, Kingambit fainted Dragonite.", state)  # the victim's turn is still checked
+    assert faint_timing_issues("On turn 10, Kingambit fainted.", state)

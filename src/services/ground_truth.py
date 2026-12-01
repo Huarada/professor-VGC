@@ -72,7 +72,7 @@ from src.services.evidence_prefetch import PrefetchedReviewContext
 from src.services.matchup_evaluator import MatchupEvaluator, collect_strategies
 from src.services.regulation_guard import RegulationGuard
 from src.services.advice_claims import advice_issues
-from src.services.answer_checks import correction_note, narration_issues
+from src.services.answer_checks import correction_note, narration_issues, without_flagged
 from src.services.side_labels import label_sides, side_names
 from src.services.turning_point import asks_turning_point, find_turning_point
 from src.services.wasted_actions import find_ally_synergies, find_wasted_actions
@@ -236,8 +236,8 @@ class GroundTruthAssembler:
         game_state: GameState,
     ) -> tuple[str, list[str]]:
         """Run ``explain``; if the answer names an illegal Pokemon, retry once with a
-        correction note. A BO1 answer that contradicts the log (wrong side, faint on the wrong turn) gets one more retry.
-        Returns the answer and any remaining warnings.
+        correction note. A BO1 answer that contradicts the log (wrong side, faint on the wrong turn) gets one more retry;
+        each sentence that still contradicts it is then removed (ADR-095). Returns the answer and any remaining warnings.
         """
         def checked_explain(correction: str) -> str:
             return explain_champions_only(explain, correction, bo3=evidence.series_context is not None, plan=evidence.bo3_claim_plan)
@@ -251,7 +251,9 @@ class GroundTruthAssembler:
         answer, warnings = self._regulation_pass(
             checked_explain, checked_explain(correction_note(issues)), evidence, game_state)
         remaining = narration_issues(answer, game_state) + advice_issues(answer, game_state, evidence.turn_checks)
-        return answer, warnings + [f"The answer may contradict the log: {issue}" for issue in remaining]
+        answer, removed, unplaced = without_flagged(answer, remaining)
+        return answer, warnings + [f"Removed from the answer because it contradicts the log: {issue}" for issue in removed] + [
+            f"The answer may contradict the log: {issue}" for issue in unplaced]
 
     def _regulation_pass(
         self, checked_explain: Callable[[str], str], answer: str, evidence: AnalysisEvidence, game_state: GameState,

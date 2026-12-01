@@ -70,7 +70,9 @@ def faint_timing_issues(answer: str, game_state: GameState) -> list[str]:
     holder, species = alternation(list(who)), alternation(list(owners))
     possessive = rf"(?:\*{{0,2}}(?P<who>{holder})\*{{0,2}}(?:'s|’s)\*{{0,2}}\s+)?"
     after = re.compile(rf"{_VERBS}\s+(?:of\s+)?{MARK}{possessive}{MARK}(?P<mon>{species})(?![\w-])", re.I)
-    before = re.compile(rf"(?<![\w-]){possessive}{MARK}(?P<mon>{species}){MARK}\s+(?:\w+\s+)?(?:fainted|was\s+knocked\s+out|was\s+KO(?:'|’)?d)", re.I)
+    # "Hippowdon fainted Player A's Toxicroak" uses "fainted" as "knocked out": the victim follows it (ADR-089).
+    victim = rf"(?!\s+\*{{0,2}}(?:(?:{holder})\*{{0,2}}(?:'s|’s)\*{{0,2}}\s+)?{MARK}(?:{species})(?![\w-]))"
+    before = re.compile(rf"(?<![\w-]){possessive}{MARK}(?P<mon>{species}){MARK}\s+(?:\w+\s+)?(?:fainted{victim}|was\s+knocked\s+out|was\s+KO(?:'|’)?d)", re.I)
     # "... on Dragonite, which had 2% left, causing a faint": the relative clause belongs to the victim.
     clause = re.compile(rf"(?<![\w-]){possessive}{MARK}(?P<mon>{species}){MARK},?\s+(?:which|who|that)\b[^.;!?]{{0,80}}?"
                         r"(?:caus|result|lead)\w*\s+(?:in\s+|to\s+)?(?:a\s+|its\s+|the\s+)?(?:faint|KO)", re.I)

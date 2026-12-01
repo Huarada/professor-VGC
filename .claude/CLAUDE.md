@@ -332,7 +332,7 @@ replay JSON/log + question
   → explanation (2nd AI)       (memory-aware, ground-truth-locked prompt; agent
                                 backends may call the read-only EvidenceTools)
   → regulation guard           (one correction, then a warning)
-  → [BO1] answer checks        (log + engine; one correction, checked again, then warnings; §26)
+  → [BO1] answer checks        (log + engine; one correction, then failed sentences removed; §26)
   → AnalysisResult             (UI DTO)
 ```
 
@@ -808,7 +808,7 @@ X-Forwarded-For entry (`PROFESSORVGC_TRUSTED_PROXY_HOPS`, default 1), never from
 client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.example`.
 
 
-## 26. BO1 coaching evidence, checks and validation (ADR-078 to ADR-089)
+## 26. BO1 coaching evidence, checks and validation (ADR-078 to ADR-095)
 
 - **Prompts (ADR-078/081):** BO1 adds `explanation_bo1_structure.txt` and BO3 reviews add
   `explanation_bo3_addendum.txt` to the shared prompt. Never put one mode's rules in
@@ -821,8 +821,8 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   alternatives are computed in shared code, so they also apply to BO3 reviews (ADR-083/085/086).
 - **Answer checks (BO1):** `narration_issues` covers sides, faints, actions, damage
   wording and the turning turn. `advice_issues` covers KO claims, switches and presence.
-  Together they allow one correction retry; what remains is added to `regulation_warnings`.
-  Never loop. They read limited wording and do not prove that an answer is correct.
+  Together they allow one correction retry. Each sentence that still fails is then removed and named in
+  `regulation_warnings`; an issue without a quote stays a warning (ADR-095). Never loop. They read limited wording and do not prove that an answer is correct.
 - **Turning-point section:** `asks_turning_point` decides from keywords in the question
   (ADR-087). The correction note must never ask for the section.
 - **Fix evidence before adding a text rule (ADR-010).** Text rules cause false positives
@@ -839,5 +839,6 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   Keep the frozen `cases/` for a final measurement with a registered protocol: never
   generate, read or tune on their answers during development. Follow the rules and log
   every run in `tests/fixtures/reference/README.md`. Its answer key must never import `src`.
+  `python -m scripts.reference_set.score_claims` scores the checks on the claims (no model calls).
 - **Privacy:** testbench and checkup replays go through `anonymous_games` before analysis
   (player names and ids, social lines and Pokemon nicknames). Never commit real player names.

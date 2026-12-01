@@ -12,5 +12,5 @@ flowchart TD
     guard --> checks{"Issues found by narration and advice checks?"}
     checks -->|"no"| result["AnalysisResult: answer, evidence, warnings and battle viewer"]
     checks -->|"yes"| retry["One corrected answer, guarded again"]
-    retry --> recheck["Repeat the checks; remaining issues become warnings"]
+    retry --> recheck["Repeat the checks; remove each failed sentence and name it in the warnings"]
     recheck --> result

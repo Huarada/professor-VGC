@@ -77,9 +77,11 @@ def test_service_retries_once_with_the_correction(sample_chaos_path: Path) -> No
     assert sum(not call["json_mode"] for call in llm.calls) == 2  # one answer, one corrected answer
 
 
-def test_service_reports_what_remains_and_never_loops(sample_chaos_path: Path) -> None:
-    wrong = "Switching Diggersby to Klefki on turn 3 would have helped."
+def test_service_removes_what_remains_says_so_and_never_loops(sample_chaos_path: Path) -> None:
+    kept = "Player A kept pressure on the field."
+    wrong = f"{kept} Switching Diggersby to Klefki on turn 3 would have helped."
     llm = _Scripted(wrong, wrong)
     result = _run(sample_chaos_path, llm)
-    assert result.answer == wrong and any("may contradict the log" in w for w in result.regulation_warnings)
+    assert result.answer == kept
+    assert any(w.startswith("Removed from the answer because it contradicts the log") for w in result.regulation_warnings)
     assert sum(not call["json_mode"] for call in llm.calls) == 2

@@ -40,6 +40,7 @@ _PROTECT_MOVES = r"Protect|Detect|Spiky Shield|Baneful Bunker|King's Shield|Silk
 _SINGLETURN = re.compile(rf"^\|-singleturn\|(p[12])[a-d]: ([^|]+)\|(?:move: )?(?:{_PROTECT_MOVES})\s*$")
 _SWITCH = re.compile(r"^\|(?:switch|drag|replace)\|(p[12])[a-d]: ([^|]+)\|([^,|]+)")
 LOG_WARNING = "may contradict the log"  # GroundTruthAssembler's warning after the correction retry
+REMOVED = "Removed from the answer because it contradicts the log"  # a sentence removed after it (ADR-095)
 _ANSWER_ONLY = ("4_validators", "7_turning")  # claims in prose; the evidence has nothing to check
 _WASTE = r"(?:wasted|misplay|mistake|ineffective|pointless|no effect|did nothing|immune|unaffected)"
 _PARTNER = re.compile(r"\b(?:partner|ally|allied|teammate|own)\b", re.I)
@@ -184,6 +185,7 @@ def any_failure(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return {"answers": len(answered), "failed": len(failed), "failure_rate": round(len(failed) / len(answered), 3),
             "failure_95ci": [round(low, 3), round(high, 3)],
             "failed_with_log_warning": sum(any(LOG_WARNING in w for w in r.get("warnings", [])) for r in failed),
+            "answers_with_removed_sentences": sum(any(REMOVED in w for w in r.get("warnings", [])) for r in answered),
             "errors": sum("error" in r for r in rows)}
 
 
