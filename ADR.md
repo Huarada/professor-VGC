@@ -7135,3 +7135,25 @@ its reference.
 ### Files touched
 `src/domain/models.py`, `src/adapters/parsers/showdown_log/state.py`, `src/services/turning_point.py` and
 `tests/test_turning_point.py`.
+
+## ADR-101 — A blocked knockout shows the blocker's HP
+
+Status: accepted (2026-12-01). Found by the same log audit as ADR-100.
+
+### Context
+A block can avoid a knockout even when the projected damage is far below 100%, if the blocker's HP is low. The review left out that
+HP, so "44.1-51.6% damage (guaranteed OHKO)" looked like an error. The engine's result was based on the right HP. Only the text
+left it out. In the audited games, 649 blocks in 444 of 1,137 games had this problem.
+
+### Decision
+A block that avoided a possible knockout now starts with the blocker's HP, such as "Pelipper had 40% HP." The HP comes from
+`target_hp_before_percent`, which the engine already used.
+
+### Validation
+- The same independent audit was run on 1,137 games with the real engine. All 649 blocks now show the HP, and it matches the log
+  within one point. With ADR-100 included, the audit makes 103,727 checks on 18,156 facts. It went from 1,186 differences to none.
+- It checks engine figures for consistency only, not whether the projected damage or the advice is right.
+- A new test checks the exact text.
+
+### Files touched
+`src/services/review_facts.py` and `tests/test_review_facts.py`.
