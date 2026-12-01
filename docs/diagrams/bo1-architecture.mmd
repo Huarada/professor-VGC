@@ -7,7 +7,12 @@ flowchart TD
     calc --> worker["Node worker: Champions calculator"]
     truth --> context["Regulation-scoped Chaos and strategy adapters"]
     context --> sources["Firestore and official Smogon data"]
-    truth --> explain["LLM explanation with evidence and read-only tools"]
+    truth --> about{"Question about this game?"}
+    about -->|"yes or unclear"| catalog["Code writes the facts and their reasons"]
+    catalog --> choose["LLM selects fact IDs: one correction, then the top facts"]
+    choose --> render["Code writes the whole answer"]
+    render --> result
+    about -->|"clearly not: hypothetical, sets or metagame"| explain["LLM explanation with evidence and read-only tools"]
     explain --> guard["Rules and roster guard: at most one correction each"]
     guard --> checks{"Issues found by narration and advice checks?"}
     checks -->|"no"| result["AnalysisResult: answer, evidence, warnings and battle viewer"]

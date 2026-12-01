@@ -67,6 +67,6 @@ def test_service_asks_for_one_correction_when_another_turn_is_called_decisive() 
         parser=ShowdownReplayParser(), selector=LLMSelectionService(llm, prompts=PROMPTS),
         evidence=build_evidence(chaos), llm=llm, memory=InMemoryConversationMemory(), prompts=PROMPTS)
     replay = json.loads(_REPLAY.read_text(encoding="utf-8"))
-    result = service.analyze(AnalysisRequest(session_id="s", replay_json=replay, question="q"))
+    result = service.analyze(AnalysisRequest(session_id="s", replay_json=replay, question="What if they held other items?"))
     assert result.answer == right and not any("contradict" in w for w in result.regulation_warnings)
     assert "the engine computed turn 11" in llm.calls[-1]["messages"][-1].content

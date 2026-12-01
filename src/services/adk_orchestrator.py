@@ -217,10 +217,7 @@ class AdkAnalysisOrchestrator:
             session_service=self._session_service,
         )
 
-        explanation_instruction = (
-            f"{explanation_system_prompt(prompts, series=series)}\n\n"
-            f"{prompts.get('explanation_agent_addendum')}"
-        )
+        explanation_instruction = explanation_system_prompt(prompts, series=series, tools=True)
         self._explanation_agent = Agent(
             name="professorvgc_explanation",
             model=model,

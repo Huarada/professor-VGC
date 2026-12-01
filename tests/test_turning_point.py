@@ -87,10 +87,16 @@ def test_context_omits_the_field_without_a_log(sample_chaos_path: Path, sample_r
 def test_a_question_that_does_not_ask_what_decided_the_game_is_told_to_skip_the_section(sample_chaos_path: Path) -> None:
     llm = FakeLLM(json.dumps({"focus_species": [], "matchups": []}), "ok")
     service = _service(sample_chaos_path, llm)
-    service.analyze(AnalysisRequest(session_id="s", replay_json=_replay("2691414894"), question="Coach the losing player."))
+    service.analyze(AnalysisRequest(session_id="s", replay_json=_replay("2691414894"), question="What if they held other items?"))
     assert "write no Turning point section" in llm.calls[-1]["messages"][-1].content
-    service.analyze(AnalysisRequest(session_id="t", replay_json=_replay("2691414894"), question="Why did I lose?"))
-    assert "write no Turning point section" not in llm.calls[-1]["messages"][-1].content
+
+
+def test_a_game_review_prints_the_turning_point_only_when_asked(sample_chaos_path: Path) -> None:
+    service = _service(sample_chaos_path, FakeLLM(json.dumps({"focus_species": [], "matchups": []}), '{"fact_ids": ["P1"]}'))
+    coaching = service.analyze(AnalysisRequest(
+        session_id="s", replay_json=_replay("2691414894"), question="Coach the losing player."))
+    why = service.analyze(AnalysisRequest(session_id="t", replay_json=_replay("2691414894"), question="Why did I lose?"))
+    assert "Turning point" not in coaching.answer and "### Turning point\n**Turn 1.**" in why.answer
 
 
 def test_turning_point_intent() -> None:

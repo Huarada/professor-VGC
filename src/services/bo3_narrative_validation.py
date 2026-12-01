@@ -8,7 +8,7 @@ from pydantic import ValidationError
 from src.domain.narrative_claims import NarrativeClaimPlan, NarrativeDraft
 
 
-def _json_object(text: str) -> str:
+def json_object(text: str) -> str:
     """The JSON object in a reply, tolerating a code fence or a sentence before and after it."""
     candidate = text.strip()
     if candidate.startswith("```"):
@@ -24,7 +24,7 @@ def validate_draft(text: str, plan: NarrativeClaimPlan) -> tuple[NarrativeDraft 
     This is a constrained factual boundary, not a general semantic proof of every
     strategic interpretation. Unsupported unique-winning-move claims are disallowed.
     """
-    candidate = _json_object(text)
+    candidate = json_object(text)
     try:
         draft = NarrativeDraft.model_validate(json.loads(candidate, strict=False))  # raw newlines inside strings are harmless
     except (ValueError, ValidationError):

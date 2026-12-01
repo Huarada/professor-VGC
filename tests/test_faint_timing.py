@@ -95,7 +95,7 @@ def test_service_corrects_a_misplaced_faint_once(sample_chaos_path: Path) -> Non
     service = AnalysisService(
         parser=ShowdownReplayParser(), selector=LLMSelectionService(llm, prompts=PROMPTS),
         evidence=build_evidence(sample_chaos_path), llm=llm, memory=InMemoryConversationMemory(), prompts=PROMPTS)
-    result = service.analyze(AnalysisRequest(session_id="s", replay_json=replay, question="q"))
+    result = service.analyze(AnalysisRequest(session_id="s", replay_json=replay, question="What if they held other items?"))
     assert result.answer == right and not any("contradict" in w for w in result.regulation_warnings)
     corrected = llm.calls[-1]["messages"][-1].content
     assert "Dragonite fainted on turn 12" in corrected

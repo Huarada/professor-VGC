@@ -144,7 +144,7 @@ def test_shared_per_game_stage_checks_bo3_allocations_without_changing_bo1(sampl
     from tests.conftest import build_evidence
 
     assembler = build_evidence(sample_chaos_path)
-    req = AnalysisRequest(session_id="units", replay_raw_text=game(),
+    req = AnalysisRequest(session_id="units", replay_raw_text=game(), question="What if they held other items?",
                           series_context={"game": 1} if bo3 else None)
     state = assembler.prepare(ShowdownReplayParser(), req)
     evidence = assembler.assemble(request=req, game_state=state, selection=SelectionPlan(), history=[])

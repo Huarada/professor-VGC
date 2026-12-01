@@ -65,7 +65,7 @@ def _run(chaos_path: Path, llm: FakeLLM) -> Any:
         parser=ShowdownReplayParser(), selector=LLMSelectionService(llm, prompts=PROMPTS),
         evidence=build_evidence(chaos_path), llm=llm, memory=InMemoryConversationMemory(), prompts=PROMPTS)
     replay = json.loads(_REPLAY.read_text(encoding="utf-8"))
-    return service.analyze(AnalysisRequest(session_id="s", replay_json=replay, question="q"))
+    return service.analyze(AnalysisRequest(session_id="s", replay_json=replay, question="What if they held other items?"))
 
 
 def test_service_retries_once_with_the_correction(sample_chaos_path: Path) -> None:

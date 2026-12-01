@@ -6881,7 +6881,8 @@ Farigiraf. Advice with a move the Pokemon never used came next: CLAUDE.md §8 al
 ### Results
 On `claims.json` (development data), the checks now remove 14 of 35 errors, up from 8, and still flag 0 of 20 correct claims:
 advice 8 of 13, attribution 6 of 15. On 361 stored BO1 answers, the changed rules add 14 flags and remove none. All 14 were checked
-against the log: 9 wrong-side switches, 4 moves never used and 1 Protect already used. A first draft also bound a move to the last
+against the log: 9 wrong-side switches, 4 moves never used and 1 Protect already used. (The 4 moves and one
+advised player were confirmed independently only after the merge. The conclusion did not change.) A first draft also bound a move to the last
 Pokemon before it; on the stored answers this gave 10 false positives, so it was narrowed as described. An existing test caught a
 false positive of the new Protect form ("consider replacing Protect on X"), so it requires "use Protect on X".
 
@@ -6898,3 +6899,88 @@ Causality, calculation, certainty and BO3 errors are still not caught.
 ### Files touched
 `src/services/{advice_scope,advice_claims,answer_checks,ground_truth}.py`, `scripts/{coaching_checkup,coaching_testbench}.py`,
 `scripts/reference_set/score_claims.py`, tests, `.claude/CLAUDE.md`.
+
+## ADR-097 — BO1 reviews are written by code; the model only selects the facts
+
+Status: accepted (2026-12-01). The user chose this format. Third step of the coaching-fidelity work (audit P0-2b).
+
+### Context
+After ADR-096, 21 of the 35 labelled errors still passed every check. Their wording varies too much for one rule per phrase
+(ADR-010, ADR-092). Two prototypes on the 22 development games (gpt-4o-mini, one run each) let the model select facts from a
+catalog and add a comment:
+
+- **Comments limited to names and numbers in the facts:** of 85 points, 23 were flagged automatically (possibly with false
+  alarms). Reading found at least 20 more with clear errors, such as "secure a KO" next to a guaranteed 2HKO, swapped sides and
+  plays already made.
+- **Comments with no names, numbers or KO claims:** of 135 points, 67 comments were rejected. Most of the rest were generic.
+
+Only the text written by code was reliable. The user chose facts and reasons written by code, with no free comment.
+
+### Decision
+- **Catalog** (`services/review_facts.py`): key plays, lost actions, changes, the result, the turning point and the leads. Each
+  fact has a computed reason. The advice is for the players the question names. Otherwise it is for both players if the question
+  says so, or else for the loser.
+- **The model only selects:** it returns `{"fact_ids": [...]}`. Unknown ids are dropped. An unusable reply gets one correction, then
+  the most important facts are used. `review_answer.py` writes the whole answer. It always shows the turning turn's main play when
+  the question asks about it, and the top advice if there is any. With no facts, the model is not called.
+- **Advice rules:** an engine alternative is not advice by itself. Without these rules, the 22 games had 129 defensive options
+  and 1,515 alternatives.
+  - *Another move or target:* only if the engine's KO text is exactly "guaranteed OHKO", the move used knocked out no opponent
+    and was not a guaranteed OHKO itself. It is left out if:
+    - the move is conditional, delayed, below 80% accuracy without the right weather, or could hit its own partner;
+    - the target fainted, was hit earlier or had used Substitute, or an opponent switched in, redirected or guarded that turn;
+    - the Pokemon may have been locked or restricted, or held a Choice item;
+    - the replacement could change who acts first. A status or priority move is replaced only if no opponent acted later.
+  - *Protect:* only if it would have blocked the exact move that knocked the Pokemon out later that turn, and the Pokemon had not
+    used a Protect-type move on the turn before. *Switch:* only if the Pokemon was knocked out later that turn, was not known to be
+    trapped, and the projected damage is above 0%. 0% only means that no move able to hit the switch-in was shown.
+  - Neither a move nor an option is advised when the action itself knocked out an opponent.
+  - *Speed control:* never on the last turn or for a Pokemon that fainted that turn, and each piece of advice appears once.
+  - *Leads:* a turn-1 switch option with all four leads on the field, no field conditions and the lead at full HP.
+  - *Main threat:* the opposing Pokemon whose moves made at least two knockouts.
+- **Routing** (`reviews_this_game`): questions about the game are the default. Only questions clearly about something else
+  (hypotheticals, matchups, sets or the metagame) keep free text, the agents' tools (ADR-028) and the checks from ADR-095 and 096.
+- **Prompt leak fixed:** `explanation_agent_addendum.txt`, used in every mode, held a copy of the BO3 contract. It was removed. The BO3
+  file already had the same text. `explanation_system_prompt` now puts the tool rules before the mode's rules, so each mode's
+  contract still comes last.
+
+### Validation (development data; the frozen cases were not used)
+- **Independent log reader:** in 260 games, it checked 3,287 moves, 1,299 knockouts and 1,257 loss counts in the facts. It also
+  checked 58 replaced moves and 65 later knockouts in the advice. All 21 disagreements are in 4 games whose log reveals a
+  Zoroark's Illusion, which the reader cannot resolve (ADR-094). They do not show which side is right. The other 256 games have
+  none. This does not check damage, reasons based on engine projections, or whether advice is good.
+- **Reading the advice:** the first rules gave 40 suggestions in the 22 games. Reading them showed bad advice, such as replacing
+  Protect with a slower attack. The stricter rules left 19, and 11 games had none. With the main-threat fact, all 22 have at least
+  one. In 100 games, reading the advice (not the main threats) led to the 0%, full-HP and accuracy rules. Of the 260 games, 245
+  have at least one change, in a run where advice could be for either player.
+- **Full product (ADK, gpt-4o-mini) on the 22 games:** before the prompt fix, only 1 of 22 first replies was usable, because 21
+  used the BO3 key `claim_ids`. The other 21 needed a second paid call. After it, all 22 were usable on the first call. No run
+  used the fallback. The turning-turn rule was added after these runs and is covered by tests. The existing text checks, without
+  the KO and switch checks, found nothing in the 22 answers.
+- **BO3 after the prompt change:** one live series had no contract rejection and no fallback. This shows that the contract works.
+  It does not show that quality is unchanged.
+
+### Alternatives considered
+- Verified facts plus an "Interpretation (not verified)" section: rejected by the user, because it could still be wrong.
+- Keeping free text and adding checks: rejected by the user and for the reasons in ADR-092.
+- Code selects everything, with no model: kept only as the fallback, because it cannot follow the question.
+- Falling back to free text when the catalog fails: rejected because it would bring the errors back without notice.
+- Using code-written reviews for every question: rejected because it would remove hypotheticals, sets and metagame questions.
+
+### Consequences
+A BO1 review cannot contain a claim made up by the model. It can still be wrong if the parser, the engine, an assumed set or a
+rule is wrong, and the model can select facts that are less useful. Selection was read in some answers but not scored.
+
+- **Language:** these answers are in English even when the question is not. Free text answered in the question's language.
+- **Style and coverage:** answers are less conversational. Many sound plans have no rule, so they are not suggested.
+- **Not modelled:** the list of priority moves does not cover every ability that changes priority (such as Gale Wings or
+  Triage). Unrevealed items, such as Focus Sash, can still make a projected KO wrong.
+- **Routing uses keywords**, so a mixed or unusual question can take the wrong path. Free text can still contain errors.
+- **`claims.json`** labels model prose, so `score_claims` now measures only free-text checks. The checkup and testbench also
+  read prose and need to be redesigned for this format (next task).
+- BO3 free text is unchanged.
+
+### Files touched
+`src/domain/{review_facts,models}.py`, `src/services/{review_facts,review_answer,ground_truth,analysis_service}.py`,
+`src/services/{adk_orchestrator,langchain_orchestrator,bo3_narrative_validation}.py`, the BO1 and agent prompts, tests, README,
+architecture docs and the BO1 diagram, `.claude/CLAUDE.md` and the architect skill.

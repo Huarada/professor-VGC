@@ -1,0 +1,78 @@
+"""Turn the model's choice of fact ids into a BO1 answer written entirely by code (ADR-097)."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, ValidationError
+
+from src.domain.review_facts import WHOLE_GAME, FactSection, ReviewCatalog, ReviewFact
+from src.services.bo3_narrative_validation import json_object
+
+_SECTION_LIMITS: dict[FactSection, int] = {"key_plays": 3, "lost_actions": 2, "changes": 3}
+_CORRECTION = ('CORRECTION: return exactly one JSON object {"fact_ids": ["ID", ...]} with ids from review_catalog.facts, '
+               "and nothing else.")
+_LIMITS = ("*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: "
+           "it does not predict what the opponent would have done next.*")
+
+
+class _Choice(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    fact_ids: list[str]
+
+
+def prompt_catalog(catalog: ReviewCatalog) -> dict[str, Any]:
+    """What the model reads: the facts to choose from, and what the answer already prints."""
+    return catalog.model_dump(mode="json", exclude={"facts": {"__all__": {"player"}}})
+
+
+def review_answer(explain: Callable[[str], str], catalog: ReviewCatalog) -> str:
+    """Ask for fact ids, correct once, then fall back to the most important facts. The model's text is never printed."""
+    if not catalog.facts:
+        return render_review(catalog, ())  # nothing to choose from, such as a forfeit before the first move
+    for correction in ("", _CORRECTION):
+        chosen = _chosen(explain(correction), catalog)
+        if chosen:
+            return render_review(catalog, chosen)
+    return render_review(catalog, catalog.facts)
+
+
+def _chosen(reply: str, catalog: ReviewCatalog) -> tuple[ReviewFact, ...]:
+    try:
+        wanted = set(_Choice.model_validate(json.loads(json_object(reply))).fact_ids)
+    except (ValueError, ValidationError):
+        return ()
+    return tuple(fact for fact in catalog.facts if fact.id in wanted)
+
+
+def render_review(catalog: ReviewCatalog, chosen: tuple[ReviewFact, ...]) -> str:
+    """The answer, in turn order within each section. The turning turn's main play is always shown. If no
+    available advice was chosen, the top advice is added."""
+    who = " and ".join(catalog.advised)
+    titles: dict[FactSection, str] = {
+        "key_plays": "Key plays", "lost_actions": "Lost actions", "changes": f"What {who} could change"}
+    parts = [f"### Result\n{catalog.result}"]
+    if catalog.turning_point:
+        parts.append(f"### Turning point\n{catalog.turning_point}")
+    if catalog.lead_note:
+        parts.append(f"### Leads\n{catalog.lead_note}")
+    for section, title in titles.items():
+        available = [fact for fact in catalog.facts if fact.section == section]
+        picked = [fact for fact in available if fact in chosen]
+        if section == "key_plays" and catalog.turning_turn:
+            decider = [fact for fact in available if fact.turn == catalog.turning_turn][:1]
+            picked = decider + [fact for fact in picked if fact not in decider]
+        picked = picked[:_SECTION_LIMITS[section]]
+        if section == "changes" and not picked:
+            picked = available[:1]
+        if picked:
+            lines = [f"- **{'Whole game' if fact.turn == WHOLE_GAME else f'Turn {fact.turn}'}:** {fact.text} "
+                     f"**Why:** {fact.reason}" for fact in sorted(picked, key=lambda fact: fact.turn)]
+            parts.append(f"### {title}\n" + "\n".join(lines))
+        elif section == "changes":
+            parts.append(f"### {title}\nNo change passed the engine's rules for this game. "
+                         "That does not mean every play was the best one.")
+    return "\n\n".join([*parts, _LIMITS])

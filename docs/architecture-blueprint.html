@@ -70,7 +70,12 @@ svg { max-width: none !important; }
     calc --&gt; worker[&quot;Node worker: Champions calculator&quot;]
     truth --&gt; context[&quot;Regulation-scoped Chaos and strategy adapters&quot;]
     context --&gt; sources[&quot;Firestore and official Smogon data&quot;]
-    truth --&gt; explain[&quot;LLM explanation with evidence and read-only tools&quot;]
+    truth --&gt; about{&quot;Question about this game?&quot;}
+    about --&gt;|&quot;yes or unclear&quot;| catalog[&quot;Code writes the facts and their reasons&quot;]
+    catalog --&gt; choose[&quot;LLM selects fact IDs: one correction, then the top facts&quot;]
+    choose --&gt; render[&quot;Code writes the whole answer&quot;]
+    render --&gt; result
+    about --&gt;|&quot;clearly not: hypothetical, sets or metagame&quot;| explain[&quot;LLM explanation with evidence and read-only tools&quot;]
     explain --&gt; guard[&quot;Rules and roster guard: at most one correction each&quot;]
     guard --&gt; checks{&quot;Issues found by narration and advice checks?&quot;}
     checks --&gt;|&quot;no&quot;| result[&quot;AnalysisResult: answer, evidence, warnings and battle viewer&quot;]
