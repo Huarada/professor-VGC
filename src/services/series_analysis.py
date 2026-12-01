@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import json
 import time
 import uuid
@@ -14,6 +15,7 @@ from src.domain.bo3_inference.models import Bo3InferenceEvidence
 from src.domain.bo3_inference.narration import coaching_context
 from src.domain.champions import forbidden_references, require_champions_format
 from src.domain.exceptions import (
+    ContextTooLargeError,
     LLMProviderError,
     SeriesValidationError,
     UnsupportedRulesError,
@@ -43,7 +45,12 @@ from src.domain.series import (
     Bo3ReviewTiming,
     SeriesGameEvidence,
 )
-from src.services.bo3_claim_plan import build_claim_plan, prompt_claim_plan
+from src.services.bo3_claim_plan import (
+    TOO_LARGE_NOTICE,
+    build_claim_plan,
+    prompt_claim_plan,
+    render_claim_plan,
+)
 from src.services.bo3_evidence_publication import publish_to
 from src.services.bo3_inference.coordinator import Bo3InferenceCoordinator
 from src.services.bo3_prompt_context import (
@@ -55,6 +62,9 @@ from src.services.bo3_review_telemetry import ReviewProfiler, active_review
 from src.services.explanation import explain_bo3
 from src.services.ground_truth import build_result, parse_replay
 from src.services.regulation_guard import RegulationGuard
+
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def _identity(name: str) -> str:
@@ -355,7 +365,13 @@ class Bo3AnalysisService:
         plan = build_claim_plan(final_checkpoint, request.question, inferred.damage_citations) if final_checkpoint is not None and inferred else None
         if plan is not None:
             payload["verified_claim_plan"] = prompt_claim_plan(plan)
-        compact_payload = compact_bo3_context(dict(coaching_context(payload)))
+        try:
+            compact_payload = compact_bo3_context(dict(coaching_context(payload)))
+        except ContextTooLargeError:
+            if plan is None:
+                raise  # without verified findings there is nothing to show instead
+            _LOGGER.warning("The BO3 series summary did not fit the context limit; only verified findings are shown")
+            return render_claim_plan(plan, tuple(claim.id for claim in plan.claims), notice=TOO_LARGE_NOTICE), plan
 
         def explain(correction: str) -> str:
             self._report("Stage 3 of 3 — Revising the series explanation against the battle evidence..." if correction else

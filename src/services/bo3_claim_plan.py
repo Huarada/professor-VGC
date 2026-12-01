@@ -85,11 +85,16 @@ def build_claim_plan(checkpoint: InferenceCheckpoint, question: str,
         claims=tuple(claims), required_claim_ids=tuple(required), limitations=tuple(limitations))
 
 
-def render_claim_plan(plan: NarrativeClaimPlan, selected: tuple[str, ...], analysis: str = "", *, fallback: bool = False) -> str:
-    """Render fact values from the approved catalog, never the model's prose."""
-    lines = []
-    if fallback:
-        lines.append("The generated explanation did not pass evidence validation. The verified findings are shown below.")
+REJECTED_NOTICE = "The generated explanation did not pass evidence validation. The verified findings are shown below."
+TOO_LARGE_NOTICE = ("This series has more evidence than the app can send to the AI model, so there is no series analysis. "
+                    "The verified findings are shown below, and each game has its own review.")
+
+
+def render_claim_plan(
+    plan: NarrativeClaimPlan, selected: tuple[str, ...], analysis: str = "", *, notice: str = "",
+) -> str:
+    """Render fact values from the approved catalog, never the model's prose. ``notice`` says why there is no analysis."""
+    lines = [notice] if notice else []
     if analysis.strip():
         lines.extend(["**Strategic interpretation**", analysis.strip()])
     lines.append("**Verified teamsheet and spread findings**")

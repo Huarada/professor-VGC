@@ -341,6 +341,7 @@ def run_case(case: Case, container: Any, judge_llm: Any, claim_llm: Any, args: a
     from src.domain.models import AnalysisRequest
     from src.domain.series import Bo3AnalysisRequest
     from src.services.answer_checks import advice_issues
+    from src.services.bo3_claim_plan import TOO_LARGE_NOTICE
     from src.services.answer_checks import narration_issues
     from src.services.side_attribution import owners_by_species
     from scripts.battle_log import read_battle
@@ -426,6 +427,7 @@ def run_case(case: Case, container: Any, judge_llm: Any, claim_llm: Any, args: a
         "figures_outside_evidence": figures_outside_evidence(" ".join(texts), evidence_text),
         "validation_rejections": rejections.reasons,
         "fallback_notice": "did not pass evidence validation" in answer.lower(),
+        "too_large_notice": TOO_LARGE_NOTICE in answer,
         "judge": None if args.no_judge else judge(
             judge_llm, question, answer, evidence,
             usage=usage_evidence(result.meta_context) if case.mode == "bo1" else "",

@@ -7,7 +7,7 @@ import json
 from collections import Counter
 from typing import Any
 
-from src.domain.exceptions import LLMProviderError
+from src.domain.exceptions import ContextTooLargeError
 from src.services.bo3_context_encoding import share_evidence
 
 CONTEXT_BYTES = 100_000
@@ -25,7 +25,7 @@ def checked_bo3_message(text: str) -> str:
     """Fail locally rather than pay for an overlarge provider request."""
     size = len(text.encode("utf-8"))
     if size > MESSAGE_BYTES:
-        raise LLMProviderError(
+        raise ContextTooLargeError(
             f"The BO3 explanation input is too large ({size:,} bytes; limit {MESSAGE_BYTES:,}). "
             "Use a shorter question. This is an application context limit, not an API quota error."
         )
@@ -148,7 +148,7 @@ def _fit_context(context: dict[str, Any]) -> dict[str, Any]:
     packed = share_evidence(context) if "bo3_evidence_encoding" not in context else context
     size = len(encode_context(packed).encode("utf-8"))
     if size > CONTEXT_BYTES:
-        raise LLMProviderError(
+        raise ContextTooLargeError(
             f"The BO3 evidence exceeds the explanation context budget after compaction "
             f"({size:,} bytes; limit {CONTEXT_BYTES:,}). This is an application context limit, not an API quota error; "
             "chronological evidence was not truncated."
@@ -157,7 +157,28 @@ def _fit_context(context: dict[str, Any]) -> dict[str, Any]:
 
 
 def compact_bo3_context(context: dict[str, Any]) -> dict[str, Any]:
-    """Keep chronological facts and trusted bounds; omit duplicated diagnostics."""
+    """Keep chronological facts and trusted bounds; omit duplicated diagnostics.
+
+    Only if that still does not fit, leave out earlier spread checkpoints: first those before each game, then all but
+    the last one, which holds every interval narrowed so far (ADR-108). What is left out is always declared.
+    """
+    try:
+        return _compact(context)
+    except ContextTooLargeError:
+        findings = context.get("trusted_stat_spread_findings")
+        if not isinstance(findings, list) or len(findings) < 2:
+            raise
+    after_games = [entry for entry in findings[:-1] if entry.get("phase") == "after_game"]
+    for kept in ([*after_games, findings[-1]], [findings[-1]]):
+        try:
+            return _compact({**context, "trusted_stat_spread_findings": kept}, omitted_checkpoints=len(findings) - len(kept))
+        except ContextTooLargeError:
+            if len(kept) == 1:
+                raise
+    raise AssertionError("The last reduction must return or raise")
+
+
+def _compact(context: dict[str, Any], *, omitted_checkpoints: int = 0) -> dict[str, Any]:
     result = copy.deepcopy(context)
     if "context_compaction" in result:
         return _fit_context(result)
@@ -196,6 +217,9 @@ def compact_bo3_context(context: dict[str, Any]) -> dict[str, Any]:
         "damage_check_columns": list(DAMAGE_COLUMNS),
         "projected_damage_is_conditioned_on_assumed_sets": True,
     }
+    if omitted_checkpoints:
+        result["context_compaction"]["spread_checkpoints_omitted"] = omitted_checkpoints
+        result["context_compaction"]["kept_checkpoints_never_justify_decisions_before_them"] = True
     packed = _pack_turns(result)
     if len(encode_context(packed).encode("utf-8")) <= CONTEXT_BYTES:
         return _fit_context(packed)
