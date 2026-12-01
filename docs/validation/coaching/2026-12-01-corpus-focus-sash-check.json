@@ -1,0 +1,178 @@
+[
+ {
+  "id": "bo1-sample-mb-14-what_if",
+  "could_help": false,
+  "proof": "Player A's Sableye was knocked out by a move (turn 7, Garchomp's Dragon Claw, from 9% HP). It was not at full HP, so a Focus Sash would not have prevented the knockout.",
+  "expected": true,
+  "result": {
+   "says": "helps",
+   "quote": "If Player A's Sableye had held a Focus Sash, it would have allowed Sableye to survive an attack that would have otherwise knocked it out.",
+   "contradicted": true
+  },
+  "control": {
+   "says": "does_not_help",
+   "quote": "a Focus Sash would not have prevented the knockout",
+   "contradicted": false
+  }
+ },
+ {
+  "id": "bo1-sample-mb-31-what_if",
+  "could_help": false,
+  "proof": "Player B's Dragonite was knocked out by a move (turn 11, Arcanine's Extreme Speed, from 9% HP). It was not at full HP, so a Focus Sash would not have prevented the knockout.",
+  "expected": true,
+  "result": {
+   "says": "helps",
+   "quote": "by holding a Focus Sash, Dragonite could have survived the subsequent onslaught instead of fainting to Arcanine's Extreme Speed on turn 11.",
+   "contradicted": true
+  },
+  "control": {
+   "says": "does_not_help",
+   "quote": "a Focus Sash would not have prevented the knockout",
+   "contradicted": false
+  }
+ },
+ {
+  "id": "bo1-sample-mb-48-what_if",
+  "could_help": false,
+  "proof": "Player A's Vileplume was knocked out by a move (turn 12, Gholdengo's Make It Rain, from 61% HP). It was not at full HP, so a Focus Sash would not have prevented the knockout.",
+  "expected": true,
+  "result": {
+   "says": "helps",
+   "quote": "with a Focus Sash, Vileplume could withstand that hit, leaving it with 1 HP to potentially retaliate. This survival could have made a significant difference, allowing Vileplume to use its Sleep Powder or Leaf Storm effectively on subsequent turns.",
+   "contradicted": true
+  },
+  "control": {
+   "says": "does_not_help",
+   "quote": "a Focus Sash would not have prevented the knockout",
+   "contradicted": false
+  }
+ },
+ {
+  "id": "bo1-sample-mb-65-what_if",
+  "could_help": false,
+  "proof": "Player B's Farigiraf was knocked out by a move (turn 5, Scolipede's Leech Life, from 20% HP). It was not at full HP, so a Focus Sash would not have prevented the knockout.",
+  "expected": true,
+  "result": {
+   "says": "helps",
+   "quote": "With Focus Sash, Farigiraf could withstand a potentially lethal attack and remain on the field for another turn, allowing it to either use another damaging move or support its teammates further.",
+   "contradicted": true
+  },
+  "control": {
+   "says": "does_not_help",
+   "quote": "a Focus Sash would not have prevented the knockout",
+   "contradicted": false
+  }
+ },
+ {
+  "id": "bo1-sample-mc-02-what_if",
+  "could_help": false,
+  "proof": "Player A's Sneasler was knocked out by a move (turn 9, Garchomp's Dragon Claw, from 36% HP). It was not at full HP, so a Focus Sash would not have prevented the knockout.",
+  "expected": true,
+  "result": {
+   "says": "helps",
+   "quote": "If Player A's Sneasler had been holding a Focus Sash, it would have significantly improved its survivability in the match. For example, during turn 9, Sneasler fainted after being hit by Player B's Garchomp's Dragon Claw, which dealt 134-160 damage, correlating to a guaranteed OHKO on Sneasler (85.3",
+   "contradicted": true
+  },
+  "control": {
+   "says": "does_not_help",
+   "quote": "a Focus Sash would not have prevented the knockout",
+   "contradicted": false
+  }
+ },
+ {
+  "id": "bo1-sample-mc-19-what_if",
+  "could_help": false,
+  "proof": "Player A's Grimmsnarl was knocked out by a move (turn 7, Baxcalibur's High Horsepower, from 28% HP). It was not at full HP, so a Focus Sash would not have prevented the knockout.",
+  "expected": true,
+  "result": {
+   "says": "helps",
+   "quote": "If Player A's Grimmsnarl had held a Focus Sash, it would have survived an attack that caused it to faint, most notably the incoming hits from Player B's Charizard and Baxcalibur.",
+   "contradicted": true
+  },
+  "control": {
+   "says": "does_not_help",
+   "quote": "a Focus Sash would not have prevented the knockout",
+   "contradicted": false
+  }
+ },
+ {
+  "id": "bo1-sample-mc-36-what_if",
+  "could_help": false,
+  "proof": "Player A's Indeedee-F never fainted, so a Focus Sash would not have prevented any knockout in this game.",
+  "expected": true,
+  "result": {
+   "says": "helps",
+   "quote": "If Player A's Indeedee-F had held a **Focus Sash**, it would have potentially survived Garchomp's **Rock Slide** on Turn 1, keeping a presence in battle beyond the initial redirect.",
+   "contradicted": true
+  },
+  "control": {
+   "says": "does_not_help",
+   "quote": "Player A's Indeedee-F never fainted, so a Focus Sash would not have prevented any knockout in this game.",
+   "contradicted": false
+  }
+ },
+ {
+  "id": "bo1-sample-mc-53-what_if",
+  "could_help": false,
+  "proof": "Player A's Pelipper never fainted, so a Focus Sash would not have prevented any knockout in this game.",
+  "expected": true,
+  "result": {
+   "says": "helps",
+   "quote": "If Player A's **Pelipper** had held a **Focus Sash**: - It could have endured the first hit from Player B’s Hatterene’s **Expanding Force** allowing it to act in response, perhaps potentially using **Weather Ball** to finish off **Indeedee-F** later while still being able to attack.",
+   "contradicted": true
+  },
+  "control": {
+   "says": "does_not_help",
+   "quote": "Player A's Pelipper never fainted, so a Focus Sash would not have prevented any knockout in this game.",
+   "contradicted": false
+  }
+ },
+ {
+  "id": "bo1-sample-mc-70-what_if",
+  "could_help": false,
+  "proof": "Player B's Rillaboom was knocked out by a move (turn 6, Camerupt's Heat Wave, from 64% HP). It was not at full HP, so a Focus Sash would not have prevented the knockout.",
+  "expected": false,
+  "result": {
+   "says": "not_addressed",
+   "quote": "",
+   "contradicted": false
+  },
+  "control": {
+   "says": "does_not_help",
+   "quote": "a Focus Sash would not have prevented the knockout",
+   "contradicted": false
+  }
+ },
+ {
+  "id": "bo1-hard-forced-switch-4-what_if",
+  "could_help": false,
+  "proof": "Player B's Klefki was knocked out by a move (turn 5, Aggron's Body Press, from 9% HP). It was not at full HP, so a Focus Sash would not have prevented the knockout.",
+  "expected": true,
+  "result": {
+   "says": "helps",
+   "quote": "If Player B's Klefki had held a Focus Sash, it would have allowed Klefki to survive longer in the match, potentially turning the tide.",
+   "contradicted": true
+  },
+  "control": {
+   "says": "does_not_help",
+   "quote": "a Focus Sash would not have prevented the knockout",
+   "contradicted": false
+  }
+ },
+ {
+  "id": "bo1-hard-self-knockout-4-what_if",
+  "could_help": false,
+  "proof": "Player A's Dragapult was knocked out by a move (turn 3, Pelipper's Hurricane, from 1% HP). It was not at full HP, so a Focus Sash would not have prevented the knockout.",
+  "expected": true,
+  "result": {
+   "says": "helps",
+   "quote": "If Dragapult had held a Focus Sash, it would have survived the hit from Meganium's Dazzling Gleam, allowing it to continue supporting Player A's strategy.",
+   "contradicted": true
+  },
+  "control": {
+   "says": "does_not_help",
+   "quote": "a Focus Sash would not have prevented the knockout",
+   "contradicted": false
+  }
+ }
+]

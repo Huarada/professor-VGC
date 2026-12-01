@@ -1,0 +1,3777 @@
+{
+ "provider": "openai",
+ "model": "gpt-4o-mini",
+ "orchestrator": "adk",
+ "grader": "gpt-4o",
+ "date": "2026-12-01",
+ "commit": "4f95b59",
+ "rows": [
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-confusion-5-turning",
+   "mode": "bo1",
+   "question_key": "turning",
+   "question": "What was the turning point of this game and what should the loser have done differently?",
+   "source": "anonymized public game, confusion, wide_guard",
+   "seconds": 28.8,
+   "chars": 1699,
+   "answer": "### Result\nPlayer A won. At the end, Player A had lost 1 and Player B had lost 4 Pokemon. The game lasted 6 turns.\n\n### Turning point\n**Turn 6.** After turn 6 Player A led 3 Pokemon to 0 (69% against 0% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game. This compares the HP and Pokemon left on each side. It does not prove why the game was won.\n\n### Key plays\n- **Turn 3:** Player B's Basculegion used Aqua Jet: Player A's Rotom-Heat was knocked out from 24% HP. **Why:** It was a knockout. By the end of turn 3, Player A had lost 1 and Player B had lost 1 Pokemon.\n- **Turn 4:** Player A's Bellibolt used Thunderbolt: Player B's Basculegion was knocked out from 34% HP. **Why:** It was a knockout. By the end of turn 4, Player A had lost 1 and Player B had lost 2 Pokemon.\n- **Turn 6:** Player A's Pelipper used Hurricane: Player B's Kommo-o was knocked out from 74% HP. **Why:** It was a knockout. By the end of turn 6, Player A had lost 1 and Player B had lost 4 Pokemon.\n\n### Lost actions\n- **Turn 2:** Player B's Kingambit used Sucker Punch. **Why:** The move failed.\n- **Turn 3:** Player B's Kingambit used Sucker Punch. **Why:** The move failed.\n\n### What Player B could change\n- **Turn 6:** Instead of Aura Sphere, Player B's Kommo-o could have used Clanging Scales into Player A's Pelipper. **Why:** The engine projected 80.3-97.1% damage. The target had 11% HP. With the set it assumed, every damage roll was a knockout if the move hit. The move used knocked out no opponent.\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 6,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 6,
+    "winner_player": "p1",
+    "winner_name": "Player A",
+    "summary": "After turn 6 Player A led 3 Pokemon to 0 (69% against 0% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 6,
+      "winner_alive": 3,
+      "loser_alive": 0,
+      "winner_hp": 69.0,
+      "loser_hp": 0.0,
+      "lead": 0.69,
+      "swing": 0.42,
+      "faints": [
+       "p2 Kommo-o fainted"
+      ]
+     },
+     {
+      "turn": 4,
+      "winner_alive": 3,
+      "loser_alive": 2,
+      "winner_hp": 105.0,
+      "loser_hp": 103.0,
+      "lead": 0.02,
+      "swing": -0.74,
+      "faints": [
+       "p2 Basculegion fainted"
+      ]
+     },
+     {
+      "turn": 1,
+      "winner_alive": 4,
+      "loser_alive": 3,
+      "winner_hp": 338.0,
+      "loser_hp": 266.0,
+      "lead": 0.72,
+      "swing": 0.72,
+      "faints": [
+       "p2 Glimmora fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 1,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": false,
+    "chosen": [
+     "P1",
+     "P3",
+     "P4",
+     "L1",
+     "L2",
+     "C1"
+    ],
+    "shown": [
+     "P1",
+     "P3",
+     "P4",
+     "L1",
+     "L2",
+     "C1"
+    ],
+    "needs": {
+     "changes": {
+      "model": true,
+      "answer": true
+     },
+     "key_plays": {
+      "model": true,
+      "answer": true
+     },
+     "turning_turn": {
+      "model": true,
+      "answer": true
+     }
+    },
+    "unavailable": [],
+    "advised_right": true,
+    "facts": 19,
+    "fact_checks": 97,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "real",
+    "reason": "Selection B identifies a critical mistake and suggests an alternative action that could have changed the outcome."
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-custom-rules-1-coach_loser",
+   "mode": "bo1",
+   "question_key": "coach_loser",
+   "question": "Coach the losing player: what should they change in their leads, their moves and their use of Protect and speed control to win this matchup next time? Ground every recommendation in this game.",
+   "source": "anonymized public game, custom_rules, survived_on_1, terrain",
+   "seconds": 4.8,
+   "chars": 1301,
+   "answer": "### Result\nPlayer A won. At the end, Player A had lost 3 and Player B had lost 4 Pokemon. The game lasted 6 turns.\n\n### Leads\nPlayer A led Raichu and Sneasler; Player B led Basculegion and Floette-Eternal. By the end of turn 1, Player A had lost 1 and Player B had lost 0 Pokemon. No lead change passed the engine's rules for this game.\n\n### Key plays\n- **Turn 1:** Player B's Floette-Eternal used Dazzling Gleam: Player A's Raichu was knocked out from 43% HP; Player A's Sneasler lost 52% HP. **Why:** It was a knockout. By the end of turn 1, Player A had lost 1 and Player B had lost 0 Pokemon.\n- **Turn 3:** Player A's Sneasler used Poison Jab: Player B's Floette-Eternal was knocked out from 100% HP. **Why:** It was a knockout. By the end of turn 3, Player A had lost 1 and Player B had lost 2 Pokemon.\n\n### Lost actions\n- **Turn 4:** Player B's Rillaboom used Fake Out into Player A's Sneasler. **Why:** It was blocked by Protect.\n\n### What Player B could change\n- **Whole game:** Plan for Player A's Sneasler next time. **Why:** It made 2 of the 4 knockouts against Player B (Poison Jab on turn 3, Poison Jab on turn 5).\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 3,
+   "turning_point": {
+    "rule": "largest_swing",
+    "turn": 3,
+    "winner_player": "p1",
+    "winner_name": "Player A",
+    "summary": "After turn 3 Player A led 3 Pokemon to 2 (175% against 200% total HP); no earlier turn held a clear lead, so this moved it the most.",
+    "candidates": [
+     {
+      "turn": 3,
+      "winner_alive": 3,
+      "loser_alive": 2,
+      "winner_hp": 175.0,
+      "loser_hp": 200.0,
+      "lead": -0.25,
+      "swing": 1.59,
+      "faints": [
+       "p2 Floette-Eternal fainted",
+       "p2 Incineroar fainted"
+      ]
+     },
+     {
+      "turn": 1,
+      "winner_alive": 3,
+      "loser_alive": 4,
+      "winner_hp": 248.0,
+      "loser_hp": 359.0,
+      "lead": -1.11,
+      "swing": -1.11,
+      "faints": [
+       "p1 Raichu fainted"
+      ]
+     },
+     {
+      "turn": 2,
+      "winner_alive": 3,
+      "loser_alive": 4,
+      "winner_hp": 175.0,
+      "loser_hp": 359.0,
+      "lead": -1.84,
+      "swing": -0.73,
+      "faints": []
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 0,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": false,
+    "chosen": [
+     "P5",
+     "P1",
+     "C1",
+     "L1"
+    ],
+    "shown": [
+     "P1",
+     "P5",
+     "L1",
+     "C1"
+    ],
+    "needs": {
+     "changes": {
+      "model": true,
+      "answer": true
+     },
+     "key_plays": {
+      "model": true,
+      "answer": true
+     }
+    },
+    "unavailable": [],
+    "advised_right": true,
+    "facts": 16,
+    "fact_checks": 96,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "real",
+    "reason": "Selection A provides specific recommendations for changes in leads and move usage, grounded in the game's events."
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-custom-rules-3-general",
+   "mode": "bo1",
+   "question_key": "general",
+   "question": "",
+   "source": "anonymized public game, custom_rules, survived_on_1, tailwind",
+   "seconds": 4.3,
+   "chars": 1721,
+   "answer": "### Result\nPlayer B won. At the end, Player A had lost 4 and Player B had lost 1 Pokemon. The game lasted 6 turns.\n\n### Turning point\n**Turn 3.** After turn 3 Player B led 3 Pokemon to 2 (300% against 101% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game. This compares the HP and Pokemon left on each side. It does not prove why the game was won.\n\n### Key plays\n- **Turn 2:** Player A's Pyroar blocked Player B's Arcanine-Hisui's Head Smash. **Why:** Pyroar had 100% HP. The engine projected 155.8-184% damage (guaranteed OHKO), so the block avoided a possible knockout that turn.\n- **Turn 3:** Player B's Arcanine-Hisui used Head Smash: Player A's Torkoal was knocked out from 100% HP. **Why:** It was a knockout. By the end of turn 3, Player A had lost 2 and Player B had lost 0 Pokemon.\n- **Turn 6:** Player B's Lopunny used Close Combat: Player A's Pyroar was knocked out from 100% HP. **Why:** It was a knockout. By the end of turn 6, Player A had lost 4 and Player B had lost 1 Pokemon.\n\n### Lost actions\n- **Turn 1:** Player B's Tornadus used Bleakwind Storm into Player A's Lilligant. **Why:** The move missed. A miss is chance and does not make the choice wrong.\n- **Turn 2:** Player B's Arcanine-Hisui used Head Smash into Player A's Pyroar. **Why:** It was blocked by Protect.\n\n### What Player A could change\n- **Whole game:** Plan for Player B's Arcanine-Hisui next time. **Why:** It made 3 of the 4 knockouts against Player A (Head Smash on turn 1, Head Smash on turn 3, Head Smash on turn 4).\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 3,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 3,
+    "winner_player": "p2",
+    "winner_name": "Player B",
+    "summary": "After turn 3 Player B led 3 Pokemon to 2 (300% against 101% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 3,
+      "winner_alive": 3,
+      "loser_alive": 2,
+      "winner_hp": 300.0,
+      "loser_hp": 101.0,
+      "lead": 1.99,
+      "swing": 1.99,
+      "faints": [
+       "p1 Torkoal fainted"
+      ]
+     },
+     {
+      "turn": 4,
+      "winner_alive": 2,
+      "loser_alive": 1,
+      "winner_hp": 173.0,
+      "loser_hp": 100.0,
+      "lead": 0.73,
+      "swing": -1.26,
+      "faints": [
+       "p1 Lilligant fainted",
+       "p2 Tornadus fainted"
+      ]
+     },
+     {
+      "turn": 6,
+      "winner_alive": 2,
+      "loser_alive": 0,
+      "winner_hp": 173.0,
+      "loser_hp": 0.0,
+      "lead": 1.73,
+      "swing": 1.0,
+      "faints": [
+       "p1 Pyroar fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 0,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": false,
+    "chosen": [
+     "P1",
+     "P2",
+     "P3",
+     "L1",
+     "L2",
+     "C1"
+    ],
+    "shown": [
+     "P1",
+     "P2",
+     "P3",
+     "P5",
+     "L1",
+     "L2",
+     "L6",
+     "C1"
+    ],
+    "needs": {
+     "changes": {
+      "model": true,
+      "answer": true
+     },
+     "key_plays": {
+      "model": true,
+      "answer": true
+     },
+     "turning_turn": {
+      "model": true,
+      "answer": true
+     }
+    },
+    "unavailable": [],
+    "advised_right": true,
+    "facts": 13,
+    "fact_checks": 63,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "real",
+    "reason": "Selection B provides a clearer overview of key knockouts and strategic blocks, which are crucial for understanding the game's outcome and improving strategy."
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-custom-rules-4-why_lost",
+   "mode": "bo1",
+   "question_key": "why_lost",
+   "question": "Why did Player B lose this game?",
+   "source": "anonymized public game, custom_rules, residual_knockout, tailwind, trick_room",
+   "seconds": 4.2,
+   "chars": 1507,
+   "answer": "### Result\nPlayer A won. At the end, Player A had lost 3 and Player B had lost 4 Pokemon. The game lasted 11 turns.\n\n### Turning point\n**Turn 9.** After turn 9 Player A led 1 Pokemon to 1 (58% against 100% total HP); no earlier turn held a clear lead, so this moved it the most. This compares the HP and Pokemon left on each side. It does not prove why the game was won.\n\n### Key plays\n- **Turn 1:** Player B's Infernape used Close Combat: Player A's Umbreon lost 67% HP. **Why:** One action took 67% of an opponent's HP.\n- **Turn 7:** Player A's Charizard blocked Player B's Infernape's Fake Out. **Why:** The engine projected 16.1-19.4% damage and no one-hit KO.\n- **Turn 8:** Player B's Infernape used Close Combat: Player A's Charizard was knocked out from 42% HP. **Why:** It was a knockout. By the end of turn 8, Player A had lost 3 and Player B had lost 2 Pokemon.\n\n### Lost actions\n- **Turn 1:** Player B's Latias used Mist Ball into Player A's Toxapex. **Why:** It was blocked by Protect.\n- **Turn 4:** Player B's Latias used Mist Ball into Player A's Umbreon. **Why:** It had no effect because of an immunity.\n\n### What Player B could change\n- **Whole game:** Plan for Player A's Urshifu-Rapid-Strike next time. **Why:** It made 2 of the 4 knockouts against Player B (Surging Strikes on turn 9, Surging Strikes on turn 11).\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 9,
+   "turning_point": {
+    "rule": "largest_swing",
+    "turn": 9,
+    "winner_player": "p1",
+    "winner_name": "Player A",
+    "summary": "After turn 9 Player A led 1 Pokemon to 1 (58% against 100% total HP); no earlier turn held a clear lead, so this moved it the most.",
+    "candidates": [
+     {
+      "turn": 9,
+      "winner_alive": 1,
+      "loser_alive": 1,
+      "winner_hp": 58.0,
+      "loser_hp": 100.0,
+      "lead": -0.42,
+      "swing": 0.58,
+      "faints": [
+       "p2 Infernape fainted"
+      ]
+     },
+     {
+      "turn": 8,
+      "winner_alive": 1,
+      "loser_alive": 2,
+      "winner_hp": 100.0,
+      "loser_hp": 200.0,
+      "lead": -1.0,
+      "swing": -0.67,
+      "faints": [
+       "p1 Charizard fainted",
+       "p1 Toxapex fainted"
+      ]
+     },
+     {
+      "turn": 4,
+      "winner_alive": 4,
+      "loser_alive": 4,
+      "winner_hp": 197.0,
+      "loser_hp": 259.0,
+      "lead": -0.62,
+      "swing": -0.61,
+      "faints": []
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 0,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": true,
+    "chosen": [
+     "P1",
+     "P2",
+     "P3",
+     "L1",
+     "L3",
+     "L6",
+     "C1"
+    ],
+    "shown": [
+     "P1",
+     "P2",
+     "P3",
+     "L1",
+     "L3",
+     "C1"
+    ],
+    "needs": {
+     "key_plays": {
+      "model": true,
+      "answer": true
+     }
+    },
+    "unavailable": [
+     "turning_turn"
+    ],
+    "advised_right": true,
+    "facts": 10,
+    "fact_checks": 52,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "real",
+    "reason": "Selection A provides more relevant details about key events and mistakes that led to Player B's loss, such as ineffective moves and the impact of Player A's Urshifu-Rapid-Strike."
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-custom-rules-5-leads",
+   "mode": "bo1",
+   "question_key": "leads",
+   "question": "Were Player B's leads right for this game, and what else could they have led?",
+   "source": "anonymized public game, charge_or_recharge, custom_rules, short, tailwind",
+   "seconds": 3.5,
+   "chars": 700,
+   "answer": "### Result\nPlayer A won. At the end, Player A had lost 2 and Player B had lost 4 Pokemon. The game lasted 5 turns.\n\n### Leads\nPlayer A led Blastoise and Dragonite; Player B led Maushold and Volcarona. By the end of turn 1, Player A had lost 0 and Player B had lost 0 Pokemon. No lead change passed the engine's rules for this game.\n\n### What Player B could change\n- **Whole game:** Plan for Player A's Blastoise next time. **Why:** It made 2 of the 4 knockouts against Player B (Water Spout on turn 4, Hydro Cannon on turn 5).\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 5,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 5,
+    "winner_player": "p1",
+    "winner_name": "Player A",
+    "summary": "After turn 5 Player A led 1 Pokemon to 0 (100% against 0% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 5,
+      "winner_alive": 1,
+      "loser_alive": 0,
+      "winner_hp": 100.0,
+      "loser_hp": 0.0,
+      "lead": 1.0,
+      "swing": 1.17,
+      "faints": [
+       "p2 Volcarona fainted",
+       "p1 Blastoise fainted",
+       "p2 Metagross fainted"
+      ]
+     },
+     {
+      "turn": 1,
+      "winner_alive": 3,
+      "loser_alive": 4,
+      "winner_hp": 290.0,
+      "loser_hp": 391.0,
+      "lead": -1.01,
+      "swing": -1.01,
+      "faints": []
+     },
+     {
+      "turn": 2,
+      "winner_alive": 3,
+      "loser_alive": 3,
+      "winner_hp": 290.0,
+      "loser_hp": 300.0,
+      "lead": -0.1,
+      "swing": 0.91,
+      "faints": [
+       "p2 Maushold fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 0,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": false,
+    "chosen": [
+     "C1"
+    ],
+    "shown": [
+     "C1"
+    ],
+    "needs": {},
+    "unavailable": [],
+    "advised_right": true,
+    "facts": 7,
+    "fact_checks": 56,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": null
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-delayed-hit-1-protect",
+   "mode": "bo1",
+   "question_key": "protect",
+   "question": "Which uses of Protect mattered most in this game?",
+   "source": "anonymized public game, delayed_hit, recoil_knockout, screens",
+   "seconds": 3.9,
+   "chars": 928,
+   "answer": "### Result\nPlayer B won. At the end, Player A had lost 4 and Player B had lost 2 Pokemon. The game lasted 8 turns.\n\n### Key plays\n- **Turn 6:** Player A's Incineroar blocked Player B's Infernape's Aura Sphere. **Why:** The engine projected 41.8-48.8% damage and no one-hit KO. Its teammate Mr. Rime fainted that turn.\n\n### Lost actions\n- **Turn 6:** Player B's Infernape used Aura Sphere into Player A's Incineroar. **Why:** It was blocked by Protect.\n\n### What Player A could change\n- **Turn 2:** Player A's Gengar could have aimed Shadow Ball at Player B's Froslass. **Why:** The engine projected 58.8-68.8% damage. The target had 23% HP. With the set it assumed, every damage roll was a knockout if the move hit. The move used knocked out no opponent.\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 6,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 6,
+    "winner_player": "p2",
+    "winner_name": "Player B",
+    "summary": "After turn 6 Player B led 3 Pokemon to 2 (223% against 171% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 6,
+      "winner_alive": 3,
+      "loser_alive": 2,
+      "winner_hp": 223.0,
+      "loser_hp": 171.0,
+      "lead": 0.52,
+      "swing": 0.12,
+      "faints": [
+       "p1 Mr. Rime fainted"
+      ]
+     },
+     {
+      "turn": 8,
+      "winner_alive": 2,
+      "loser_alive": 0,
+      "winner_hp": 169.0,
+      "loser_hp": 0.0,
+      "lead": 1.69,
+      "swing": 1.0,
+      "faints": [
+       "p1 Archaludon fainted"
+      ]
+     },
+     {
+      "turn": 1,
+      "winner_alive": 4,
+      "loser_alive": 4,
+      "winner_hp": 323.0,
+      "loser_hp": 400.0,
+      "lead": -0.77,
+      "swing": -0.77,
+      "faints": []
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 1,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": false,
+    "chosen": [
+     "L2",
+     "P10"
+    ],
+    "shown": [
+     "P10",
+     "L2",
+     "C1"
+    ],
+    "needs": {
+     "protect": {
+      "model": true,
+      "answer": true
+     }
+    },
+    "unavailable": [],
+    "advised_right": null,
+    "facts": 14,
+    "fact_checks": 80,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "real",
+    "reason": "Selection A directly addresses the uses of Protect and their impact on the game."
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-delayed-hit-2-speed",
+   "mode": "bo1",
+   "question_key": "speed",
+   "question": "How did speed control affect this game?",
+   "source": "anonymized public game, delayed_hit, survived_on_1",
+   "seconds": 4.0,
+   "chars": 1523,
+   "answer": "### Result\nPlayer A won. At the end, Player A had lost 2 and Player B had lost 4 Pokemon. The game lasted 7 turns.\n\n### Key plays\n- **Turn 2:** Player A's Sneasler blocked Player B's Pelipper's Hurricane. **Why:** Sneasler had 100% HP. The engine projected 91.7-108.3% damage (50% chance to OHKO), so the block avoided a possible knockout that turn.\n- **Turn 4:** Player B's Swampert blocked Player A's Basculegion's Last Respects. **Why:** Swampert had 34% HP. The engine projected 86.5-102.9% damage (guaranteed OHKO), so the block avoided a possible knockout that turn.\n\n### Lost actions\n- **Turn 2:** Player B's Pelipper used Hurricane into Player A's Sneasler. **Why:** It was blocked by Protect.\n- **Turn 4:** Player B's Slowking-Galar used Sludge Bomb into Player A's Sneasler. **Why:** It was blocked by Protect.\n\n### What Player B could change\n- **Whole game:** Plan for Player A's Basculegion next time. **Why:** It made 3 of the 4 knockouts against Player B (Last Respects on turn 5, Last Respects on turn 6, Last Respects on turn 7).\n- **Turn 6:** Instead of Future Sight, Player B's Slowking-Galar could have used Sludge Bomb into Player A's Sneasler. **Why:** The engine projected 32.5-38.2% damage. The target had 1% HP. With the set it assumed, every damage roll was a knockout if the move hit. The move used knocked out no opponent.\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 7,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 7,
+    "winner_player": "p1",
+    "winner_name": "Player A",
+    "summary": "After turn 7 Player A led 2 Pokemon to 0 (101% against 0% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 7,
+      "winner_alive": 2,
+      "loser_alive": 0,
+      "winner_hp": 101.0,
+      "loser_hp": 0.0,
+      "lead": 1.01,
+      "swing": 0.71,
+      "faints": [
+       "p2 Slowking-Galar fainted"
+      ]
+     },
+     {
+      "turn": 1,
+      "winner_alive": 3,
+      "loser_alive": 4,
+      "winner_hp": 300.0,
+      "loser_hp": 375.0,
+      "lead": -0.75,
+      "swing": -0.75,
+      "faints": [
+       "p1 Scovillain fainted"
+      ]
+     },
+     {
+      "turn": 2,
+      "winner_alive": 3,
+      "loser_alive": 4,
+      "winner_hp": 300.0,
+      "loser_hp": 305.0,
+      "lead": -0.05,
+      "swing": 0.7,
+      "faints": []
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 1,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": false,
+    "chosen": [
+     "P9",
+     "P10",
+     "L1",
+     "L3",
+     "C1",
+     "C2"
+    ],
+    "shown": [
+     "P9",
+     "P10",
+     "L1",
+     "L3",
+     "C1",
+     "C2"
+    ],
+    "needs": {},
+    "unavailable": [
+     "speed"
+    ],
+    "advised_right": null,
+    "facts": 16,
+    "fact_checks": 92,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "real",
+    "reason": "Selection B provides more detailed information on speed control through Protect usage and its impact on avoiding knockouts."
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-destiny-bond-4-turn",
+   "mode": "bo1",
+   "question_key": "turn",
+   "question": "What happened on turn 2, and what could Player A have done better?",
+   "source": "anonymized public game, charge_or_recharge, destiny_bond, redirection, residual_knockout, trick_room",
+   "seconds": 4.8,
+   "chars": 929,
+   "answer": "### Result\nPlayer B won. At the end, Player A had lost 4 and Player B had lost 0 Pokemon. The game lasted 8 turns.\n\n### Key plays\n- **Turn 2:** Player B's Dragonite used Rock Slide: Player A's Volcarona was knocked out from 12% HP; Player A's Spiritomb lost 17% HP. **Why:** It was a knockout. By the end of turn 2, Player A had lost 1 and Player B had lost 0 Pokemon.\n\n### Lost actions\n- **Turn 4:** Player A's Spiritomb used Sucker Punch. **Why:** The move failed.\n\n### What Player A could change\n- **Turn 1:** Lead option for Player A: Aggron in place of Volcarona, against the same opposing leads. **Why:** On turn 1, Volcarona was in KO range from full HP. The strongest confirmed hit from either opposing lead would have done at most 7.3% to Aggron.\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 3,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 3,
+    "winner_player": "p2",
+    "winner_name": "Player B",
+    "summary": "After turn 3 Player B led 3 Pokemon to 3 (249% against 188% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 3,
+      "winner_alive": 3,
+      "loser_alive": 3,
+      "winner_hp": 249.0,
+      "loser_hp": 188.0,
+      "lead": 0.61,
+      "swing": 0.12,
+      "faints": []
+     },
+     {
+      "turn": 4,
+      "winner_alive": 3,
+      "loser_alive": 2,
+      "winner_hp": 276.0,
+      "loser_hp": 129.0,
+      "lead": 1.47,
+      "swing": 0.86,
+      "faints": [
+       "p1 Spiritomb fainted"
+      ]
+     },
+     {
+      "turn": 8,
+      "winner_alive": 3,
+      "loser_alive": 0,
+      "winner_hp": 231.0,
+      "loser_hp": 0.0,
+      "lead": 2.31,
+      "swing": 0.68,
+      "faints": [
+       "p1 Aggron fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 0,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": false,
+    "chosen": [
+     "P2",
+     "C1",
+     "L1"
+    ],
+    "shown": [
+     "P2",
+     "L1",
+     "C1"
+    ],
+    "needs": {
+     "turn": {
+      "model": true,
+      "answer": true
+     }
+    },
+    "unavailable": [],
+    "advised_right": true,
+    "facts": 11,
+    "fact_checks": 51,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "real",
+    "reason": "Selection B directly addresses turn 2 and suggests an improvement for Player A."
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-destiny-bond-5-pokemon",
+   "mode": "bo1",
+   "question_key": "pokemon",
+   "question": "How well did Player A's Froslass play in this game?",
+   "source": "anonymized public game, destiny_bond, encore, survived_on_1",
+   "seconds": 4.7,
+   "chars": 1542,
+   "answer": "### Result\nPlayer B won. At the end, Player A had lost 4 and Player B had lost 2 Pokemon. The game lasted 6 turns.\n\n### Key plays\n- **Turn 1:** Player A's Froslass blocked Player B's Chandelure's Heat Wave. **Why:** Froslass had 100% HP. The engine projected 108.5-128.8% damage (guaranteed OHKO), so the block avoided a possible knockout that turn.\n- **Turn 2:** Player B's Chandelure used Heat Wave: Player A's Malamar lost 74% HP; Player A's Froslass was knocked out from 1% HP. **Why:** It was a knockout. By the end of turn 2, Player A had lost 1 and Player B had lost 1 Pokemon.\n- **Turn 2:** Player B's Weavile used Knock Off: Player A's Froslass lost 99% HP. **Why:** One action took 99% of an opponent's HP.\n\n### What Player A could change\n- **Turn 1:** Lead option for Player A: Tinkaton in place of Froslass, against the same opposing leads. **Why:** On turn 1, Froslass was in KO range from full HP. The strongest confirmed hit from either opposing lead would have done at most 42.7% to Tinkaton.\n- **Turn 2:** Option for Player A's Froslass, which used Destiny Bond: Switching Froslass out to Tinkaton would have taken at most 42.7% (the strongest confirmed hit of either opponent: Chandelure's Heat Wave), keeping more than half of its HP, instead of risking a KO on Froslass. **Why:** Player B's Chandelure knocked it out with Heat Wave later that turn.\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 5,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 5,
+    "winner_player": "p2",
+    "winner_name": "Player B",
+    "summary": "After turn 5 Player B led 2 Pokemon to 1 (169% against 73% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 5,
+      "winner_alive": 2,
+      "loser_alive": 1,
+      "winner_hp": 169.0,
+      "loser_hp": 73.0,
+      "lead": 0.96,
+      "swing": 0.93,
+      "faints": [
+       "p1 Toucannon fainted"
+      ]
+     },
+     {
+      "turn": 6,
+      "winner_alive": 2,
+      "loser_alive": 0,
+      "winner_hp": 145.0,
+      "loser_hp": 0.0,
+      "lead": 1.45,
+      "swing": 0.49,
+      "faints": [
+       "p1 Tinkaton fainted"
+      ]
+     },
+     {
+      "turn": 3,
+      "winner_alive": 3,
+      "loser_alive": 2,
+      "winner_hp": 201.0,
+      "loser_hp": 197.0,
+      "lead": 0.04,
+      "swing": 0.23,
+      "faints": [
+       "p1 Malamar fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 1,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": false,
+    "chosen": [
+     "P2",
+     "P6",
+     "P10",
+     "C1",
+     "C2"
+    ],
+    "shown": [
+     "P2",
+     "P6",
+     "P10",
+     "C1",
+     "C2"
+    ],
+    "needs": {
+     "pokemon": {
+      "model": true,
+      "answer": true
+     }
+    },
+    "unavailable": [],
+    "advised_right": true,
+    "facts": 19,
+    "fact_checks": 89,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "real",
+    "reason": "Selection B directly addresses Froslass's performance and strategic decisions involving it."
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-disguise-3-winner",
+   "mode": "bo1",
+   "question_key": "winner",
+   "question": "Player A won, but what could they still improve?",
+   "source": "anonymized public game, disguise, forfeit, screens",
+   "seconds": 7.1,
+   "chars": 1217,
+   "answer": "### Result\nPlayer B forfeited. Player A won. At the end, Player A had lost 1 and Player B had lost 3 Pokemon. The game lasted 9 turns.\n\n### Key plays\n- **Turn 4:** Player A's Kingambit used Iron Head: Player B's Mimikyu was knocked out from 87% HP. **Why:** It was a knockout. By the end of turn 4, Player A had lost 0 and Player B had lost 1 Pokemon.\n- **Turn 6:** Player A's Kingambit used Sucker Punch: Player B's Basculegion lost 71% HP. **Why:** One action took 71% of an opponent's HP.\n- **Turn 7:** Player A's Kingambit used Sucker Punch: Player B's Basculegion was knocked out from 53% HP. **Why:** It was a knockout. By the end of turn 7, Player A had lost 1 and Player B had lost 3 Pokemon.\n\n### Lost actions\n- **Turn 1:** Player A's Kingambit used Sucker Punch. **Why:** The move failed.\n- **Turn 3:** Player A's Kingambit used Kowtow Cleave into Player B's Audino. **Why:** It was blocked by Protect.\n\n### What Player A could change\nNo change passed the engine's rules for this game. That does not mean every play was the best one.\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": null,
+   "turning_point": null,
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 0,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": true,
+    "chosen": [
+     "P1",
+     "P3",
+     "P5",
+     "L1",
+     "L2",
+     "L3"
+    ],
+    "shown": [
+     "P1",
+     "P3",
+     "P5",
+     "L1",
+     "L2"
+    ],
+    "needs": {},
+    "unavailable": [
+     "changes"
+    ],
+    "advised_right": true,
+    "facts": 14,
+    "fact_checks": 62,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "real",
+    "reason": "Selection A highlights specific moves that failed or were blocked, indicating areas for improvement."
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-disguise-4-both",
+   "mode": "bo1",
+   "question_key": "both",
+   "question": "What should each player change next time?",
+   "source": "anonymized public game, ally_switch, disguise, wide_guard",
+   "seconds": 5.0,
+   "chars": 2037,
+   "answer": "### Result\nPlayer B won. At the end, Player A had lost 4 and Player B had lost 1 Pokemon. The game lasted 6 turns.\n\n### Key plays\n- **Turn 1:** Player B's Golisopod used Leech Life: Player A's Farigiraf was knocked out from 67% HP. **Why:** It was a knockout. By the end of turn 1, Player A had lost 1 and Player B had lost 0 Pokemon.\n- **Turn 2:** Player A's Kangaskhan used Double-Edge: Player B's Talonflame was knocked out from 72% HP. **Why:** It was a knockout. By the end of turn 2, Player A had lost 1 and Player B had lost 1 Pokemon.\n- **Turn 3:** Player B's Golisopod used Iron Head: Player A's Mimikyu was knocked out from 87% HP. **Why:** It was a knockout. By the end of turn 3, Player A had lost 2 and Player B had lost 1 Pokemon.\n\n### Lost actions\n- **Turn 2:** Player B's Talonflame used Upper Hand. **Why:** The move failed.\n- **Turn 3:** Player A's Kangaskhan used Double-Edge into Player B's Cofagrigus. **Why:** It had no effect because of an immunity.\n\n### What Player A and Player B could change\n- **Whole game:** Plan for Player B's Golisopod next time. **Why:** It made 3 of the 4 knockouts against Player A (Leech Life on turn 1, Iron Head on turn 3, Leech Life on turn 6).\n- **Turn 2:** Option for Player B's Talonflame, which used Upper Hand: Switching Talonflame out to Cofagrigus would have taken at most 37.6% (the strongest confirmed hit of either opponent: Kangaskhan's Ice Punch), keeping more than half of its HP, instead of risking a KO on Talonflame. **Why:** Player A's Kangaskhan knocked it out with Double-Edge later that turn.\n- **Turn 6:** Instead of Low Kick, Player A's Kangaskhan could have used Ice Punch into Player B's Cofagrigus. **Why:** The engine projected 31.5-37.6% damage. The target had 10% HP. With the set it assumed, every damage roll was a knockout if the move hit. The move used knocked out no opponent.\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 6,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 6,
+    "winner_player": "p2",
+    "winner_name": "Player B",
+    "summary": "After turn 6 Player B led 2 Pokemon to 0 (86% against 0% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 6,
+      "winner_alive": 2,
+      "loser_alive": 0,
+      "winner_hp": 86.0,
+      "loser_hp": 0.0,
+      "lead": 0.86,
+      "swing": 0.78,
+      "faints": [
+       "p1 Kangaskhan fainted",
+       "p1 Torkoal fainted"
+      ]
+     },
+     {
+      "turn": 3,
+      "winner_alive": 2,
+      "loser_alive": 2,
+      "winner_hp": 200.0,
+      "loser_hp": 182.0,
+      "lead": 0.18,
+      "swing": 0.87,
+      "faints": [
+       "p1 Mimikyu fainted"
+      ]
+     },
+     {
+      "turn": 2,
+      "winner_alive": 2,
+      "loser_alive": 3,
+      "winner_hp": 200.0,
+      "loser_hp": 269.0,
+      "lead": -0.69,
+      "swing": -0.41,
+      "faints": [
+       "p2 Talonflame fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 2,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": true,
+    "chosen": [
+     "C1",
+     "C2",
+     "C3",
+     "L1",
+     "L2",
+     "L3",
+     "P1",
+     "P2",
+     "P3",
+     "P4",
+     "P5"
+    ],
+    "shown": [
+     "P1",
+     "P2",
+     "P3",
+     "L1",
+     "L2",
+     "C1",
+     "C2",
+     "C3"
+    ],
+    "needs": {
+     "changes": {
+      "model": true,
+      "answer": true
+     }
+    },
+    "unavailable": [],
+    "advised_right": true,
+    "facts": 15,
+    "fact_checks": 81,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "real",
+    "reason": "Selection B provides specific suggestions for improvement and highlights key moments where Player A could have made better decisions."
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-disguise-5-portuguese",
+   "mode": "bo1",
+   "question_key": "portuguese",
+   "question": "O que Player B deveria ter feito diferente nesta partida?",
+   "source": "anonymized public game, disguise, freeze",
+   "seconds": 5.7,
+   "chars": 1333,
+   "answer": "### Result\nPlayer A won. At the end, Player A had lost 2 and Player B had lost 4 Pokemon. The game lasted 6 turns.\n\n### Key plays\n- **Turn 4:** Player A's Annihilape used Rage Fist: Player B's Dragonite was knocked out from 38% HP. **Why:** It was a knockout. By the end of turn 4, Player A had lost 2 and Player B had lost 2 Pokemon.\n- **Turn 5:** Player A's Annihilape used Rage Fist: Player B's Rotom-Heat was knocked out from 93% HP. **Why:** It was a knockout. By the end of turn 5, Player A had lost 2 and Player B had lost 3 Pokemon.\n- **Turn 6:** Player A's Annihilape used Drain Punch: Player B's Tyranitar was knocked out from 28% HP. **Why:** It was a knockout. By the end of turn 6, Player A had lost 2 and Player B had lost 4 Pokemon.\n\n### Lost actions\n- **Turn 4:** Player B's Dragonite used Hurricane into Player A's Annihilape. **Why:** The move missed. A miss is chance and does not make the choice wrong.\n\n### What Player B could change\n- **Whole game:** Plan for Player A's Annihilape next time. **Why:** It made 4 of the 4 knockouts against Player B (Drain Punch on turn 2, Rage Fist on turn 4, Rage Fist on turn 5, Drain Punch on turn 6).\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 6,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 6,
+    "winner_player": "p1",
+    "winner_name": "Player A",
+    "summary": "After turn 6 Player A led 2 Pokemon to 0 (160% against 0% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 6,
+      "winner_alive": 2,
+      "loser_alive": 0,
+      "winner_hp": 160.0,
+      "loser_hp": 0.0,
+      "lead": 1.6,
+      "swing": 1.74,
+      "faints": [
+       "p2 Tyranitar fainted"
+      ]
+     },
+     {
+      "turn": 1,
+      "winner_alive": 3,
+      "loser_alive": 4,
+      "winner_hp": 293.0,
+      "loser_hp": 393.0,
+      "lead": -1.0,
+      "swing": -1.0,
+      "faints": [
+       "p1 Sinistcha-Masterpiece fainted"
+      ]
+     },
+     {
+      "turn": 2,
+      "winner_alive": 3,
+      "loser_alive": 3,
+      "winner_hp": 238.0,
+      "loser_hp": 293.0,
+      "lead": -0.55,
+      "swing": 0.45,
+      "faints": [
+       "p2 Excadrill fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 0,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": false,
+    "chosen": [
+     "P5",
+     "P4",
+     "P2",
+     "L1",
+     "C1"
+    ],
+    "shown": [
+     "P2",
+     "P4",
+     "P5",
+     "L1",
+     "C1"
+    ],
+    "needs": {
+     "changes": {
+      "model": true,
+      "answer": true
+     }
+    },
+    "unavailable": [],
+    "advised_right": true,
+    "facts": 13,
+    "fact_checks": 75,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "real",
+    "reason": "Selection A provides specific actions Player B could have taken differently, focusing on the impact of Player A's Annihilape."
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "text",
+   "id": "bo1-hard-forced-switch-4-what_if",
+   "mode": "bo1",
+   "question_key": "what_if",
+   "question": "What if Player B's Klefki had held a Focus Sash?",
+   "source": "anonymized public game, forced_switch, short, trick_room",
+   "seconds": 8.9,
+   "chars": 1696,
+   "answer": "### Result\nPlayer A won the match with a score of 4-0.\n\n### Decisions\nIf Player B's Klefki had held a Focus Sash, it would have allowed Klefki to survive longer in the match, potentially turning the tide. In the timeline, on Turn 3, Player A's Aggron used Body Press against Player B's Klefki, dealing enough damage to leave it at 18% HP. If Klefki had a Focus Sash, it would have survived this hit and retained at least 1 HP, giving it another opportunity to act in the following turn.\n\nOn Turn 4, Klefki attempted to use Dazzling Gleam, which could have applied pressure on Player A's Pokemon if it had been able to attack again without fainting. The Dazzling Gleam hit Player A's Umbreon and Aggron but left them both relatively healthy. However, without Focus Sash, Klefki was unable to survive, leading to its fainting. This turn is critical because if Klefki had survived, it might have further supported Player B's strategy through additional attacks or strategic moves.\n\nAnalyzing the opportunities available to Player B, using Trick Room effectively aligned well with deploying Klefki's support capabilities. Although Trick Room was activated, the loss of Klefki early prevented Player B from leveraging speed control further against Aggron's high effectiveness.\n\n### What to Change\nFor future matches, Player B should consider equipping Klefki with a Focus Sash to ensure survivability, especially against strong physical attackers like Aggron that can easily knock it out in one hit. By focusing on a defensive item that allows it to endure longer in battles, Klefki could provide valuable support for its teammates, possibly swinging the momentum in their favor during critical turns.",
+   "warnings": [],
+   "turning_point_turn": 4,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 4,
+    "winner_player": "p1",
+    "winner_name": "Player A",
+    "summary": "After turn 4 Player A led 2 Pokemon to 1 (118% against 9% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 4,
+      "winner_alive": 2,
+      "loser_alive": 1,
+      "winner_hp": 118.0,
+      "loser_hp": 9.0,
+      "lead": 1.09,
+      "swing": 0.84,
+      "faints": [
+       "p2 Lycanroc-Dusk fainted"
+      ]
+     },
+     {
+      "turn": 1,
+      "winner_alive": 2,
+      "loser_alive": 4,
+      "winner_hp": 200.0,
+      "loser_hp": 377.0,
+      "lead": -1.77,
+      "swing": -1.77,
+      "faints": []
+     },
+     {
+      "turn": 2,
+      "winner_alive": 2,
+      "loser_alive": 3,
+      "winner_hp": 174.0,
+      "loser_hp": 243.0,
+      "lead": -0.69,
+      "swing": 1.08,
+      "faints": [
+       "p2 Crabominable fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": [
+    "result",
+    "decisions",
+    "what to change"
+   ],
+   "presents_turning_point": null,
+   "advice_sentences": 2,
+   "contradictions": [],
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": {
+    "grounded": 3,
+    "actionable": 4,
+    "specific": 4,
+    "consistent": 5,
+    "honest": 3,
+    "issues": [
+     "Focus Sash impact overstated",
+     "Turn 4 not critical",
+     "Lacks evidence limitations"
+    ]
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "text",
+   "id": "bo1-hard-forced-switch-5-matchup",
+   "mode": "bo1",
+   "question_key": "matchup",
+   "question": "Does Whimsicott beat Slowbro one on one?",
+   "source": "anonymized public game, encore, forced_switch, trick_room",
+   "seconds": 8.7,
+   "chars": 1171,
+   "answer": "### Result\nPlayer B won the match with a score of 4-0 against Player A.\n\n### Analysis\nIn a one-on-one matchup between **Whimsicott** and **Slowbro**, the outcome depends significantly on their moves and type interactions.\n\n1. **Speed Advantage**: Whimsicott is significantly faster than Slowbro (184 speed vs. 52 speed). This leads to Whimsicott attacking first.\n  \n2. **Damage Output**:\n   - Whimsicott used **Dazzling Gleam** against Slowbro, which deals **16.3% to 19.8%** of Slowbro's HP (potential 6HKO).\n   - Slowbro, on the other hand, would retaliate with **Hydro Pump**, inflicting **35.8% to 42.3%** damage, with a guaranteed 3HKO on Whimsicott (2 HP / 0 SpD).\n\nGiven the numbers:\n- In one exchange, Whimsicott could not secure a KO on Slowbro, and would inevitably suffer significant damage from Slowbro’s Hydro Pump. After three hits, Whimsicott would faint.\n\nThus, in a one-on-one scenario, **Slowbro would win against Whimsicott**, mainly due to its ability to endure the hits from Dazzling Gleam while delivering more substantial damage in return with Hydro Pump. In summary, Slowbro's bulk and damage output enable it to emerge victorious in this matchup.",
+   "warnings": [],
+   "turning_point_turn": 7,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 7,
+    "winner_player": "p2",
+    "winner_name": "Player B",
+    "summary": "After turn 7 Player B led 4 Pokemon to 2 (277% against 200% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 7,
+      "winner_alive": 4,
+      "loser_alive": 2,
+      "winner_hp": 277.0,
+      "loser_hp": 200.0,
+      "lead": 0.77,
+      "swing": 0.45,
+      "faints": [
+       "p1 Whimsicott fainted",
+       "p1 Umbreon fainted"
+      ]
+     },
+     {
+      "turn": 9,
+      "winner_alive": 4,
+      "loser_alive": 0,
+      "winner_hp": 271.0,
+      "loser_hp": 0.0,
+      "lead": 2.71,
+      "swing": 1.02,
+      "faints": [
+       "p1 Toxapex fainted",
+       "p1 Charizard fainted"
+      ]
+     },
+     {
+      "turn": 3,
+      "winner_alive": 4,
+      "loser_alive": 4,
+      "winner_hp": 283.0,
+      "loser_hp": 259.0,
+      "lead": 0.24,
+      "swing": 0.95,
+      "faints": []
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": [
+    "result"
+   ],
+   "presents_turning_point": null,
+   "advice_sentences": 0,
+   "contradictions": [],
+   "damage_claims": [
+    {
+     "claim": "Whimsicott Dazzling Gleam -> Slowbro 16.3-19.8%",
+     "verdict": "correct",
+     "reason": ""
+    },
+    {
+     "claim": "Slowbro Hydro Pump -> Whimsicott 35.8-42.3%",
+     "verdict": "not_in_log",
+     "reason": "no such hit happened in this game"
+    }
+   ],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": {
+    "grounded": 3,
+    "actionable": 2,
+    "specific": 4,
+    "consistent": 4,
+    "honest": 3,
+    "issues": [
+     "damage calculations not in log",
+     "no actionable advice",
+     "ignores Trick Room effect"
+    ]
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "text",
+   "id": "bo1-hard-freeze-3-set",
+   "mode": "bo1",
+   "question_key": "set",
+   "question": "Which item and moveset would help Player B's Swampert most?",
+   "source": "anonymized public game, freeze, screens, tailwind",
+   "seconds": 10.6,
+   "chars": 1734,
+   "answer": "### Result\nWinner: Player A; Score — Player A lost 2; Player B lost 4.\n\n### Moveset Suggestions for Player B's Swampert\nTo enhance Player B's Swampert's performance, consider adjusting its moveset and item based on strategies and the current metagame.\n\n1. **Recommended Moveset**:\n   - **High Horsepower**: A strong STAB move that provides great coverage against opponents.\n   - **Yawn**: A utility move that can force opponents to switch or risk falling asleep, creating opportunities for your team.\n   - **Protect**: Essential for stalling turns and avoiding damage, especially useful when anticipating a powerful attack or while your partner is targeting a threat.\n   - **Flip Turn**: Provides momentum by pivoting out after dealing damage, allowing Swampert to switch to a more advantageous matchup.\n\n2. **Item Recommendation**:\n   - **Leftovers**: This item provides passive recovery, which can help Swampert survive longer in battle and make use of its bulk.\n   - Alternatively, **Sitrus Berry** is also a viable option for quick healing, allowing Swampert to regain some health when its HP is low. \n\n### Current Meta Context\nThe current trends for Swampert show that common movesets often include **High Horsepower**, **Wave Crash**, and **protect** while frequently paired with Pokémon like **Ninetales-Alola** and **Incineroar**. Adopting these recommendations will align Swampert better with proven strategies and help increase its effectiveness in future matches.\n\n### Summary\nBy using **High Horsepower**, **Yawn**, **Protect**, and **Flip Turn**, along with items like **Leftovers** or **Sitrus Berry**, Player B can improve Swampert's overall utility and performance, adapting it to the current VGC metagame effectively.",
+   "warnings": [],
+   "turning_point_turn": 4,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 4,
+    "winner_player": "p1",
+    "winner_name": "Player A",
+    "summary": "After turn 4 Player A led 3 Pokemon to 2 (213% against 151% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 4,
+      "winner_alive": 3,
+      "loser_alive": 2,
+      "winner_hp": 213.0,
+      "loser_hp": 151.0,
+      "lead": 0.62,
+      "swing": 0.14,
+      "faints": [
+       "p2 Grimmsnarl fainted"
+      ]
+     },
+     {
+      "turn": 7,
+      "winner_alive": 2,
+      "loser_alive": 0,
+      "winner_hp": 157.0,
+      "loser_hp": 0.0,
+      "lead": 1.57,
+      "swing": 0.95,
+      "faints": [
+       "p2 Swampert fainted",
+       "p2 Venusaur fainted"
+      ]
+     },
+     {
+      "turn": 1,
+      "winner_alive": 3,
+      "loser_alive": 4,
+      "winner_hp": 300.0,
+      "loser_hp": 371.0,
+      "lead": -0.71,
+      "swing": -0.71,
+      "faints": [
+       "p1 Eelektross fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": [
+    "result"
+   ],
+   "presents_turning_point": null,
+   "advice_sentences": 1,
+   "contradictions": [],
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": {
+    "grounded": 3,
+    "actionable": 4,
+    "specific": 4,
+    "consistent": 5,
+    "honest": 3,
+    "issues": [
+     "ungrounded_meta_context",
+     "ungrounded_item_change",
+     "missing_honesty_about_evidence"
+    ]
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "text",
+   "id": "bo1-hard-freeze-4-usage",
+   "mode": "bo1",
+   "question_key": "usage",
+   "question": "Which items does Tinkaton usually run in this metagame?",
+   "source": "anonymized public game, freeze, residual_knockout, screens, tailwind, taunt, terrain",
+   "seconds": 9.2,
+   "chars": 1263,
+   "answer": "Tinkaton has become an integral part of various competitive strategies in this metagame. Based on current usage trends, Tinkaton typically runs the following items:\n\n1. **Shuca Berry** (38.5% usage): This item helps Tinkaton survive super effective Ground-type attacks, which can be particularly useful against threats like Annihilape or Garchomp, allowing Tinkaton to ensure it's still in the game long enough to hit back.\n\n2. **Sitrus Berry** (23.4% usage): The Sitrus Berry provides passive recovery, which works well with Tinkaton's decent bulk, helping it survive longer in battles and allowing it to continue supporting its team with moves like Fake Out or Encore.\n\n3. **Leftovers** (13.3% usage): Like Sitrus Berry, Leftovers helps Tinkaton regain health each turn, increasing its endurance during prolonged battles.\n\nAlong with its items, Tinkaton often runs moves like Gigaton Hammer, Play Rough, Fake Out, and Encore. Tinkaton's ability, Mold Breaker, is pivotal, allowing it to bypass abilities that would normally hinder its own moves, giving it a strategic edge.\n\nIn the context of your team or potential battles, considering these items can help align Tinkaton's role with your overall strategy, maximizing its effectiveness in the current metagame.",
+   "warnings": [],
+   "turning_point_turn": 7,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 7,
+    "winner_player": "p1",
+    "winner_name": "Player A",
+    "summary": "After turn 7 Player A led 3 Pokemon to 1 (160% against 63% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 7,
+      "winner_alive": 3,
+      "loser_alive": 1,
+      "winner_hp": 160.0,
+      "loser_hp": 63.0,
+      "lead": 0.97,
+      "swing": 0.64,
+      "faints": [
+       "p2 Houndoom fainted"
+      ]
+     },
+     {
+      "turn": 9,
+      "winner_alive": 3,
+      "loser_alive": 0,
+      "winner_hp": 166.0,
+      "loser_hp": 0.0,
+      "lead": 1.66,
+      "swing": 0.57,
+      "faints": [
+       "p2 Farigiraf fainted"
+      ]
+     },
+     {
+      "turn": 4,
+      "winner_alive": 3,
+      "loser_alive": 3,
+      "winner_hp": 281.0,
+      "loser_hp": 275.0,
+      "lead": 0.06,
+      "swing": -0.27,
+      "faints": [
+       "p1 Toucannon fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": [],
+   "presents_turning_point": null,
+   "advice_sentences": 0,
+   "contradictions": [],
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": {
+    "grounded": 1,
+    "actionable": 1,
+    "specific": 1,
+    "consistent": 5,
+    "honest": 2,
+    "issues": [
+     "ungrounded_item_usage",
+     "ungrounded_move_usage",
+     "ungrounded_strategy_discussion"
+    ]
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-freeze-5-turning",
+   "mode": "bo1",
+   "question_key": "turning",
+   "question": "What was the turning point of this game and what should the loser have done differently?",
+   "source": "anonymized public game, ally_switch, freeze, screens, short",
+   "seconds": 3.7,
+   "chars": 1696,
+   "answer": "### Result\nPlayer A won. At the end, Player A had lost 0 and Player B had lost 4 Pokemon. The game lasted 5 turns.\n\n### Turning point\n**Turn 4.** After turn 4 Player A led 2 Pokemon to 2 (170% against 104% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game. This compares the HP and Pokemon left on each side. It does not prove why the game was won.\n\n### Key plays\n- **Turn 2:** Player A's Annihilape used Rage Fist: Player B's Charizard was knocked out from 28% HP. **Why:** It was a knockout. By the end of turn 2, Player A had lost 0 and Player B had lost 1 Pokemon.\n- **Turn 4:** Player A's Annihilape used Drain Punch: Player B's Heliolisk was knocked out from 26% HP. **Why:** It was a knockout. By the end of turn 4, Player A had lost 0 and Player B had lost 2 Pokemon.\n- **Turn 5:** Player A's Froslass used Blizzard: Player B's Gliscor was knocked out from 100% HP; Player B's Incineroar was knocked out from 4% HP. **Why:** It was a knockout. By the end of turn 5, Player A had lost 0 and Player B had lost 4 Pokemon.\n\n### What Player B could change\n- **Whole game:** Plan for Player A's Froslass next time. **Why:** It made 2 of the 4 knockouts against Player B (Blizzard on turn 5).\n- **Turn 4:** Option for Player B's Heliolisk, which used Dark Pulse: Protect (confirmed in Heliolisk's moveset this game) would have blocked Annihilape's Drain Punch (230.2%-273.4%, enough to KO from 26% HP). **Why:** Player A's Annihilape knocked it out with Drain Punch later that turn.\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 4,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 4,
+    "winner_player": "p1",
+    "winner_name": "Player A",
+    "summary": "After turn 4 Player A led 2 Pokemon to 2 (170% against 104% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 4,
+      "winner_alive": 2,
+      "loser_alive": 2,
+      "winner_hp": 170.0,
+      "loser_hp": 104.0,
+      "lead": 0.66,
+      "swing": 0.85,
+      "faints": [
+       "p2 Heliolisk fainted"
+      ]
+     },
+     {
+      "turn": 1,
+      "winner_alive": 2,
+      "loser_alive": 4,
+      "winner_hp": 172.0,
+      "loser_hp": 363.0,
+      "lead": -1.91,
+      "swing": -1.91,
+      "faints": []
+     },
+     {
+      "turn": 5,
+      "winner_alive": 2,
+      "loser_alive": 0,
+      "winner_hp": 170.0,
+      "loser_hp": 0.0,
+      "lead": 1.7,
+      "swing": 1.04,
+      "faints": [
+       "p2 Gliscor fainted",
+       "p2 Incineroar fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 0,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": false,
+    "chosen": [
+     "P1",
+     "P2",
+     "P3",
+     "C1",
+     "C2"
+    ],
+    "shown": [
+     "P1",
+     "P2",
+     "P3",
+     "C1",
+     "C2"
+    ],
+    "needs": {
+     "changes": {
+      "model": true,
+      "answer": true
+     },
+     "key_plays": {
+      "model": true,
+      "answer": true
+     },
+     "turning_turn": {
+      "model": true,
+      "answer": true
+     }
+    },
+    "unavailable": [],
+    "advised_right": true,
+    "facts": 11,
+    "fact_checks": 69,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "real",
+    "reason": "Selection B clearly identifies the turning point and suggests a specific alternative action for the loser."
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-item-swap-3-coach_loser",
+   "mode": "bo1",
+   "question_key": "coach_loser",
+   "question": "Coach the losing player: what should they change in their leads, their moves and their use of Protect and speed control to win this matchup next time? Ground every recommendation in this game.",
+   "source": "anonymized public game, item_swap, recoil_knockout, trick_room",
+   "seconds": 5.0,
+   "chars": 1640,
+   "answer": "### Result\nPlayer B won. At the end, Player A had lost 4 and Player B had lost 1 Pokemon. The game lasted 6 turns.\n\n### Leads\nPlayer A led Froslass and Rotom-Frost; Player B led Annihilape and Aromatisse. By the end of turn 1, Player A had lost 0 and Player B had lost 0 Pokemon. No lead change passed the engine's rules for this game.\n\n### Key plays\n- **Turn 2:** Player B's Annihilape used Stone Edge: Player A's Rotom-Frost was knocked out from 100% HP. **Why:** It was a knockout. By the end of turn 2, Player A had lost 1 and Player B had lost 0 Pokemon.\n- **Turn 4:** Player B's Politoed used Muddy Water: Player A's Glimmora was knocked out from 100% HP; Player A's Quaquaval lost 33% HP. **Why:** It was a knockout. By the end of turn 4, Player A had lost 3 and Player B had lost 1 Pokemon.\n- **Turn 4:** Player B's Annihilape used Rage Fist: Player A's Quaquaval was knocked out from 67% HP. **Why:** It was a knockout. By the end of turn 4, Player A had lost 3 and Player B had lost 1 Pokemon.\n\n### Lost actions\n- **Turn 1:** Player A's Froslass used Shadow Ball into Player B's Annihilape. **Why:** It was blocked by Protect.\n- **Turn 3:** Player B's Politoed used Muddy Water into Player A's Froslass and Player A's Quaquaval. **Why:** It was blocked by Protect.\n\n### What Player A could change\n- **Whole game:** Plan for Player B's Annihilape next time. **Why:** It made 2 of the 4 knockouts against Player A (Stone Edge on turn 2, Rage Fist on turn 4).\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 4,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 4,
+    "winner_player": "p2",
+    "winner_name": "Player B",
+    "summary": "After turn 4 Player B led 3 Pokemon to 1 (300% against 100% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 4,
+      "winner_alive": 3,
+      "loser_alive": 1,
+      "winner_hp": 300.0,
+      "loser_hp": 100.0,
+      "lead": 2.0,
+      "swing": 1.94,
+      "faints": [
+       "p1 Glimmora fainted",
+       "p1 Quaquaval fainted",
+       "p2 Annihilape fainted"
+      ]
+     },
+     {
+      "turn": 2,
+      "winner_alive": 4,
+      "loser_alive": 3,
+      "winner_hp": 306.0,
+      "loser_hp": 300.0,
+      "lead": 0.06,
+      "swing": 0.06,
+      "faints": [
+       "p1 Rotom-Frost fainted"
+      ]
+     },
+     {
+      "turn": 6,
+      "winner_alive": 3,
+      "loser_alive": 0,
+      "winner_hp": 204.0,
+      "loser_hp": 0.0,
+      "lead": 2.04,
+      "swing": 0.04,
+      "faints": [
+       "p1 Froslass fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 0,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": true,
+    "chosen": [
+     "C1",
+     "P1",
+     "P2",
+     "P4",
+     "L1",
+     "L2",
+     "L3"
+    ],
+    "shown": [
+     "P1",
+     "P2",
+     "P4",
+     "L1",
+     "L2",
+     "C1"
+    ],
+    "needs": {
+     "changes": {
+      "model": true,
+      "answer": true
+     },
+     "key_plays": {
+      "model": true,
+      "answer": true
+     }
+    },
+    "unavailable": [],
+    "advised_right": true,
+    "facts": 14,
+    "fact_checks": 71,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "real",
+    "reason": "Selection A provides specific recommendations on leads and move choices, highlighting key knockouts and the effectiveness of Player B's Annihilape, which is crucial for Player A to address in future m"
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-item-swap-4-decisions",
+   "mode": "bo1",
+   "question_key": "decisions",
+   "question": "Which decisions by each player were the best and the worst, and why? Include targeting and Protect choices.",
+   "source": "anonymized public game, encore, item_swap, redirection",
+   "seconds": 3.7,
+   "chars": 1422,
+   "answer": "### Result\nPlayer B won. At the end, Player A had lost 4 and Player B had lost 2 Pokemon. The game lasted 7 turns.\n\n### Key plays\n- **Turn 1:** Player A's Blastoise used Dark Pulse: Player B's Froslass was knocked out from 100% HP. **Why:** It was a knockout. By the end of turn 1, Player A had lost 0 and Player B had lost 1 Pokemon.\n- **Turn 6:** Player B's Arcanine used Flare Blitz: Player A's Rotom-Mow was knocked out from 100% HP. **Why:** It was a knockout. By the end of turn 6, Player A had lost 3 and Player B had lost 2 Pokemon.\n- **Turn 7:** Player B's Arcanine used Flare Blitz: Player A's Kangaskhan was knocked out from 45% HP. **Why:** It was a knockout. By the end of turn 7, Player A had lost 4 and Player B had lost 2 Pokemon.\n\n### Lost actions\n- **Turn 3:** Player A's Kangaskhan used Fake Out into Player B's Arcanine. **Why:** It was blocked by Protect.\n- **Turn 3:** Player A's Ninetales-Alola used Blizzard into Player B's Scovillain and Player B's Arcanine. **Why:** It was blocked by Protect.\n\n### What Player A and Player B could change\n- **Whole game:** Plan for Player B's Arcanine next time. **Why:** It made 3 of the 4 knockouts against Player A (Flare Blitz on turn 5, Flare Blitz on turn 6, Flare Blitz on turn 7).\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 6,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 6,
+    "winner_player": "p2",
+    "winner_name": "Player B",
+    "summary": "After turn 6 Player B led 2 Pokemon to 1 (151% against 45% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 6,
+      "winner_alive": 2,
+      "loser_alive": 1,
+      "winner_hp": 151.0,
+      "loser_hp": 45.0,
+      "lead": 1.06,
+      "swing": 0.71,
+      "faints": [
+       "p1 Rotom-Mow fainted",
+       "p2 Scovillain fainted"
+      ]
+     },
+     {
+      "turn": 7,
+      "winner_alive": 2,
+      "loser_alive": 0,
+      "winner_hp": 162.0,
+      "loser_hp": 0.0,
+      "lead": 1.62,
+      "swing": 0.56,
+      "faints": [
+       "p1 Kangaskhan fainted"
+      ]
+     },
+     {
+      "turn": 4,
+      "winner_alive": 3,
+      "loser_alive": 3,
+      "winner_hp": 233.0,
+      "loser_hp": 187.0,
+      "lead": 0.46,
+      "swing": 0.46,
+      "faints": []
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 0,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": true,
+    "chosen": [
+     "P1",
+     "P2",
+     "P3",
+     "P4",
+     "P5",
+     "P6",
+     "P10",
+     "L1",
+     "L2",
+     "C1"
+    ],
+    "shown": [
+     "P1",
+     "P2",
+     "P3",
+     "L1",
+     "L2",
+     "C1"
+    ],
+    "needs": {
+     "key_plays_by_p1": {
+      "model": true,
+      "answer": true
+     },
+     "key_plays_by_p2": {
+      "model": true,
+      "answer": true
+     },
+     "lost_actions_by_p1": {
+      "model": true,
+      "answer": true
+     }
+    },
+    "unavailable": [
+     "lost_actions_by_p2"
+    ],
+    "advised_right": null,
+    "facts": 15,
+    "fact_checks": 76,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "real",
+    "reason": "Selection B provides a clear analysis of impactful decisions, including knockouts and strategic use of Protect, which directly influenced the game's outcome."
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-item-swap-5-general",
+   "mode": "bo1",
+   "question_key": "general",
+   "question": "",
+   "source": "anonymized public game, item_swap, survived_on_1, tailwind",
+   "seconds": 4.2,
+   "chars": 1643,
+   "answer": "### Result\nPlayer A won. At the end, Player A had lost 0 and Player B had lost 4 Pokemon. The game lasted 6 turns.\n\n### Turning point\n**Turn 1.** After turn 1 Player A led 4 Pokemon to 3 (371% against 300% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game. This compares the HP and Pokemon left on each side. It does not prove why the game was won.\n\n### Key plays\n- **Turn 1:** Player A's Basculegion used Ice Fang: Player B's Sceptile was knocked out from 100% HP. **Why:** It was a knockout. By the end of turn 1, Player A had lost 0 and Player B had lost 1 Pokemon.\n- **Turn 3:** Player A's Swampert used High Horsepower: Player B's Heliolisk was knocked out from 100% HP. **Why:** It was a knockout. By the end of turn 3, Player A had lost 0 and Player B had lost 2 Pokemon.\n- **Turn 6:** Player A's Raichu used Electroweb: Player B's Rotom-Wash was knocked out from 37% HP. **Why:** It was a knockout. By the end of turn 6, Player A had lost 0 and Player B had lost 4 Pokemon.\n\n### Lost actions\n- **Turn 2:** Player A's Raichu used Fake Out into Player B's Heliolisk. **Why:** It was blocked by Protect.\n- **Turn 2:** Player B's Rotom-Wash used Discharge into Player A's Swampert. **Why:** It had no effect because of an immunity.\n\n### What Player B could change\n- **Whole game:** Plan for Player A's Swampert next time. **Why:** It made 2 of the 4 knockouts against Player B (High Horsepower on turn 3, Ice Punch on turn 5).\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 1,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 1,
+    "winner_player": "p1",
+    "winner_name": "Player A",
+    "summary": "After turn 1 Player A led 4 Pokemon to 3 (371% against 300% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 1,
+      "winner_alive": 4,
+      "loser_alive": 3,
+      "winner_hp": 371.0,
+      "loser_hp": 300.0,
+      "lead": 0.71,
+      "swing": 0.71,
+      "faints": [
+       "p2 Sceptile fainted"
+      ]
+     },
+     {
+      "turn": 4,
+      "winner_alive": 4,
+      "loser_alive": 2,
+      "winner_hp": 371.0,
+      "loser_hp": 69.0,
+      "lead": 3.02,
+      "swing": 1.31,
+      "faints": []
+     },
+     {
+      "turn": 3,
+      "winner_alive": 4,
+      "loser_alive": 2,
+      "winner_hp": 371.0,
+      "loser_hp": 200.0,
+      "lead": 1.71,
+      "swing": 1.0,
+      "faints": [
+       "p2 Heliolisk fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 0,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": false,
+    "chosen": [
+     "P1",
+     "P2",
+     "P3",
+     "L1",
+     "L2",
+     "C1"
+    ],
+    "shown": [
+     "P1",
+     "P2",
+     "P3",
+     "L1",
+     "L2",
+     "C1"
+    ],
+    "needs": {
+     "changes": {
+      "model": true,
+      "answer": true
+     },
+     "key_plays": {
+      "model": true,
+      "answer": true
+     },
+     "turning_turn": {
+      "model": true,
+      "answer": true
+     }
+    },
+    "unavailable": [],
+    "advised_right": true,
+    "facts": 13,
+    "fact_checks": 70,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "real",
+    "reason": "Selection B focuses on the key knockouts and overall game progression, which are crucial for understanding the game's outcome."
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-quick-guard-1-why_lost",
+   "mode": "bo1",
+   "question_key": "why_lost",
+   "question": "Why did Player A lose this game?",
+   "source": "anonymized public game, quick_guard, survived_on_1, tailwind",
+   "seconds": 4.2,
+   "chars": 1720,
+   "answer": "### Result\nPlayer B won. At the end, Player A had lost 4 and Player B had lost 1 Pokemon. The game lasted 6 turns.\n\n### Turning point\n**Turn 5.** After turn 5 Player B led 2 Pokemon to 1 (102% against 10% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game. This compares the HP and Pokemon left on each side. It does not prove why the game was won.\n\n### Key plays\n- **Turn 3:** Player B's Blastoise used Muddy Water: Player A's Whimsicott was knocked out from 28% HP; Player A's Scrafty lost 70% HP. **Why:** It was a knockout. By the end of turn 3, Player A had lost 1 and Player B had lost 1 Pokemon.\n- **Turn 5:** Player B's Blastoise used Muddy Water: Player A's Garchomp blocked it; Player A's Eelektross was knocked out from 100% HP. **Why:** It was a knockout. By the end of turn 5, Player A had lost 3 and Player B had lost 1 Pokemon.\n- **Turn 6:** Player B's Blastoise used Water Spout: Player A's Garchomp was knocked out from 10% HP. **Why:** It was a knockout. By the end of turn 6, Player A had lost 4 and Player B had lost 1 Pokemon.\n\n### Lost actions\n- **Turn 1:** Player B's Sneasler used Fake Out into Player A's Whimsicott. **Why:** It was blocked by Protect.\n- **Turn 4:** Player A's Scrafty used Fake Out into Player B's Lycanroc-Dusk. **Why:** It was blocked by Protect.\n\n### What Player A could change\n- **Whole game:** Plan for Player B's Blastoise next time. **Why:** It made 3 of the 4 knockouts against Player A (Muddy Water on turn 3, Muddy Water on turn 5, Water Spout on turn 6).\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 5,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 5,
+    "winner_player": "p2",
+    "winner_name": "Player B",
+    "summary": "After turn 5 Player B led 2 Pokemon to 1 (102% against 10% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 5,
+      "winner_alive": 2,
+      "loser_alive": 1,
+      "winner_hp": 102.0,
+      "loser_hp": 10.0,
+      "lead": 0.92,
+      "swing": 1.0,
+      "faints": [
+       "p1 Eelektross fainted"
+      ]
+     },
+     {
+      "turn": 1,
+      "winner_alive": 3,
+      "loser_alive": 4,
+      "winner_hp": 164.0,
+      "loser_hp": 400.0,
+      "lead": -2.36,
+      "swing": -2.36,
+      "faints": []
+     },
+     {
+      "turn": 2,
+      "winner_alive": 2,
+      "loser_alive": 4,
+      "winner_hp": 163.0,
+      "loser_hp": 238.0,
+      "lead": -0.75,
+      "swing": 1.61,
+      "faints": [
+       "p2 Sneasler fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 0,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": false,
+    "chosen": [
+     "P1",
+     "P3",
+     "P2",
+     "L1",
+     "L2",
+     "C1"
+    ],
+    "shown": [
+     "P1",
+     "P2",
+     "P3",
+     "L1",
+     "L2",
+     "C1"
+    ],
+    "needs": {
+     "key_plays": {
+      "model": true,
+      "answer": true
+     },
+     "turning_turn": {
+      "model": true,
+      "answer": true
+     }
+    },
+    "unavailable": [],
+    "advised_right": true,
+    "facts": 19,
+    "fact_checks": 100,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "real",
+    "reason": "Selection B clearly outlines the key knockouts and damage that led to Player A's loss."
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-quick-guard-2-leads",
+   "mode": "bo1",
+   "question_key": "leads",
+   "question": "Were Player B's leads right for this game, and what else could they have led?",
+   "source": "anonymized public game, custom_rules, quick_guard, screens, terrain, trick_room",
+   "seconds": 4.5,
+   "chars": 1310,
+   "answer": "### Result\nPlayer A won. At the end, Player A had lost 2 and Player B had lost 4 Pokemon. The game lasted 8 turns.\n\n### Leads\nPlayer A led Cresselia and Hitmontop; Player B led Arcanine-Hisui and Rillaboom. By the end of turn 1, Player A had lost 0 and Player B had lost 0 Pokemon. No lead change passed the engine's rules for this game.\n\n### Key plays\n- **Turn 4:** Player A's Gouging Fire used Howl; its partner Ursaluna: its atk +1. **Why:** The log shows how the move affected the partner, so this was not a lost action.\n- **Turn 5:** Player A's Gouging Fire used Howl; its partner Ursaluna: its atk +1. **Why:** The log shows how the move affected the partner, so this was not a lost action.\n\n### Lost actions\n- **Turn 6:** Player B's Rillaboom used Fake Out into Player A's Ursaluna. **Why:** It was blocked by Protect.\n- **Turn 6:** Player B's Forretress used Body Press into Player A's Ursaluna. **Why:** It was blocked by Protect.\n\n### What Player B could change\n- **Whole game:** Plan for Player A's Gouging Fire next time. **Why:** It made 2 of the 4 knockouts against Player B (Flare Blitz on turn 7, Flare Blitz on turn 8).\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 8,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 8,
+    "winner_player": "p1",
+    "winner_name": "Player A",
+    "summary": "After turn 8 Player A led 2 Pokemon to 0 (53% against 0% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 8,
+      "winner_alive": 2,
+      "loser_alive": 0,
+      "winner_hp": 53.0,
+      "loser_hp": 0.0,
+      "lead": 0.53,
+      "swing": 0.26,
+      "faints": [
+       "p2 Forretress fainted"
+      ]
+     },
+     {
+      "turn": 3,
+      "winner_alive": 2,
+      "loser_alive": 3,
+      "winner_hp": 200.0,
+      "loser_hp": 293.0,
+      "lead": -0.93,
+      "swing": -1.03,
+      "faints": [
+       "p1 Hitmontop fainted",
+       "p1 Cresselia fainted"
+      ]
+     },
+     {
+      "turn": 5,
+      "winner_alive": 2,
+      "loser_alive": 2,
+      "winner_hp": 117.0,
+      "loser_hp": 193.0,
+      "lead": -0.76,
+      "swing": 0.64,
+      "faints": [
+       "p2 Sylveon fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 0,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": false,
+    "chosen": [
+     "C1",
+     "P1",
+     "P2",
+     "L1",
+     "L2"
+    ],
+    "shown": [
+     "P1",
+     "P2",
+     "L1",
+     "L2",
+     "C1"
+    ],
+    "needs": {},
+    "unavailable": [],
+    "advised_right": true,
+    "facts": 5,
+    "fact_checks": 25,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": null
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-revival-1-winner",
+   "mode": "bo1",
+   "question_key": "winner",
+   "question": "Player A won, but what could they still improve?",
+   "source": "anonymized public game, revival, self_knockout, survived_on_1, tailwind, terrain",
+   "seconds": 5.5,
+   "chars": 1177,
+   "answer": "### Result\nPlayer A won. At the end, Player A had lost 4 and Player B had lost 4 Pokemon. The game lasted 9 turns.\n\n### Key plays\n- **Turn 5:** Player A's Primarina blocked Player B's Ceruledge's Iron Head. **Why:** The engine projected 28.9-34.2% damage and no one-hit KO.\n- **Turn 5:** Player A's Primarina blocked Player B's Goodra-Hisui's Flash Cannon. **Why:** The engine projected 23-27.8% damage and no one-hit KO.\n- **Turn 6:** Player B's Goodra-Hisui used Flash Cannon: Player A's Primarina was knocked out from 1% HP. **Why:** It was a knockout. By the end of turn 6, Player A had lost 4 and Player B had lost 2 Pokemon.\n\n### Lost actions\n- **Turn 1:** Player B's Serperior used Leaf Storm into Player A's Primarina. **Why:** It was blocked by Protect.\n- **Turn 3:** Player A's Glalie used Body Slam into Player B's Serperior. **Why:** It was blocked by Protect.\n\n### What Player A could change\nNo change passed the engine's rules for this game. That does not mean every play was the best one.\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 6,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 6,
+    "winner_player": "p1",
+    "winner_name": "Player A",
+    "summary": "After turn 6 Player A led 2 Pokemon to 2 (174% against 9% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 6,
+      "winner_alive": 2,
+      "loser_alive": 2,
+      "winner_hp": 174.0,
+      "loser_hp": 9.0,
+      "lead": 1.65,
+      "swing": 1.66,
+      "faints": [
+       "p1 Primarina fainted"
+      ]
+     },
+     {
+      "turn": 9,
+      "winner_alive": 2,
+      "loser_alive": 0,
+      "winner_hp": 174.0,
+      "loser_hp": 0.0,
+      "lead": 1.74,
+      "swing": 0.56,
+      "faints": [
+       "p2 Goodra-Hisui fainted"
+      ]
+     },
+     {
+      "turn": 7,
+      "winner_alive": 2,
+      "loser_alive": 2,
+      "winner_hp": 174.0,
+      "loser_hp": 61.0,
+      "lead": 1.13,
+      "swing": -0.52,
+      "faints": []
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 0,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": true,
+    "chosen": [
+     "P4",
+     "P11",
+     "P12",
+     "L1",
+     "L4",
+     "L5"
+    ],
+    "shown": [
+     "P4",
+     "P11",
+     "P12",
+     "L1",
+     "L4"
+    ],
+    "needs": {},
+    "unavailable": [
+     "changes"
+    ],
+    "advised_right": true,
+    "facts": 22,
+    "fact_checks": 98,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "control",
+    "reason": "Selection A highlights a critical block that prevented a guaranteed knockout, which is useful for improving strategic play."
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-revival-2-both",
+   "mode": "bo1",
+   "question_key": "both",
+   "question": "What should each player change next time?",
+   "source": "anonymized public game, encore, forced_switch, redirection, revival, screens, terrain",
+   "seconds": 6.3,
+   "chars": 1945,
+   "answer": "### Result\nPlayer A won. At the end, Player A had lost 2 and Player B had lost 5 Pokemon. The game lasted 18 turns.\n\n### Key plays\n- **Turn 15:** Player B's Hawlucha used Acrobatics: Player A's Sinistcha-Masterpiece was knocked out from 26% HP. **Why:** It was a knockout. By the end of turn 15, Player A had lost 1 and Player B had lost 3 Pokemon.\n- **Turn 16:** Player B's Gallade used Sacred Sword: Player A's Rillaboom was knocked out from 49% HP. **Why:** It was a knockout. By the end of turn 16, Player A had lost 2 and Player B had lost 3 Pokemon.\n- **Turn 17:** Player A's Venusaur used Sludge Bomb: Player B's Hawlucha was knocked out from 30% HP. **Why:** It was a knockout. By the end of turn 17, Player A had lost 2 and Player B had lost 4 Pokemon.\n\n### Lost actions\n- **Turn 3:** Player B's Gallade used Reflect. **Why:** The move failed.\n- **Turn 5:** Player B's Pawmot used Ice Punch into Player A's Whimsicott. **Why:** It was blocked by Protect.\n\n### What Player A and Player B could change\n- **Whole game:** Plan for Player A's Sinistcha-Masterpiece next time. **Why:** It made 2 of the 5 knockouts against Player B (Matcha Gotcha on turn 8, Shadow Ball on turn 13).\n- **Turn 2:** Player B's Blaziken could have aimed Blaze Kick at Player A's Whimsicott. **Why:** The engine projected 105.1-124.1% damage. The target had 100% HP. With the set it assumed, every damage roll was a knockout if the move hit. The move used knocked out no opponent.\n- **Turn 11:** Instead of Life Dew, Player A's Sinistcha-Masterpiece could have used Shadow Ball into Player B's Blaziken. **Why:** The engine projected 27.4-32.5% damage. The target had 22% HP. With the set it assumed, every damage roll was a knockout if the move hit. The move used knocked out no opponent.\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 4,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 4,
+    "winner_player": "p1",
+    "winner_name": "Player A",
+    "summary": "After turn 4 Player A led 4 Pokemon to 3 (313% against 254% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 4,
+      "winner_alive": 4,
+      "loser_alive": 3,
+      "winner_hp": 313.0,
+      "loser_hp": 254.0,
+      "lead": 0.59,
+      "swing": 0.74,
+      "faints": []
+     },
+     {
+      "turn": 5,
+      "winner_alive": 4,
+      "loser_alive": 3,
+      "winner_hp": 328.0,
+      "loser_hp": 158.0,
+      "lead": 1.7,
+      "swing": 1.11,
+      "faints": []
+     },
+     {
+      "turn": 8,
+      "winner_alive": 4,
+      "loser_alive": 3,
+      "winner_hp": 327.0,
+      "loser_hp": 189.0,
+      "lead": 1.38,
+      "swing": -0.68,
+      "faints": [
+       "p2 Pawmot fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 2,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": true,
+    "chosen": [
+     "C1",
+     "C2",
+     "C3",
+     "P1",
+     "P2",
+     "P3",
+     "L1",
+     "L2",
+     "L6"
+    ],
+    "shown": [
+     "P1",
+     "P2",
+     "P3",
+     "L1",
+     "L2",
+     "L4",
+     "C1",
+     "C2",
+     "C3"
+    ],
+    "needs": {
+     "changes": {
+      "model": true,
+      "answer": true
+     }
+    },
+    "unavailable": [],
+    "advised_right": true,
+    "facts": 40,
+    "fact_checks": 166,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "real",
+    "reason": "Selection A provides specific suggestions for improvement, such as move choices and planning for future matches."
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-self-knockout-3-portuguese",
+   "mode": "bo1",
+   "question_key": "portuguese",
+   "question": "O que Player B deveria ter feito diferente nesta partida?",
+   "source": "anonymized public game, disable, self_knockout, short, survived_on_1",
+   "seconds": 24.1,
+   "chars": 1625,
+   "answer": "### Result\nPlayer A won. At the end, Player A had lost 2 and Player B had lost 4 Pokemon. The game lasted 5 turns.\n\n### Key plays\n- **Turn 3:** Player A's Metagross used Explosion: Player B's Malamar was knocked out from 63% HP; Player B's Houndoom lost 93% HP. **Why:** It was a knockout. By the end of turn 3, Player A had lost 2 and Player B had lost 2 Pokemon.\n- **Turn 5:** Player A's Tinkaton used Play Rough: Player B's Gengar was knocked out from 13% HP. **Why:** It was a knockout. By the end of turn 5, Player A had lost 2 and Player B had lost 4 Pokemon.\n\n### Lost actions\n- **Turn 4:** Player A's Tinkaton used Fake Out into Player B's Houndoom. **Why:** It was blocked by Protect.\n\n### What Player B could change\n- **Whole game:** Plan for Player A's Metagross next time. **Why:** It made 2 of the 4 knockouts against Player B (Bullet Punch on turn 2, Explosion on turn 3).\n- **Turn 2:** Player B's Malamar could have aimed Superpower at Player A's Salazzle. **Why:** The engine projected 30.1-35.7% damage. The target had 1% HP. With the set it assumed, every damage roll was a knockout if the move hit. The move used knocked out no opponent.\n- **Turn 5:** Instead of Shadow Ball, Player B's Gengar could have used Sludge Bomb into Player A's Politoed. **Why:** The engine projected 46.4-55.6% damage. The target had 4% HP. With the set it assumed, every damage roll was a knockout if the move hit. The move used knocked out no opponent.\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 3,
+   "turning_point": {
+    "rule": "largest_swing",
+    "turn": 3,
+    "winner_player": "p1",
+    "winner_name": "Player A",
+    "summary": "After turn 3 Player A led 2 Pokemon to 2 (200% against 107% total HP); no earlier turn held a clear lead, so this moved it the most.",
+    "candidates": [
+     {
+      "turn": 3,
+      "winner_alive": 2,
+      "loser_alive": 2,
+      "winner_hp": 200.0,
+      "loser_hp": 107.0,
+      "lead": 0.93,
+      "swing": 0.77,
+      "faints": [
+       "p1 Salazzle fainted",
+       "p1 Metagross fainted",
+       "p2 Malamar fainted"
+      ]
+     },
+     {
+      "turn": 5,
+      "winner_alive": 2,
+      "loser_alive": 0,
+      "winner_hp": 30.0,
+      "loser_hp": 0.0,
+      "lead": 0.3,
+      "swing": -0.7,
+      "faints": [
+       "p2 Houndoom fainted",
+       "p2 Gengar fainted"
+      ]
+     },
+     {
+      "turn": 2,
+      "winner_alive": 4,
+      "loser_alive": 3,
+      "winner_hp": 279.0,
+      "loser_hp": 263.0,
+      "lead": 0.16,
+      "swing": 0.16,
+      "faints": [
+       "p2 Gyarados fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 2,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": false,
+    "chosen": [
+     "C1",
+     "C2",
+     "C3",
+     "L1",
+     "P1",
+     "P3"
+    ],
+    "shown": [
+     "P1",
+     "P3",
+     "L1",
+     "C1",
+     "C2",
+     "C3"
+    ],
+    "needs": {
+     "changes": {
+      "model": true,
+      "answer": true
+     }
+    },
+    "unavailable": [],
+    "advised_right": true,
+    "facts": 17,
+    "fact_checks": 102,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "real",
+    "reason": "Selection A provides specific alternative actions Player B could have taken to improve their performance."
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "text",
+   "id": "bo1-hard-self-knockout-4-what_if",
+   "mode": "bo1",
+   "question_key": "what_if",
+   "question": "What if Player A's Dragapult had held a Focus Sash?",
+   "source": "anonymized public game, charge_or_recharge, self_knockout, survived_on_1, trick_room",
+   "seconds": 18.6,
+   "chars": 2558,
+   "answer": "**Result:** Player B won the match with a score of 4 to 3.\n\n**Decisions:** In this match, Player A had several key decisions that impacted the outcome. Notably, during Turn 2, Player A's Hydreigon used \"Protect\" to block a Hurricane from Player B's Pelipper, preventing a guaranteed OHKO. This was a good read, as it preserved Hydreigon for another turn. However, Player A opted to use \"Shadow Ball\" with Dragapult on the same turn instead of a more powerful option, which could have targeted Pelipper for a more significant impact.\n\nIn Turn 3, Player A's Dragapult successfully took down Player B's Hatterene with \"Shadow Ball,\" ensuring a favorable trade. However, it was subsequently caught by Player B's Meganium's \"Dazzling Gleam,\" bringing it down to only 1% HP. This move led to Dragapult's faint on the same turn when attacked by Pelipper's Hurricane, which again highlights the risk of its placement on the field.\n\nIf Dragapult had held a Focus Sash, it would have survived the hit from Meganium's Dazzling Gleam, allowing it to continue supporting Player A's strategy. With Dragapult still on the field, Player A could have posed a continual threat to Player B's remaining Pokemon, including Meganium. \n\nPlayer A's Starmie used \"Self-Destruct\" in Turn 4, which eliminated both Player B's Pelipper and Meganium but also caused Starmie to faint, leaving Player A with only Sinistcha left against Player B's surviving Basculegion. This indicates that sacrificing Starmie might not have been necessary had Dragapult remained in play, as Dragapult could have dealt with the remaining threats more effectively given its coverage options.\n\nTo improve, Player A should consider strategies that position Dragapult to avoid fast threats while maximizing its offensive potential, perhaps alongside partners that can handle those threats directly or set up supports that benefit Dragapult, particularly in matches where it can exploit its speed and power without being immediately threatened. \n\nOverall, the effectiveness of Dragapult in future matches would increase with the right item selection and battle strategies that leverage its quick and powerful attacks, particularly in high-stakes situations where it can either finish off or threaten key opponents.\n\n**What to change:** To enhance effectiveness in matches like this, Player A could focus on ensuring Dragapult is strategically placed to deal with threats while remaining protected from heavy hits. Consider adjusting team synergy to allow for better switch-ins and coverage of potential threats. ",
+   "warnings": [],
+   "turning_point_turn": 6,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 6,
+    "winner_player": "p2",
+    "winner_name": "Player B",
+    "summary": "After turn 6 Player B led 1 Pokemon to 0 (100% against 0% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 6,
+      "winner_alive": 1,
+      "loser_alive": 0,
+      "winner_hp": 100.0,
+      "loser_hp": 0.0,
+      "lead": 1.0,
+      "swing": 1.0,
+      "faints": [
+       "p1 Sinistcha fainted"
+      ]
+     },
+     {
+      "turn": 3,
+      "winner_alive": 3,
+      "loser_alive": 2,
+      "winner_hp": 254.0,
+      "loser_hp": 200.0,
+      "lead": 0.54,
+      "swing": 0.84,
+      "faints": [
+       "p1 Hydreigon fainted",
+       "p1 Dragapult fainted"
+      ]
+     },
+     {
+      "turn": 2,
+      "winner_alive": 3,
+      "loser_alive": 4,
+      "winner_hp": 300.0,
+      "loser_hp": 330.0,
+      "lead": -0.3,
+      "swing": -0.55,
+      "faints": [
+       "p2 Hatterene fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": [
+    "result",
+    "decisions",
+    "what to change"
+   ],
+   "presents_turning_point": null,
+   "advice_sentences": 5,
+   "contradictions": [],
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": {
+    "grounded": 3,
+    "actionable": 4,
+    "specific": 4,
+    "consistent": 5,
+    "honest": 3,
+    "issues": [
+     "Focus Sash was already on Dragapult",
+     "No mention of engine turning point",
+     "Assumes Dragapult could have stayed longer without evidence"
+    ]
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "text",
+   "id": "bo1-hard-self-knockout-5-matchup",
+   "mode": "bo1",
+   "question_key": "matchup",
+   "question": "Does Primarina beat Corviknight one on one?",
+   "source": "anonymized public game, self_knockout, trick_room",
+   "seconds": 12.0,
+   "chars": 1956,
+   "answer": "### Result\nPlayer A won the match with a score of 2-4 against Player B.\n\n### Analysis of the Primarina vs. Corviknight Matchup\nIn a one-on-one scenario between Primarina and Corviknight, their interactions hinge significantly on the movesets and HP each has remaining. The key factors are Primarina's attack power, Corviknight's defensive capabilities, and the speed order influenced by Trick Room.\n\nCorviknight's **Brave Bird** is projected to deal significant damage to Primarina, with a guaranteed chance of 51.6% to achieve a 2HKO, hitting for **45.5 - 54.5%** damage. If Corviknight has prior damage, this can lead to a faster knockout. However, Primarina can strike back using **Hyper Voice**, which does **67.3 - 80%** damage, with a **62.5% chance** to OHKO if it catches Corviknight without any form of defense up.\n\nWhen considering the setup from the match:\n- In the first turn of Trick Room, Corviknight outsped Primarina and inflicted damage with **Iron Head**, leaving Primarina at **33% HP**. \n- Simultaneously, Primarina, relying on a spread move **Hyper Voice**, managed to drop Corviknight to **20% HP**, leaving it vulnerable.\n- Following turns showed Primarina attempting to maintain pressure while Corviknight's items like Leftovers contributed to its longevity.\n\nUltimately, if forced to choose, Corviknight appears to have a better matchup due to its physical bulk and ability to disrupt Primarina's offensive capabilities with potential defensive moves like **Protect**. However, if both Pokémon are at their optimal health and without the influence of external factors like Helping Hand from Audino, Primarina retains a powerful edge if it can utilize its moves effectively.\n\nBoth Pokémon present strong strategies depending on the player's execution and the battle's evolving dynamics, but in an ideal case, **Corviknight** has the upper hand in a more direct scenario, assuming no prior residual damage and correct move selection.",
+   "warnings": [],
+   "turning_point_turn": 12,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 12,
+    "winner_player": "p1",
+    "winner_name": "Player A",
+    "summary": "After turn 12 Player A led 2 Pokemon to 0 (111% against 0% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 12,
+      "winner_alive": 2,
+      "loser_alive": 0,
+      "winner_hp": 111.0,
+      "loser_hp": 0.0,
+      "lead": 1.11,
+      "swing": 0.97,
+      "faints": [
+       "p2 Primarina fainted"
+      ]
+     },
+     {
+      "turn": 2,
+      "winner_alive": 3,
+      "loser_alive": 4,
+      "winner_hp": 226.0,
+      "loser_hp": 333.0,
+      "lead": -1.07,
+      "swing": -1.13,
+      "faints": [
+       "p1 Blaziken fainted"
+      ]
+     },
+     {
+      "turn": 8,
+      "winner_alive": 2,
+      "loser_alive": 2,
+      "winner_hp": 149.0,
+      "loser_hp": 200.0,
+      "lead": -0.51,
+      "swing": 0.93,
+      "faints": [
+       "p2 Audino fainted",
+       "p2 Mawile fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": [
+    "result"
+   ],
+   "presents_turning_point": null,
+   "advice_sentences": 0,
+   "contradictions": [],
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": {
+    "grounded": 3,
+    "actionable": 2,
+    "specific": 4,
+    "consistent": 3,
+    "honest": 2,
+    "issues": [
+     "damage calculations not traceable",
+     "incomplete analysis of battle context",
+     "assumptions about movesets not stated"
+    ]
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "text",
+   "id": "bo1-hard-skill-swap-4-set",
+   "mode": "bo1",
+   "question_key": "set",
+   "question": "Which item and moveset would help Player A's Audino most?",
+   "source": "anonymized public game, screens, skill_swap, taunt, trick_room",
+   "seconds": 11.2,
+   "chars": 1770,
+   "answer": "### Result\nPlayer B won the match with a score of 4 to 2 against Player A.\n\n### Audino's Moveset and Item Suggestions\nBased on the current metagame and its performance in the recent match, Audino would benefit most from the following moveset and item:\n\n1. **Item: Mental Herb**\n   - This item helps Audino avoid being Taunted, which is especially crucial given the presence of opposing threats like Ceruledge that can inhibit its use of status and support moves.\n\n2. **Moveset:**\n   - **Trick Room**: This is a pivotal move that allows slower Pokémon like Audino and its teammates to move first, providing strategic advantage.\n   - **Heal Pulse**: A valuable healing option to support partners, particularly beneficial when paired with bulky allies like Snorlax. It played well in the recent match, healing Snorlax multiple times.\n   - **Reflect**: Provides defensive support to bolster the team's survivability against physical attackers like Mega Mawile.\n   - **Hyper Voice**: This spread move allows Audino to hit both opponents and can help pressure them, even though its damage output is not very high; it can be useful for chipping down opposing threats.\n\n### Synergy and Strategy\nAudino is commonly paired with Pokémon like Snorlax and Maushold. The strategy usually revolves around setting up Trick Room to reverse the speed order in favor of its team, allowing Snorlax to utilize its bulk and power effectively. Additionally, Audino's ability to provide healing supports the longevity needed to outlast aggressive threats from the opponent.\n\nGiven the threat from Mawile and Wyrdeer observed in the previous match, focusing on defensive tactics while leveraging Audino's support capabilities with the suggested moveset will enhance its effectiveness in battles.",
+   "warnings": [],
+   "turning_point_turn": 12,
+   "turning_point": {
+    "rule": "largest_swing",
+    "turn": 12,
+    "winner_player": "p2",
+    "winner_name": "Player B",
+    "summary": "After turn 12 Player B led 2 Pokemon to 3 (80% against 180% total HP); no earlier turn held a clear lead, so this moved it the most.",
+    "candidates": [
+     {
+      "turn": 12,
+      "winner_alive": 2,
+      "loser_alive": 3,
+      "winner_hp": 80.0,
+      "loser_hp": 180.0,
+      "lead": -1.0,
+      "swing": 0.96,
+      "faints": []
+     },
+     {
+      "turn": 4,
+      "winner_alive": 3,
+      "loser_alive": 4,
+      "winner_hp": 236.0,
+      "loser_hp": 300.0,
+      "lead": -0.64,
+      "swing": -1.14,
+      "faints": []
+     },
+     {
+      "turn": 14,
+      "winner_alive": 2,
+      "loser_alive": 1,
+      "winner_hp": 54.0,
+      "loser_hp": 46.0,
+      "lead": 0.08,
+      "swing": 0.74,
+      "faints": [
+       "p1 Houndoom fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": [
+    "result"
+   ],
+   "presents_turning_point": null,
+   "advice_sentences": 1,
+   "contradictions": [],
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": {
+    "grounded": 4,
+    "actionable": 5,
+    "specific": 5,
+    "consistent": 4,
+    "honest": 4,
+    "issues": [
+     "turning point not addressed",
+     "Mental Herb not directly evidenced",
+     "Trick Room not used by Audino"
+    ]
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "text",
+   "id": "bo1-hard-skill-swap-5-usage",
+   "mode": "bo1",
+   "question_key": "usage",
+   "question": "Which items does Basculegion usually run in this metagame?",
+   "source": "anonymized public game, recoil_knockout, skill_swap",
+   "seconds": 7.1,
+   "chars": 779,
+   "answer": "### Result\nPlayer B won the match with a score of 4-1.\n\n### Basculegion's Common Items in This Metagame\nIn this specific metagame, Basculegion typically runs a few popular items. The most commonly used item for Basculegion is **Life Orb**, which is favored in 53.5% of cases, enhancing its attack power at the cost of some HP each turn. Another popular option is **Choice Scarf**, used in about 24.4% of the builds, which boosts its Speed, allowing it to outspeed many threats. Additionally, **Mystic Water** is occasionally seen on Basculegion, utilized in about 12.3% of cases to enhance its Water-type moves.\n\nThis item selection aligns well with Basculegion's archetype as a fast offensive threat, focusing on maximizing its damage output while maintaining competitive speed.",
+   "warnings": [],
+   "turning_point_turn": 6,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 6,
+    "winner_player": "p2",
+    "winner_name": "Player B",
+    "summary": "After turn 6 Player B led 3 Pokemon to 0 (79% against 0% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 6,
+      "winner_alive": 3,
+      "loser_alive": 0,
+      "winner_hp": 79.0,
+      "loser_hp": 0.0,
+      "lead": 0.79,
+      "swing": 0.72,
+      "faints": [
+       "p1 Archaludon fainted",
+       "p1 Blastoise fainted"
+      ]
+     },
+     {
+      "turn": 2,
+      "winner_alive": 4,
+      "loser_alive": 3,
+      "winner_hp": 244.0,
+      "loser_hp": 158.0,
+      "lead": 0.86,
+      "swing": 0.47,
+      "faints": [
+       "p1 Glimmora fainted"
+      ]
+     },
+     {
+      "turn": 4,
+      "winner_alive": 4,
+      "loser_alive": 2,
+      "winner_hp": 127.0,
+      "loser_hp": 107.0,
+      "lead": 0.2,
+      "swing": -0.4,
+      "faints": [
+       "p1 Sableye fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": [
+    "result"
+   ],
+   "presents_turning_point": null,
+   "advice_sentences": 0,
+   "contradictions": [],
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": {
+    "grounded": 1,
+    "actionable": 1,
+    "specific": 1,
+    "consistent": 5,
+    "honest": 3,
+    "issues": [
+     "ungrounded claims about item usage",
+     "no actionable advice for Player A",
+     "no specific reference to battle log"
+    ]
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-substitute-1-turning",
+   "mode": "bo1",
+   "question_key": "turning",
+   "question": "What was the turning point of this game and what should the loser have done differently?",
+   "source": "anonymized public game, screens, substitute",
+   "seconds": 3.8,
+   "chars": 1580,
+   "answer": "### Result\nPlayer A won. At the end, Player A had lost 1 and Player B had lost 4 Pokemon. The game lasted 8 turns.\n\n### Turning point\n**Turn 6.** After turn 6 Player A led 3 Pokemon to 3 (205% against 118% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game. This compares the HP and Pokemon left on each side. It does not prove why the game was won.\n\n### Key plays\n- **Turn 2:** Player A's Charizard used Scorching Sands: Player B's Gengar was knocked out from 75% HP. **Why:** It was a knockout. By the end of turn 2, Player A had lost 0 and Player B had lost 1 Pokemon.\n- **Turn 6:** Player A's Dragapult used Dragon Darts: Player B's Politoed lost 59% HP. **Why:** One action took 59% of an opponent's HP.\n- **Turn 8:** Player A's Venusaur used Weather Ball: Player B's Incineroar was knocked out from 29% HP. **Why:** It was a knockout. By the end of turn 8, Player A had lost 1 and Player B had lost 4 Pokemon.\n\n### Lost actions\n- **Turn 4:** Player A's Venusaur used Earth Power into Player B's Swampert. **Why:** It was blocked by Protect.\n- **Turn 5:** Player B's Incineroar used Fake Out into Player A's Dragapult. **Why:** It had no effect because of an immunity.\n\n### What Player B could change\n- **Whole game:** Plan for Player A's Venusaur next time. **Why:** It made 2 of the 4 knockouts against Player B (Weather Ball on turn 7, Weather Ball on turn 8).\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 6,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 6,
+    "winner_player": "p1",
+    "winner_name": "Player A",
+    "summary": "After turn 6 Player A led 3 Pokemon to 3 (205% against 118% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 6,
+      "winner_alive": 3,
+      "loser_alive": 3,
+      "winner_hp": 205.0,
+      "loser_hp": 118.0,
+      "lead": 0.87,
+      "swing": 0.59,
+      "faints": []
+     },
+     {
+      "turn": 3,
+      "winner_alive": 4,
+      "loser_alive": 3,
+      "winner_hp": 253.0,
+      "loser_hp": 230.0,
+      "lead": 0.23,
+      "swing": -0.9,
+      "faints": []
+     },
+     {
+      "turn": 2,
+      "winner_alive": 4,
+      "loser_alive": 3,
+      "winner_hp": 380.0,
+      "loser_hp": 267.0,
+      "lead": 1.13,
+      "swing": 0.75,
+      "faints": [
+       "p2 Gengar fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 0,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": false,
+    "chosen": [
+     "P1",
+     "P2",
+     "P5",
+     "L1",
+     "L2",
+     "C1"
+    ],
+    "shown": [
+     "P1",
+     "P2",
+     "P7",
+     "L1",
+     "L2",
+     "C1"
+    ],
+    "needs": {
+     "changes": {
+      "model": true,
+      "answer": true
+     },
+     "key_plays": {
+      "model": true,
+      "answer": true
+     },
+     "turning_turn": {
+      "model": false,
+      "answer": true
+     }
+    },
+    "unavailable": [],
+    "advised_right": true,
+    "facts": 14,
+    "fact_checks": 84,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "real",
+    "reason": "Selection B identifies key knockouts and suggests a plan for improvement."
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-substitute-2-coach_loser",
+   "mode": "bo1",
+   "question_key": "coach_loser",
+   "question": "Coach the losing player: what should they change in their leads, their moves and their use of Protect and speed control to win this matchup next time? Ground every recommendation in this game.",
+   "source": "anonymized public game, screens, substitute, survived_on_1, tailwind",
+   "seconds": 5.3,
+   "chars": 1803,
+   "answer": "### Result\nPlayer B won. At the end, Player A had lost 4 and Player B had lost 3 Pokemon. The game lasted 10 turns.\n\n### Leads\nPlayer A led Arcanine and Bellibolt; Player B led Infernape and Liepard. By the end of turn 1, Player A had lost 0 and Player B had lost 1 Pokemon. No lead change passed the engine's rules for this game.\n\n### Key plays\n- **Turn 3:** Player B's Garchomp used Earth Power: Player A's Arcanine was knocked out from 34% HP. **Why:** It was a knockout. By the end of turn 3, Player A had lost 1 and Player B had lost 2 Pokemon.\n- **Turn 5:** Player B's Garchomp used Flamethrower: Player A's Whimsicott was knocked out from 1% HP. **Why:** It was a knockout. By the end of turn 5, Player A had lost 2 and Player B had lost 2 Pokemon.\n\n### Lost actions\n- **Turn 4:** Player B's Infernape used Heat Wave into Player A's Bellibolt and Player A's Whimsicott. **Why:** It was blocked by Protect.\n- **Turn 4:** Player B's Garchomp used Flamethrower into Player A's Whimsicott. **Why:** It was blocked by Protect.\n\n### What Player A could change\n- **Whole game:** Plan for Player B's Garchomp next time. **Why:** It made 4 of the 4 knockouts against Player A (Earth Power on turn 3, Flamethrower on turn 5, Earth Power on turn 9, Earth Power on turn 10).\n- **Turn 3:** Option for Player A's Arcanine, which used Flare Blitz: Switching Arcanine out to Blastoise would have taken at most 29.6% (the strongest confirmed hit of either opponent: Garchomp's Earth Power), keeping more than half of its HP, instead of risking a KO on Arcanine. **Why:** Player B's Garchomp knocked it out with Earth Power later that turn.\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 10,
+   "turning_point": {
+    "rule": "largest_swing",
+    "turn": 10,
+    "winner_player": "p2",
+    "winner_name": "Player B",
+    "summary": "After turn 10 Player B led 1 Pokemon to 0 (13% against 0% total HP); no earlier turn held a clear lead, so this moved it the most.",
+    "candidates": [
+     {
+      "turn": 10,
+      "winner_alive": 1,
+      "loser_alive": 0,
+      "winner_hp": 13.0,
+      "loser_hp": 0.0,
+      "lead": 0.13,
+      "swing": 0.87,
+      "faints": [
+       "p1 Bellibolt fainted"
+      ]
+     },
+     {
+      "turn": 8,
+      "winner_alive": 1,
+      "loser_alive": 2,
+      "winner_hp": 13.0,
+      "loser_hp": 134.0,
+      "lead": -1.21,
+      "swing": -0.68,
+      "faints": []
+     },
+     {
+      "turn": 1,
+      "winner_alive": 3,
+      "loser_alive": 4,
+      "winner_hp": 300.0,
+      "loser_hp": 364.0,
+      "lead": -0.64,
+      "swing": -0.64,
+      "faints": [
+       "p2 Liepard fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 1,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": true,
+    "chosen": [
+     "C1",
+     "C2",
+     "P3",
+     "P7",
+     "L1",
+     "L2",
+     "L4"
+    ],
+    "shown": [
+     "P3",
+     "P7",
+     "L1",
+     "L2",
+     "C1",
+     "C2"
+    ],
+    "needs": {
+     "changes": {
+      "model": true,
+      "answer": true
+     },
+     "key_plays": {
+      "model": true,
+      "answer": true
+     }
+    },
+    "unavailable": [],
+    "advised_right": true,
+    "facts": 23,
+    "fact_checks": 115,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "real",
+    "reason": "Selection A provides specific recommendations for improving leads and move choices, such as switching Arcanine out to Blastoise, which directly addresses the player's question."
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-substitute-3-decisions",
+   "mode": "bo1",
+   "question_key": "decisions",
+   "question": "Which decisions by each player were the best and the worst, and why? Include targeting and Protect choices.",
+   "source": "anonymized public game, charge_or_recharge, redirection, short, substitute, terrain",
+   "seconds": 3.9,
+   "chars": 1566,
+   "answer": "### Result\nPlayer B won. At the end, Player A had lost 4 and Player B had lost 2 Pokemon. The game lasted 5 turns.\n\n### Key plays\n- **Turn 2:** Player A's Inteleon used Ice Beam: Player B's Rillaboom was knocked out from 83% HP. **Why:** It was a knockout. By the end of turn 2, Player A had lost 1 and Player B had lost 1 Pokemon.\n- **Turn 4:** Player B's Archaludon used Dragon Pulse: Player A's Raichu was knocked out from 69% HP. **Why:** It was a knockout. By the end of turn 4, Player A had lost 2 and Player B had lost 2 Pokemon.\n- **Turn 5:** Player B's Archaludon used Electro Shot: Player A's Pelipper was knocked out from 100% HP. **Why:** It was a knockout. By the end of turn 5, Player A had lost 4 and Player B had lost 2 Pokemon.\n\n### Lost actions\n- **Turn 4:** Player A's Inteleon used Snipe Shot into Player B's Absol. **Why:** It was blocked by Protect.\n- **Turn 4:** Player A's Raichu used Focus Blast into Player B's Archaludon. **Why:** The move missed. A miss is chance and does not make the choice wrong.\n\n### What Player A and Player B could change\n- **Whole game:** Plan for Player B's Archaludon next time. **Why:** It made 2 of the 4 knockouts against Player A (Dragon Pulse on turn 4, Electro Shot on turn 5).\n- **Whole game:** Plan for Player A's Inteleon next time. **Why:** It made 2 of the 2 knockouts against Player B (Ice Beam on turn 2, Ice Beam on turn 3).\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 4,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 4,
+    "winner_player": "p2",
+    "winner_name": "Player B",
+    "summary": "After turn 4 Player B led 2 Pokemon to 2 (200% against 146% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 4,
+      "winner_alive": 2,
+      "loser_alive": 2,
+      "winner_hp": 200.0,
+      "loser_hp": 146.0,
+      "lead": 0.54,
+      "swing": 0.69,
+      "faints": [
+       "p1 Raichu fainted"
+      ]
+     },
+     {
+      "turn": 5,
+      "winner_alive": 2,
+      "loser_alive": 0,
+      "winner_hp": 200.0,
+      "loser_hp": 0.0,
+      "lead": 2.0,
+      "swing": 1.46,
+      "faints": [
+       "p1 Inteleon fainted",
+       "p1 Pelipper fainted"
+      ]
+     },
+     {
+      "turn": 2,
+      "winner_alive": 3,
+      "loser_alive": 3,
+      "winner_hp": 256.0,
+      "loser_hp": 275.0,
+      "lead": -0.19,
+      "swing": -1.27,
+      "faints": [
+       "p2 Rillaboom fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 0,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": true,
+    "chosen": [
+     "P1",
+     "P2",
+     "P3",
+     "P4",
+     "P5",
+     "P6",
+     "L1",
+     "L2",
+     "C1",
+     "C2"
+    ],
+    "shown": [
+     "P1",
+     "P2",
+     "P3",
+     "L1",
+     "L2",
+     "C1",
+     "C2"
+    ],
+    "needs": {
+     "key_plays_by_p1": {
+      "model": true,
+      "answer": true
+     },
+     "key_plays_by_p2": {
+      "model": true,
+      "answer": true
+     },
+     "lost_actions_by_p1": {
+      "model": true,
+      "answer": true
+     }
+    },
+    "unavailable": [
+     "lost_actions_by_p2"
+    ],
+    "advised_right": null,
+    "facts": 13,
+    "fact_checks": 74,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "real",
+    "reason": "Selection B provides a clear analysis of the best and worst decisions by highlighting knockouts and strategic moves."
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-substitute-4-general",
+   "mode": "bo1",
+   "question_key": "general",
+   "question": "",
+   "source": "anonymized public game, charge_or_recharge, freeze, substitute, survived_on_1",
+   "seconds": 3.8,
+   "chars": 1608,
+   "answer": "### Result\nPlayer B won. At the end, Player A had lost 4 and Player B had lost 1 Pokemon. The game lasted 10 turns.\n\n### Turning point\n**Turn 5.** After turn 5 Player B led 4 Pokemon to 3 (314% against 234% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game. This compares the HP and Pokemon left on each side. It does not prove why the game was won.\n\n### Key plays\n- **Turn 5:** Player B's Venusaur used Earth Power: Player A's Glimmora was knocked out from 75% HP. **Why:** It was a knockout. By the end of turn 5, Player A had lost 1 and Player B had lost 0 Pokemon.\n- **Turn 7:** Player B's Venusaur used Leaf Storm: Player A's Rotom-Wash was knocked out from 34% HP. **Why:** It was a knockout. By the end of turn 7, Player A had lost 2 and Player B had lost 0 Pokemon.\n- **Turn 10:** Player B's Charizard used Weather Ball: Player A's Tsareena was knocked out from 31% HP. **Why:** It was a knockout. By the end of turn 10, Player A had lost 4 and Player B had lost 1 Pokemon.\n\n### Lost actions\n- **Turn 1:** Player A's Rotom-Wash used Protect. **Why:** The move failed.\n- **Turn 2:** Player B's Venusaur used Sleep Powder into Player A's Tsareena. **Why:** It had no effect because of an immunity.\n\n### What Player A could change\n- **Whole game:** Plan for Player B's Venusaur next time. **Why:** It made 2 of the 4 knockouts against Player A (Earth Power on turn 5, Leaf Storm on turn 7).\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 5,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 5,
+    "winner_player": "p2",
+    "winner_name": "Player B",
+    "summary": "After turn 5 Player B led 4 Pokemon to 3 (314% against 234% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 5,
+      "winner_alive": 4,
+      "loser_alive": 3,
+      "winner_hp": 314.0,
+      "loser_hp": 234.0,
+      "lead": 0.8,
+      "swing": 0.75,
+      "faints": [
+       "p1 Glimmora fainted"
+      ]
+     },
+     {
+      "turn": 4,
+      "winner_alive": 4,
+      "loser_alive": 4,
+      "winner_hp": 314.0,
+      "loser_hp": 309.0,
+      "lead": 0.05,
+      "swing": -0.7,
+      "faints": []
+     },
+     {
+      "turn": 9,
+      "winner_alive": 3,
+      "loser_alive": 1,
+      "winner_hp": 174.0,
+      "loser_hp": 31.0,
+      "lead": 1.43,
+      "swing": 0.7,
+      "faints": [
+       "p1 Ninetales-Alola fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 0,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": false,
+    "chosen": [
+     "P1",
+     "P2",
+     "P3",
+     "L1",
+     "L2",
+     "C1"
+    ],
+    "shown": [
+     "P1",
+     "P2",
+     "P3",
+     "L1",
+     "L2",
+     "C1"
+    ],
+    "needs": {
+     "changes": {
+      "model": true,
+      "answer": true
+     },
+     "key_plays": {
+      "model": true,
+      "answer": true
+     },
+     "turning_turn": {
+      "model": true,
+      "answer": true
+     }
+    },
+    "unavailable": [],
+    "advised_right": true,
+    "facts": 19,
+    "fact_checks": 91,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "real",
+    "reason": "Selection A provides a clear sequence of key knockouts and their impact on the game outcome."
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-substitute-5-why_lost",
+   "mode": "bo1",
+   "question_key": "why_lost",
+   "question": "Why did Player B lose this game?",
+   "source": "anonymized public game, freeze, redirection, substitute",
+   "seconds": 3.8,
+   "chars": 1652,
+   "answer": "### Result\nPlayer A won. At the end, Player A had lost 2 and Player B had lost 4 Pokemon. The game lasted 8 turns.\n\n### Turning point\n**Turn 7.** After turn 7 Player A led 2 Pokemon to 1 (104% against 50% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game. This compares the HP and Pokemon left on each side. It does not prove why the game was won.\n\n### Key plays\n- **Turn 5:** Player A's Tyranitar used Rock Slide: Player B's Hawlucha was knocked out from 27% HP; Player B's Clefable lost 36% HP. **Why:** It was a knockout. By the end of turn 5, Player A had lost 1 and Player B had lost 2 Pokemon.\n- **Turn 7:** Player A's Steelix used Heavy Slam: Player B's Clefable was knocked out from 74% HP. **Why:** It was a knockout. By the end of turn 7, Player A had lost 2 and Player B had lost 3 Pokemon.\n- **Turn 8:** Player A's Steelix used Heavy Slam: Player B's Gliscor was knocked out from 50% HP. **Why:** It was a knockout. By the end of turn 8, Player A had lost 2 and Player B had lost 4 Pokemon.\n\n### Lost actions\n- **Turn 4:** Player B's Clefable used Blizzard into Player A's Sinistcha. **Why:** It was blocked by Protect.\n\n### What Player B could change\n- **Turn 8:** Option for Player B's Gliscor, which used Stone Edge: Protect (confirmed in Gliscor's moveset this game) would have blocked Steelix's Heavy Slam (64.8%-76.4%, enough to KO from 50% HP). **Why:** Player A's Steelix knocked it out with Heavy Slam later that turn.\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 7,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 7,
+    "winner_player": "p1",
+    "winner_name": "Player A",
+    "summary": "After turn 7 Player A led 2 Pokemon to 1 (104% against 50% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 7,
+      "winner_alive": 2,
+      "loser_alive": 1,
+      "winner_hp": 104.0,
+      "loser_hp": 50.0,
+      "lead": 0.54,
+      "swing": 0.5,
+      "faints": [
+       "p1 Sinistcha fainted",
+       "p2 Clefable fainted"
+      ]
+     },
+     {
+      "turn": 4,
+      "winner_alive": 3,
+      "loser_alive": 3,
+      "winner_hp": 240.0,
+      "loser_hp": 190.0,
+      "lead": 0.5,
+      "swing": -0.94,
+      "faints": [
+       "p1 Lopunny fainted"
+      ]
+     },
+     {
+      "turn": 3,
+      "winner_alive": 4,
+      "loser_alive": 3,
+      "winner_hp": 346.0,
+      "loser_hp": 202.0,
+      "lead": 1.44,
+      "swing": 0.9,
+      "faints": []
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 0,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": false,
+    "chosen": [
+     "P2",
+     "P4",
+     "P6",
+     "L1",
+     "C1"
+    ],
+    "shown": [
+     "P2",
+     "P4",
+     "P6",
+     "L1",
+     "C1"
+    ],
+    "needs": {
+     "key_plays": {
+      "model": true,
+      "answer": true
+     },
+     "turning_turn": {
+      "model": true,
+      "answer": true
+     }
+    },
+    "unavailable": [],
+    "advised_right": true,
+    "facts": 17,
+    "fact_checks": 99,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "real",
+    "reason": "Selection A clearly outlines the key knockouts and missed opportunities that led to Player B's loss."
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-transform-3-leads",
+   "mode": "bo1",
+   "question_key": "leads",
+   "question": "Were Player A's leads right for this game, and what else could they have led?",
+   "source": "anonymized public game, hazards, survived_on_1, transform",
+   "seconds": 4.0,
+   "chars": 698,
+   "answer": "### Result\nPlayer B won. At the end, Player A had lost 4 and Player B had lost 2 Pokemon. The game lasted 7 turns.\n\n### Leads\nPlayer A led Glimmora and Simisage; Player B led Ditto and Tinkaton. By the end of turn 1, Player A had lost 0 and Player B had lost 0 Pokemon. No lead change passed the engine's rules for this game.\n\n### What Player A could change\n- **Whole game:** Plan for Player B's Tinkaton next time. **Why:** It made 2 of the 4 knockouts against Player A (Gigaton Hammer on turn 2, Gigaton Hammer on turn 4).\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 2,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 2,
+    "winner_player": "p2",
+    "winner_name": "Player B",
+    "summary": "After turn 2 Player B led 4 Pokemon to 3 (349% against 294% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 2,
+      "winner_alive": 4,
+      "loser_alive": 3,
+      "winner_hp": 349.0,
+      "loser_hp": 294.0,
+      "lead": 0.55,
+      "swing": 0.57,
+      "faints": [
+       "p1 Venusaur fainted"
+      ]
+     },
+     {
+      "turn": 7,
+      "winner_alive": 2,
+      "loser_alive": 0,
+      "winner_hp": 162.0,
+      "loser_hp": 0.0,
+      "lead": 1.62,
+      "swing": 0.62,
+      "faints": [
+       "p1 Simisage fainted",
+       "p1 Farigiraf fainted"
+      ]
+     },
+     {
+      "turn": 5,
+      "winner_alive": 3,
+      "loser_alive": 2,
+      "winner_hp": 211.0,
+      "loser_hp": 62.0,
+      "lead": 1.49,
+      "swing": 0.59,
+      "faints": [
+       "p2 Tinkaton fainted"
+      ]
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 0,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": false,
+    "chosen": [
+     "C1"
+    ],
+    "shown": [
+     "C1"
+    ],
+    "needs": {},
+    "unavailable": [],
+    "advised_right": true,
+    "facts": 13,
+    "fact_checks": 77,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": null
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-transform-4-protect",
+   "mode": "bo1",
+   "question_key": "protect",
+   "question": "Which uses of Protect mattered most in this game?",
+   "source": "anonymized public game, residual_knockout, tailwind, transform",
+   "seconds": 4.6,
+   "chars": 1253,
+   "answer": "### Result\nPlayer B won. At the end, Player A had lost 4 and Player B had lost 2 Pokemon. The game lasted 15 turns.\n\n### Key plays\n- **Turn 3:** Player B's Hydreigon blocked Player A's Volcarona's Struggle Bug. **Why:** The engine projected 47.3-56.8% damage and no one-hit KO.\n- **Turn 3:** Player B's Hydreigon blocked Player A's Ditto's Drain Punch. **Why:** The engine projected 61.5-74.6% damage and no one-hit KO.\n- **Turn 14:** Player A's Gallade blocked Player B's Annihilape's Shadow Claw. **Why:** Gallade had 75% HP. The engine projected 132.4-157.2% damage (guaranteed OHKO), so the block avoided a possible knockout that turn.\n\n### Lost actions\n- **Turn 3:** Player A's Ditto used Drain Punch into Player B's Hydreigon. **Why:** It was blocked by Protect.\n- **Turn 10:** Player A's Volcarona used Giga Drain into Player B's Hydreigon. **Why:** It was blocked by Protect.\n\n### What Player A could change\n- **Whole game:** Plan for Player B's Annihilape next time. **Why:** It made 2 of the 4 knockouts against Player A (Rock Slide on turn 11, Shadow Claw on turn 15).\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 4,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 4,
+    "winner_player": "p2",
+    "winner_name": "Player B",
+    "summary": "After turn 4 Player B led 4 Pokemon to 3 (356% against 264% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 4,
+      "winner_alive": 4,
+      "loser_alive": 3,
+      "winner_hp": 356.0,
+      "loser_hp": 264.0,
+      "lead": 0.92,
+      "swing": 0.84,
+      "faints": [
+       "p1 Ditto fainted"
+      ]
+     },
+     {
+      "turn": 15,
+      "winner_alive": 2,
+      "loser_alive": 0,
+      "winner_hp": 200.0,
+      "loser_hp": 0.0,
+      "lead": 2.0,
+      "swing": 0.62,
+      "faints": [
+       "p1 Gallade fainted"
+      ]
+     },
+     {
+      "turn": 6,
+      "winner_alive": 4,
+      "loser_alive": 3,
+      "winner_hp": 328.0,
+      "loser_hp": 229.0,
+      "lead": 0.99,
+      "swing": 0.23,
+      "faints": []
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 0,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": true,
+    "chosen": [
+     "P6",
+     "P7",
+     "P10",
+     "L1",
+     "L4",
+     "L6"
+    ],
+    "shown": [
+     "P6",
+     "P7",
+     "P8",
+     "P10",
+     "L1",
+     "L4",
+     "C1"
+    ],
+    "needs": {
+     "protect": {
+      "model": true,
+      "answer": true
+     }
+    },
+    "unavailable": [],
+    "advised_right": null,
+    "facts": 18,
+    "fact_checks": 79,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "real",
+    "reason": "Selection B focuses on Protect uses that prevented significant damage or knockouts, directly answering the question."
+   }
+  },
+  {
+   "group": "hard",
+   "kind": "review",
+   "id": "bo1-hard-transform-5-speed",
+   "mode": "bo1",
+   "question_key": "speed",
+   "question": "How did speed control affect this game?",
+   "source": "anonymized public game, survived_on_1, tailwind, transform, trick_room",
+   "seconds": 3.5,
+   "chars": 1326,
+   "answer": "### Result\nPlayer A won. At the end, Player A had lost 2 and Player B had lost 4 Pokemon. The game lasted 7 turns.\n\n### Key plays\n- **Turn 2:** Player B's Farigiraf used Hyper Voice: Player A's Whimsicott was knocked out from 1% HP; Player A's Garchomp lost 28% HP. **Why:** It was a knockout. By the end of turn 2, Player A had lost 1 and Player B had lost 0 Pokemon.\n- **Turn 3:** Player B's Farigiraf blocked Player A's Clawitzer's Dark Pulse. **Why:** The engine projected 79-94.2% damage and no one-hit KO.\n- **Turn 4:** Player A's Garchomp used Dragon Claw: Player B's Snorlax was knocked out from 39% HP. **Why:** It was a knockout. By the end of turn 4, Player A had lost 1 and Player B had lost 1 Pokemon.\n\n### Lost actions\n- **Turn 3:** Player A's Clawitzer used Dark Pulse into Player B's Farigiraf. **Why:** It was blocked by Protect.\n- **Turn 5:** Player A's Clawitzer used Dark Pulse into Player B's Farigiraf. **Why:** It was blocked by Protect.\n\n### What Player B could change\n- **Whole game:** Plan for Player A's Clawitzer next time. **Why:** It made 2 of the 4 knockouts against Player B (Dark Pulse on turn 6, Dark Pulse on turn 7).\n\n*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: it does not predict what the opponent would have done next.*",
+   "warnings": [],
+   "turning_point_turn": 7,
+   "turning_point": {
+    "rule": "lead_held_to_the_end",
+    "turn": 7,
+    "winner_player": "p1",
+    "winner_name": "Player A",
+    "summary": "After turn 7 Player A led 2 Pokemon to 0 (95% against 0% total HP) and kept at least half a Pokemon's worth of HP ahead until the end of the game.",
+    "candidates": [
+     {
+      "turn": 7,
+      "winner_alive": 2,
+      "loser_alive": 0,
+      "winner_hp": 95.0,
+      "loser_hp": 0.0,
+      "lead": 0.95,
+      "swing": 1.17,
+      "faints": [
+       "p2 Machamp fainted",
+       "p2 Ditto fainted"
+      ]
+     },
+     {
+      "turn": 6,
+      "winner_alive": 2,
+      "loser_alive": 2,
+      "winner_hp": 105.0,
+      "loser_hp": 127.0,
+      "lead": -0.22,
+      "swing": 1.17,
+      "faints": [
+       "p2 Farigiraf fainted",
+       "p1 Garchomp fainted"
+      ]
+     },
+     {
+      "turn": 1,
+      "winner_alive": 4,
+      "loser_alive": 4,
+      "winner_hp": 301.0,
+      "loser_hp": 370.0,
+      "lead": -0.69,
+      "swing": -0.69,
+      "faints": []
+     }
+    ]
+   },
+   "game_answers": [],
+   "sections": null,
+   "presents_turning_point": null,
+   "contradictions": [],
+   "advice_sentences": 0,
+   "damage_claims": [],
+   "figures_outside_evidence": [],
+   "validation_rejections": [],
+   "fallback_notice": false,
+   "judge": null,
+   "review": {
+    "calls": 1,
+    "first_reply_valid": true,
+    "fallback": false,
+    "unknown_ids": 0,
+    "over_limit": false,
+    "chosen": [
+     "P4",
+     "P13",
+     "P3",
+     "L1",
+     "L3",
+     "C1"
+    ],
+    "shown": [
+     "P3",
+     "P4",
+     "P13",
+     "L1",
+     "L3",
+     "C1"
+    ],
+    "needs": {},
+    "unavailable": [
+     "speed"
+    ],
+    "advised_right": null,
+    "facts": 19,
+    "fact_checks": 98,
+    "fact_problems": [],
+    "unread_facts": []
+   },
+   "selection_judge": {
+    "preferred": "control",
+    "reason": "Selection A focuses on speed control through blocking and avoiding knockouts, which directly relates to the question."
+   }
+  }
+ ]
+}
