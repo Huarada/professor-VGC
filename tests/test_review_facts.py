@@ -88,6 +88,9 @@ def test_an_alternative_that_is_not_surely_better_is_not_advice(option: dict[str
     ["|move|p2b: Torkoal|Substitute|p2b: Torkoal", *_HIT],
     ["|-item|p1a: Garchomp|Choice Scarf|[from] ability: Frisk|[of] p2a: Pelipper", *_HIT],
     ["|move|p1a: Garchomp|Dragon Claw|p2a: Pelipper", "|-damage|p2a: Pelipper|0 fnt", "|faint|p2a: Pelipper"],
+    # ADR-119, found by the final measurement: an Instructed repeat of the move made the knockout
+    [*_HIT, "|move|p1b: Sableye|Instruct|p1a: Garchomp", "|-singleturn|p1a: Garchomp|move: Instruct|[of] p1b: Sableye",
+     "|move|p1a: Garchomp|Dragon Claw|p2a: Pelipper", "|-damage|p2a: Pelipper|0 fnt", "|faint|p2a: Pelipper"],
 ])
 def test_an_alternative_is_left_out_when_the_turn_could_make_it_wrong(turn: list[str]) -> None:
     assert _changes(_catalog(_state("|turn|1", *turn, "|turn|2"), Dragon_Claw=_sure_ko())) == []

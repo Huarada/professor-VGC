@@ -329,6 +329,11 @@ class _Game:
         rivals = [damage for damage in check.damage_checks if damage.target_player != event.actor_player]
         if any(damage.actual_result.startswith("fainted") or damage.projected_ko_text == _SURE_KO for damage in rivals):
             return None
+        # A repeat of the move in the same turn (Instruct, Dancer) may have made the knockout (ADR-119).
+        if any(e.kind == "move" and e.turn == event.turn and e.actor_player == event.actor_player and e.actor == event.actor
+               and any(hit.player != event.actor_player and hit.hp_after == 0 for hit in e.hits)
+               for e in self.outcome.events):
+            return None
         rivals_act_later = any(e.kind == "move" and e.turn == event.turn and e.actor_player != event.actor_player
                                for e in self.outcome.events[index + 1:])
         if to_id(event.move) in _LATE or (rivals_act_later and (not check.damage_checks or to_id(event.move) in _EARLY)):
