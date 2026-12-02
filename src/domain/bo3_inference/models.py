@@ -144,6 +144,7 @@ class DamageObservation(Value):
     id: str
     game: int
     event_index: int
+    turn: int = 0  # 0 in results saved before ADR-123
     attacker_id: str
     defender_id: str
     category: Literal["Physical", "Special"] = "Physical"
@@ -167,6 +168,7 @@ class DamageCitation(Value):
     id: str
     game: int
     event_index: int
+    turn: int = 0  # 0 in results saved before ADR-123
     attacker_id: str
     defender_id: str
     attacker_species: str

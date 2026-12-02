@@ -63,6 +63,7 @@ export type Checkpoint = {
 export type DamageCitation = {
   game: number
   event_index: number
+  turn?: number
   attacker_species: string
   defender_species: string
   move: string

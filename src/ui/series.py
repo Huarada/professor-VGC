@@ -306,7 +306,8 @@ def render_inference(evidence: Bo3InferenceEvidence) -> None:
                             "Stat": stat.upper(), "Initial points": f"{change.baseline.minimum}-{change.baseline.maximum}",
                             "Current points": f"{change.current.minimum}-{change.current.maximum}",
                             "Values ruled out": change.removed_integer_values, "Range reduction (%)": change.reduction_percent,
-                            "Evidence role": role, "Related damage": "; ".join(describe_hit(hit) for hit in hits)})
+                            "Evidence": role.split(":", 1)[0],
+                            "Related damage": "; ".join(describe_hit(hit, (pokemon.pokemon_id, stat)) for hit in hits)})
             st.markdown("**Range reduction from the teamsheet baseline**")
             if checkpoint.outcome == "conflict":
                 st.caption("Conflicting evidence: no new range reduction is credited.")

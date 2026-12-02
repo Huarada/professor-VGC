@@ -165,7 +165,7 @@ def observations(
                                   attacker_allies_fainted=len(state.fainted.get(event.actor_player, [])),
                                   attacker_hits_taken=state.mon(event.actor_player, event.actor).hits_taken
                                   if move.requires_hit_counter else None)
-            result.append(DamageObservation(id=observation_id, game=number, event_index=index,
+            result.append(DamageObservation(id=observation_id, game=number, event_index=index, turn=event.turn,
                                             attacker_id=identity[(event.actor_player, event.actor)],
                                             defender_id=identity[(hit.player, hit.species)], request=request,
                                             category="Physical" if move.category == "Physical" else "Special",
