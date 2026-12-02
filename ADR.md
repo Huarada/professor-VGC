@@ -7753,3 +7753,43 @@ told. The guard still flags a Pokemon that is not in the game and not in the reg
 ### Files touched
 `src/domain/{models,regulation}.py`, `src/adapters/parsers/showdown_log/{reader,state}.py`,
 `src/services/{ground_truth,series_analysis}.py`, `.claude/CLAUDE.md` and tests.
+
+## ADR-117 — The five remaining check false positives
+
+Status: accepted (2026-12-02). Closes the false positives of ADR-092 (ADR-089 item 10). Since ADR-097 and ADR-105 these checks
+read only open BO1 free text, plus the coaching checkup script.
+
+### Context
+ADR-092 classified 17 flags on 145 holdout answers. Six were false positives; "X fainted Y" was fixed in ADR-095. The other
+five:
+1. Presence: "switching X for either Y or Scovillain". A suggested switch-in was read as a Pokemon on the field. The words
+   before it were longer than the rule's 40-character window and its one-word gap after "for".
+2. Presence: "a more offensive pivot like Metagross", after "switched Incineroar out for". The same gap, and "pivot like"
+   was not known.
+3. Presence: "countering Player B's Hippowdon in later turns". It is about the turns to come, not the turn named.
+4. KO claim: the move does 60.9-72.1%, so two hits always KO, but the engine's text said only "18.8% chance to OHKO". A
+   "guaranteed 2HKO" claim had no text to match.
+5. Coaching (checkup script): "moves from Player B could have mitigated..." was read as coaching Player B, the winner.
+
+### Decision
+- Presence: the window before the Pokemon is 60 characters. After "switch/swap/bring/brought/go ... to/into/for/in/with",
+  up to five words without a comma may come before the Pokemon. "pivot like" and "switch-in such as" mark a switch-in. A
+  clause that says "for later", "later turns", "later in the game" or "in the back" is not read as a claim about that turn.
+- KO claims: each damage range also gives the guaranteed KO it proves, when the minimum damage times the number of hits
+  covers the HP. The HP before the hit is used when it is known. For the engine's alternatives, whose HP is not stored, full
+  HP is assumed, so a stronger claim is never accepted by mistake.
+- Checkup: a player name after "from", "by", "of" or "against" is not the one coached.
+
+### Validation
+- Regression tests built from each quoted sentence. Sentences that are real errors are still flagged: "On turn 1, Venusaur
+  should have used Protect" and a second clause after a comma.
+- On the 361 stored BO1 answers of earlier validation runs, the presence check now raises exactly 3 fewer flags: the
+  Scovillain, Hippowdon and Metagross sentences. It raises no new flag, and the confirmed presence errors are still flagged.
+  The KO and checkup changes were not re-run on stored answers, because the stored rows do not keep the engine's checks.
+
+### Consequences
+A sentence that both suggests a switch-in and wrongly places that Pokemon on the field in the same clause is no longer
+flagged. These checks are text heuristics and still prove nothing about an answer they pass.
+
+### Files touched
+`src/services/advice_claims.py`, `scripts/coaching_checkup.py`, `ADR.md` and tests.

@@ -9,6 +9,7 @@ settle (no computed pair, no named Pokemon) is left alone.
 
 from __future__ import annotations
 
+import math
 import re
 
 from src.domain.models import DecisionKind, GameState, TurnCheck
@@ -29,21 +30,37 @@ def _hits(text: str) -> int:
     return 1 if text.upper() == "O" else int(text)
 
 
+def _range_ko(min_percent: float, hp_percent: float) -> str:
+    """The guaranteed KO a damage range proves on its own: every roll times n covers the HP. The engine's text names only
+    the likeliest count, so "18.8% chance to OHKO" hides a guaranteed 2HKO (ADR-117). Percentages of maximum HP; a full
+    100 is a safe stand-in when the HP before the hit is not known."""
+    if min_percent <= 0:
+        return ""
+    hits = math.ceil(hp_percent / min_percent - 1e-9)
+    return f"guaranteed {hits}HKO (from the {min_percent:g}% minimum damage)" if hits <= 4 else ""
+
+
 def _computed(checks: list[TurnCheck]) -> dict[tuple[str, str], list[tuple[int, str]]]:
-    """(move, target) -> (turn, KO text) for every KO text the engine computed for that pair, plus a one-hit KO the log
-    shows. The turn matters: the same move is a 2HKO into a full-HP target and an OHKO later."""
+    """(move, target) -> (turn, KO text) for every KO text the engine computed for that pair, the guaranteed KO its
+    damage range proves, and a one-hit KO the log shows. The turn matters: the same move is a 2HKO into a full-HP
+    target and an OHKO later."""
     found: dict[tuple[str, str], list[tuple[int, str]]] = {}
     for check in checks:
         for damage in check.damage_checks:
             key = (check.move.casefold(), damage.target)
             if damage.projected_ko_text:
                 found.setdefault(key, []).append((check.turn, damage.projected_ko_text))
+            hp = damage.target_hp_before_percent if damage.target_hp_before_percent is not None else 100.0
+            if ranged := _range_ko(damage.projected_min_percent, hp):
+                found.setdefault(key, []).append((check.turn, ranged))
             before = damage.target_hp_before_percent
             if damage.actual_result.startswith("fainted") and before is not None and before >= 99.5:
                 found.setdefault(key, []).append((check.turn, "guaranteed OHKO (it happened)"))
         for option in check.best_alternatives:
             if option.ko_chance_text:
                 found.setdefault((option.move.casefold(), option.target), []).append((check.turn, option.ko_chance_text))
+            if ranged := _range_ko(option.min_percent, 100.0):  # the target's HP then is not stored: assume full
+                found.setdefault((option.move.casefold(), option.target), []).append((check.turn, ranged))
     return found
 
 
@@ -184,8 +201,14 @@ def switch_advice_issues(answer: str, game_state: GameState, checks: list[TurnCh
 
 
 # Who the advice is NOT about: an attacker ("from Dragalge"), a switch-in, a suggested lead.
-_NOT_THE_SUBJECT = re.compile(r"(?:\b(?:from|by|of)\s+(?:\S+\s+)?|\b(?:switch\w*|swap\w*|bring\w*|go(?:ing)?)\s+(?:\S+\s+){0,3}?"
-                              r"(?:to|into|for|in|with)\s+(?:\S+\s+)?|\blead\w*\s+(?:with\s+)?(?:\S+\s+(?:and|&)\s+)?(?:\S+\s+)?|\bwith\s+)$", re.I)
+# "switching X for either Y or Z", "brought in a more offensive pivot like Z": Z is a suggested switch-in (ADR-117).
+_NOT_THE_SUBJECT = re.compile(r"(?:\b(?:from|by|of)\s+(?:\S+\s+)?|\b(?:switch\w*|swap\w*|bring\w*|brought|go(?:ing)?)\s+"
+                              r"(?:\S+\s+){0,3}?(?:to|into|for|in|with)\s+(?:[^\s,;]+\s+){0,5}?"
+                              r"|\b(?:pivot|switch-in|switch\s+in)s?\s+(?:like|such\s+as)\s+"
+                              r"|\blead\w*\s+(?:with\s+)?(?:\S+\s+(?:and|&)\s+)?(?:\S+\s+)?|\bwith\s+)$", re.I)
+# "save Hippowdon for later turns", "keep it in the back": about the turns to come, not the field on that turn (ADR-117)
+_LATER = re.compile(r"\b(?:for|until)\s+(?:the\s+)?(?:later|late|end)\b|\blater\s+(?:turns?|in\s+the\s+game)\b"
+                    r"|\bin\s+the\s+back\b", re.I)
 _ADVISED_PROTECT = re.compile(r"\b(?:could|should|would|might|ought\s+to)\s+(?:have\s+)?(?:\w+\s+){0,2}?(?:used\s+|use\s+)?"
                               r"(?:protect|detect)\b|\b(?:protect|detect)\s+(?:\w+\s+){0,3}?(?:should|could|would)\b", re.I)
 _NARRATED_PROTECT = re.compile(r"(?<!have\s)\b(?:used|uses|using|chose|clicked)\s+[*_`]*(?:protect|detect)\b", re.I)
@@ -264,8 +287,9 @@ def presence_issues(answer: str, game_state: GameState) -> list[str]:
         for match in pokemon.finditer(sentence):
             clause = clause_around(sentence, match.start(), match.end())
             mon = canonical(match.group("mon"), owners)
-            before = sentence[max(0, match.start() - 40):match.start()].lower()
-            if re.match(r"[*_`]*['’]s\b", sentence[match.end():match.end() + 4]) or _NOT_THE_SUBJECT.search(before):
+            before = sentence[max(0, match.start() - 60):match.start()].lower()
+            if (re.match(r"[*_`]*['’]s\b", sentence[match.end():match.end() + 4]) or _NOT_THE_SUBJECT.search(before)
+                    or _LATER.search(clause)):
                 continue
             left = sentence[:match.start()]
             named = owner.search(left)

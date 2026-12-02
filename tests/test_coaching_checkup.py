@@ -145,3 +145,13 @@ def test_the_log_warning_text_is_the_one_the_pipeline_writes() -> None:
 
     source = (Path(__file__).resolve().parents[1] / "src" / "services" / "ground_truth.py").read_text(encoding="utf-8")
     assert LOG_WARNING in source and REMOVED in source
+
+
+def test_moves_from_the_winner_are_not_coaching_the_winner() -> None:
+    """ADR-117: "moves from Bob could have mitigated" advises Ana, the loser."""
+    state = _game("|move|p1a: Swampert|Ice Punch|p2b: Pelipper", "|-damage|p2b: Pelipper|70/100", "|turn|2")
+    fine = answer_failures("Protecting against moves from Bob could have mitigated the damage.", "coach_loser",
+                           "Coach the losing player.", state, [], [])
+    assert fine["5_coaching"] == []
+    wrong = answer_failures("Bob could have attacked Swampert.", "coach_loser", "Coach the losing player.", state, [], [])
+    assert wrong["5_coaching"]
