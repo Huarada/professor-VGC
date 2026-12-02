@@ -27,6 +27,8 @@ from src.domain.models import (
 )
 from src.services.battle_context import candidate_species, outcome_summary, rosters
 from src.services.bo3_review_telemetry import current_review, langchain_handler
+from src.services.bo3_review_telemetry import langchain_usage_handler
+from src.domain.telemetry import llm_stage, recording
 from src.services.evidence_prefetch import prefetch_during_selection
 from src.services.explanation import (
     MODEL_MODES,
@@ -114,12 +116,16 @@ class LangChainAnalysisOrchestrator:
         ]
 
     def analyze(self, request: AnalysisRequest) -> AnalysisResult:
+        with recording():  # model-call telemetry for this analysis (ADR-127); build_result reads it
+            return self._analyze(request)
+
+    def _analyze(self, request: AnalysisRequest) -> AnalysisResult:
         profile = current_review()
         history = load_champions_history(self._memory, request.session_id)
         with profile.stage("selection") if profile else nullcontext():
             game_state = self._evidence.prepare(self._parser, request)
         with prefetch_during_selection(self._evidence, request, game_state) as pending:
-            with profile.stage("selection") if profile else nullcontext():
+            with profile.stage("selection") if profile else nullcontext(), llm_stage("selection"):
                 selection = self._select(request, game_state, history)
             with profile.stage("evidence") if profile else nullcontext():
                 prefetched = pending.result() if pending is not None else None
@@ -163,7 +169,7 @@ class LangChainAnalysisOrchestrator:
             agent_result = self._explanation_agents[evidence.mode].invoke(
                 {"messages": messages},
                 config={"recursion_limit": self._agent_max_steps,
-                        **({"callbacks": [langchain_handler(profile)]} if profile else {})},
+                        "callbacks": [langchain_usage_handler(), *([langchain_handler(profile)] if profile else [])]},
             )
         except Exception as exc:  # noqa: BLE001 - many SDK exception types
             raise LLMProviderError(
@@ -202,7 +208,7 @@ class LangChainAnalysisOrchestrator:
                         request.question,
                         outcome_summary(game_state),
                     ),
-                }, config={"callbacks": [langchain_handler(profile)]} if profile else None
+                }, config={"callbacks": [langchain_usage_handler(), *([langchain_handler(profile)] if profile else [])]}
             )
         except Exception:  # noqa: BLE001 - parser/model failure -> deterministic fallback
             raw = "{}"

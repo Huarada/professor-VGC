@@ -46,6 +46,7 @@ from src.domain.models import (
     SmogonStrategy,
 )
 from src.domain.regulation import RegulationRoster, RegulationScope, custom_rules_notice
+from src.domain.telemetry import current_calls, llm_stage
 from src.services.battle_context import (
     candidate_species,
     context_species,
@@ -268,7 +269,9 @@ class GroundTruthAssembler:
         custom-rules notice when the game changed what is legal (ADR-116)."""
         notice = (custom_rules_notice(game_state.custom_rules, evidence.regulation.label)
                   if evidence.regulation is not None else None)
-        answer, warnings = self._explain_checked(explain, evidence, game_state)
+        # The model only picks fact ids in a review; elsewhere it writes the answer (ADR-127 stage names).
+        with llm_stage("fact_choice" if evidence.review_catalog is not None else "explanation"):
+            answer, warnings = self._explain_checked(explain, evidence, game_state)
         return answer, ([notice] if notice else []) + warnings
 
     def _explain_checked(
@@ -417,4 +420,5 @@ def build_result(
         regulation_warnings=list(regulation_warnings),
         mode=evidence.mode,
         review_catalog=evidence.review_catalog,
+        llm_usage=list(current_calls()),
     )

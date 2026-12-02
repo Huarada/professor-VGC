@@ -5,13 +5,34 @@ from __future__ import annotations
 import logging
 import math
 import time
-from typing import Sequence
+from dataclasses import dataclass
+from typing import Any, Sequence
 
 from src.adapters.llm.base import require_modern_gemini_model
 from src.domain.exceptions import ConfigurationError, LLMProviderError
 from src.domain.models import ChatMessage
+from src.domain.telemetry import record_llm_call
 
 _LOGGER = logging.getLogger(__name__)
+
+
+@dataclass
+class _CallTrace:
+    """What one ``complete`` call did, for telemetry: attempts made and the last response."""
+
+    attempts: int = 0
+    response: Any = None
+
+
+def _tokens(response: Any) -> tuple[int | None, int | None]:
+    """Prompt and output tokens (thinking included) from either Gemini SDK's usage metadata."""
+    usage = getattr(response, "usage_metadata", None)
+    if usage is None:
+        return None, None
+    output = [getattr(usage, name, None) for name in ("candidates_token_count", "thoughts_token_count")]
+    counted = [value for value in output if isinstance(value, int)]
+    prompt = getattr(usage, "prompt_token_count", None)
+    return (prompt if isinstance(prompt, int) else None), (sum(counted) if counted else None)
 
 
 class GeminiProvider:
@@ -58,9 +79,26 @@ class GeminiProvider:
         temperature: float = 0.2,
         json_mode: bool = False,
     ) -> str:
-        if getattr(self, "_thinking_level", None) is not None:
-            return self._complete_with_thinking(system=system, messages=messages,
-                                                temperature=temperature, json_mode=json_mode)
+        trace, started, ok = _CallTrace(), time.perf_counter(), False
+        try:
+            if getattr(self, "_thinking_level", None) is not None:
+                text = self._complete_with_thinking(system=system, messages=messages,
+                                                    temperature=temperature, json_mode=json_mode, trace=trace)
+            else:
+                text = self._complete_legacy(system=system, messages=messages, temperature=temperature,
+                                             json_mode=json_mode, trace=trace)
+            ok = True
+            return text
+        finally:
+            input_tokens, output_tokens = _tokens(trace.response)
+            record_llm_call(backend="native", model=self._model_name, input_tokens=input_tokens,
+                            output_tokens=output_tokens, seconds=time.perf_counter() - started,
+                            attempts=max(trace.attempts, 1), ok=ok)
+
+    def _complete_legacy(
+        self, *, system: str, messages: Sequence[ChatMessage], temperature: float, json_mode: bool,
+        trace: _CallTrace,
+    ) -> str:
         generation_config: dict[str, object] = {"temperature": temperature}
         if json_mode:
             generation_config["response_mime_type"] = "application/json"
@@ -96,12 +134,14 @@ class GeminiProvider:
                 if remaining <= 0:
                     raise TimeoutError("Local Gemini completion budget exhausted") from last_failure
                 attempts += 1
+                trace.attempts = attempts
                 try:
                     # Own the retry budget instead of nesting the SDK's defaults.
                     response = model.generate_content(
                         history, request_options=RequestOptions(
                             retry=None, timeout=min(self._timeout_seconds, remaining)),
                     )
+                    trace.response = response
                     if time.monotonic() >= deadline:
                         raise TimeoutError("Local Gemini completion budget exhausted")
                     break
@@ -131,7 +171,7 @@ class GeminiProvider:
 
     def _complete_with_thinking(
         self, *, system: str, messages: Sequence[ChatMessage], temperature: float,
-        json_mode: bool,
+        json_mode: bool, trace: _CallTrace,
     ) -> str:
         """Use the current SDK for request-local BO3 thinking control."""
         from google.genai import errors, types
@@ -150,6 +190,7 @@ class GeminiProvider:
                 if remaining <= 0:
                     raise TimeoutError("Local Gemini completion budget exhausted")
                 attempts += 1
+                trace.attempts = attempts
                 config = types.GenerateContentConfig(
                     system_instruction=system, temperature=temperature,
                     response_mime_type="application/json" if json_mode else None,
@@ -161,6 +202,7 @@ class GeminiProvider:
                 try:
                     response = self._client.models.generate_content(
                         model=self._model_name, contents=contents, config=config)
+                    trace.response = response
                     if time.monotonic() >= deadline:
                         raise TimeoutError("Local Gemini completion budget exhausted")
                     if not response.text:

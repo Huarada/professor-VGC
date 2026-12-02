@@ -49,6 +49,7 @@ from src.services.bo3_claim_plan import (
 from src.services.bo3_evidence_publication import publish_to
 from src.services.bo3_inference.coordinator import Bo3InferenceCoordinator
 from src.services.bo3_review_telemetry import ReviewProfiler, active_review
+from src.domain.telemetry import LLMCall, llm_stage, recording
 from src.services.explanation import review_input
 from src.services.review_answer import review_answer
 from src.services.series_facts import build_series_catalog
@@ -287,6 +288,7 @@ class Bo3AnalysisService:
         workers = min(self._parallel_reviews, count)
         reviews_started = time.perf_counter()
         summary: tuple[str, NarrativeClaimPlan | None] | None = None
+        summary_calls: tuple[LLMCall, ...] = ()
         synthesis_seconds = 0.0
         if workers == 1:
             results = []
@@ -315,7 +317,9 @@ class Bo3AnalysisService:
                         future.result()  # Surface a known review failure before paying for synthesis.
                 if all_evidence_ready and self._overlap_synthesis:
                     started = time.perf_counter()
-                    summary = self._summarize(request, evidence, states, inferred, previews)
+                    with recording() as ledger, llm_stage("series_summary"):
+                        summary = self._summarize(request, evidence, states, inferred, previews)
+                    summary_calls = ledger.calls
                     synthesis_seconds = time.perf_counter() - started
                     if any(not future.done() for future in futures):
                         self._report("Stage 3 of 3 — Finishing the remaining game explanations...")
@@ -325,10 +329,12 @@ class Bo3AnalysisService:
         games = [game_result for game_result, _, _ in results]
         if summary is None:
             started = time.perf_counter()
-            summary = self._summarize(request, evidence, states, inferred, games)
+            with recording() as ledger, llm_stage("series_summary"):
+                summary = self._summarize(request, evidence, states, inferred, games)
+            summary_calls = ledger.calls
             synthesis_seconds = time.perf_counter() - started
         answer, plan = summary
-        return Bo3AnalysisResult(session_id=request.session_id,
+        return Bo3AnalysisResult(summary_llm_usage=list(summary_calls),session_id=request.session_id,
                                  answer=answer, evidence=evidence, games=games, inference=inferred, bo3_claim_plan=plan,
                                  review_timings=review_timings, inference_seconds=inference_seconds,
                                  reviews_wall_seconds=reviews_wall_seconds,
