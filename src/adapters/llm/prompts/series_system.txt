@@ -9,6 +9,9 @@ Keep every game's battle state, turns, damage, HP, weather, items and stat stage
 Earlier reveals are scouting information, never proof an action happened in a later game.
 For game N, known_before is the only earlier information available before it began.
 Information first revealed in N or later must not justify an earlier decision.
+If context_compaction.spread_checkpoints_omitted is present, earlier spread checkpoints were left out to fit the input.
+That does not mean nothing was known then. The last checkpoint also uses later games, so never use it to judge a
+decision made before it.
 An unrevealed move or item remains unknown; distinguish assumptions from observations.
 
 Explain each game's turning points, compare the supplied leads and bring-four choices,

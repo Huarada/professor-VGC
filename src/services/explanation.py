@@ -23,7 +23,7 @@ from src.domain.interfaces import PromptRepository
 from src.domain.lookups import Lookup
 from src.domain.models import AllySynergy, AnalysisEvidence, AnalysisRequest, ExplanationMode, GameState
 from src.domain.narrative_claims import NarrativeClaimPlan
-from src.services.bo3_claim_plan import prompt_claim_plan, render_claim_plan
+from src.services.bo3_claim_plan import REJECTED_NOTICE, prompt_claim_plan, render_claim_plan
 from src.services.bo3_narrative_validation import validate_draft
 from src.services.bo3_prompt_context import checked_bo3_message, compact_bo3_context, encode_context
 from src.services.review_answer import prompt_catalog
@@ -209,7 +209,7 @@ def explain_bo3(
             _LOGGER.warning("BO3 narrative validation attempt %s rejected: %s", attempt + 1, "; ".join(reasons))
         if attempt:
             if plan is not None:
-                return render_claim_plan(plan, tuple(claim.id for claim in plan.claims), fallback=True)
+                return render_claim_plan(plan, tuple(claim.id for claim in plan.claims), notice=REJECTED_NOTICE)
             if foreign:
                 raise UnsupportedRulesError("The explanation included unsupported rules. Please retry the analysis.")
             _LOGGER.warning("BO3 unvalidated stat-spread narrative omitted after the bounded correction")

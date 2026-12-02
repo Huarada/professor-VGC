@@ -11,9 +11,10 @@ from src.adapters.teamsheet.showdown_teamsheet import ShowdownTeamSheetParser
 from src.domain.bo3_inference.interpretation import interpret_checkpoint
 from src.domain.bo3_inference.models import InferenceOptions
 from src.domain.bo3_inference.narration import coaching_context
-from src.domain.exceptions import LLMProviderError
+from src.domain.exceptions import ContextTooLargeError, LLMProviderError
 from src.domain.models import SelectionPlan
 from src.domain.series import Bo3AnalysisRequest
+from src.services.bo3_claim_plan import REJECTED_NOTICE, TOO_LARGE_NOTICE
 from src.services.bo3_inference.coordinator import Bo3InferenceCoordinator
 from src.services.bo3_prompt_context import (
     CONTEXT_BYTES,
@@ -147,6 +148,63 @@ def test_excessive_required_evidence_or_question_fails_before_provider_without_t
     assert source == original
     with pytest.raises(LLMProviderError, match="shorter question"):
         checked_bo3_message("あ" * 40_000)  # byte budget, not a guessed characters/token ratio
+
+
+def _checkpoint(game: int, phase: str, size: int) -> dict[str, object]:
+    # Every value is different, so the lossless encoding cannot make room by sharing them.
+    values = [f"{game}-{phase}-{index:06}" for index in range(size // 24)]
+    return {"game": game, "phase": phase, "pokemon": [
+        {"pokemon_id": f"Alice:{game}:{phase}", "species": "Gengar", "facts": values, "complete_spread_known": False}]}
+
+
+def _series(size: int) -> dict[str, object]:
+    return {"battle_result": "ordered battle evidence", "turn_checks": [{"turn": turn, "move": f"Move {turn}"} for turn in range(1, 9)],
+            "trusted_stat_spread_findings": [_checkpoint(game, phase, size) for game in (1, 2, 3) for phase in ("before_game", "after_game")]}
+
+
+@pytest.mark.parametrize(("size", "kept"), [
+    (14_000, [(1, "before_game"), (1, "after_game"), (2, "before_game"), (2, "after_game"), (3, "before_game"), (3, "after_game")]),
+    (24_000, [(1, "after_game"), (2, "after_game"), (3, "after_game")]),
+    (60_000, [(3, "after_game")]),
+])
+def test_only_an_oversized_context_leaves_out_earlier_spread_checkpoints_and_says_so(size, kept):
+    source = _series(size)
+    original = copy.deepcopy(source)
+    packed = compact_bo3_context(source)
+    assert len(encode_context(packed).encode("utf-8")) <= CONTEXT_BYTES and source == original
+    expanded = expand_evidence(packed)
+    assert [(entry["game"], entry["phase"]) for entry in expanded["trusted_stat_spread_findings"]] == kept
+    # The last checkpoint is always complete: every interval narrowed so far is in it.
+    assert expanded["trusted_stat_spread_findings"][-1]["pokemon"][0]["facts"] == source["trusted_stat_spread_findings"][-1]["pokemon"][0]["facts"]
+    assert expanded["battle_result"] == source["battle_result"]
+    assert [row["turn"] for row in rows(expanded, "turn_checks")] == list(range(1, 9))
+    flags = expanded["context_compaction"]
+    assert flags.get("spread_checkpoints_omitted", 0) == 6 - len(kept)
+    assert flags.get("kept_checkpoints_never_justify_decisions_before_them", False) is (len(kept) < 6)
+
+
+def test_a_last_checkpoint_that_does_not_fit_still_fails_without_truncation():
+    with pytest.raises(ContextTooLargeError, match="chronological evidence was not truncated"):
+        compact_bo3_context(_series(130_000))
+
+
+def test_a_summary_that_cannot_fit_shows_the_verified_findings_and_the_real_reason(monkeypatch, caplog):
+    from src.services import series_analysis
+    from tests.test_bo3_narration import game, request, service
+
+    llm = FakeLLM("{}", "Must not be called for the summary")
+    real = series_analysis.compact_bo3_context
+
+    def too_large_for_the_summary(context):
+        if "game_evidence" in context:
+            raise ContextTooLargeError("too large")
+        return real(context)
+
+    monkeypatch.setattr(series_analysis, "compact_bo3_context", too_large_for_the_summary)
+    result = service(llm).analyze(request(game()))
+    assert result.answer.startswith(TOO_LARGE_NOTICE) and "Verified teamsheet and spread findings" in result.answer
+    assert REJECTED_NOTICE not in result.answer and not llm.calls and result.games
+    assert "did not fit the context limit" in caplog.text
 
 
 def test_repeated_caveats_are_losslessly_referenced_in_the_same_game_scope():

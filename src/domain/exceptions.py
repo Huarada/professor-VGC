@@ -41,6 +41,10 @@ class LLMProviderError(ProfessorVGCError):
     """An LLM provider call failed at transport level."""
 
 
+class ContextTooLargeError(LLMProviderError):
+    """The evidence does not fit the app's own context limit, so the provider was not called."""
+
+
 class ReplayFetchError(ProfessorVGCError):
     """A pasted replay URL could not be fetched (network, HTTP error, empty body)
     — retrieval, unlike :class:`LogParsingError`.

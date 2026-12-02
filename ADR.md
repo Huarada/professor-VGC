@@ -7446,3 +7446,43 @@ change. Stages passed by Baton Pass are still not tracked. BO3 spread inference 
 
 ### Files touched
 `src/adapters/parsers/showdown_log/handlers/conditions.py` and tests.
+
+## ADR-108 — A long BO3 series still gets an answer
+
+Status: accepted (2026-12-01). Third fix from the 2026-12-01 validation. Extends ADR-061 and ADR-063.
+
+### Context
+One of the 18 stored series failed: its summary was 188 bytes over the 100,000-byte limit after every reduction, so the user got
+no answer. After the recent fixes, it was 234 bytes over. Three other summaries were above 90,000 bytes, so other long series
+could fail too. The largest part was the spread findings before and after every game: 52 KB in the series that failed. The
+last checkpoint already has every interval narrowed so far.
+
+### Decision
+- **Only when nothing else fits,** leave out earlier spread checkpoints: first the ones before each game, then all but the last.
+  Battle text, turns and the last checkpoint stay complete, and the limit does not change.
+- **Declared:** the context says how many were left out. The prompt says that this does not mean nothing was known then, and that
+  the last checkpoint also uses later games, so it cannot be used to judge earlier decisions.
+- **If it still does not fit,** the summary shows the verified findings and the real reason. Before, this was an error. The old
+  notice, "did not pass evidence validation", would have been false. Without verified findings (inference off), the error stays,
+  because there is nothing to show instead.
+- `ContextTooLargeError` tells this limit apart from provider errors.
+
+### Validation
+- **All 158 contexts from the 18 series** (real inference and engine, fake model): all fit. Only the failing summary needed the new
+  reduction. It left out 3 of 6 checkpoints and has 93,933 bytes. The others use the same path as before.
+- **With the real model** (ADK, gpt-4o-mini): the series that failed now gets its analysis in 86 s, with no rejected draft. Its text was
+  not checked for accuracy. BO3 free text is still an open item.
+- Tests cover each reduction, what is always kept, what is declared, an unchanged source, the final error, and the summary notice.
+
+### Alternatives considered
+- Raising the limit: rejected, because it only moves the failure closer to the model's own limit (ADR-063).
+- Always leaving out earlier checkpoints: rejected, because most series fit with all of them.
+- Cutting turns or asking a model to summarize them: rejected, as in ADR-061 and ADR-063.
+
+### Consequences
+In the longest series, the model cannot compare every step of how the spread ranges narrowed. Full tables are still in the results.
+A game review that does not fit still fails. The largest of the 94 game contexts had 71,814 bytes.
+
+### Files touched
+`src/domain/exceptions.py`, `src/services/{bo3_prompt_context,bo3_claim_plan,explanation,series_analysis}.py`, the series prompt, the
+testbench and tests.
