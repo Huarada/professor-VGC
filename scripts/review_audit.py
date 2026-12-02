@@ -26,6 +26,33 @@ _MARKS = {
 }
 
 
+def _speed_windows(log: str, last_turn: int) -> dict[str, list[tuple[int, int]]]:
+    """Tailwind turns per side ("p1", "p2") and Trick Room turns ("room"). One still up when the log ends ends on its
+    last turn."""
+    windows: dict[str, list[tuple[int, int]]] = {}
+    opened: dict[str, int] = {}
+    turn = 0
+    for line in log.splitlines():
+        parts = line.split("|")
+        tag = parts[1] if len(parts) > 2 else ""
+        if tag == "turn":
+            turn = int(parts[2])
+            continue
+        if tag in ("-sidestart", "-sideend") and len(parts) > 3 and "Tailwind" in parts[3]:
+            key = parts[2].split(":")[0].strip()
+        elif tag in ("-fieldstart", "-fieldend") and "Trick Room" in parts[2]:
+            key = "room"
+        else:
+            continue
+        if tag.endswith("start"):
+            opened.setdefault(key, turn)
+        elif key in opened:
+            windows.setdefault(key, []).append((opened.pop(key), turn))
+    for key, start in opened.items():
+        windows.setdefault(key, []).append((start, last_turn))
+    return windows
+
+
 @dataclass
 class Audit:
     checked: Counter[str] = field(default_factory=Counter)
@@ -34,8 +61,9 @@ class Audit:
 
 
 class _Auditor:
-    def __init__(self, battle: Battle) -> None:
+    def __init__(self, battle: Battle, log: str) -> None:
         self.battle = battle
+        self.windows = _speed_windows(log, battle.turns)
         self.sides = {name: side for side, name in battle.names.items()}
         self.out = Audit()
         self.fact = ""
@@ -95,7 +123,25 @@ class _Auditor:
             (rf"{_OWNED} used (.+?); its partner (.+?): (.+)\.", self._synergy),
             (rf"{_OWNED} used (.+?): (Player [AB]'s .+)\.", self._play),
             (rf"{_OWNED} blocked {_OWNED}'s (.+)\.", self._protect_read),
+            (rf"{_OWNED} set up (Tailwind|Trick Room) for turns? (\d+)(?:-(\d+))?\.", self._speed_setup),
+            (rf"{_OWNED} ended Trick Room\.", self._room_ended),
         ]
+
+    def _speed_setup(self, match: re.Match[str], reason: str, turn: int) -> None:
+        owner, name, move, start, end = match.groups()
+        end = end or start
+        self.expect("speed control turn", int(start) == turn)
+        started = "-sidestart" if move == "Tailwind" else "-fieldstart"
+        used = self.actions(turn, owner, name, move)
+        self.expect("speed control setter", any(started in line and move in line for a in used for line in a.lines))
+        windows = self.windows.get(self.sides[owner] if move == "Tailwind" else "room", [])
+        self.expect("speed control turns", (int(start), int(end)) in windows, f"the log shows {windows}")
+
+    def _room_ended(self, match: re.Match[str], reason: str, turn: int) -> None:
+        owner, name = match.groups()
+        used = self.actions(turn, owner, name, "Trick Room")
+        self.expect("speed control ended", any("-fieldend" in line for a in used for line in a.lines))
+        self.expect("speed control end turn", any(end == turn for _, end in self.windows.get("room", [])))
 
     def _play(self, match: re.Match[str], reason: str, turn: int) -> None:
         owner, name, move, told = match.groups()
@@ -339,7 +385,7 @@ class _Auditor:
 
 def audit_review(log: str, catalog: dict[str, Any]) -> Audit:
     """``catalog`` is a ``ReviewCatalog`` as JSON; ``log`` must name the players "Player A" and "Player B"."""
-    auditor = _Auditor(read_battle(log))
+    auditor = _Auditor(read_battle(log), log)
     auditor.audit_result(catalog["result"])
     if catalog["turning_point"]:
         auditor.audit_turning_point(catalog["turning_point"])

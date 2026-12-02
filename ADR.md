@@ -7514,3 +7514,37 @@ testbench's `chose_nothing` count should be watched for that.
 
 ### Files touched
 `src/services/review_answer.py`, `scripts/{review_selection,review_testbench}.py` and tests.
+
+## ADR-110 — Speed control facts, and the play limit keeps each player
+
+Status: accepted (2026-12-02). Sixth and seventh fixes from the 2026-12-01 validation. Extends ADR-097.
+
+### Context
+- **Speed control had no facts.** For questions about speed control, none of the 11 catalogs had a fact that answered them,
+  though 6 of those logs had Tailwind or Trick Room. The parser already recorded the turns each one was up.
+- **The play limit could hide a player.** All 4 missed needs were in questions about both players. In 2, the model chose a play
+  by the missing player, and code kept the first three plays, all by the other player.
+
+### Decision
+- New key plays: "X set up Tailwind for turns A-B.", "X set up Trick Room for turns A-B." and "X ended Trick Room.". The turns
+  come from the parser's field windows, and the setter from the move on the first turn. A window still up when the game ended
+  ends on the last turn. A window with no matching move gets no fact.
+- The reasons are fixed rules: Tailwind doubles the side's Speed; under Trick Room, slower Pokemon move first within the same
+  priority.
+- These facts come after the hits, so a fallback still shows the biggest plays first.
+- The limit stays at three plays. If the model chose a play by a player who has none in the first three, that play replaces the
+  least important play of a player who has more than one. The turning turn's play, which comes first, stays.
+- The independent auditor reads the windows from the log itself and checks each new format.
+
+### Validation
+- **Catalogs of 1,137 development games** (real parser and engine, no model): 784 speed facts in 579 games. The auditor found 0
+  problems and 0 unread facts in 106,090 checks, including 767 setups and 17 Trick Rooms ended early.
+- Tests cover the facts and their audit (true and wrong), and the limit.
+- Not measured: whether the model now chooses these facts for speed questions, which needs a paid run.
+
+### Consequences
+Speed questions can now be answered with checked facts. The facts do not say whether the speed order changed who moved first.
+A Tailwind or Trick Room set by something other than its move (none seen) gets no fact.
+
+### Files touched
+`src/services/{review_facts,review_answer}.py`, `scripts/review_audit.py` and tests.
