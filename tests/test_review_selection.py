@@ -238,3 +238,37 @@ def test_the_report_keeps_the_review_details() -> None:
     report = {"provider": "p", "model": "m", "date": "d", "commit": "c", "orchestrator": "o", "grader": "g", "rows": [row]}
     text = bench.render(json.loads(json.dumps(report)))
     assert "## SAMPLE-REVIEW summary" in text and "(empty: general review)" in text and "> one" in text
+
+
+
+def test_the_model_selection_is_compared_with_the_product_without_a_model_in_both_orders() -> None:
+    """ADR-118: a verdict counts only when it survives swapping the order."""
+    from scripts.review_testbench import baseline_answer_ids, judge_against_baseline
+
+    baseline = baseline_answer_ids(_CATALOG)
+    assert baseline and judge_against_baseline(_Judge("{}"), "q", _CATALOG, baseline) == {"preferred": "same", "reasons": []}
+    other = ["P1", "C1"]  # a smaller selection than the fallback, which shows every fact here
+    assert set(other) != set(baseline)
+    always_a = judge_against_baseline(_Judge('{"better": "A", "reason": "x"}'), "q", _CATALOG, other)
+    assert always_a is not None and always_a["preferred"] == "split"  # position bias is not a preference
+    ties = judge_against_baseline(_Judge('{"better": "tie", "reason": "x"}'), "q", _CATALOG, other)
+    assert ties is not None and ties["preferred"] == "tie"
+    assert judge_against_baseline(_Judge("not json"), "q", _CATALOG, other) is None
+    assert judge_against_baseline(_Judge('{"better": "C"}'), "q", _CATALOG, other) is None
+
+
+def test_a_consistent_preference_for_the_model_counts() -> None:
+    from scripts.review_testbench import baseline_answer_ids, judge_against_baseline
+
+    baseline = baseline_answer_ids(_CATALOG)
+    other = ["P1", "C1"]  # a smaller selection than the fallback, which shows every fact here
+    assert set(other) != set(baseline)
+    marker = "Player A's Garchomp used Outrage."  # only the baseline shows it
+
+    class _Prefers:
+        def complete(self, *, system: str, messages: Any, temperature: float, json_mode: bool) -> str:
+            section_a = messages[0].content.split("SELECTION A:")[1].split("SELECTION B:")[0]
+            return json.dumps({"better": "B" if marker in section_a else "A", "reason": "r"})
+
+    result = judge_against_baseline(_Prefers(), "q", _CATALOG, other)
+    assert result is not None and result["preferred"] == "real"

@@ -109,6 +109,23 @@ def corpus_cases(group: str, limit: int = 0) -> list[Case]:
     return cases[:limit or None]
 
 
+def reference_cases() -> list[Case]:
+    """The frozen reference cases (ADR-094), each with its registered question. Run them only for a registered final
+    measurement (tests/fixtures/reference/README.md): reading their answers turns them into development data."""
+    from scripts.battle_log import read_battle
+    from scripts.reference_set.build import load_case, load_manifest
+    from scripts.review_selection import BY_KEY, ask
+
+    cases: list[Case] = []
+    for entry in load_manifest()["cases"]:
+        stored = load_case(entry["id"])
+        games = anonymous_games(list(stored["games"]))
+        asked = ask(BY_KEY[entry["question"]], read_battle(str(games[0]["log"]))) if entry["mode"] == "bo1" else None
+        cases.append(Case(f"{entry['id']}-{entry['question']}", entry["mode"], entry["question"], games,
+                          "frozen reference case", asked, "reference"))
+    return cases
+
+
 def _series_games(series_id: str) -> list[dict[str, Any]]:
     path = SERIES_DIR / f"bo3-public-showteam-{series_id}.json"
     if not path.exists():
@@ -363,7 +380,8 @@ def run_case(case: Case, container: Any, judge_llm: Any, claim_llm: Any, args: a
     from scripts.battle_log import read_battle
     from scripts.lookup_audit import audit_lookup
     from scripts.review_selection import BY_KEY, ask, sash_reference
-    from scripts.review_testbench import check_sash_claim, judge_selection, recorded_reviews, score_review
+    from scripts.review_testbench import (check_sash_claim, judge_against_baseline, judge_selection, recorded_reviews,
+                                          score_review, shown_ids)
 
     question = case.asked.text if case.asked else QUESTIONS[case.question]
     if not case.group:  # corpus games are stored anonymized
@@ -417,11 +435,18 @@ def run_case(case: Case, container: Any, judge_llm: Any, claim_llm: Any, args: a
         elif case.mode == "bo3":
             row["game_answers"] = [game.answer for game in per_game]
             row["series_audit"] = series_audits(case.games, per_game, reviews)
+            series = next((record["catalog"] for record in reviews if record["catalog"].get("series")), None)
+            if series is not None and not args.no_judge:
+                shown = shown_ids(series, answer)
+                row["selection_judge"] = judge_selection(judge_llm, case.id, question, series, shown)
+                row["baseline_judge"] = judge_against_baseline(judge_llm, question, series, shown)
         elif reviews and case.asked is not None:
             catalog = reviews[0]["catalog"]
             row["review"] = score_review(case.asked, str(case.games[0]["log"]), reviews[0], answer)
             row["selection_judge"] = None if args.no_judge else judge_selection(
                 judge_llm, case.id, question, catalog, row["review"]["shown"])
+            row["baseline_judge"] = None if args.no_judge else judge_against_baseline(
+                judge_llm, question, catalog, row["review"]["shown"])
         return row
 
     parser = ShowdownReplayParser()
@@ -612,6 +637,9 @@ def main() -> None:
     parser.add_argument("--corpus", choices=("sample", "hard", "series"),
                         help="run ONLY this group of the stored real games (ADR-102); only 'sample' gives rates")
     parser.add_argument("--limit", type=int, default=0, help="with --corpus: how many cases (0 = all)")
+    parser.add_argument("--reference-final-measurement", action="store_true",
+                        help="run ONLY the 38 frozen reference cases; allowed once per version, after registering the "
+                             "protocol in tests/fixtures/reference/README.md (ADR-094, ADR-118)")
     parser.add_argument("--no-judge", action="store_true", help="skip the judges; model answers still use the claim extractor")
     parser.add_argument("--rebuild-html", type=Path, default=None, help="rewrite the HTML of a stored JSON run and exit")
     args = parser.parse_args()
@@ -640,13 +668,16 @@ def main() -> None:
     report: dict[str, Any] = {"provider": args.provider, "model": model, "orchestrator": args.orchestrator or settings.orchestrator,
                               "grader": grader,
                               "date": date.today().isoformat(), "commit": commit, "rows": []}
-    selected = (corpus_cases(args.corpus, args.limit) if args.corpus
+    selected = (reference_cases() if args.reference_final_measurement
+                else corpus_cases(args.corpus, args.limit) if args.corpus
                 else fresh_cases(args.fresh, args.fresh_dir) if args.fresh
                 else build_cases(quick=args.quick, sim_dir=args.sim_dir, sim_games=args.sim_games))
     cases = [c for c in selected if args.only in c.id]
     stem = f"{report['date']}-{args.provider}-{model}".replace("/", "_") + ("-quick" if args.quick else "") + (f"-sim{args.sim_games}" if args.sim_games else "") + (f"-fresh{args.fresh}" if args.fresh else "") + (f"-{args.fresh_dir.name}" if args.fresh and args.fresh_dir != FRESH_DIR else "")
     if args.corpus:
         stem += f"-corpus-{args.corpus}{args.limit or ''}"
+    if args.reference_final_measurement:
+        stem += "-reference-final"
     args.out.mkdir(parents=True, exist_ok=True)
     try:
         for index, case in enumerate(cases, 1):

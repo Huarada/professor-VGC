@@ -185,3 +185,16 @@ def test_selection_is_repeatable_and_uses_each_player_and_replay_once(monkeypatc
 def test_a_frozen_set_cannot_be_selected_again() -> None:
     with pytest.raises(SystemExit, match="already frozen"):
         build.freeze(Path("unused"))
+
+
+def test_the_final_measurement_runs_every_frozen_case_with_its_registered_question():
+    """ADR-118: no model is called here; this only checks what a final run would ask."""
+    from collections import Counter
+
+    from scripts.coaching_testbench import reference_cases
+
+    cases = reference_cases()
+    assert Counter((case.mode, case.question) for case in cases) == {
+        ("bo1", "turning"): 10, ("bo1", "coach_loser"): 10, ("bo1", "decisions"): 10, ("bo3", "coach_series"): 8}
+    assert all(case.asked is not None for case in cases if case.mode == "bo1")
+    assert {case.group for case in cases} == {"reference"}

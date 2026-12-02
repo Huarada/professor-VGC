@@ -7793,3 +7793,69 @@ flagged. These checks are text heuristics and still prove nothing about an answe
 
 ### Files touched
 `src/services/advice_claims.py`, `scripts/coaching_checkup.py`, `ADR.md` and tests.
+
+## ADR-118 — Selection quality is scored against the product without a model; the final measurement is registered
+
+Status: accepted (2026-12-02). Part of P0-2b. The user allowed paid runs with the OpenAI key only.
+
+### Context
+Since ADR-097, ADR-112 and ADR-114, the model only chooses which code-written facts to show. The audits prove that every fact
+is true, but nothing scored the choice. The only judge (ADR-102) compared the real selection with a deliberately worse one,
+which tests the judge, not the choice. The final measurement on the frozen cases (ADR-094) had never been run, and its
+protocol must be registered first.
+
+### Decision
+- **Selection quality:** the judge compares the model's selection with what the product shows without a model: its
+  fallback, the catalog's most important facts within the section limits. Each pair is asked in both orders; only a verdict
+  that survives the swap counts ("split" otherwise). Identical selections are "same", without a call. The comparison with
+  the worse control stays, as the check that the judge can tell selections apart. The BO3 series summary is judged too.
+- **Final measurement:** `coaching_testbench --reference-final-measurement` runs the 38 frozen cases with their registered
+  questions. The protocol below is written in `tests/fixtures/reference/README.md` before the run.
+
+### Development results (2026-12-02, ADK, gpt-4o-mini choosing, gpt-4o judging)
+- Sample, 160 games: 0 crashes, 112 reviews, 0 fact problems. Judge against the worse control: real 82, control 18, tie 4
+  (sign test p = 1e-9), so the judge is valid on BO1. **Model against no model: better in 51, worse in 7**, tie 5, split by
+  the order 34, same selection 11, nothing shown 4 (sign test on 51 to 7, p = 1e-9).
+- By question, the model was never better for "decisions" (worse 2, split 4, same 3). It was better in most "why_lost",
+  "protect", "turn" and "pokemon" answers. The groups are small (8 or 9 answers).
+- Series, 18 cases: 8,380 checks, 0 problems. 9 spread questions show no chosen fact (the verified spread findings answer
+  them). On the 9 others, the judge did not prefer the real selection to the worse control (5 to 4), so its model against
+  no model result (3 to 4, 2 split) says nothing.
+- Reports: `docs/validation/coaching/2026-12-02-selection-quality-corpus-{sample,series}.{md,json}`.
+
+### Registered protocol of the final measurement
+- **What runs:** the 38 frozen cases of version 1, each with its registered question (30 BO1: 10 turning, 10 coach_loser,
+  10 decisions; 8 BO3 coach_series). Command: `python -m scripts.coaching_testbench --reference-final-measurement
+  --orchestrator adk --out docs/validation/reference`. Product model: the configured OpenAI model (gpt-4o-mini). Judge:
+  gpt-4o, temperature 0. OpenAI key only. Commit: the merge commit of the pull request that adds this protocol.
+- **Once:** one run. A case that crashes is run once more, and both attempts are reported. No change to the product, the
+  questions, the audits or the judge between registering and running.
+- **Primary outcomes, reported whatever they are:**
+  1. Fact fidelity: problems and unread facts found by the independent audits (`review_audit` on every BO1 catalog fact,
+     `series_audit` plus `review_audit` on every BO3 summary and game fact). Expected: 0 problems.
+  2. BO1 needs met in the answer (`review_selection`), per question type.
+  3. BO1 selection quality: the model's selection against the product's selection without a model, judged in both orders.
+     Only verdicts that survive the swap count. One-sided sign test on "model better" against "no model better", alpha
+     0.05. The result counts only if the judge is valid on the same cases: it must prefer the real selection to the worse
+     control more often than the reverse, with a one-sided sign test at alpha 0.05. Otherwise it is "inconclusive".
+- **Secondary outcomes:** crashes, answers in the wrong mode, first replies that are valid, advice for the right player,
+  and BO3 selection verdicts. BO3 verdicts are descriptive only, because the judge failed its control check on series
+  during development (5 to 4).
+- **Not measured:** strategic quality judged by people. The engine's projected damage. Free text (no frozen question is
+  answered in free text).
+- **After the run:** the answers will be read to write the report, so version 1 becomes development data. A later
+  measurement needs version 2 with new games.
+
+### Alternatives considered
+- Scoring each selection from 1 to 5: rejected in ADR-102, because nothing checks such scores.
+- One order per pair, varied by case: rejected for this comparison, because 34 of 112 verdicts changed with the order.
+- Dropping the model and always showing the fallback: rejected for BO1 by the 51 to 7 result. It may still be right for
+  "decisions" questions, which need more data.
+
+### Consequences
+The model's choice is now measured, not assumed. The judge is one model, so "better" means better in its opinion; the
+control check only shows that it can tell clearly worse selections apart. No judge was found valid for series summaries.
+
+### Files touched
+`scripts/{review_testbench,coaching_testbench}.py`, `tests/fixtures/reference/README.md`, `docs/validation/coaching/`,
+`ADR.md` and tests.
