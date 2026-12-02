@@ -259,3 +259,183 @@ and are not the current architecture reference. For validation evidence, see
 [the BO3 snapshot](bo3-inference/validation/README.md) and
 [archived log-grounded measurements](validation-evidence.md). Architectural
 decisions remain in [ADR.md](../ADR.md).
+
+## Runtime notes and diagrams moved from the README (2026-12-02)
+
+Since ADR-112 and ADR-114 the BO3 game reviews and the series summary are written by code; the model only picks fact ids. Diagram nodes below that mention a series LLM summary or narration validation describe the earlier design.
+
+The **React/FastAPI beta** runs alongside Streamlit and uses the same BO1/BO3
+services and Champions calculator. It publishes verified BO3 score, damage
+citations and stat-point intervals before the model finishes. Local jobs use
+SQLite; multi-instance jobs use Firestore, private Cloud Storage and Cloud Tasks.
+
+```mermaid
+flowchart LR
+    browser["React: BO1, BO3, replay viewer"] --> api["FastAPI /api/v1"]
+    api --> store["Job store and artifacts"]
+    api --> queue["Local executor or Cloud Tasks"]
+    queue --> runner["Analysis runner"]
+    runner --> bo1["BO1 pipeline"]
+    runner --> bo3["BO3 series and inverse inference"]
+    bo1 --> calc["Champions Node calculator"]
+    bo3 --> calc
+    bo1 --> models["Gemini or OpenAI"]
+    bo3 --> models
+    runner --> store
+```
+
+Run the beta locally after installing `requirements.txt` and the `node_calc`
+dependencies:
+
+```powershell
+python scripts/run_web_local.py
+```
+
+In another terminal:
+
+```powershell
+cd web
+npm ci
+npm run dev
+```
+
+Open `http://127.0.0.1:5173`. For one served build, run `npm run build` in
+`web` before starting Uvicorn, then open `http://127.0.0.1:8503`.
+`Dockerfile.web` builds the beta image; the original `Dockerfile` builds Streamlit.
+
+BO1 and BO3 have separate entry points and result models. `Container` injects
+infrastructure adapters through domain-owned ports (Clean Architecture). These
+arrows show runtime flow, not Python import dependencies.
+
+#### BO1: one battle
+
+One replay produces one review. Deterministic damage/speed evidence and labeled
+metagame assumptions ground the explanation; reverse spread inference is BO3-only.
+
+For questions about the game, code writes every fact and reason, and the model only
+selects which ones to show. Its own text is never printed (ADR-097). These answers are
+in English. Some questions about something else are also answered by code, with no
+explanation call: what another item would have changed, how two Pokemon compare one on one,
+and what a Pokemon usually runs (ADR-105). Other questions get a free-text answer with a
+notice that only some of its claims are checked. After the rules and roster guard, free-text BO1 answers are checked against the log and the engine. Narration checks cover sides, faints, actions, damage wording and the turning
+turn. Advice checks cover KO claims, switches, which Pokemon could act, the other side's
+Pokemon and moves never shown. If they find a problem, the model gets one correction.
+Sentences that still fail are removed and named in a warning.
+These checks read limited wording and do not prove that an answer is correct. BO3
+reviews use their claim contract instead.
+
+```mermaid
+flowchart TD
+    input["Streamlit BO1: one replay and question"] --> pipeline["AnalysisPipeline: ADK, LangChain or native"]
+    pipeline --> parse["Parse replay and validate Champions regulation"]
+    parse --> selection["Structured matchup selection with deterministic validation"]
+    selection --> truth["GroundTruthAssembler: typed battle evidence"]
+    truth --> calc["CalcEngineAdapter: forward damage and speed"]
+    calc --> worker["Node worker: Champions calculator"]
+    truth --> context["Regulation-scoped Chaos and strategy adapters"]
+    context --> sources["Firestore and official Smogon data"]
+    truth --> about{"Question about this game?"}
+    about -->|"yes or unclear"| catalog["Code writes the facts and their reasons"]
+    catalog --> choose["LLM selects fact IDs: one correction, then the top facts"]
+    choose --> render["Code writes the whole answer"]
+    render --> result
+    about -->|"clearly not: hypothetical, sets or metagame"| known{"Item, matchup or usage question code fully understands?"}
+    known -->|"yes"| lookup["Code answers from the log, engine and usage data: no explanation call"]
+    lookup --> result
+    known -->|"no"| explain["LLM explanation with evidence, read-only tools and a notice"]
+    explain --> guard["Rules and roster guard: at most one correction each"]
+    guard --> checks{"Issues found by narration and advice checks?"}
+    checks -->|"no"| result["AnalysisResult: answer, evidence, warnings and battle viewer"]
+    checks -->|"yes"| retry["One corrected answer, guarded again"]
+    retry --> recheck["Repeat the checks; remove each failed sentence and name it in the warnings"]
+    recheck --> result
+```
+
+#### BO3: series analysis and inverse spread inference
+
+A series contains up to three ordered games and ends at two wins. Import is
+read-only and makes no model call. Analysis first computes inverse constraints,
+then reviews each game through a fresh instance of the shared battle pipeline.
+Independent hit tables can use four Node workers. Within each BO3 game review,
+metagame and strategy data are prefetched while the model selects matchups.
+The series summary starts when every game's typed evidence is ready and can run
+alongside the per-game explanations. It never uses generated game answers.
+Once inverse inference finishes, BO3 shows its verified score, stat-point
+intervals, level-50 attribute ranges and supporting damage citations while the
+AI reviews continue. The full-screen loading indicator ends at this point;
+an inline status remains until the game and series explanations are ready.
+If an explanation fails, the verified evidence stays visible for that attempt.
+The submission still uses one daily analysis slot.
+
+```mermaid
+flowchart TD
+    input["Streamlit BO3: ordered replays and optional teamsheet"] --> importer["SeriesReplayImporter: published or finished-room logs"]
+    importer --> validate["Validate 1-3 games, players, regulation and score"]
+    validate --> service["Bo3AnalysisService"]
+    service --> inverse["Bo3InferenceCoordinator: before/after-game checkpoints"]
+    inverse --> facts["Public declarations and eligible event-time damage, including active auras"]
+    facts --> solve["Bounded inverse search: legal stat-point and nature families"]
+    solve --> candidate["CandidateProjectionPort: Champions damage rolls"]
+    candidate --> match["Match HP transitions and intersect registered cross-game constraints"]
+    match --> inferred["Typed ranges, coverage and unsupported observations"]
+    inferred --> attributes["AttributeProjectionPort: all six level-50 attribute ranges"]
+    attributes --> reduction["Compare declared baseline and current intervals: integer values ruled out"]
+    reduction --> preview["Streamlit: publish score, stat ranges and damage evidence"]
+    preview --> reviews["Fresh per-game AnalysisPipeline: BO1 engine reused"]
+    reduction --> result
+    service --> reviews
+    reviews --> isolated["Independent battle state and temporary memory per game"]
+    isolated --> selection["LLM selects cross-side matchups"]
+    isolated --> prefetch["Prefetch full-roster metagame and strategies"]
+    selection --> gameEvidence["GroundTruthAssembler: verified game evidence"]
+    prefetch --> gameEvidence
+    gameEvidence --> explanation["Per-game LLM explanation"]
+    gameEvidence --> publication["Publish ordered typed evidence"]
+    publication --> synthesis["Series LLM summary overlaps game explanations"]
+    inferred --> synthesis
+    explanation --> result
+    synthesis --> guard["Validate rules, roster and numerical narration"]
+    guard --> result["Bo3AnalysisResult: score, game reviews, inference tables and summary"]
+```
+
+#### BO3 game-review scheduling
+
+This is the per-game scheduling inside the shared pipeline. The selection model
+still runs and is validated; prefetch changes only when the same data is read.
+If a selected focus needs data outside the prefetched roster, the assembler
+recomputes that context before explaining. BO1 keeps its sequential path.
+
+```mermaid
+flowchart LR
+    replay["Validated BO3 game"] --> selection["LLM matchup selection"]
+    replay --> prefetch["Metagame and strategy prefetch"]
+    selection --> evidence["GroundTruthAssembler: same typed evidence"]
+    prefetch --> evidence
+    evidence --> explanation["Per-game explanation"]
+    evidence --> publication["Publish ordered game evidence"]
+    publication --> summary["Series summary while explanations continue"]
+    explanation --> result["Complete BO3 result"]
+    summary --> result
+```
+
+Registered-team continuity carries compatible set constraints between games;
+HP, boosts, item consumption and per-game memory remain isolated. Checkpoints
+respect when information became available. Investment uses 0-32 points per stat,
+at most 66 total; IVs are fixed at 31. Bounded search results remain uncertain.
+
+Both flows share the parser, regulation guard, Champions Node calculator,
+Chaos/strategy adapters and Gemini/OpenAI integrations. The BO3 candidate and
+attribute ports use the same calculator engine as forward projections. BO3
+spread findings retain game/event/move citations and verified claim plans; the
+model explains those results but cannot establish an unmeasured exact spread.
+The evidence index is scoped to one series, never to a Pokemon species across
+unrelated analyses.
+
+See the [shared infrastructure overview](diagrams/architecture.mmd),
+[BO1 Mermaid source](diagrams/bo1-architecture.mmd),
+[BO3 Mermaid source](diagrams/bo3-architecture.mmd),
+[game-review scheduling source](diagrams/review-prefetch.mmd),
+[architecture and source map](architecture.md), and
+[browser diagram viewer](architecture-blueprint.html).
+The [React migration runbook](react-migration.md) tracks implemented and
+remaining gates. The older diagrams describe the Streamlit runtime.

@@ -974,3 +974,33 @@ game answers. BO1 has no publication subscriber. Set
 `PROFESSORVGC_BO3_OVERLAP_SYNTHESIS=false` if a model provider cannot sustain
 the extra concurrent request; this restores summary-after-reviews execution.
 
+## Champions stat points (moved from the README on 2026-12-02)
+
+Champions uses **0-32 native stat points per stat, at most 66 total**. IVs are fixed
+at **31** and are not inferred. Historical EV-scale transport values are internal
+to the calculator integration and must not be presented as native investment.
+
+In BO3, public teamsheets supply declared facts; hidden investment stays unknown.
+The solver checks legal profile families against supported damage observations,
+accounting for nature, items, abilities, field conditions and HP visibility.
+Multiple hits can constrain the same hidden profile. Independent confrontations
+are solved separately, using the same engine as the forward damage tool.
+
+The BO3 attribute table also derives **all six level-50 attributes** (HP, Atk,
+Def, SpA, SpD and Spe) from compatible native investment bounds and natures.
+These are unboosted outer ranges, separate from effective battle modifiers and
+assumed-set speed projections. Base and previously observed Mega forms are listed
+separately; unrelated range extrema cannot be combined into a single legal set.
+
+Results expose ranges, compatible examples, coverage and unsupported observations.
+A bounded search cannot identify an exact spread. Series constraints carry only
+with verified registered-team continuity; battle HP, boosts and consumption reset
+between games. Private/future information cannot justify earlier decisions.
+Supported damage classes include per-target criticals, HP-dependent power,
+alternative offensive/defensive stats, fixed damage, speed-based power and logged
+multi-hit totals under stable conditions. Attack eligibility never substitutes for
+known runtime state; unsupported effects remain explicit. Speed-order inference
+and some counter/delayed mechanics remain deferred. Audit the entire installed
+move catalog with `npm --prefix node_calc run audit:inverse`.
+Details: [methodology](README.md) and
+[example teamsheet](example-teamsheet.json).

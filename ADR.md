@@ -8149,3 +8149,32 @@ and every defect found while doing them, including process mistakes.
 
 ### Files touched
 `scripts/faithfulness_benchmark/bench_container.py`, `tests/test_bench_container.py`, `ADR.md`.
+
+## ADR-126 — A short README with screenshots of the app, and the team-tray icon fix
+
+Status: accepted (2026-12-02). Requested by the user: a README that people can read quickly, with screenshots at the top.
+
+### Context
+The README had grown to 461 lines of architecture, diagrams and measurement tables, and parts were out of date: it still
+described the BO3 series summary as model prose checked by a validator, which ADR-112 and ADR-114 replaced with code-written
+answers. Its two screenshots showed real player names, which new material must not contain.
+
+### Decision
+- The README keeps only what a reader needs: what the app does, why its answers can be trusted (one diagram and a table of
+  current measured results with links to their ADRs), how to run it, how to test it, and where the documentation is.
+- Nothing was dropped: the stat-point notes moved to `docs/bo3-inference/README.md`, the architecture text and diagrams to
+  `docs/architecture.md` (with a note that diagram nodes about a series LLM summary describe the earlier design), and the
+  Low/Medium depth benchmark and the earlier spread table to `docs/validation-evidence.md`. Their relative links were fixed and
+  checked.
+- New screenshots are taken from the running Streamlit app with Playwright and the local Chrome (Playwright is not a project
+  dependency), on an anonymized corpus game, with OpenAI. The old images with real names were removed from the tree; the
+  git history is kept.
+
+### Bug found while taking the screenshots
+The team tray showed a broken image for Grimmsnarl. Tray icons came only from Showdown's `sprites/dex` folder, which has no
+Pokemon from Generation 8 on (`dex/grimmsnarl.png` is a 404, `gen5/grimmsnarl.png` exists). Fix: the static battle sprite is
+added after the dex icon in the browser's fallback cascade. A test covers it, and the new screenshot shows the icon.
+
+### Files touched
+`README.md`, `docs/images/`, `docs/architecture.md`, `docs/validation-evidence.md`, `docs/bo3-inference/README.md`,
+`src/ui/battle_panel.py`, `tests/test_bo3_loading.py`, `ADR.md`.
