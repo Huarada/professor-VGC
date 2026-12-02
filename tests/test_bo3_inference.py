@@ -463,3 +463,29 @@ def test_the_changed_type_is_what_the_engine_is_given():
     move = next(event for event in state.outcome.events if event.kind == "move")
     declared = DeclaredSet(participant="Bob", slot=1, species="Incineroar", ability="Intimidate", item="")
     assert runtime_mon("p2", "Incineroar", move.state, declared, {}).types == ["Water"]
+
+
+@pytest.mark.parametrize(("before_turn", "same_turn", "kept", "reason"), [
+    # ADR-121: Trace shows the ability it copies, which is the holder's current one
+    ("|-ability|p2a: Incineroar|Rough Skin|[from] ability: Trace|[of] p1a: Garchomp", "", True, ""),
+    # other ability changes are not tracked
+    ("|-ability|p2a: Incineroar|Mummy|[from] ability: Mummy|[of] p1a: Garchomp", "", False, "Copied or changed ability"),
+    ("|-ability|p2a: Incineroar|Levitate|[from] move: Role Play", "", False, "Copied or changed ability"),
+    # Roost changes types for the turn it is used only
+    ("|move|p2a: Incineroar|Roost|p2a: Incineroar\n|-singleturn|p2a: Incineroar|move: Roost", "", True, ""),
+    ("", "|move|p2a: Incineroar|Roost|p2a: Incineroar\n|-singleturn|p2a: Incineroar|move: Roost", False, "Roost"),
+    ("|-start|p2a: Incineroar|ability: Flash Fire", "", False, "volatile"),  # an activated Flash Fire still excludes
+])
+def test_copied_abilities_roost_and_flash_fire(before_turn, same_turn, kept, reason):
+    text = log()
+    if before_turn:
+        text = text.replace("|turn|1", f"{before_turn}\n|turn|1")
+    if same_turn:
+        text = text.replace("|turn|1", f"|turn|1\n{same_turn}")
+    source = sheet()
+    if "Trace" in before_turn:
+        source["pokemon"][1]["ability"] = "Trace"  # the copier's own ability is Trace
+    checkpoint = run(text, teamsheet=source).checkpoints[-1]
+    assert bool(checkpoint.observation_ids) == kept, checkpoint.unsupported
+    if reason:
+        assert any(reason in item for item in checkpoint.unsupported), checkpoint.unsupported

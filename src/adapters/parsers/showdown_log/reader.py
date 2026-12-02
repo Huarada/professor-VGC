@@ -7,7 +7,7 @@ import re
 
 from src.adapters.parsers.showdown_log.handlers import dispatch_table
 from src.adapters.parsers.showdown_log.illusion import unmask_illusions
-from src.adapters.parsers.showdown_log.protocol import to_id
+from src.adapters.parsers.showdown_log.protocol import tag_value, to_id
 from src.adapters.parsers.showdown_log.replay_frames import build_battle_replay
 from src.adapters.parsers.showdown_log.state import ParseState
 from src.domain.exceptions import LogParsingError
@@ -15,6 +15,7 @@ from src.domain.models import GameState
 from src.domain.replay_view_models import BattleReplay
 
 
+_COPYING_ABILITIES = {"trace", "receiver", "powerofalchemy"}
 _CUSTOM_RULES = re.compile(r"custom rules?:\s*(?P<rules>.*)$", re.IGNORECASE)
 
 
@@ -55,11 +56,14 @@ def _read(text: str) -> ParseState:
             if effect not in {"encore", "disable", "throat chop", "perish song", "perish0", "perish1", "perish2", "perish3",
                               "typechange", "typeadd"}:
                 state.inference_exclusions.add(f"Unmodeled volatile effect: {parts[3]}")
-        if parts[1] == "-ability" and any("[from]" in part for part in parts[4:]):
+        # Trace, Receiver and Power of Alchemy show the copied ability, which becomes the holder's current ability until
+        # it leaves; its own ability stays the copier (ADR-121). Other changes (Mummy, Role Play...) are not tracked.
+        source = tag_value(parts[4:], "from") if parts[1] == "-ability" else ""
+        if source and to_id(source.split(":", 1)[-1]) not in _COPYING_ABILITIES:
             state.inference_exclusions.add("Copied or changed ability needs initial-set attribution")
         if parts[1] == "-singleturn" and len(parts) > 3 and parts[3].removeprefix("move:").strip().casefold() not in {
             "helping hand", "protect", "detect", "wide guard", "quick guard", "spiky shield", "baneful bunker",
-            "rage powder", "follow me",
+            "rage powder", "follow me", "roost",  # Roost changes its user's types for that turn only (ADR-121)
         }:
             state.inference_exclusions.add(f"Unmodeled turn effect: {parts[3]}")
         effect_index = 2 if parts[1] == "-fieldstart" else 3
