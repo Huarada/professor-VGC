@@ -7548,3 +7548,33 @@ A Tailwind or Trick Room set by something other than its move (none seen) gets n
 
 ### Files touched
 `src/services/{review_facts,review_answer}.py`, `scripts/review_audit.py` and tests.
+
+## ADR-111 — BO3 summary rejections, read one by one
+
+Status: accepted (2026-12-02). Fourth problem from the 2026-12-01 validation. Extends ADR-061.
+
+### Context
+On 2026-12-01, 8 of 17 BO3 summaries lost their analysis, and no rejected text was saved. On 2026-12-02 the 18 series were run
+again (ADK, gpt-4o-mini) and every draft was recorded with its rejection reasons: 81 drafts, 20 rejected. 4 of 18 answers lost
+their analysis, all to spread questions.
+
+Each rejection was read:
+- **The 4 lost analyses were right to be rejected.** In each one, both drafts copied the whole table of natures, items, abilities
+  and intervals into the prose, with errors such as "HP: 50" and the wrong ability. The verified table is already shown.
+- **The coaching drafts were recovered by the correction.** 4 of 7 were rejected only because they used "ability to" as a plain
+  phrase ("its bulk and ability to sponge hits"). The rest suggested other items or moves, which the evidence does not support.
+
+### Decision
+- "ability to" no longer counts as a trait claim. Every other rule stays.
+- No other filter changes: the recorded rejections do not show them being too strict.
+
+### Validation
+On the 13 recorded trait rejections, 3 are no longer rejected and 10 still are. A test covers the plain phrase and two real trait
+claims.
+
+### Consequences
+Fewer paid corrections in coaching answers. Spread answers that try to retype the table still fall back to the verified
+findings. Not measured: how often the plain word "item" or "moveset" in valid advice is rejected.
+
+### Files touched
+`src/services/bo3_narrative_validation.py` and tests.
