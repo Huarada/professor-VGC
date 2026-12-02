@@ -39,7 +39,8 @@ def validate_draft(text: str, plan: NarrativeClaimPlan) -> tuple[NarrativeDraft 
     if plan.requires_strategy and not draft.analysis.strip():
         issues.append("Answer the strategic question with a conditional interpretation of the supplied battle evidence.")
     prose = draft.analysis.replace("*", "")
-    if re.search(r"\b(?:ability|nature|item|common moves|moveset|holds|holding|equipped|EVs|IVs|maxed|maximized)\b", prose, re.IGNORECASE):
+    # "ability to" is the plain word ("its ability to take hits"): 4 of 7 rejected coaching drafts on 2026-12-02 (ADR-111).
+    if re.search(r"\b(?:ability(?!\s+to\b)|nature|item|common moves|moveset|holds|holding|equipped|EVs|IVs|maxed|maximized)\b", prose, re.IGNORECASE):
         issues.append("Do not restate trait lists in analysis; select their verified claim IDs.")
     if re.search(r"\b(?:Adamant|Bashful|Bold|Brave|Calm|Careful|Docile|Gentle|Hardy|Hasty|Impish|Jolly|Lax|Lonely|Mild|Modest|Naive|Naughty|Quiet|Quirky|Rash|Relaxed|Sassy|Serious|Timid)\b(?!\s+(?:Mind|Bird|Orb|Crystal|Incense)\b)", prose):
         issues.append("Nature values belong to the verified catalog, not free-form analysis.")

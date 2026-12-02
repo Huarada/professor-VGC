@@ -164,3 +164,11 @@ def test_a_move_or_item_that_shares_a_nature_word_is_not_a_nature_claim():
     assert validate_draft(ok, plan)[1] == ()
     bad = '{"claim_ids": [], "analysis": "Gholdengo, a Modest attacker, should lead."}'
     assert any("Nature values" in issue for issue in validate_draft(bad, plan)[1])
+
+
+def test_the_plain_words_ability_to_are_not_a_trait_claim():
+    plan = build_claim_plan(checkpoint(), "winning decision strategy")
+    ok = '{"claim_ids": [], "analysis": "Leading Kingambit would use its bulk and ability to take hits early."}'
+    assert validate_draft(ok, plan)[1] == ()
+    for bad in ("Vileplume was pivotal due to its Chlorophyll ability.", "Pikachu (Ability: Static) led."):
+        assert any("trait lists" in issue for issue in validate_draft(f'{{"claim_ids": [], "analysis": "{bad}"}}', plan)[1])
