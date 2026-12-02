@@ -65,7 +65,7 @@ class AnalysisService:
         game_state = self._evidence.prepare(self._parser, request)
         with prefetch_during_selection(self._evidence, request, game_state) as pending:
             with llm_stage("selection"):
-                selection = self._selector.select(
+                selection = self._evidence.selection_without_model(request, game_state) or self._selector.select(
                     request=request, game_state=game_state, history=history
                 )
             prefetched = pending.result() if pending is not None else None

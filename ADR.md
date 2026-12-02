@@ -8215,3 +8215,52 @@ LiteLLM are invisible: only the product's own retries count as attempts.
 `src/domain/{telemetry,models,series}.py`, `src/adapters/llm/{openai_provider,gemini_provider}.py`,
 `src/services/{adk_orchestrator,langchain_orchestrator,analysis_service,ground_truth,series_analysis,bo3_review_telemetry}.py`,
 `scripts/{coaching_testbench,orchestrator_report}.py`, `ADR.md` and tests.
+
+## ADR-128 — Orchestrators compared; context chosen from the question
+
+Status: accepted (2026-12-02). P2: compare ADK, LangChain and native on the same cases before changing orchestration, and
+select context from the question and the planned facts (no permanent spread memory, no global vector store).
+
+### Comparison (before any change)
+The 160 sample games and 18 series of the testbench, gpt-4o-mini, OpenAI key only, one run per backend, with the telemetry
+of ADR-127 (`scripts/orchestrator_report.py`; reports in `docs/validation/orchestrators/`):
+- Quality is the same in all three: 0 errors, 0 fact problems, needs met 139/144, valid first replies 108/111, 0 issues left
+  in the 16 free-text answers. Median answer time 3.1 s (LangChain) to 3.8 s (native); cost $0.186-0.189 per 160 answers. ADK
+  sends about 13% more selection tokens (its own prompt wrapping). Same facts shown: Jaccard 0.81-0.92 between backends.
+- Decision: keep all three backends and the ADK default; the data gives no reason to change orchestration. The cost was
+  not in the backend but in two stages, below.
+
+### Where the tokens went, and the decisions
+1. **Selection the answer never used.** Every BO1 answer started with a model call that picks matchups (1,200-2,200 input
+   tokens, up to 11 s). Reviews are built from every turn's checks and lookups from the question, and the context already
+   covers every Pokemon in play, so the choice changed nothing: on 144 review and lookup answers, the catalog, the lookup
+   answer and the turn checks were identical under three very different selections (no model call). Now
+   `GroundTruthAssembler.selection_without_model` gives those modes a deterministic plan (every cross-side matchup, with a
+   rationale that says so), in all three backends. Free text still asks the model. The verdicts panel is still filled.
+2. **Free-text context.** It averaged about 87,000 characters (about 34,000 input tokens per call with the prompt), 58% of
+   it the checks of every turn, even for a question about the metagame. Now `turns_for_question` keeps the turns with a
+   knockout and the turning turn, plus every turn the question names and every turn a Pokemon it names took part in; the
+   ordered timeline still covers the whole game. JSON sent to the model is compact (no indentation), for free text and for
+   review catalogs. Measured on the 16 free-text cases: 87,058 to 45,616 characters per case.
+
+### Result (after, same cases and settings)
+| | Before | After |
+|---|---|---|
+| BO1 model calls per answer | 1.82 | 0.93-0.94 |
+| BO1 tokens per answer | 7,261-7,389 | 4,237-4,545 |
+| BO1 cost per 160 answers | $0.186-0.189 | $0.109-0.117 |
+| BO1 median / p90 seconds | 3.1-3.8 / 9.6-10.9 | 1.6-2.2 / 7.5-9.3 |
+| BO1 quality | 0 fact problems, needs 139/144, 0 free-text issues | 0 fact problems, needs 140-142/144, 0 free-text issues |
+| Series tokens per answer | 14,361-14,882 | 8,430-8,472 |
+| Series cost per 18 answers | $0.041-0.043 | $0.023 |
+| Series median seconds | 18.5-20.4 | 19.7-19.9 (the spread search dominates) |
+
+### Consequences
+Answers cost about 40% less and BO1 answers arrive about twice as fast, with no measured loss. The free-text checks are text
+heuristics, so "0 issues" is a weak signal there; no judge was run on free text. A free-text question about a turn that had
+no knockout and that it does not name loses that turn's detailed checks (the timeline still has it). Retries inside the
+OpenAI SDK are still invisible (ADR-127).
+
+### Files touched
+`src/services/{ground_truth,explanation,adk_orchestrator,langchain_orchestrator,analysis_service}.py`,
+`scripts/orchestrator_report.py`, `docs/validation/orchestrators/`, `ADR.md` and tests.

@@ -326,7 +326,8 @@ class AdkAnalysisOrchestrator:
             game_state = self._evidence.prepare(self._parser, request)
         with prefetch_during_selection(self._evidence, request, game_state) as pending:
             with profile.stage("selection") if profile else nullcontext(), llm_stage("selection"):
-                selection = self._select(request, game_state, history)
+                selection = (self._evidence.selection_without_model(request, game_state)
+                             or self._select(request, game_state, history))
             with profile.stage("evidence") if profile else nullcontext():
                 prefetched = pending.result() if pending is not None else None
                 evidence = self._evidence.assemble(

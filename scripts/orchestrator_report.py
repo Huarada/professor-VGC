@@ -57,6 +57,9 @@ def summarize(report: dict[str, Any]) -> dict[str, Any]:
         + sum(len(row["series_audit"]["problems"]) for row in done if row.get("series_audit"))
         + sum(len(row["lookup"]["problems"]) for row in done if row.get("lookup")),
         "needs_met": f"{sum(needs)}/{len(needs)}",
+        # Free text is checked by the narration and advice checks; their remaining issues are its quality signal.
+        "text_answers": sum(1 for row in done if row.get("answered_as") == "text"),
+        "text_contradictions": sum(len(row.get("contradictions", [])) for row in done if row.get("answered_as") == "text"),
         "first_reply_valid": f"{sum(review['first_reply_valid'] for review in reviews if review['calls'])}/"
                              f"{sum(1 for review in reviews if review['calls'])}",
         "seconds_median": round(statistics.median(row["seconds"] for row in done), 1) if done else None,
@@ -75,22 +78,22 @@ def summarize(report: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def chosen_overlap(reports: list[dict[str, Any]]) -> dict[str, float]:
+def chosen_overlap(reports: list[dict[str, Any]]) -> dict[str, float | None]:
     """Mean Jaccard of the facts each pair of orchestrators showed for the same case."""
     shown = [{row["id"]: set(row["review"]["shown"]) for row in report["rows"] if row.get("review")} for report in reports]
     names = [str(report.get("orchestrator")) for report in reports]
-    result = {}
+    result: dict[str, float | None] = {}
     for i in range(len(reports)):
         for j in range(i + 1, len(reports)):
             common = set(shown[i]) & set(shown[j])
             scores = [len(shown[i][key] & shown[j][key]) / len(shown[i][key] | shown[j][key])
                       for key in common if shown[i][key] | shown[j][key]]
-            result[f"{names[i]} vs {names[j]}"] = round(statistics.mean(scores), 2) if scores else 0.0
+            result[f"{names[i]} vs {names[j]}"] = round(statistics.mean(scores), 2) if scores else None  # nothing to compare
     return result
 
 
-def render(summaries: list[dict[str, Any]], overlap: dict[str, float]) -> str:
-    keys = ["cases", "errors", "fact_problems", "needs_met", "first_reply_valid", "seconds_median", "seconds_p90",
+def render(summaries: list[dict[str, Any]], overlap: dict[str, float | None]) -> str:
+    keys = ["cases", "errors", "fact_problems", "needs_met", "text_answers", "text_contradictions", "first_reply_valid", "seconds_median", "seconds_p90",
             "calls_per_answer", "tokens_per_answer", "calls_without_tokens", "failed_calls", "retried_calls", "cost_usd"]
     out = ["| | " + " | ".join(str(s["orchestrator"]) for s in summaries) + " |",
            "|---|" + "---|" * len(summaries)]
@@ -102,7 +105,7 @@ def render(summaries: list[dict[str, Any]], overlap: dict[str, float]) -> str:
         cells = [f"{s['stages'][stage]['calls']} calls, {s['stages'][stage]['input_tokens']} / "
                  f"{s['stages'][stage]['output_tokens']}" if stage in s["stages"] else "-" for s in summaries]
         out.append(f"| {stage} | " + " | ".join(cells) + " |")
-    out += ["", "Same facts shown (mean Jaccard per case): " + ", ".join(f"{k} {v}" for k, v in overlap.items())]
+    out += ["", "Same facts shown (mean Jaccard per case): " + ", ".join(f"{k} {'n/a' if v is None else v}" for k, v in overlap.items())]
     return "\n".join(out) + "\n"
 
 
