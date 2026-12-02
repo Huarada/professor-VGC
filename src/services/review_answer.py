@@ -9,7 +9,6 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from src.domain.review_facts import WHOLE_GAME, FactSection, ReviewCatalog, ReviewFact
-from src.services.bo3_narrative_validation import json_object
 
 _SECTION_LIMITS: dict[FactSection, int] = {"key_plays": 3, "lost_actions": 2, "changes": 3}
 _CORRECTION = ('CORRECTION: return exactly one JSON object {"fact_ids": ["ID", ...]} with ids from review_catalog.facts, '
@@ -18,6 +17,16 @@ NOTHING_FITS = ("None of the facts the app checked for this game answers this qu
                 "The app only lists facts it can check against the log and the damage engine.")
 _LIMITS = ("*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: "
            "it does not predict what the opponent would have done next.*")
+
+
+def json_object(text: str) -> str:
+    """The JSON object in a reply, tolerating a code fence or a sentence before and after it."""
+    candidate = text.strip()
+    if candidate.startswith("```"):
+        candidate = candidate.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+    if not candidate.startswith("{") and "{" in candidate and "}" in candidate:
+        candidate = candidate[candidate.index("{"):candidate.rindex("}") + 1]
+    return candidate
 
 
 class _Choice(BaseModel):
@@ -70,6 +79,13 @@ def _each_player_kept(picked: list[ReviewFact], limit: int) -> list[ReviewFact]:
     return kept
 
 
+def _when(fact: ReviewFact, series: bool) -> str:
+    """Where the fact happened: its turn, and its game in a series summary."""
+    if fact.game:
+        return f"Game {fact.game}, {'whole game' if fact.turn == WHOLE_GAME else f'turn {fact.turn}'}"
+    return "Whole series" if series else "Whole game" if fact.turn == WHOLE_GAME else f"Turn {fact.turn}"
+
+
 def render_review(catalog: ReviewCatalog, chosen: tuple[ReviewFact, ...], *, nothing_fits: bool = False) -> str:
     """The answer, in turn order within each section. The turning turn's main play is always shown. If no
     available advice was chosen, the top advice is added. With ``nothing_fits``, only the result, the turning point
@@ -95,8 +111,8 @@ def render_review(catalog: ReviewCatalog, chosen: tuple[ReviewFact, ...], *, not
         if section == "changes" and not picked:
             picked = available[:1]
         if picked:
-            lines = [f"- **{'Whole game' if fact.turn == WHOLE_GAME else f'Turn {fact.turn}'}:** {fact.text} "
-                     f"**Why:** {fact.reason}" for fact in sorted(picked, key=lambda fact: fact.turn)]
+            lines = [f"- **{_when(fact, catalog.series)}:** {fact.text} **Why:** {fact.reason}"
+                     for fact in sorted(picked, key=lambda fact: (fact.game, fact.turn))]
             parts.append(f"### {title}\n" + "\n".join(lines))
         elif section == "changes":
             parts.append(f"### {title}\nNo change passed the engine's rules for this game. "

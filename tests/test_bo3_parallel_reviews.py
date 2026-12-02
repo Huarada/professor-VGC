@@ -1,5 +1,6 @@
 """Isolated BO3 game reviews run concurrently without changing order or isolation."""
 
+import json
 import threading
 
 import pytest
@@ -14,11 +15,10 @@ from src.services.bo3_evidence_publication import evidence_ready
 from src.services.ground_truth import build_result
 from src.domain.series import Bo3AnalysisRequest
 from src.services.series_analysis import Bo3AnalysisService
-from tests.conftest import PROMPTS, FakeLLM
+from tests.conftest import PROMPTS, FakeLLM, game_catalog
 from tests.test_bo3_inference import log
-from src.domain.review_facts import ReviewCatalog
 
-_CATALOG = ReviewCatalog(result="A test game.", advised=(), facts=())
+_CATALOG = game_catalog()
 
 
 def series():
@@ -65,6 +65,13 @@ def test_a_failed_parallel_review_names_its_game():
         service(Pipeline, parallel=3).analyze(series())
 
 
+def _sent_catalog(messages):
+    """The series catalog the summary model was asked to choose from."""
+    text = messages[-1].content
+    start = text.index("review_catalog (JSON):") + len("review_catalog (JSON):")
+    return json.loads(text[start:text.index("\n\nReturn the JSON")])
+
+
 def test_series_summary_starts_from_ordered_evidence_before_game_narration_finishes():
     summary_started = threading.Event()
     game_explanations_waiting = threading.Barrier(3, timeout=10)
@@ -92,11 +99,7 @@ def test_series_summary_starts_from_ordered_evidence_before_game_narration_finis
     llm = SummaryLLM()
     result = Bo3AnalysisService(parser=ShowdownReplayParser(), pipeline_factory=Pipeline,
         llm=llm, prompts=PROMPTS, parallel_reviews=3).analyze(series())
-    import json
-
-    payload = json.loads(llm.messages[-1].content)
-    assert [game["battle_result"] for game in payload["game_evidence"]] == [
-        "verified game 1", "verified game 2", "verified game 3"]
+    assert [fact["game"] for fact in _sent_catalog(llm.messages)["facts"]] == [1, 2, 3]  # every game, in order
     assert [game.answer for game in result.games] == ["Game 1", "Game 2", "Game 3"]
 
 
@@ -122,19 +125,17 @@ def test_overlap_opt_out_waits_for_game_explanations():
     result = Bo3AnalysisService(parser=ShowdownReplayParser(), pipeline_factory=Pipeline,
         llm=SummaryLLM(), prompts=PROMPTS, parallel_reviews=3,
         overlap_synthesis=False).analyze(series())
-    assert result.answer == "Alice won the series."
+    assert "Alice won the series" in result.answer  # written by code (ADR-114)
 
 
 def test_overlapped_and_sequential_summary_receive_the_same_game_evidence():
-    import json
-
     def summary_payload(overlap):
         class SummaryLLM:
             def __init__(self):
                 self.payload = None
 
             def complete(self, *, messages, **kwargs):
-                self.payload = json.loads(messages[-1].content)
+                self.payload = _sent_catalog(messages)
                 return "Alice won the series."
 
         class Pipeline:

@@ -20,14 +20,8 @@ battles. It combines:
 
 The guiding principle: **the LLM explains ground truth; it never invents it.**
 
-**BO3 context budget (ADR-061):** full inference/calculation DTOs belong in results,
-not repeated verbatim in explanation messages. Use the shared BO3 prompt projection
-for every backend and series synthesis. Preserve chronology, actual damage, causal
-conditions, scoped informative bounds and uncertainty. Turn/damage row headers,
-scoped shared caveats and backward-only checkpoint references reduce duplication;
-null remains unknown. Optional omissions must be marked. Context/message caps are
-100,000/110,000 UTF-8 bytes, not token estimates. Fail locally on oversized essential
-evidence instead of truncating battle history or retrying a paid model unchanged.
+**BO3 context (ADR-061, replaced by ADR-112/114):** BO3 models receive only fact catalogs, never the full
+inference or calculation evidence; full DTOs stay in results.
 
 **Game boundary (ADR-043):** the application supports Pokemon Champions VGC
 regulations only. Mega Evolution is the only permitted special battle mechanic.
@@ -697,13 +691,9 @@ verified by the real worker; its hidden investment is not evaluation ground trut
 
 ### BO3 investment-unit boundary (ADR-048 follow-up)
 
-Both per-game BO3 explanations and the series synthesis use the shared bounded
-output guard in `explanation.explain_bo3`. Numerical
-investment belongs to typed tables even when inference is disabled. Reject legacy
-EV notation and allocation prose in English/Portuguese; request one correction,
-then raise a typed error. This is a format guard, not a semantic accuracy proof.
-BO1 retains its existing output-check policy. `CandidateSummary` validates native
-bounds within 0-32, without summing marginal maxima as a joint allocation.
+Since ADR-112/114, BO3 answers are written by code, so no model prose can state an
+allocation. Numerical investment is printed only from typed tables. `CandidateSummary`
+validates native bounds within 0-32, without summing marginal maxima as a joint allocation.
 
 
 ## 19. Optimized BO3 inverse search (ADR-049)
@@ -783,13 +773,16 @@ mechanisms rather than silently guessing their damage effects.
 
 BO3 marginal endpoint proofs and partial exclusions follow ADR-062. Never treat them as complete joint spreads. Rage Fist uses observed Champions hits since latest switch, not legacy lifetime hits.
 
-BO3 context overflow fallback (ADR-063): use lossless root-scoped shared JSON values and row schemas before rejecting oversized evidence. Preserve existing compacted metadata, chronology, null/empty distinctions and trusted bounds; keep the 100 KB/110 KB guards.
-
 BO3 result display (2026-11-01): keep the loading context open through replay parsing, battlefield rendering, stat tables and series commentary, not only pipeline.analyze(). Existing-result navigation uses a display-only loading phase without rerunning inference or consuming quota. UI regression checks loading remains active inside the result renderers.
 
 Series-local evidence retrieval follows ADR-064: fresh SeriesEvidenceIndex per analysis, participant/slot identity, causal cutoffs, preserved runtime requests, no persistent spread memory. Keep raw evidence_retrievals out of LLM prompts. Query matches are not certified constraints.
 
-BO3 narrative fidelity follows ADR-065: build a verified claim catalog from the causal checkpoint; require strict claim_ids/analysis JSON, enforce required facts, render values in code and allow one correction before deterministic fallback. Keep base/Mega abilities separate, never treat retrieved hits as proof, and never claim the free strategic prose has general semantic verification. BO1 stays unchanged.
+BO3 answers are written by code (ADR-112, ADR-114). Each game gets the BO1 review catalog. The series summary
+(`series_facts.build_series_catalog`) adds the score, each game's leads and Pokemon brought, and the opposing Pokemon
+that made the most knockouts across the games; game facts keep their game, and a player is named, never p1/p2, because
+sides swap between games. The model only returns fact ids. Code prints the required findings of the verified claim plan
+(ADR-065) after the facts. `scripts/series_audit.py` checks every series fact against the logs and must never import
+`src`; add a format there, with a wrong version the tests catch, whenever a series fact is added or reworded.
 
 Champions HP and search fairness follow ADR-066: public HP floors, clamps alive values to 1%, treats 100% as full, and preserves 20/50 boundary color suffixes. Never apply generic ceil witnesses. Enforce per-game reservations at ProjectionBudget.project so fallback search cannot exhaust later games. Known-spread fixtures are validation-only; blind inference reads public logs, not their truth file.
 

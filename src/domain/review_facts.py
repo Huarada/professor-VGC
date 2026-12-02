@@ -17,10 +17,12 @@ class ReviewFact(BaseModel):
     id: str
     section: FactSection
     player: str
-    """Side that made the play, or that the advice is for ("p1" | "p2")."""
+    """Side that made the play, or that the advice is for ("p1" | "p2"); in a series summary, the player's name."""
     turn: int
     text: str
     reason: str
+    game: int = 0
+    """In a series summary, the game the fact comes from; 0 for a single game or the whole series (ADR-114)."""
 
 
 class ReviewCatalog(BaseModel):
@@ -38,6 +40,8 @@ class ReviewCatalog(BaseModel):
     facts: tuple[ReviewFact, ...]
     lead_note: str = ""
     """Printed when the question asks about leads: what the leads were, and whether a change passed the rules."""
+    series: bool = False
+    """A BO3 series summary: facts carry their game, and a fact about every game is labelled "Whole series"."""
 
     @model_validator(mode="after")
     def unique_ids(self) -> "ReviewCatalog":

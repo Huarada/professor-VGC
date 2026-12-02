@@ -32,6 +32,7 @@ JUDGE_SYSTEM = (
 def recorded_reviews() -> Iterator[list[dict[str, Any]]]:
     """Record the catalog and every model reply of each review written inside this block."""
     import src.services.ground_truth as ground_truth
+    import src.services.series_analysis as series_analysis
 
     original = ground_truth.review_answer
     records: list[dict[str, Any]] = []
@@ -47,10 +48,12 @@ def recorded_reviews() -> Iterator[list[dict[str, Any]]]:
         return original(explain_and_keep, catalog)
 
     ground_truth.review_answer = recording
+    series_analysis.review_answer = recording  # the BO3 series summary (ADR-114)
     try:
         yield records
     finally:
         ground_truth.review_answer = original
+        series_analysis.review_answer = original
 
 
 def score_review(asked: Asked, log: str, record: dict[str, Any], answer: str) -> dict[str, Any]:

@@ -18,7 +18,7 @@ from src.domain.models import (
 )
 from src.domain.series import Bo3AnalysisRequest
 from src.services.series_analysis import Bo3AnalysisService, prepare_series
-from tests.conftest import PROMPTS, FakeLLM
+from tests.conftest import PROMPTS, FakeLLM, game_catalog
 
 
 def game(winner="Alice", move="Dragon Claw", swapped=False, lead="Garchomp"):
@@ -104,7 +104,7 @@ def test_series_pipeline_isolates_sessions_and_passes_only_previous_facts():
             seen.append(req)
             return AnalysisResult(session_id=req.session_id, question=req.question,
                                   answer="DO NOT USE GENERATED PROSE AS EVIDENCE",
-                                  selection=SelectionPlan(), meta_context=MetaContext())
+                                  selection=SelectionPlan(), meta_context=MetaContext(), review_catalog=game_catalog())
 
     llm = FakeLLM("{}", "Alice won the series 2-0.")
     service = Bo3AnalysisService(parser=ShowdownReplayParser(), pipeline_factory=Pipeline,
@@ -139,7 +139,7 @@ def test_provider_failures_identify_the_bo3_stage_without_new_model_calls(phase,
             if phase == "game":
                 raise LLMProviderError("Gemini request timed out")
             return AnalysisResult(session_id=req.session_id, question=req.question, answer="Verified game facts",
-                                  selection=SelectionPlan(), meta_context=MetaContext())
+                                  selection=SelectionPlan(), meta_context=MetaContext(), review_catalog=game_catalog())
 
     llm = Mock()
     llm.complete.side_effect = LLMProviderError("Gemini request timed out")

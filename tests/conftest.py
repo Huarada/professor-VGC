@@ -192,3 +192,12 @@ def patch_firestore_repo(monkeypatch):
         )
 
     monkeypatch.setattr("src.services.container.FirestoreChaosRepository", _fake_constructor)
+
+
+def game_catalog():
+    """A one-fact review catalog for a fake BO3 game, so the series summary has a fact to choose (ADR-114)."""
+    from src.domain.review_facts import ReviewCatalog, ReviewFact
+
+    return ReviewCatalog(result="A game.", advised=("Alice",), facts=(ReviewFact(
+        id="P1", section="key_plays", player="p1", turn=1, text="Alice's Garchomp used Dragon Claw.",
+        reason="It was the only move."),))

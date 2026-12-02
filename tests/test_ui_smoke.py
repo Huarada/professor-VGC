@@ -28,7 +28,7 @@ from src.services.analysis_service import AnalysisService  # noqa: E402
 from src.services.container import Container  # noqa: E402
 from src.services.selection_service import LLMSelectionService  # noqa: E402
 from src.services.usage_quota import UsageQuotaService  # noqa: E402
-from tests.conftest import PROMPTS, SAMPLE_DIR, FakeLLM, build_evidence  # noqa: E402
+from tests.conftest import PROMPTS, SAMPLE_DIR, FakeLLM, build_evidence, game_catalog  # noqa: E402
 from tests.test_decision_review import _LOG_ATTACKED, _ScriptedCalc  # noqa: E402
 from tests.test_usage_quota import InMemoryQuotaStore  # noqa: E402
 
@@ -149,7 +149,13 @@ def test_bo3_ui_reviews_ordered_games_and_keeps_bo1_result_separate(monkeypatch)
             def review_pipeline():
                 assert self.preview_ready, "Deterministic evidence must render before model review"
                 assert "render_inference" in lifecycle and not active
-                return self.build_pipeline()
+                inner = self.build_pipeline()
+
+                class WithFacts:  # each game gives the series summary a fact to choose (ADR-114)
+                    def analyze(self, req):
+                        return inner.analyze(req).model_copy(update={"review_catalog": game_catalog()})
+
+                return WithFacts()
 
             def report(message):
                 self.progress_events.append(message)
@@ -197,7 +203,7 @@ def test_bo3_ui_reviews_ordered_games_and_keeps_bo1_result_separate(monkeypatch)
     assert container.preview_ready
     assert any("Reviewing game 1 of 2" in message for message in container.progress_events)
     assert any("Reviewing game 2 of 2" in message for message in container.progress_events)
-    assert any("Stage 3 of 3 — AI comparing games" in message for message in container.progress_events)
+    assert any("Stage 3 of 3 — AI choosing the series facts" in message for message in container.progress_events)
     assert sum("Computed stat-spread findings" in entry.value for entry in at.markdown) >= 2
     assert not any("investment" in message.lower() for message in container.progress_events)
     assert any(heading.value == "Stat-point inference (BO3)" for heading in at.subheader)
