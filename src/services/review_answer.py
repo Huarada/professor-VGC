@@ -14,6 +14,8 @@ from src.services.bo3_narrative_validation import json_object
 _SECTION_LIMITS: dict[FactSection, int] = {"key_plays": 3, "lost_actions": 2, "changes": 3}
 _CORRECTION = ('CORRECTION: return exactly one JSON object {"fact_ids": ["ID", ...]} with ids from review_catalog.facts, '
                "and nothing else.")
+NOTHING_FITS = ("None of the facts the app checked for this game answers this question, so no plays are shown. "
+                "The app only lists facts it can check against the log and the damage engine.")
 _LIMITS = ("*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: "
            "it does not predict what the opponent would have done next.*")
 
@@ -30,27 +32,35 @@ def prompt_catalog(catalog: ReviewCatalog) -> dict[str, Any]:
 
 
 def review_answer(explain: Callable[[str], str], catalog: ReviewCatalog) -> str:
-    """Ask for fact ids, correct once, then fall back to the most important facts. The model's text is never printed."""
+    """Ask for fact ids, correct once, then fall back to the most important facts. The model's text is never printed.
+
+    An empty list is a valid answer: no fact fits the question. It used to be treated as an error, which paid for a
+    second call and then showed plays unrelated to the question (ADR-109)."""
     if not catalog.facts:
         return render_review(catalog, ())  # nothing to choose from, such as a forfeit before the first move
     for correction in ("", _CORRECTION):
         chosen = _chosen(explain(correction), catalog)
+        if chosen == ():
+            return render_review(catalog, (), nothing_fits=True)
         if chosen:
             return render_review(catalog, chosen)
     return render_review(catalog, catalog.facts)
 
 
-def _chosen(reply: str, catalog: ReviewCatalog) -> tuple[ReviewFact, ...]:
+def _chosen(reply: str, catalog: ReviewCatalog) -> tuple[ReviewFact, ...] | None:
+    """The facts chosen; () when the model chose none on purpose; None when the reply is unusable."""
     try:
-        wanted = set(_Choice.model_validate(json.loads(json_object(reply))).fact_ids)
+        wanted = _Choice.model_validate(json.loads(json_object(reply))).fact_ids
     except (ValueError, ValidationError):
-        return ()
-    return tuple(fact for fact in catalog.facts if fact.id in wanted)
+        return None
+    chosen = tuple(fact for fact in catalog.facts if fact.id in set(wanted))
+    return chosen if chosen or not wanted else None  # only unknown ids: unusable, not a choice of none
 
 
-def render_review(catalog: ReviewCatalog, chosen: tuple[ReviewFact, ...]) -> str:
+def render_review(catalog: ReviewCatalog, chosen: tuple[ReviewFact, ...], *, nothing_fits: bool = False) -> str:
     """The answer, in turn order within each section. The turning turn's main play is always shown. If no
-    available advice was chosen, the top advice is added."""
+    available advice was chosen, the top advice is added. With ``nothing_fits``, only the result, the turning point
+    and the leads are shown, with a note."""
     who = " and ".join(catalog.advised)
     titles: dict[FactSection, str] = {
         "key_plays": "Key plays", "lost_actions": "Lost actions", "changes": f"What {who} could change"}
@@ -59,6 +69,8 @@ def render_review(catalog: ReviewCatalog, chosen: tuple[ReviewFact, ...]) -> str
         parts.append(f"### Turning point\n{catalog.turning_point}")
     if catalog.lead_note:
         parts.append(f"### Leads\n{catalog.lead_note}")
+    if nothing_fits:
+        return "\n\n".join([*parts, NOTHING_FITS])
     for section, title in titles.items():
         available = [fact for fact in catalog.facts if fact.section == section]
         picked = [fact for fact in available if fact in chosen]

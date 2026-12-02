@@ -171,8 +171,9 @@ def check_selection(asked: Asked, catalog: dict[str, Any], replies: list[str], a
     return {
         "calls": len(replies),
         "first_reply_valid": bool(parsed and parsed[0] and set(parsed[0]) & set(facts)),
-        "fallback": bool(replies) and not chosen,
-        "chose_nothing": bool(parsed) and all(ids == [] for ids in parsed),  # a valid reply: no fact answers the question
+        # The first usable reply decides: an empty list on purpose (ADR-109), or facts.
+        "chose_nothing": bool(parsed) and next((ids for ids in parsed if ids is not None and (ids == [] or set(ids) & set(facts))), None) == [],
+        "fallback": bool(replies) and not chosen and not any(ids == [] for ids in parsed),
         "replies": replies,
         "unknown_ids": sum(key not in facts for ids in parsed for key in ids or ()),
         "over_limit": any(per_section[section] > limit for section, limit in SECTION_LIMITS.items()),

@@ -105,10 +105,11 @@ def test_bad_replies_are_counted() -> None:
 
 
 def test_choosing_nothing_is_told_apart_from_an_unusable_reply() -> None:
-    nothing = _check("protect", ['{"fact_ids": []}', '{"fact_ids": []}'])
-    assert nothing["fallback"] and nothing["chose_nothing"] and nothing["replies"] == ['{"fact_ids": []}'] * 2
-    assert not _check("protect", ["prose", "prose"])["chose_nothing"]
-    assert not _check("protect", ['{"fact_ids": []}', '{"fact_ids": ["P1"]}'])["chose_nothing"]
+    nothing = _check("protect", ['{"fact_ids": []}'])
+    assert not nothing["fallback"] and nothing["chose_nothing"] and nothing["replies"] == ['{"fact_ids": []}']
+    unusable = _check("protect", ["prose", "prose"])
+    assert unusable["fallback"] and not unusable["chose_nothing"]
+    assert _check("protect", ["prose", '{"fact_ids": []}'])["chose_nothing"]  # the correction chose none
 
 
 @pytest.mark.parametrize(("hits", "expected"), [

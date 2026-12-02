@@ -7486,3 +7486,31 @@ A game review that does not fit still fails. The largest of the 94 game contexts
 ### Files touched
 `src/domain/exceptions.py`, `src/services/{bo3_prompt_context,bo3_claim_plan,explanation,series_analysis}.py`, the series prompt, the
 testbench and tests.
+
+## ADR-109 — Choosing no fact is an answer, not an error
+
+Status: accepted (2026-12-02). Fifth fix from the 2026-12-01 validation. Extends ADR-097.
+
+### Context
+Both review fallbacks in the 2026-12-01 run were questions about Protect in games with no facts about blocks. Each case was run twice
+more. All 8 replies, two per run, were a valid `{"fact_ids": []}`: the model correctly said that nothing fit. The product treated
+that as an unusable reply. It paid for a correction call, then showed the most important plays as if they answered the question.
+
+### Decision
+- An empty list is a valid choice. The answer shows the result, the turning point and the leads when asked for, then says that no fact
+  the app checked answers the question. There is no correction call and no fallback.
+- Ids that are all unknown, or a reply that is not the JSON object, are still unusable: one correction, then the most important facts.
+- The prompt is unchanged, so the model is not encouraged to choose nothing more often.
+- The testbench counts these answers apart from fallbacks.
+
+### Validation
+Tests cover an empty list (one call, no plays, the note), unknown ids and prose (one correction, then the fallback), and how the
+testbench counts them. The 2026-12-01 replies above are the only live evidence. How often the model chooses nothing when a fact
+does fit was not measured.
+
+### Consequences
+Answers no longer show plays that do not answer the question. If the model wrongly chooses nothing, the answer has no plays. The
+testbench's `chose_nothing` count should be watched for that.
+
+### Files touched
+`src/services/review_answer.py`, `scripts/{review_selection,review_testbench}.py` and tests.

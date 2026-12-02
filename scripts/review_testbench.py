@@ -165,7 +165,7 @@ def render_reviews(rows: list[dict[str, Any]]) -> list[str]:
            f"- **Facts:** {s['facts']} facts, {s['fact_checks']} checks against the log, {s['fact_problems']} problems, "
            f"{s['unread_facts']} facts the audit could not read. It audits every fact in the catalog, shown or not.",
            f"- **Model replies:** {s['first_reply_valid']}/{s['asked_the_model']} valid on the first call, "
-           f"{s['fallbacks']} fallbacks ({s['chose_nothing']} because the model said no fact fits), {s['unknown_ids']} unknown ids, {s['over_limit']} over a section limit.",
+           f"{s['fallbacks']} fallbacks, {s['chose_nothing']} answers where the model said no fact fits, {s['unknown_ids']} unknown ids, {s['over_limit']} over a section limit.",
            f"- **Needs met:** {s['needs_met_by_model']} by the model's choice, {s['needs_met_in_answer']} in the answer. "
            f"Missed in the answer: {s['missed_in_answer'] or 'none'}.",
            f"- **No fact in the catalog for a need** (no selection can meet it): {s['unavailable'] or 'none'}.",

@@ -19,7 +19,7 @@ from src.domain.models import (
     WastedAction,
 )
 from src.domain.review_facts import ReviewCatalog, ReviewFact
-from src.services.review_answer import render_review, review_answer
+from src.services.review_answer import NOTHING_FITS, render_review, review_answer
 from src.services.review_facts import build_review_catalog, reviews_this_game
 from src.services.turning_point import find_turning_point
 
@@ -267,6 +267,23 @@ def test_an_unusable_reply_gets_one_correction_then_the_top_facts() -> None:
     assert answer.count("- **Turn") == 8  # 3 key plays, 2 lost actions and 3 changes
     assert answer.index("key_plays 3.") < answer.index("key_plays 1.")  # in turn order
     assert "protected" not in answer
+
+
+def test_choosing_no_fact_is_an_answer_not_an_error() -> None:
+    """Asked about Protect in a game with no blocks, the model rightly chose nothing. That used to be treated as an
+    unusable reply: a second paid call, then plays unrelated to the question (ADR-109)."""
+    calls: list[str] = []
+
+    def explain(correction: str) -> str:
+        calls.append(correction)
+        return '{"fact_ids": []}'
+
+    answer = review_answer(explain, _facts(key_plays=2, changes=1))
+    assert calls == [""] and NOTHING_FITS in answer and "- **Turn" not in answer and answer.startswith("### Result")
+    for reply in ('{"fact_ids": ["X9"]}', "prose"):  # unknown ids, or no JSON: unusable, so one correction
+        calls.clear()
+        unusable = review_answer(lambda correction: calls.append(correction) or reply, _facts(key_plays=2, changes=1))
+        assert len(calls) == 2 and NOTHING_FITS not in unusable and "- **Turn" in unusable
 
 
 def test_the_turning_turns_main_play_is_always_printed() -> None:
