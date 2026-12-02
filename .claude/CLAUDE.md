@@ -560,10 +560,13 @@ cd node_calc && npm run smoke
   real Reg M-B games, within ±2pp ±5%, the projected range contained the real
   damage for 59.7% (95% CI 54.5–64.7%) of non-KO hits (Reg M-C: 66.8%). Misses
   outside any EV/nature spread: 0 (Reg M-B) and 1 (Reg M-C, Guard Split).
-  Grounded vs raw-log-only claims, re-run 2026-10-20: 61.2% vs 52.2%, OR 1.45
-  (1.08–1.94), p = 0.013. These are historical runs: re-measure after a change to the
-  code they cover. Report benchmark results pooled over distinct games, with 95%
-  intervals. Treat projections as
+  Grounded vs raw-log-only claims, re-run 2026-10-20: 61.2% vs 52.2% (p = 0.013 counting
+  claims as independent; not significant per game, ADR-124). Current product, 2026-12-02:
+  135/135 vs 221/370, +40.3 points (95% CI 33.9–47.0 per game). These are historical runs:
+  re-measure after a change to the code they cover. Report benchmark results pooled over
+  distinct games, with 95% intervals, and test them per game
+  (`scripts/faithfulness_benchmark/clustered_stats.py`): claims from one game are not
+  independent. Treat projections as
   a baseline; the log's observed damage is what happened. Correctness claims
   about the AI must come from `run_log_grounded.py`, not the projection-based
   `run.py` (circular).

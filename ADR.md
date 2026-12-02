@@ -8049,3 +8049,40 @@ before. No bound changed.
 ### Files touched
 `src/domain/bo3_inference/{models,citations}.py`, `src/services/bo3_inference/observations.py`,
 `src/services/bo3_claim_plan.py`, `src/ui/{series,spread_summary}.py`, `web/src/{App.tsx,types.ts}`, `ADR.md` and tests.
+
+## ADR-124 — The A/B benchmark is analysed per game
+
+Status: accepted (2026-12-02). P1-3 (statistics). Replaces the provisional p = 0.013 of ADR-035's follow-up.
+
+### Context
+The log-grounded A/B benchmark reported 61.2% against 52.2% of damage claims consistent with the log, odds ratio 1.45, Fisher
+p = 0.013. Fisher's test counts every claim as independent, but one answer about one game makes many claims, and a model that
+misreads a game makes several wrong ones at once. The audit asked for a per-game re-analysis.
+
+### Decision
+- `scripts/faithfulness_benchmark/clustered_stats.py` treats the game as the unit: the pooled difference of rates, a 95%
+  interval from a bootstrap that resamples whole games (20,000 resamples, fixed seed), a paired permutation test that swaps A
+  and B within games, and the count of games where each condition did better.
+- The per-claim data behind 251/410 against 190/364 was never kept (generated reports left the tree in #46, and that later
+  re-run was not saved). The stored run of the same 40 games (git history) is analysed instead, and the benchmark was re-run
+  on the current product.
+
+### Results
+| Run | A | B | Difference (95% CI, per game) | Permutation p | Games A higher / B higher / equal |
+|---|---|---|---|---|---|
+| Stored free-text run (October 2026) | 229/382 | 191/374 | 8.9 points (−0.7 to 18.1) | 0.08 | 20 / 12 / 1 |
+| Current product (2026-12-02, gpt-4o-mini) | 135/135 | 221/370 | 40.3 points (33.9 to 47.0) | < 0.0001 | 32 / 0 / 1 |
+
+Seven games have no judged claim in one condition. In the current run A's answers are the code-written reviews (ADR-097), so
+every damage figure in them comes from the log; its 22 claims "not in the log" are hypothetical options ("would have taken at
+most 38.2%") or knockouts without the move, which the claim matcher cannot tie to one hit.
+
+### Consequences
+The historical free-text advantage is **not significant** once claims are grouped by game; the p = 0.013 is withdrawn from the
+README and the evidence page. The current product's advantage is large and holds per game, because its figures are copied
+from the log by code rather than written by the model; this measures the answer format as much as grounding. Both runs use
+one model and 40 games; the judge that extracts claims is a model too.
+
+### Files touched
+`scripts/faithfulness_benchmark/clustered_stats.py`, `docs/validation/ab-benchmark/2026-12-02-per-game.json`, `README.md`,
+`docs/validation-evidence.md`, `ADR.md` and tests.
