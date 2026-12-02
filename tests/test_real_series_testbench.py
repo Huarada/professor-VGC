@@ -68,8 +68,12 @@ def test_real_hit_citation_preserves_move_owner_target_and_displayed_hp(real_cas
     assert citation.attacker_id == "Player A:slot5"
     assert citation.defender_id == "Player B:slot3"
     assert describe_hit(citation) == (
-        "game 2 event 43: Grassy Glide by Rillaboom into Floette-Eternal, 97% -> 32%"
+        f"game 2, turn {hit.turn}: Grassy Glide by Rillaboom into Floette-Eternal, 97% -> 32% (65% lost)"
     )
+    assert hit.turn > 0
+    # ADR-123: the constraint chain names the other stats the hit depends on, never the bounded one
+    chained = describe_hit(citation, ("Player B:slot3", "hp"))
+    assert "jointly with" in chained and "Floette-Eternal HP" not in chained and "Rillaboom Atk" in chained
     assert "hp" in citation.dependent_axes["Player B:slot3"]
 
 

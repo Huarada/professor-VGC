@@ -85,9 +85,10 @@ def test_computed_text_uses_native_bounds_and_marks_incomplete_or_conflicting_ev
 def test_narrowed_range_names_the_modeled_move_and_hp_readings_without_claiming_unique_proof():
     current = narrowed()
     text = stat_spread_commentary(current, (cited_hit(), cited_hit("hit2", axes=("atk",))))
-    assert "HP 12-24" in text and "game 1 event 43" in text
-    assert "Grassy Glide by Rillaboom into Gengar, 97% -> 32%" in text
-    assert "Related certified hits; they may constrain the interval jointly" in text
+    assert "HP 12-24" in text and "game 1 event 43" in text  # results saved without a turn keep the event
+    assert "Grassy Glide by Rillaboom into Gengar, 97% -> 32% (65% lost)" in text
+    assert "Joint inference: these hits constrain the interval together" in text
+    assert "jointly with Gengar Def" in text  # the constraint chain (ADR-123)
     assert "Removing any listed hit" not in text
     assert "hit2" not in text
     assert "Grassy Glide" not in stat_spread_commentary(current, (cited_hit(game=2),))
@@ -146,3 +147,16 @@ def test_games_receive_their_findings_and_the_summary_prints_the_final_bounds():
     incineroar = next(line for line in result.answer.split("\n") if line.startswith("- **Incineroar"))
     assert "DEF compatible native points: 20-20" in incineroar
     assert result.inference is not None
+
+
+def test_a_bound_one_hit_sets_is_marked_as_a_direct_observation_with_its_turn():
+    """ADR-123: a bound that rests on one hit says so, with the turn and the HP lost."""
+    from src.domain.bo3_inference.citations import DIRECT
+
+    current = narrowed()
+    key = "g1:e43:p1:Gengar"
+    summary = current.summaries[0].model_copy(update={"single_observation_bounds": {"hp": (key,)}})
+    current = current.model_copy(update={"summaries": (summary,), "observation_ids": (key, "hit2")})
+    hit = cited_hit(key).model_copy(update={"turn": 4})
+    text = stat_spread_commentary(current, (hit,))
+    assert DIRECT in text and "game 1, turn 4: Grassy Glide" in text and "(65% lost)" in text

@@ -8016,3 +8016,36 @@ sound. Simulated games choose moves at random, so these values are not those of 
 
 ### Files touched
 `scripts/bo3_hit_value.py`, `ADR.md` and tests.
+
+## ADR-123 — Each narrowed bound shows its hits, turns, HP lost and constraint chain
+
+Status: accepted (2026-12-02). P1-2 (evidence clarity).
+
+### Context
+A narrowed stat-point bound listed up to three related hits as "game N event K", with the move, the two Pokemon and the HP
+readings, under a long label. The event index is internal, the HP lost had to be worked out, nothing said which other stats
+the hit depends on, and the label did not say plainly whether the bound rests on one hit or on several together.
+
+### Decision
+- Every observation and citation keeps its turn. A hit reads "game 2, turn 6: Grassy Glide by Rillaboom into Floette-Eternal,
+  97% -> 32% (65% lost)". Results saved before this change have no turn and keep "event K".
+- Each hit names its constraint chain: the other stats its damage calculation depends on, such as "jointly with Gholdengo
+  Def, Kingambit Atk". The bounded stat itself is not repeated.
+- The evidence is marked as one of: "Direct observation" (each listed hit is needed on its own: without it the bound would be
+  looser), "Joint inference" (the hits constrain the interval together, no single one proves it) or "Joint inference,
+  budget-limited" (the hits exclude endpoint values together). The rules are the same as before; only the wording changed.
+- The same text reaches the BO3 answer's verified findings, the Streamlit spread summary and range table ("Evidence" column),
+  and the React list of logged damage (turn instead of event).
+
+### Example (recorded series 2709311277, final checkpoint)
+"Gholdengo (Player A), HP: 0-32 -> 4-29 native points. Direct observation: each listed hit is needed on its own ...: game 1,
+turn 5: Sucker Punch by Kingambit into Gholdengo, 100% -> 20% (80% lost); jointly with Gholdengo Def, Kingambit Atk; game 2,
+turn 4: ..."
+
+### Consequences
+A reader can find each hit in the replay and see what else it assumes. The HP lost is a logged reading, not exact damage, as
+before. No bound changed.
+
+### Files touched
+`src/domain/bo3_inference/{models,citations}.py`, `src/services/bo3_inference/observations.py`,
+`src/services/bo3_claim_plan.py`, `src/ui/{series,spread_summary}.py`, `web/src/{App.tsx,types.ts}`, `ADR.md` and tests.

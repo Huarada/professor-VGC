@@ -57,7 +57,7 @@ def build_claim_plan(checkpoint: InferenceCheckpoint, question: str,
                     mandatory=True, basis="checkpoint_result",
                     baseline=(reduction.baseline.minimum, reduction.baseline.maximum)
                     if reduction and reduction.removed_integer_values else None,
-                    evidence=tuple(describe_hit(hit) for hit in hits), evidence_label=label)
+                    evidence=tuple(describe_hit(hit, (mon.pokemon_id, stat)) for hit in hits), evidence_label=label)
         narrowed = any(change.removed_integer_values for change in mon.range_reductions.values())
         status = ("known_within_supplied_model" if mon.complete_spread_known else
                   "partially_narrowed" if narrowed else "original_spread_unresolved")
@@ -94,7 +94,7 @@ def render_claim_plan(plan: NarrativeClaimPlan, selected: tuple[str, ...]) -> st
                 reduction = round(100 * (initial_count - remaining) / initial_count, 1)
                 detail += f" (initial {claim.baseline[0]}-{claim.baseline[1]}; {reduction}% fewer possibilities)"
             if claim.evidence:
-                detail += "; " + claim.evidence_label.lower() + ": " + "; ".join(claim.evidence)
+                detail += f". {claim.evidence_label}: " + "; ".join(claim.evidence)
         elif claim.kind == "spread_status":
             detail = {"original_spread_unresolved": "no original stat-point interval narrowed here; the full spread remains unresolved",
                       "partially_narrowed": "some stat-point intervals narrowed; other values and the joint spread remain open",
