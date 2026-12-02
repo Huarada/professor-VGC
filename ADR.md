@@ -8086,3 +8086,66 @@ one model and 40 games; the judge that extracts claims is a model too.
 ### Files touched
 `scripts/faithfulness_benchmark/clustered_stats.py`, `docs/validation/ab-benchmark/2026-12-02-per-game.json`, `README.md`,
 `docs/validation-evidence.md`, `ADR.md` and tests.
+
+## ADR-125 — How the P1 work of 2026-12-02 was done, and the bugs found on the way
+
+Status: accepted (2026-12-02). Companion to ADR-119 to ADR-124: it records the method and the reasons behind each change,
+and every defect found while doing them, including process mistakes.
+
+### How each change was made, and why
+- **Instruct knockout (ADR-119).** Found by the registered final measurement: the independent series audit flagged a "could
+  have aimed Play Rough" fact that said the move knocked out no opponent. Reading the log showed an Instructed repeat of the
+  same move did. Why the product missed it: `_sure_ko` read only the damage checks of the first move event, and an Instructed
+  or Dancer repeat is a second event. Fix: no sure-knockout advice when any move of the same Pokemon knocked out an opponent
+  that turn. A regression test fails without it. After the fix the 38 reference cases were run again end to end (ADK,
+  gpt-4o-mini): 0 problems in 3,083 BO1 and 3,706 BO3 checks, and the wrong advice is gone.
+- **Exclusion frequency (ADR-120).** Why: the audit asked which effects keep hits out of spread inference, to model what
+  unlocks the most. How: `scripts/bo3_exclusion_frequency.py` reuses `collect` (the public-only observation step), groups the
+  reasons, and counts "alone" (hits that one fix would free). It never opens a truth file, so it can run on any public series.
+  It showed that most exclusions were not unmodeled mechanics but stale rules: the parser had applied stage lines since
+  ADR-107 and the engine had taken changed types since ADR-106, yet inference still dropped every later hit of the game.
+- **Soundness first (ADR-120, ADR-121).** Why: a bound that excludes the true spread is worse than no bound. How: every
+  change was validated on the simulated corpora with known spreads (160 random-team series and 110 real-team series, 19,440
+  stats), on 22 public series (a conflict would show a mechanic modeled wrongly) and on the recorded real series, before and
+  after. Every stat and every narrowed stat stayed sound.
+- **Baton Pass (ADR-120).** Found by reading ADR-107's limits while removing the stage-line exclusion: Baton Pass hands
+  stages over with no stage line, and nothing excluded it. Once inference trusts the parser's stages this would become a
+  wrong input, so it now excludes later hits.
+- **Unknown types (ADR-120).** Found while passing types to the engine: the parser stores `["unknown"]` when a type change is
+  not shown, and the engine rejects it. Such a hit is now excluded with its own reason instead of failing.
+- **Trace, Roost, Flash Fire (ADR-121).** How: the logs were searched for every `-ability ... [from]` line (all were Trace and
+  Receiver) and every Flash Fire activation, and the parser's handling was read: the copied ability is the holder's current
+  one until it switches out. Roost was scoped to its own turn and user, because that is all it changes.
+- **Value of one more hit (ADR-122).** Why: to decide whether modeling more effects is worth it. How: the scored final
+  checkpoints of the simulated corpora were joined with the public hit counts per stat, and runs before and after the changes
+  were compared per series.
+- **Evidence clarity (ADR-123).** Why: a narrowed bound must say what it rests on in a way a player can check in the replay.
+  How: the turn was added to observations and citations; the rest is wording built from data the search already kept
+  (leave-one-out dependencies and dependent stat axes).
+- **Per-game statistics (ADR-124).** Why: claims from one answer are not independent, so a test that counts each claim
+  overstates the evidence. How: a bootstrap over games and a permutation test within games, on the stored run and on a new run.
+
+### Bugs and mistakes found on the way
+1. **Merged before CI (process).** PR #153 was merged before any check had started. The command watched the checks, piped the
+   output through `tail` and chained the merge with `&&`; with "no checks reported" the pipeline still succeeded. CI on master
+   then passed on the merged commit, so no broken code landed. Fix: merges now wait until the pull request lists its checks,
+   and the merge depends on the watch's own exit code. PRs #154 to #156 used it.
+2. **`run_log_grounded` could not reach OpenAI on Windows.** Every call failed with "Connection error" because the benchmark
+   container never trusted the Windows certificate store; only scripts that called `configure_trust` themselves worked. The
+   P1-3 re-run first used a wrapper. Fix: `bench_container.build_container`, which every model benchmark uses, configures it.
+   Certificate verification stays on. Test: `tests/test_bench_container.py`.
+3. **Contaminated baseline in the hit-value measurement.** The first "before" count loaded the old log reader but the new
+   observation rules, so it was too high (6,055 instead of 5,739 usable hits on the 160 series). Caught because it did not
+   match the totals measured before the change. Fix: both files were loaded from commit 1ccce7a; the totals then matched.
+4. **Contradictory evidence label.** The first wording said "one logged hit sets this bound" while listing two hits. Caught by
+   printing the text for the recorded series. Each listed leave-one-out hit is needed on its own, possibly for a different end
+   of the interval; the label now says so.
+5. **A test that encoded the old rule.** `test_copied_ability_is_runtime_state_not_the_original_set` required Trace to
+   exclude later hits. Its other assertions (current ability is the copied one, original stays Trace) still hold; the last one
+   now requires the exclusion only for Skill Swap.
+6. **Lost data.** The per-claim data behind the 251/410 A/B result was never stored, so that exact run cannot be re-analysed.
+   The stored run of the same games and a new run were analysed instead (ADR-124). Per-game counts are now kept in
+   `docs/validation/ab-benchmark/`.
+
+### Files touched
+`scripts/faithfulness_benchmark/bench_container.py`, `tests/test_bench_container.py`, `ADR.md`.
