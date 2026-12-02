@@ -14,6 +14,7 @@ access or cloud credentials:
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from src.adapters.chaos.chaos_repository import ChaosRepository, ChaosRepositoryLike
@@ -38,7 +39,13 @@ class LocalChaosContainer(Container):
 
 def build_container(chaos_source: str) -> Container:
     """``"firestore"`` (the app's own source), ``"local"`` (``data/chaos/``)
-    or a path to a directory of Chaos dumps."""
+    or a path to a directory of Chaos dumps.
+
+    Every benchmark that calls a model builds its container here, so this is where the Windows certificate store is
+    trusted: without it ``run_log_grounded`` failed every OpenAI call with "Connection error" (ADR-125)."""
+    from scripts.local_runtime import configure_trust
+
+    configure_trust(windows=os.name == "nt")
     if chaos_source == "firestore":
         return Container()
     container = LocalChaosContainer()
