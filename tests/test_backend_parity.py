@@ -88,7 +88,6 @@ def test_all_backends_render_the_same_verified_bo3_claims(sample_chaos_path):
     from src.services.bo3_claim_plan import build_claim_plan
     from src.services.bo3_inference.coordinator import Bo3InferenceCoordinator
     from src.services.series_analysis import prepare_series
-    from tests.test_bo3_claim_plan import draft
     from tests.test_bo3_inference import AnalyticProjection, log, sheet
 
     series = Bo3AnalysisRequest(session_id="claims-parity", games=[log()], teamsheet=sheet())
@@ -97,7 +96,7 @@ def test_all_backends_render_the_same_verified_bo3_claims(sample_chaos_path):
     plan = build_claim_plan(inferred.checkpoints[-1], "EV spreads")
     request = AnalysisRequest(session_id="claims-parity", replay_raw_text=log(),
         question="EV spreads", series_context={"game": 1}, bo3_claim_plan=plan)
-    response = draft(plan)
+    response = json.dumps({"fact_ids": []})  # BO3 games are written by code (ADR-112)
     results = [factory(sample_chaos_path, request, response) for factory in (_native, _langchain, _adk)]
     assert "Verified teamsheet and spread findings" in results[0].answer
     assert "did not pass" not in results[0].answer

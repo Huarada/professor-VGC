@@ -215,22 +215,22 @@ def test_langchain_extracts_text_blocks_instead_of_python_list_repr(sample_chaos
     assert result.answer == noticed("Structured answer.")
 
 
-def test_bo3_langchain_text_blocks_pass_verified_narration_without_correction(sample_chaos_path, sample_replay_path):
+def test_bo3_langchain_text_blocks_pass_the_fact_choice_without_correction(sample_chaos_path):
     from src.services.bo3_claim_plan import build_claim_plan
-    from tests.test_bo3_claim_plan import checkpoint, draft
+    from tests.test_bo3_claim_plan import checkpoint
+    from tests.test_bo3_inference import log
 
     plan = build_claim_plan(checkpoint(), "EV spread")
     model = _ToolCapableFakeChatModel(messages=iter([
-        AIMessage(content="{}"), AIMessage(content=[{"type": "text", "text": draft(plan)}]),
+        AIMessage(content="{}"), AIMessage(content=[{"type": "text", "text": '{"fact_ids": []}'}]),
     ]))
     orch = _build(sample_chaos_path, model)
-    replay = json.loads(sample_replay_path.read_text(encoding="utf-8"))
     profile = ReviewProfiler()
     with active_review(profile):
-        result = orch.analyze(AnalysisRequest(session_id="lc-bo3-block", replay_json=replay,
+        result = orch.analyze(AnalysisRequest(session_id="lc-bo3-block", replay_raw_text=log(),
             question="EV spread", bo3_claim_plan=plan, series_context={"game": 1}))
+    assert result.answer.startswith("### Result")  # the game review is written by code (ADR-112)
     assert "HP compatible native points: 12-24" in result.answer
-    assert "did not pass evidence validation" not in result.answer
     assert profile.snapshot(1, result.provider, 1.0).model_calls == 2
 
 

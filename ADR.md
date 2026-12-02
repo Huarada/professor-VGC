@@ -7578,3 +7578,27 @@ findings. Not measured: how often the plain word "item" or "moveset" in valid ad
 
 ### Files touched
 `src/services/bo3_narrative_validation.py` and tests.
+
+## ADR-112 — Each game of a BO3 is written by code
+
+Status: accepted (2026-12-02). Applies ADR-097 to the games of a series. The user decided that BO3 answers work like BO1.
+
+### Context
+Each game of a series was explained by the model in prose, checked by regular expressions (ADR-061, ADR-111). On 2026-12-02 the
+BO3 answers of 4 series were read against the logs: 2 had factual errors the checks cannot see, such as advice to "keep"
+a lead the player never used. The BO1 review has had no such errors since code wrote it (ADR-097).
+
+### Decision
+- A game in a series gets the same fact catalog as a BO1 review. The model returns only fact ids, with the short review prompt
+  and no tools, in every backend. Code writes the answer.
+- When the game has a verified spread plan, code prints its required findings after the review. The model writes no
+  "strategic interpretation" any more.
+- The BO3 prompt addendum and the per-game prose input are removed. The series summary is unchanged here (see ADR-113).
+
+### Consequences
+A game review in a series can no longer state a lead, item or move the log does not show. It also no longer compares the game
+with the other games: that belongs to the series summary. A series game is reviewed for the players the question names, or both.
+
+### Files touched
+`src/domain/models.py`, `src/services/{explanation,ground_truth}.py`, the removed `explanation_bo3_addendum.txt`,
+`.claude/CLAUDE.md` and tests.

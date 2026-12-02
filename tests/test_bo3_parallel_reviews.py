@@ -16,6 +16,9 @@ from src.domain.series import Bo3AnalysisRequest
 from src.services.series_analysis import Bo3AnalysisService
 from tests.conftest import PROMPTS, FakeLLM
 from tests.test_bo3_inference import log
+from src.domain.review_facts import ReviewCatalog
+
+_CATALOG = ReviewCatalog(result="A test game.", advised=(), facts=())
 
 
 def series():
@@ -40,7 +43,7 @@ def test_three_reviews_overlap_and_keep_game_order():
             memory.append(req.session_id, ChatMessage(role="user", content="review"))
             barrier.wait()
             return AnalysisResult(session_id=req.session_id, question=req.question,
-                answer=f"Game {req.series_context['game']}", selection=SelectionPlan(), meta_context=MetaContext())
+                answer=f"Game {req.series_context['game']}", selection=SelectionPlan(), meta_context=MetaContext(), review_catalog=_CATALOG)
 
     result = service(Pipeline, parallel=3, progress=progress.append, memory=memory).analyze(series())
     assert [game.answer for game in result.games] == ["Game 1", "Game 2", "Game 3"]
@@ -56,7 +59,7 @@ def test_a_failed_parallel_review_names_its_game():
             if req.series_context["game"] == 2:
                 raise LLMProviderError("Gemini request timed out")
             return AnalysisResult(session_id=req.session_id, question=req.question,
-                answer="Game review", selection=SelectionPlan(), meta_context=MetaContext())
+                answer="Game review", selection=SelectionPlan(), meta_context=MetaContext(), review_catalog=_CATALOG)
 
     with pytest.raises(LLMProviderError, match="BO3 game 2 review: Gemini request timed out"):
         service(Pipeline, parallel=3).analyze(series())
@@ -79,7 +82,7 @@ def test_series_summary_starts_from_ordered_evidence_before_game_narration_finis
         def analyze(self, req):
             number = req.series_context["game"]
             facts = AnalysisEvidence(mode=ExplanationMode.BO3_REVIEW, series_context=req.series_context,
-                                     selection=SelectionPlan(), meta_context=MetaContext(),
+                                     selection=SelectionPlan(), meta_context=MetaContext(), review_catalog=_CATALOG,
                                      battle_result=f"verified game {number}")
             evidence_ready(facts)
             game_explanations_waiting.wait()
@@ -110,7 +113,7 @@ def test_overlap_opt_out_waits_for_game_explanations():
         def analyze(self, req):
             number = req.series_context["game"]
             facts = AnalysisEvidence(mode=ExplanationMode.BO3_REVIEW, series_context=req.series_context,
-                                     selection=SelectionPlan(), meta_context=MetaContext())
+                                     selection=SelectionPlan(), meta_context=MetaContext(), review_catalog=_CATALOG)
             evidence_ready(facts)
             with lock:
                 completed.append(number)
@@ -138,7 +141,7 @@ def test_overlapped_and_sequential_summary_receive_the_same_game_evidence():
             def analyze(self, req):
                 number = req.series_context["game"]
                 facts = AnalysisEvidence(mode=ExplanationMode.BO3_REVIEW, series_context=req.series_context,
-                                         selection=SelectionPlan(), meta_context=MetaContext(),
+                                         selection=SelectionPlan(), meta_context=MetaContext(), review_catalog=_CATALOG,
                                          battle_result=f"verified game {number}")
                 evidence_ready(facts)
                 return build_result(request=req, evidence=facts, answer=f"Game {number}", provider="fake")

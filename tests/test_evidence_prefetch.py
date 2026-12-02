@@ -10,12 +10,15 @@ from src.config import Settings
 from src.domain.models import AnalysisRequest, SelectionPlan
 from src.services.evidence_prefetch import prefetch_during_selection
 from tests.conftest import SAMPLE_DIR, build_evidence
+from tests.test_bo3_inference import log
 
 
 def _request(*, bo3: bool) -> AnalysisRequest:
+    if bo3:  # a series game always has a log (prepare_series checks it)
+        return AnalysisRequest(session_id="prefetch-parity", replay_raw_text=log(),
+                               question="Explain the damage and decisions", series_context={"game": 1})
     replay = json.loads((SAMPLE_DIR / "sample_replay.json").read_text(encoding="utf-8"))
-    return AnalysisRequest(session_id="prefetch-parity", replay_json=replay,
-        question="Explain the damage and decisions", series_context={"game": 1} if bo3 else None)
+    return AnalysisRequest(session_id="prefetch-parity", replay_json=replay, question="Explain the damage and decisions")
 
 
 def test_bo3_prefetch_preserves_the_exact_typed_evidence() -> None:

@@ -154,11 +154,10 @@ def test_shared_per_game_stage_checks_bo3_allocations_without_changing_bo1(sampl
         calls.append(correction)
         return "Recommended EVs: 252 SpA / 252 Spe."
 
-    if bo3:
+    if bo3:  # the game review is written by code; the model's text is never printed (ADR-112)
         answer, _ = assembler.explain_within_regulation(explain, evidence, state)
-        assert answer == UNVALIDATED_INVESTMENT_NOTICE
-        assert len(calls) == 2
-        assert "at most 32 per stat and 66 total" in calls[-1]
+        assert answer.startswith("### Result") and "252" not in answer
+        assert len(calls) <= 2  # at most one correction; no call at all when the catalog is empty
     else:
         answer, _ = assembler.explain_within_regulation(explain, evidence, state)
         assert "252 SpA" in answer and len(calls) == 1
@@ -211,18 +210,21 @@ def test_bo3_narration_context_omits_investment_without_mutating_typed_evidence(
 
 
 @pytest.mark.parametrize("bo3", [True, False])
-def test_shared_context_projection_applies_only_to_bo3(sample_chaos_path, bo3):
+def test_bo3_games_send_no_usage_spreads(sample_chaos_path, bo3):
     from src.domain.models import AnalysisRequest
-    from src.services.explanation import build_explanation_context
+    from src.services.explanation import build_explanation_context, build_explanation_input
     from tests.conftest import build_evidence
 
     assembler = build_evidence(sample_chaos_path)
     req = AnalysisRequest(session_id="context", replay_raw_text=game(), series_context={"game": 1} if bo3 else None)
     state = assembler.prepare(ShowdownReplayParser(), req)
     evidence = assembler.assemble(request=req, game_state=state, selection=SelectionPlan(), history=[])
-    projected = build_explanation_context(evidence)
-    for stat in projected["meta_context"]["pokemon_stats"].values():
-        assert ("top_spreads" not in stat) == bo3
+    if bo3:  # a series game sends only its fact catalog: no usage spreads at all (ADR-112)
+        sent = build_explanation_input("", evidence)
+        assert "review_catalog" in sent and "top_spreads" not in sent and "meta_context" not in sent
+    else:
+        projected = build_explanation_context(evidence)
+        assert all("top_spreads" in stat for stat in projected["meta_context"]["pokemon_stats"].values())
     assert all(hasattr(stat, "top_spreads") for stat in evidence.meta_context.pokemon_stats.values())
 
 
