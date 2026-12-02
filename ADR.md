@@ -7412,3 +7412,37 @@ log shows 44%. The fact audit only checks engine figures for consistency, so it 
 ### Files touched
 `src/domain/models.py`, the Showdown log parser, `src/services/battle_moment.py`, `src/adapters/calc/smogon_calc_adapter.py`,
 `node_calc/src/calcEngine.js` and tests.
+
+## ADR-107 — Stat stages that are cleared, set, swapped or inverted are applied
+
+Status: accepted (2026-12-01). Found while checking ADR-106 against observed damage.
+
+### Context
+The parser read normal stat changes and Psych Up, but ignored every other line that changes stages: White Herb (68 of the 1,149
+downloaded games), Belly Drum (3), Curious Medicine (3), Haze, Clear Smog, Power Swap, Heart Swap, Topsy-Turvy and Spectral Thief.
+For example, the engine kept an Intimidate drop after White Herb had removed it, and never used Belly Drum's +6 Attack.
+
+### Decision
+Each line becomes the stage changes it causes. Psych Up now uses the same rule. The log state and the damage calculations read
+these changes, so they stay the same as each other. Haze affects every Pokemon on the field.
+
+### Validation
+- **Against observed damage** (real engine, 80 downloaded games with one of these lines; 1,324 damage checks): 102 projections
+  changed. 40 can be compared. The rest were knockouts, blocks, critical hits or had no damage to compare.
+
+  | | Old | New |
+  |---|---|---|
+  | Within 2 points of the observed damage | 2 of 40 | 24 of 40 |
+  | Closer to the observed damage than the other version | 4 | 36 |
+
+- Play Rough, farther after ADR-106, is now closer than it was before this fix (37.2-44.2% against 35% observed). The 4 hits where the
+  new version is farther were not traced. Observed damage also depends on assumed sets.
+- Tests cover every command, both in the log state and in the calculation. The downloaded games only have White Herb, Belly Drum, Psych
+  Up and Curious Medicine, so the others are only covered by these tests.
+
+### Consequences
+Damage checks, advice and Protect reads use the correct stages. The model's timeline also lists these changes, like any other stat
+change. Stages passed by Baton Pass are still not tracked. BO3 spread inference still leaves out hits after most of these lines.
+
+### Files touched
+`src/adapters/parsers/showdown_log/handlers/conditions.py` and tests.

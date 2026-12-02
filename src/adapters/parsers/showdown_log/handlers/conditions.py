@@ -23,6 +23,13 @@ class ConditionHandlers(HandlerGroup):
             "-boost": self.on_boost,
             "-unboost": self.on_boost,
             "-copyboost": self.on_copyboost,
+            "-setboost": self.on_setboost,
+            "-swapboost": self.on_swapboost,
+            "-invertboost": self.on_reset_stages,
+            "-clearboost": self.on_reset_stages,
+            "-clearpositiveboost": self.on_reset_stages,
+            "-clearnegativeboost": self.on_reset_stages,
+            "-clearallboost": self.on_clearallboost,
             "-item": self.on_item,
             "-enditem": self.on_enditem,
             "-mega": self.on_mega,
@@ -121,9 +128,51 @@ class ConditionHandlers(HandlerGroup):
         user, target = self.state.roster.resolve(parts[2]), self.state.roster.resolve(parts[3])
         if user is None or target is None:
             return
-        ledger = self.state.combatants.boosts
         for stat in sorted(CALC_STATS):
-            self._shift_stage(user, stat, ledger.get(target, {}).get(stat, 0) - ledger.get(user, {}).get(stat, 0))
+            self._set_stage(user, stat, self._stage(target, stat))
+
+    def on_setboost(self, parts: list[str]) -> None:
+        # Belly Drum: "|-setboost|p1a: Azumarill|atk|6|..."
+        key = self.state.roster.resolve(parts[2]) if len(parts) > 4 else None
+        if key is not None and parts[3].strip() in CALC_STATS and parts[4].strip().lstrip("-").isdigit():
+            self._set_stage(key, parts[3].strip(), int(parts[4].strip()))
+
+    def on_swapboost(self, parts: list[str]) -> None:
+        # Heart Swap has no stat list, so it swaps every stage; Power Swap names "atk, spa".
+        if len(parts) <= 3:
+            return
+        user, target = self.state.roster.resolve(parts[2]), self.state.roster.resolve(parts[3])
+        if user is None or target is None:
+            return
+        listed = parts[4] if len(parts) > 4 and not parts[4].startswith("[") else ""
+        stats = {stat.strip() for stat in listed.split(",") if stat.strip()} or CALC_STATS
+        for stat in sorted(CALC_STATS & stats):
+            mine, theirs = self._stage(user, stat), self._stage(target, stat)
+            self._set_stage(user, stat, theirs)
+            self._set_stage(target, stat, mine)
+
+    def on_reset_stages(self, parts: list[str]) -> None:
+        # White Herb clears only drops; Clear Smog and Curious Medicine clear everything; Topsy-Turvy inverts.
+        key = self.state.roster.resolve(parts[2]) if len(parts) > 2 else None
+        if key is None:
+            return
+        for stat in sorted(CALC_STATS):
+            stage = self._stage(key, stat)
+            self._set_stage(key, stat, {
+                "-invertboost": -stage, "-clearboost": 0,
+                "-clearpositiveboost": min(stage, 0), "-clearnegativeboost": max(stage, 0)}[parts[1]])
+
+    def on_clearallboost(self, parts: list[str]) -> None:
+        # Haze: every Pokemon on the field.
+        for key in list(self.state.combatants.on_field.values()):
+            for stat in sorted(CALC_STATS):
+                self._set_stage(key, stat, 0)
+
+    def _stage(self, key: Key, stat: str) -> int:
+        return self.state.combatants.boosts.get(key, {}).get(stat, 0)
+
+    def _set_stage(self, key: Key, stat: str, stage: int) -> None:
+        self._shift_stage(key, stat, stage - self._stage(key, stat))
 
     def _shift_stage(self, key: Key, stat: str, delta: int) -> None:
         if not delta:
