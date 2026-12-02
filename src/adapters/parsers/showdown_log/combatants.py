@@ -30,6 +30,8 @@ class CombatantLedger:
         self.fainted: dict[str, list[str]] = {}
         self.boosts: dict[Key, dict[str, int]] = {}
         self.forme: dict[Key, str] = {}  # current appearance when not the key itself
+        self.types: dict[Key, list[str]] = {}  # only while they differ from its own
+        self.type_ability_used: set[Key] = set()  # Protean/Libero: once each time it enters or Mega Evolves
 
     # -- field presence ----------------------------------------------------- #
 
@@ -41,7 +43,15 @@ class CombatantLedger:
         self.abilities.pop(key, None)
         self.set_forme(key, appearance)
 
+    def change_types(self, key: Key, types: list[str], *, by_ability: bool) -> None:
+        self.types[key] = types
+        if by_ability:
+            self.type_ability_used.add(key)
+
     def set_forme(self, key: Key, appearance: str) -> None:
+        # Entering, Mega Evolving or Transform brings its own types, and the ability can work again.
+        self.types.pop(key, None)
+        self.type_ability_used.discard(key)
         if appearance == key[1]:
             self.forme.pop(key, None)
         else:

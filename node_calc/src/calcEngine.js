@@ -203,6 +203,19 @@ function buildField(fieldSpec) {
   });
 }
 
+const TYPE_ABILITIES = new Set(['protean', 'libero']);
+const NO_TYPE = '???';
+
+/**
+ * Types changed during the battle (Protean, Soak...), always as two values. @smogon/calc merges an override into the
+ * Pokemon's own type list, so ['Electric'] alone would keep its own second type; '???' is neutral to every move.
+ */
+function changedTypes(gen, types) {
+  const known = types.every((type) => type === NO_TYPE || gen.types.get(toID(type)));
+  if (types.length > 2 || !known) throw new Error(`Unsupported type change: ${types.join('/')}`);
+  return [types[0], types[1] ?? NO_TYPE];
+}
+
 function buildPokemon(gen, spec) {
   if (!spec || !spec.species) {
     throw new Error('Pokemon spec requires a "species" field');
@@ -222,6 +235,9 @@ function buildPokemon(gen, spec) {
   // both effects. The caller (Python's TurnReplaySimulator) is the one that
   // knows the real, point-in-time value; this is a pure pass-through.
   if (spec.boosts) options.boosts = spec.boosts;
+  if (spec.types && spec.types.length) options.overrides = { types: changedTypes(gen, spec.types) };
+  // @smogon/calc gives Protean and Libero their bonus on every move, but they only work once each time they enter or Mega Evolve.
+  if (spec.typeAbilityUsed && TYPE_ABILITIES.has(toID(spec.ability))) delete options.ability;
   // @smogon/calc only applies Protosynthesis / Quark Drive when boostedStat is
   // set: 'auto' lets it check Sun / Electric Terrain / Booster Energy itself and
   // pick the highest stat, exactly as the game does. Unset, they never activate.
