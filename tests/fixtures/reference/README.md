@@ -21,7 +21,10 @@ All games are anonymized public replays. BO3 claims use the games in `tests/fixt
 
 | Date | Commit | Purpose | Answers read? |
 |---|---|---|---|
-| 2026-12-02 | registered, not run yet | Final measurement of version 1 (ADR-118) | Not yet |
+| 2026-12-02 | 9d6cbfd | Final measurement of version 1 (ADR-118, results in ADR-119) | **Yes**: version 1 is now development data |
+
+**Version 1 is development data since 2026-12-02.** Its answers were read to write the report, and one fact error found
+in them was fixed (ADR-119). The next final measurement needs version 2 with new games.
 
 ### Protocol registered on 2026-12-02 (ADR-118)
 
