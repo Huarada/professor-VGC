@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import html
+import re
+
 from src.adapters.parsers.showdown_log.handlers import dispatch_table
 from src.adapters.parsers.showdown_log.illusion import unmask_illusions
 from src.adapters.parsers.showdown_log.protocol import to_id
@@ -10,6 +13,15 @@ from src.adapters.parsers.showdown_log.state import ParseState
 from src.domain.exceptions import LogParsingError
 from src.domain.models import GameState
 from src.domain.replay_view_models import BattleReplay
+
+
+_CUSTOM_RULES = re.compile(r"custom rules?:\s*(?P<rules>.*)$", re.IGNORECASE)
+
+
+def custom_rules(line: str) -> list[str]:
+    """The rules in Showdown's ``|raw|`` custom rules box, e.g. ``["+ past", "Best of = 3"]``."""
+    match = _CUSTOM_RULES.search(" ".join(html.unescape(re.sub(r"<[^>]+>", " ", line)).split()))
+    return [rule.strip() for rule in match["rules"].split(",") if rule.strip()] if match else []
 
 
 def _read(text: str) -> ParseState:
@@ -26,6 +38,8 @@ def _read(text: str) -> ParseState:
         parts = line.split("|")
         if len(parts) < 2:
             continue
+        if parts[1] == "raw" and not state.custom_rules:
+            state.custom_rules = custom_rules("|".join(parts[2:]))
         if parts[1] == "t:" and len(parts) > 2 and parts[2].isdigit() and state.started_at is None:
             state.started_at = int(parts[2])
         if parts[1] in {"-setboost", "-swapboost", "-invertboost", "-clearboost", "-clearallboost",

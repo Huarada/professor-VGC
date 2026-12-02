@@ -337,6 +337,8 @@ class GameState(BaseModel):
     """First protocol battle timestamp, never the replay upload time."""
     replay_id: str | None = None
     inference_exclusions: list[str] = Field(default_factory=list)
+    custom_rules: list[str] = Field(default_factory=list)
+    """Rules the room changed, as Showdown lists them ("+ past", "Best of = 3"); empty for official rules."""
     turn: int = 0
     rating: int | None = None
     sides: list[SideState] = Field(default_factory=list)
@@ -344,11 +346,13 @@ class GameState(BaseModel):
     field: FieldConditions | None = None
 
     def involved_species(self) -> list[str]:
-        """Return the de-duplicated list of every species seen in the battle."""
+        """Return the de-duplicated list of every species seen in the battle, battle formes (a Mega) included."""
         seen: dict[str, None] = {}
         for side in self.sides:
             for mon in side.team:
                 seen.setdefault(mon.species, None)
+                for forme in mon.battle_formes:  # a Mega used in the game is legal in it (ADR-092)
+                    seen.setdefault(forme, None)
             for name in side.active:
                 seen.setdefault(name, None)
         return list(seen.keys())

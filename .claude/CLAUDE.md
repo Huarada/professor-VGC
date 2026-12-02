@@ -149,6 +149,9 @@ These are hard invariants. Do not regress them.
    `PROFESSORVGC_REG_FALLBACK_DEPTH` (3), never a newer one. Pokemon outside the
    regulation's own usage data are filtered from the evidence, and the answer is
    checked by `RegulationGuard` (one automatic correction, then a user warning).
+   Pokemon in the game itself, battle formes (a Mega) included, are never flagged.
+   A game with custom rules that change legality (anything but best-of and open
+   team sheets) gets a notice that its legality may differ (ADR-116).
 9. **Official Smogon data is preferred for strategy prose.** When enabled,
    `@pkmn/smogon` `analyses` provide natural-language strategy; `stats` drive
    team-synergy suggestions; `sets` drive moveset/item/ability/EV advice. Chaos is

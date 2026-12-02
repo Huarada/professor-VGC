@@ -55,6 +55,7 @@ class ParseState:
         self.started_at: int | None = None
         self.frames: list[TurnFrame] = []  # one per turn boundary, for the battle panel
         self.inference_exclusions: set[str] = set()
+        self.custom_rules: list[str] = []
         self.swapped: set[tuple[str, str]] = set()  # abilities exchanged mid-battle: later reveals are not originals
 
     @property
@@ -160,6 +161,7 @@ class ParseState:
         state = GameState(
             started_at=self.started_at,
             inference_exclusions=sorted(self.inference_exclusions),
+            custom_rules=list(self.custom_rules),
             turn=self.turn,
             sides=self.roster.sides(),
             outcome=outcome,
