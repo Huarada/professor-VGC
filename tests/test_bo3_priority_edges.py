@@ -114,7 +114,8 @@ def test_copied_ability_is_runtime_state_not_the_original_set(source, original):
     move = next(event for event in state.outcome.events if event.kind == "move")
     assert state.sides[0].team[0].ability == original
     assert move.state.mon("p1", "Garchomp").ability == "Intimidate"
-    assert move.state.inference_exclusions
+    # Trace shows what it copied and it is the current ability; a Skill Swap is not tracked (ADR-121)
+    assert bool(move.state.inference_exclusions) == (original is None)
 
 
 def test_intersecting_individually_legal_bounds_cannot_exceed_total_budget():

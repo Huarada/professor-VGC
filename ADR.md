@@ -7946,3 +7946,73 @@ certain: ranges stay marginal bounds.
 ### Files touched
 `src/adapters/parsers/showdown_log/reader.py`, `src/services/bo3_inference/observations.py`, new
 `scripts/bo3_exclusion_frequency.py`, `ADR.md` and tests.
+
+## ADR-121 — Trace, Roost and Flash Fire no longer hide the rest of a game from spread inference
+
+Status: accepted (2026-12-02). Continues ADR-120 (P1-1).
+
+### Context
+After ADR-120 the largest remaining exclusions on the public fixtures were a copied or changed ability (94 hits), Roost (59) and
+Flash Fire (25). Every copied ability in the public and simulated logs came from Trace, plus two Receiver lines. Roost and the
+ability lines stopped inference for the rest of the game, although Roost changes types for one turn only.
+
+### Decision
+- Trace, Receiver and Power of Alchemy no longer exclude later hits. Their `-ability` line shows the copied ability, which the
+  parser already keeps as the holder's current ability until it switches out; its original ability stays the copier. Other
+  ability changes (Mummy, Role Play, Skill Swap between allies, which does not announce the abilities) still exclude.
+- Roost no longer excludes later turns. A hit whose attacker or target used Roost earlier in the same turn is excluded.
+- Flash Fire and Trace leave the list of unmodeled active abilities: Trace itself does nothing to damage, and an activated Flash
+  Fire still excludes later hits through its `-start` line.
+
+### Validation
+| Set | Usable hits after ADR-120 | After | Soundness | Narrowed stats after ADR-120 | After |
+|---|---|---|---|---|---|
+| 23 public fixture series | 598 | 764 (97% of 784) | 0 conflicts | 195 | 238 |
+| 110 simulated series, real teams | 3,347 | 4,297 | 7,920/7,920; narrowed 892/892 | 688 | 892 |
+| 160 simulated series | 6,141 | 6,511 | 11,520/11,520; narrowed 975/975 | 905 | 975 |
+| Recorded series 2709311277 | | | 72/72 | 21 | 21 |
+
+Tests: Trace keeps the hit; Mummy and Role Play still exclude; Roost excludes only its own turn; an activated Flash Fire still
+excludes. The Trace and earlier-turn Roost cases fail before the change.
+
+### Still excluded on the public fixtures
+A Skill Swap between allies (9 hits), a global or ally effect holder fainting during a multi-target move (6), Roost in the
+same turn (3), Protean (1) and one unsupported move.
+
+### Files touched
+`src/adapters/parsers/showdown_log/reader.py`, `src/services/bo3_inference/observations.py`, `ADR.md` and tests.
+
+## ADR-122 — The value of one more hit
+
+Status: accepted (2026-12-02). Part of P1-1: how much a newly usable hit narrows a spread.
+
+### Decision
+`scripts/bo3_hit_value.py` reads the scored final checkpoints of a simulated corpus (`bo3_truth_corpus`) and the public logs.
+It reports two views: points removed against the number of usable hits that can bound each stat (HP: hits taken; Def/SpD:
+physical/special hits taken; Atk/SpA: physical/special hits dealt), and, between two runs, the points removed gained per hit
+gained. It never reads a truth file itself.
+
+### Results (before ADR-120 against after ADR-121)
+| | 160 simulated series | 110 simulated series, real teams |
+|---|---|---|
+| New usable hits | 772 | 1,122 |
+| Points removed gained / lost | 1,273 / 0 | 2,838 / 85 |
+| Points per new hit | 1.65 | 2.53 |
+| Series with new hits that narrowed more | 22 of 28 | 28 of 39 |
+
+Points removed per stat (of 33), by usable hits that can bound it:
+
+| Hits | 0 | 1 | 2 | 3-4 | 5-8 | 9+ |
+|---|---|---|---|---|---|---|
+| 160 simulated | 0.01 | 0.62 | 1.23 | 1.79 | 2.68 | 3.39 |
+| Real teams | 0.06 | 1.38 | 1.86 | 3.45 | 4.35 | 5.97 |
+| Share narrowed, real teams | 0.4% | 10.8% | 15.9% | 29.5% | 40.5% | 48.6% |
+
+### Consequences
+Each extra hit is worth about two points of one stat on average, with diminishing but continuing returns; no stat gets close to
+being identified. The curve is correlational: Pokemon that take or deal more hits also stay longer in games. The 85 points lost
+on real teams come from series whose larger set of hits made the bounded search certify fewer endpoints; every bound stayed
+sound. Simulated games choose moves at random, so these values are not those of human play.
+
+### Files touched
+`scripts/bo3_hit_value.py`, `ADR.md` and tests.

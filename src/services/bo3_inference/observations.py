@@ -25,7 +25,9 @@ _UNMODELED = {
     "tabletsofruin", "vesselofruin", "swordofruin",
     "beadsofruin", "neutralizinggas", "protean", "libero", "colorchange", "illusion",
     "imposter", "parentalbond", "disguise", "iceface",
-    "flashfire", "analytic", "stakeout", "slowstart", "rivalry", "plus", "minus", "trace",
+    # Flash Fire changes damage only once activated, and its activation line excludes later hits; Trace itself does
+    # nothing to damage, and the ability it copies is the holder's current one (ADR-121).
+    "analytic", "stakeout", "slowstart", "rivalry", "plus", "minus",
     "aurabreak", "electromorphosis", "windpower",
 }
 
@@ -97,6 +99,8 @@ def observations(
                   for side, names in state.active.items() for species in names if (side, species) in identity}
         attacker = active.get((event.actor_player, event.actor))
         move = port.move_support(event.move)
+        roosted = {(e.actor_player, e.actor) for e in events[:index]
+                   if e.turn == event.turn and e.kind == "move" and to_id(e.move) == "roost"}
         for hit in event.hits:
             if hit.blocked_by or hit.hp_after is None:
                 continue
@@ -107,6 +111,8 @@ def observations(
                 reason = "Unresolved combatant identity"
             elif state.inference_exclusions:
                 reason = "; ".join(state.inference_exclusions)
+            elif {(event.actor_player, event.actor), (hit.player, hit.species)} & roosted:
+                reason = "Roost removed a Flying type for this turn"
             elif "crit" in event.effects and (not move.critical_hits or not event.critical_targets):
                 reason = "Critical hit requires supported per-target critical attribution"
             elif event.hit_count > 1 and not move.multi_hit:
