@@ -52,6 +52,7 @@ def runtime_mon(
     return PokemonSet(species=species, ability=ability,
                       item=mon.item if mon.item is not None else declaration.item,
                       status=mon.status or None, boosts=mon.boosts,
+                      types=list(mon.types), type_ability_used=mon.type_ability_used,  # ADR-120
                       battle_formes=[mon.forme] if mon.forme else [])
 
 
@@ -118,6 +119,8 @@ def observations(
                 for candidate in event.hits
             ):
                 reason = "A global/ally effect holder fainted during a multi-target move; per-target effect timing is unresolved"
+            elif any(mon.types == ["unknown"] for mon in (attacker, target)):
+                reason = "Changed types are not shown in the log"
             elif not move.supported:
                 reason = "Unsupported move: " + move.reason
             elif move.requires_hit_counter and state.mon(event.actor_player, event.actor).hits_taken is None:

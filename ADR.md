@@ -7900,3 +7900,49 @@ Status: accepted (2026-12-02). Runs the protocol registered in ADR-118 on the 38
 ### Files touched
 `src/services/review_facts.py`, `tests/test_review_facts.py`, `tests/fixtures/reference/README.md`,
 `docs/validation/reference/`, `ADR.md`.
+
+## ADR-120 — Spread inference keeps hits after stage lines, type changes and entry hazards
+
+Status: accepted (2026-12-02). Part of P1-1 (spread inference), the part that needs no new real series.
+
+### Context
+A damage hit is used by the BO3 spread search only when everything that affects its damage is modeled. Some effects stop
+inference for the rest of the game once they appear. `scripts/bo3_exclusion_frequency.py` now counts the reasons over every
+public series we hold, without opening a truth file. On the 23 public fixture series, 262 of 784 hits (33%) were excluded.
+The main reasons were a copied or changed ability (94 hits), `-clearnegativeboost` from White Herb (78), Roost (59), Toxic
+Spikes (48) and a type change (31). Two of them were already modeled elsewhere: the parser applies every stage line since
+ADR-107, and the engine takes changed types since ADR-106. Entry hazards act on switch-in, not on a hit's damage.
+
+### Decision
+- Stage lines (`-setboost`, `-swapboost`, `-invertboost`, `-clearboost`, `-clearallboost`, `-clearpositiveboost`,
+  `-clearnegativeboost`) no longer exclude later hits. `-endability` and `-transform` still do.
+- Baton Pass now excludes later hits. It passes stages with no stage line, so the parser cannot see them; before this change
+  nothing excluded it.
+- `typechange` and `typeadd` no longer exclude hits. The Pokemon's current types are passed to the engine. A hit whose
+  changed types the log does not show (`["unknown"]`) is excluded with its own reason.
+- Spikes, Stealth Rock, Toxic Spikes and Sticky Web no longer exclude hits.
+
+### Validation
+| Set | Usable hits before | After | Soundness after | Narrowed stats before | After |
+|---|---|---|---|---|---|
+| 23 public fixture series | 522 | 598 | 0 conflicts (22 checked) | 170 | 195 |
+| 110 simulated series, real teams | 3,175 | 3,347 | 7,920/7,920; narrowed 688/688 | 663 | 688 |
+| 160 simulated series | 5,739 | 6,141 | 11,520/11,520; narrowed 905/905 | 840 | 905 |
+| Recorded series 2709311277 | | | 72/72 | 21 | 21 |
+
+Tests: each newly kept effect keeps the hit, Baton Pass and unknown types exclude it, and the changed type reaches the engine
+(7 tests, all failing before the change).
+
+### Still excluded (largest first, public fixtures after this change)
+Copied or changed ability (94 hits, 5 series), Roost (59), Flash Fire (25), a global or ally effect holder fainting during a
+multi-target move (6). In the simulated sets, confusion, Focus Punch, Uproar, Imprison, Disguise and Future Sight also
+exclude many hits; simulated games choose moves at random, so their frequencies are not those of real play.
+
+### Consequences
+About 15% more public hits reach the search, and narrowing grows a little (2.1% of the range removed instead of 1.9% on the
+160 simulated series). Almost every narrowed stat still rests on one hit (96.5%). This does not change what is shown as
+certain: ranges stay marginal bounds.
+
+### Files touched
+`src/adapters/parsers/showdown_log/reader.py`, `src/services/bo3_inference/observations.py`, new
+`scripts/bo3_exclusion_frequency.py`, `ADR.md` and tests.

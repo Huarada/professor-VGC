@@ -431,3 +431,35 @@ def test_lru_eviction_does_not_discard_results_needed_by_the_current_batch():
     assert len(result) == 64 and all(entry.supported for entry in result)
     assert len(budget.cache) == 64
     assert budget.projections == 96
+
+
+@pytest.mark.parametrize("line", [
+    "|-clearnegativeboost|p2a: Incineroar|[silent]",  # White Herb: the parser applies stage lines (ADR-107)
+    "|-sidestart|p2: Bob|move: Toxic Spikes",  # entry hazards are not part of a hit's damage formula
+    "|-sidestart|p1: Alice|Spikes",
+    "|-start|p2a: Incineroar|typechange|Water",  # the changed type reaches the engine
+])
+def test_effects_the_inference_now_models_keep_the_hit(line):
+    """ADR-120: these lines used to exclude every later hit of the game."""
+    checkpoint = run(log().replace("|turn|1", f"{line}\n|turn|1"), teamsheet=sheet()).checkpoints[-1]
+    assert checkpoint.observation_ids, checkpoint.unsupported
+
+
+@pytest.mark.parametrize(("line", "reason"), [
+    ("|move|p2a: Incineroar|Baton Pass|p2a: Incineroar", "Baton Pass"),  # stages pass with no stage line
+    ("|-start|p2a: Incineroar|typeadd|Grass", "Changed types are not shown"),  # a third type: the engine cannot use it
+])
+def test_effects_that_still_hide_the_state_exclude_the_hit(line, reason):
+    checkpoint = run(log().replace("|turn|1", f"{line}\n|turn|1"), teamsheet=sheet()).checkpoints[-1]
+    assert not checkpoint.observation_ids
+    assert any(reason in item for item in checkpoint.unsupported), checkpoint.unsupported
+
+
+def test_the_changed_type_is_what_the_engine_is_given():
+    from src.adapters.parsers.showdown_parser import ShowdownReplayParser
+    from src.services.bo3_inference.observations import runtime_mon
+
+    state = ShowdownReplayParser().parse(log().replace("|turn|1", "|-start|p2a: Incineroar|typechange|Water\n|turn|1"))
+    move = next(event for event in state.outcome.events if event.kind == "move")
+    declared = DeclaredSet(participant="Bob", slot=1, species="Incineroar", ability="Intimidate", item="")
+    assert runtime_mon("p2", "Incineroar", move.state, declared, {}).types == ["Water"]
