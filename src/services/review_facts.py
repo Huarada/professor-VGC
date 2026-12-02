@@ -29,6 +29,11 @@ from src.services.side_labels import side_names
 from src.services.turning_point import asks_turning_point
 
 _BIG_HIT_PERCENT = 40.0
+_SPEED_REASONS = {
+    "Tailwind": "The log shows the turns it was up. Tailwind doubles the Speed of that side's Pokemon.",
+    "Trick Room": "The log shows the turns it was up. Under Trick Room, slower Pokemon move first within the same priority.",
+}
+_ROOM_ENDED = "Using Trick Room while it is up ends it, so the usual speed order came back."
 _SURE_KO = "guaranteed OHKO"  # exactly: "... after sandstorm damage" needs more than the hit
 
 # Moves that need a condition the log does not prove (first turn out, the target's choice, a charge turn...).
@@ -111,6 +116,7 @@ def build_review_catalog(
     facts = [fact for _, fact in plays]
     facts += [game.protect_read(read) for read in reads]
     facts += [game.synergy(synergy) for synergy in synergies]
+    facts += game.speed_control()
     facts += game.lost_actions(wasted)
     facts += [fact for _, fact in changes]
     facts += [threat for player in advised if (threat := game.main_threat(player)) is not None]
@@ -238,6 +244,41 @@ class _Game:
                 f"its partner {synergy.ally}: {synergy.result}.")
         return self._fact("key_plays", synergy.actor_player, synergy.turn, text,
                           "The log shows how the move affected the partner, so this was not a lost action.")
+
+    def speed_control(self) -> list[ReviewFact]:
+        """Who set up Tailwind or Trick Room and the turns it was up, and who ended Trick Room (ADR-110).
+
+        A window with no matching move in the log (set by something this code does not read) gets no fact."""
+        field = self.state.field
+        if field is None:
+            return []
+        used = {name: [event for event in self.outcome.events if event.kind == "move" and to_id(event.move) == to_id(name)]
+                for name in _SPEED_REASONS}
+        facts = []
+        for player, windows in field.tailwind.items():
+            for start, end in windows:
+                setter = next((e for e in used["Tailwind"] if e.turn == start and e.actor_player == player), None)
+                if setter is not None:
+                    facts.append(self._setup(setter, start, end))
+        rooms = used["Trick Room"]  # in log order; each window consumes its setter, then the move that ended it
+        for start, end in field.trick_room:
+            setter = next((event for event in rooms if event.turn == start), None)
+            if setter is None:
+                continue
+            facts.append(self._setup(setter, start, end))
+            rooms = rooms[rooms.index(setter) + 1:]
+            ender = next((event for event in rooms if event.turn == end), None)
+            if ender is not None:
+                rooms = rooms[rooms.index(ender) + 1:]
+                facts.append(self._fact("key_plays", ender.actor_player, end,
+                                        f"{self._label(ender.actor_player, ender.actor)} ended Trick Room.", _ROOM_ENDED))
+        return facts
+
+    def _setup(self, event: BattleEvent, start: int, end: int) -> ReviewFact:
+        move = "Tailwind" if to_id(event.move) == "tailwind" else "Trick Room"
+        turns = f"turn {start}" if start == end else f"turns {start}-{end}"
+        return self._fact("key_plays", event.actor_player, start,
+                          f"{self._label(event.actor_player, event.actor)} set up {move} for {turns}.", _SPEED_REASONS[move])
 
     def lost_actions(self, wasted: Sequence[WastedAction]) -> list[ReviewFact]:
         """One fact per action and outcome, with every opponent it failed against."""

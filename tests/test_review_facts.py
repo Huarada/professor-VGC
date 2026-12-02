@@ -175,6 +175,39 @@ def test_the_main_threat_needs_two_knockouts() -> None:
     assert "- **Whole game:** Plan for Bob's Torkoal" in render_review(catalog, catalog.facts)
 
 
+_SPEED_LOG = [
+    "|player|p1|Player A|1|1", "|player|p2|Player B|2|1", "|start", *_LEADS,
+    "|turn|1", "|move|p1b: Sableye|Tailwind|p1b: Sableye", "|-sidestart|p1: Player A|move: Tailwind",
+    "|turn|2", "|move|p2b: Torkoal|Trick Room|p2b: Torkoal", "|-fieldstart|move: Trick Room|[of] p2b: Torkoal",
+    "|turn|3", "|move|p1b: Sableye|Trick Room|p1b: Sableye", "|-fieldend|move: Trick Room",
+    "|turn|4", "|move|p1a: Garchomp|Dragon Claw|p2a: Pelipper", "|-damage|p2a: Pelipper|60/100",
+    "|-sideend|p1: Player A|move: Tailwind",
+    "|turn|5", "|move|p2b: Torkoal|Trick Room|p2b: Torkoal", "|-fieldstart|move: Trick Room|[of] p2b: Torkoal",
+    "|move|p2a: Pelipper|Tailwind|p2a: Pelipper", "|-sidestart|p2: Player B|move: Tailwind", "|win|Player B"]
+
+
+def test_speed_control_says_who_set_it_up_and_the_turns_it_was_up() -> None:
+    """None of 11 catalogs had a fact for speed questions, though 6 of those logs had Tailwind or Trick Room (ADR-110)."""
+    from scripts.review_audit import audit_review
+
+    log = "\n".join(_SPEED_LOG)
+    catalog = _catalog(ShowdownReplayParser().parse({"formatid": "gen9championsvgc2026regmb", "log": log}))
+    speed = [(fact.turn, fact.player, fact.text) for fact in catalog.facts if "Tailwind" in fact.text or "Trick Room" in fact.text]
+    assert speed == [
+        (1, "p1", "Player A's Sableye set up Tailwind for turns 1-4."),
+        (5, "p2", "Player B's Pelipper set up Tailwind for turn 5."),  # still up when the game ended
+        (2, "p2", "Player B's Torkoal set up Trick Room for turns 2-3."),
+        (3, "p1", "Player A's Sableye ended Trick Room."),
+        (5, "p2", "Player B's Torkoal set up Trick Room for turn 5."),
+    ]
+    audit = audit_review(log, catalog.model_dump(mode="json"))
+    assert audit.problems == [] and audit.unread == [] and audit.checked["speed control turns"] == 4
+    wrong = catalog.model_dump(mode="json")
+    for fact in wrong["facts"]:
+        fact["text"] = fact["text"].replace("turns 1-4", "turns 1-3").replace("Sableye ended", "Garchomp ended")
+    assert {"speed control turns", "speed control ended"} <= {p.split(":")[0] for p in audit_review(log, wrong).problems}
+
+
 def test_key_plays_show_every_target_and_the_losses_so_far() -> None:
     hits = {"damage_checks": [
         _damage(actual_result="fainted (KO)", target_hp_before_percent=40.0),
@@ -284,6 +317,16 @@ def test_choosing_no_fact_is_an_answer_not_an_error() -> None:
         calls.clear()
         unusable = review_answer(lambda correction: calls.append(correction) or reply, _facts(key_plays=2, changes=1))
         assert len(calls) == 2 and NOTHING_FITS not in unusable and "- **Turn" in unusable
+
+
+def test_the_limit_never_hides_every_chosen_play_of_one_player() -> None:
+    """Asked about both players, the model chose a play by each. Code kept the first three, all by one player (ADR-110)."""
+    plays = tuple(ReviewFact(id=f"P{n}", section="key_plays", player="p1" if n < 5 else "p2", turn=n, text=f"Play {n}.",
+                             reason="r") for n in range(1, 6))
+    catalog = ReviewCatalog(result="Ana won.", turning_turn=1, advised=("Ana", "Bob"), facts=plays)
+    answer = render_review(catalog, plays)
+    assert [n for n in range(1, 6) if f"Play {n}." in answer] == [1, 2, 5]  # the turning turn's play stays
+    assert [n for n in range(1, 6) if f"Play {n}." in render_review(catalog, plays[:4])] == [1, 2, 3]
 
 
 def test_the_turning_turns_main_play_is_always_printed() -> None:

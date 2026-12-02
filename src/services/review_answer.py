@@ -57,6 +57,18 @@ def _chosen(reply: str, catalog: ReviewCatalog) -> tuple[ReviewFact, ...] | None
     return chosen if chosen or not wanted else None  # only unknown ids: unusable, not a choice of none
 
 
+def _each_player_kept(picked: list[ReviewFact], limit: int) -> list[ReviewFact]:
+    """The first ``limit`` facts, but a player with a chosen fact keeps one. It replaces the least important fact of a
+    player who has more than one, so the turning turn's play, which comes first, stays (ADR-110)."""
+    kept = picked[:limit]
+    for fact in picked[limit:]:
+        if all(other.player != fact.player for other in kept):
+            spare = next((other for other in reversed(kept) if sum(o.player == other.player for o in kept) > 1), None)
+            if spare is not None:
+                kept[kept.index(spare)] = fact
+    return kept
+
+
 def render_review(catalog: ReviewCatalog, chosen: tuple[ReviewFact, ...], *, nothing_fits: bool = False) -> str:
     """The answer, in turn order within each section. The turning turn's main play is always shown. If no
     available advice was chosen, the top advice is added. With ``nothing_fits``, only the result, the turning point
@@ -77,7 +89,7 @@ def render_review(catalog: ReviewCatalog, chosen: tuple[ReviewFact, ...], *, not
         if section == "key_plays" and catalog.turning_turn:
             decider = [fact for fact in available if fact.turn == catalog.turning_turn][:1]
             picked = decider + [fact for fact in picked if fact not in decider]
-        picked = picked[:_SECTION_LIMITS[section]]
+        picked = _each_player_kept(picked, _SECTION_LIMITS[section])
         if section == "changes" and not picked:
             picked = available[:1]
         if picked:
