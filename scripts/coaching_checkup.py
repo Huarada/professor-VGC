@@ -156,7 +156,8 @@ def answer_failures(answer: str, question_key: str, question: str, state: Any, c
     if question_key in ("coach_loser", "turning") and outcome is not None and outcome.winner_player:
         winner = next(s for s in state.sides if s.player == outcome.winner_player)
         label = re.escape(winner.player_name or winner.player)
-        coached = re.compile(rf"\b{label}(?:'s \w+)?\s+(?:should|could have(?! been)|needs? to|must|ought)\b", re.I)
+        coached = re.compile(rf"(?<!from )(?<!by )(?<!of )(?<!against )\b{label}(?:'s \w+)?\s+"
+                             r"(?:should|could have(?! been)|needs? to|must|ought)\b", re.I)  # ADR-117
         fails["5_coaching"] += [f"coaches the winner: {s.strip()[:160]}" for s in _sentences(answer) if coached.search(s)]
     fails["6_names"] += ["a real player name is in the answer" for name in real_names if name.casefold() in answer.casefold()][:1]
     has_section = "turning point" in sections_present(answer)

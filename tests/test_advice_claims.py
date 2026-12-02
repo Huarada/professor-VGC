@@ -191,3 +191,32 @@ def test_in_a_mirror_one_sides_switch_does_not_hide_advice_to_the_other() -> Non
     quiet = _mirror("|move|p1a: Kingambit|Iron Head|p2b: Pelipper", "|-damage|p2b: Pelipper|70/100", "|turn|2")
     assert switch_advice_issues("On turn 1, Bob should have considered switching to Venusaur.", quiet, bobs) == []
     assert switch_advice_issues("On turn 1, Ana should have considered switching to Venusaur.", quiet, bobs)
+
+
+def test_switch_in_suggestions_and_pokemon_kept_for_later_are_not_presence_claims() -> None:
+    """ADR-117: three false positives of the ADR-092 holdout check, in the shape of their real sentences."""
+    for text in ("On turn 1, switching Swampert for either Grimmsnarl or Venusaur would have preserved their health.",
+                 "On turn 1, you could have **switched** Swampert out for a more offensive pivot like **Venusaur**.",
+                 "On turn 1, a more offensive pivot like Venusaur could have pressured Pelipper.",
+                 "On turn 1, Ana could have reset the weather while also countering Ana's **Venusaur** in later turns.",
+                 "On turn 1, Ana could keep Venusaur in the back."):
+        assert presence_issues(text, _STATE) == [], text
+    for text in ("On turn 1, Venusaur should have used Protect.",  # still a real presence error
+                 "On turn 1, Ana should have switched Swampert out, and Venusaur should have used Sludge Bomb."):
+        assert presence_issues(text, _STATE), text
+
+
+def test_a_guaranteed_ko_that_the_damage_range_proves_is_supported() -> None:
+    """ADR-117: 60.9-72.1% always KOs in two hits, although the engine's text said only "18.8% chance to OHKO"."""
+    from src.domain.models import TurnDamageCheck
+
+    checks = [TurnCheck(turn=1, actor="Swampert", actor_player="p1", move="Ice Punch", damage_checks=[
+        TurnDamageCheck(target="Pelipper", target_player="p2", projected_min_percent=60.9, projected_max_percent=72.1,
+                        projected_ko_text="18.8% chance to OHKO")])]
+    assert ko_claim_issues("On turn 1, Ice Punch into Pelipper was a guaranteed 2HKO.", _STATE, checks) == []
+    assert ko_claim_issues("On turn 1, Ice Punch into Pelipper was a guaranteed OHKO.", _STATE, checks)
+    half = [TurnCheck(turn=1, actor="Swampert", actor_player="p1", move="Ice Punch", damage_checks=[
+        TurnDamageCheck(target="Pelipper", target_player="p2", target_hp_before_percent=40.0, projected_min_percent=20.0,
+                        projected_max_percent=24.0, projected_ko_text="guaranteed 2HKO")])]
+    assert ko_claim_issues("On turn 1, Ice Punch into Pelipper was a guaranteed 2HKO.", _STATE, half) == []
+    assert ko_claim_issues("On turn 1, Ice Punch into Pelipper was a guaranteed OHKO.", _STATE, half)
