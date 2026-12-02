@@ -364,10 +364,13 @@ bench requires the Node worker and fails explicitly if it is unavailable. Its
 and search logic, not held-out real-game spread-identification accuracy.
 [Inference results and limitations](docs/bo3-inference/validation/README.md).
 
-Historical log-grounded A/B measurements over 40 games: grounded claims **61.2%
-(56.4-65.8%)**, log-only **52.2% (47.1-57.3%)**; odds ratio **1.45 (1.08-1.94)**,
-p = 0.013, within +/-2 percentage points and +/-5% relative tolerance. These measure
-those archived explanation runs, not current inverse-inference accuracy.
+Log-grounded A/B benchmark over 40 games, analysed per game (claims from one game are not
+independent; ADR-124): on the current product, damage claims consistent with the log are
+**135/135** for the grounded pipeline against **221/370** for the same model given only the
+log, a difference of **40.3 points (95% CI 33.9-47.0, game-level bootstrap)**, permutation
+p < 0.0001, better in 32 games and worse in none. The historical free-text run (61.2% against
+52.2%, p = 0.013 when every claim counted as independent) is **not significant per game**:
+8.9 points, 95% CI -0.7 to 18.1, p = 0.08. These measure answers, not inverse-inference accuracy.
 [Evidence and benchmark history](docs/validation-evidence.md).
 
 BO1 coaching has two more tools. Generated answers and the testbench judge use paid API

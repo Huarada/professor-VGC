@@ -27,7 +27,7 @@ the projection assumes. Every rate carries a **95% confidence interval**
 |---|---|
 | AI damage claims — **A**: the grounded pipeline | **61.2% (56.4–65.8%)**, 251/410 |
 | AI damage claims — **B**: the same LLM given only the raw log | 52.2% (47.1–57.3%), 190/364 |
-| A vs B | odds ratio **1.45 (1.08–1.94)**, p = 0.013 |
+| A vs B | odds ratio **1.45 (1.08–1.94)**, p = 0.013 counting claims as independent; **per game (ADR-124): not significant** for the stored equivalent run, 8.9 points (95% CI −0.7 to 18.1), p = 0.08 |
 | Claims about hits that never happened | A: 11 · B: 87 |
 | Engine projection contains the real damage (non-KO hits, no LLM) | **59.7% (54.5–64.7%)**, 209/350 |
 | Engine projection reaches a real KO | 94.7% (90.7–97.0%), 195/206 |
@@ -75,6 +75,15 @@ re-scored:
   In the re-measured Reg M-B rows above, every engine miss fits some other
   EV/nature spread (152/152). Projected damage is a baseline; the log's observed
   damage is what happened.
+- **Analyse per game (ADR-124).** Claims from one answer about one game are not independent, so the Fisher test
+  above overstates the evidence. `python -m scripts.faithfulness_benchmark.clustered_stats` resamples whole games
+  (bootstrap) and swaps A and B within games (permutation). The per-claim data of the 251/410 run was not kept; the
+  stored equivalent run (229/382 vs 191/374, the same 40 games) gives 8.9 points, 95% CI −0.7 to 18.1, p = 0.08, A
+  higher in 20 games and B in 12: **not significant**. The same 40 games re-run on 2026-12-02 with the current product,
+  whose BO1 answers are written by code, give 135/135 against 221/370: 40.3 points (95% CI 33.9–47.0), p < 0.0001,
+  A higher in 32 games and B in none. A's 22 claims about hits not in the log are hypothetical options or knockout
+  sentences without a move, which the claim matcher cannot tie to one hit. Per-game counts:
+  `docs/validation/ab-benchmark/2026-12-02-per-game.json`.
 - **Pool runs over distinct games.** LLM output varies from run to run: each
   run of 20 games alone was borderline at ±5% (p = 0.054 and 0.039).
   Results are reported pooled over different games, with intervals.
