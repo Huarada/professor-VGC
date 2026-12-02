@@ -5,7 +5,9 @@ Each review is scored in three parts instead:
 - facts: every fact in the catalog, shown or not, against an independent reading of the log (``review_audit``);
 - selection: what the model chose and what the user sees, against the question (``review_selection``);
 - judge (optional): which of two selections answers the question better, the real one or a deliberately worse control.
-  A judge that does not clearly prefer the real one cannot tell good selections from bad ones.
+  A judge that does not clearly prefer the real one cannot tell good selections from bad ones;
+- selection quality (optional, ADR-118): the same judge compares the model's selection with what the product shows without
+  a model (its fallback: the catalog's most important facts), in both orders. Only a verdict that survives the swap counts.
 """
 
 from __future__ import annotations
@@ -63,29 +65,76 @@ def score_review(asked: Asked, log: str, record: dict[str, Any], answer: str) ->
             "fact_problems": audit.problems, "unread_facts": audit.unread}
 
 
-def judge_selection(llm: Any, case_id: str, question: str, catalog: dict[str, Any],
-                    shown: list[str]) -> dict[str, Any] | None:
-    """"real", "control" or "tie"; None when no different control exists or the judge's reply cannot be used."""
+def _judge_pair(llm: Any, question: str, catalog: dict[str, Any], first: list[str],
+                second: list[str]) -> tuple[str, str] | None:
+    """("A", "B" or "tie", reason) for two selections shown in this order; None when the reply cannot be used."""
     from src.domain.exceptions import ProfessorVGCError
     from src.domain.models import ChatMessage
 
-    facts = {fact["id"]: f"T{fact['turn']} {fact['text']} Why: {fact['reason']}" for fact in catalog["facts"]}
-    control = control_answer_ids(catalog, shown)
-    if not control or not shown:
-        return None
-    real_first = int(hashlib.sha256(case_id.encode()).hexdigest(), 16) % 2 == 0  # so position cannot favour the real one
-    pair = (shown, control) if real_first else (control, shown)
+    facts = {fact["id"]: _fact_line(fact) for fact in catalog["facts"]}
     body = "\n\n".join([f"QUESTION:\n{question or 'Review this game.'}", f"RESULT:\n{catalog['result']}", *(
-        f"SELECTION {label}:\n" + "\n".join(f"- {facts[key]}" for key in ids) for label, ids in zip("AB", pair, strict=True))])
+        f"SELECTION {label}:\n" + "\n".join(f"- {facts[key]}" for key in ids)
+        for label, ids in zip("AB", (first, second), strict=True))])
     try:
         data = json.loads(llm.complete(system=JUDGE_SYSTEM, messages=[ChatMessage(role="user", content=body)],
                                        temperature=0.0, json_mode=True))
         choice = data["better"]
-        verdict = {"A": "real" if real_first else "control", "B": "control" if real_first else "real", "tie": "tie"}[choice]
+        if choice not in ("A", "B", "tie"):
+            raise ValueError(choice)
     except (ProfessorVGCError, ValueError, KeyError, TypeError) as exc:
         print(f"   selection judge failed: {type(exc).__name__}", flush=True)
         return None
-    return {"preferred": verdict, "reason": str(data.get("reason", ""))[:200]}
+    return choice, str(data.get("reason", ""))[:200]
+
+
+def _fact_line(fact: dict[str, Any]) -> str:
+    game = f"G{fact['game']} " if fact.get("game") else ""
+    return f"{game}T{fact['turn']} {fact['text']} Why: {fact['reason']}"
+
+
+def judge_selection(llm: Any, case_id: str, question: str, catalog: dict[str, Any],
+                    shown: list[str]) -> dict[str, Any] | None:
+    """"real", "control" or "tie"; None when no different control exists or the judge's reply cannot be used."""
+    control = control_answer_ids(catalog, shown)
+    if not control or not shown:
+        return None
+    real_first = int(hashlib.sha256(case_id.encode()).hexdigest(), 16) % 2 == 0  # so position cannot favour the real one
+    found = _judge_pair(llm, question, catalog, *((shown, control) if real_first else (control, shown)))
+    if found is None:
+        return None
+    choice, reason = found
+    verdict = {"A": "real" if real_first else "control", "B": "control" if real_first else "real", "tie": "tie"}[choice]
+    return {"preferred": verdict, "reason": reason}
+
+
+def shown_ids(catalog: dict[str, Any], answer: str) -> list[str]:
+    """The catalog facts printed in ``answer``, in catalog order."""
+    return [fact["id"] for fact in catalog["facts"] if f"{fact['text']} **Why:** {fact['reason']}" in answer]
+
+
+def baseline_answer_ids(catalog: dict[str, Any]) -> list[str]:
+    """What the product shows without a model: its fallback, the catalog's most important facts (ADR-118)."""
+    from src.domain.review_facts import ReviewCatalog
+    from src.services.review_answer import render_review
+
+    model = ReviewCatalog.model_validate(catalog)
+    return shown_ids(catalog, render_review(model, model.facts))
+
+
+def judge_against_baseline(llm: Any, question: str, catalog: dict[str, Any], shown: list[str]) -> dict[str, Any] | None:
+    """Is the model's selection better than the product's selection without a model? Asked in both orders: "real" or
+    "baseline" only when both orders agree, "tie" when both say so, "split" when the order changed the verdict, "same"
+    when the two selections are identical. None when no selection was shown or a reply cannot be used."""
+    baseline = baseline_answer_ids(catalog)
+    if not shown:
+        return None
+    if set(baseline) == set(shown):
+        return {"preferred": "same", "reasons": []}
+    first, second = _judge_pair(llm, question, catalog, shown, baseline), _judge_pair(llm, question, catalog, baseline, shown)
+    if first is None or second is None:
+        return None
+    verdicts = ({"A": "real", "B": "baseline", "tie": "tie"}[first[0]], {"A": "baseline", "B": "real", "tie": "tie"}[second[0]])
+    return {"preferred": verdicts[0] if verdicts[0] == verdicts[1] else "split", "reasons": [first[1], second[1]]}
 
 
 SASH_SYSTEM = (
@@ -137,6 +186,7 @@ def summarize_reviews(rows: list[dict[str, Any]]) -> dict[str, Any]:
     missed = Counter(need.split("_by_")[0] for review in reviews for need, entry in review["needs"].items()
                      if not entry["answer"])
     judged = Counter(row["selection_judge"]["preferred"] for row in rows if row.get("selection_judge"))
+    against = Counter(row["baseline_judge"]["preferred"] for row in rows if row.get("baseline_judge"))
     return {
         "reviews": len(reviews), "answered_in_the_wrong_mode": len(wrong_mode),
         "facts": sum(review["facts"] for review in reviews),
@@ -156,6 +206,7 @@ def summarize_reviews(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "advised_right": f"{sum(advised)}/{len(advised)}",
         "by_question": by_question,
         "judge": dict(judged),
+        "baseline_judge": dict(against),
     }
 
 
@@ -178,6 +229,11 @@ def render_reviews(rows: list[dict[str, Any]]) -> list[str]:
         out.append(f"- **Judge, real selection against a worse control:** preferred the real one in "
                    f"{s['judge'].get('real', 0)}/{total}, the control in {s['judge'].get('control', 0)}, "
                    f"and neither in {s['judge'].get('tie', 0)}. This tests the judge, not the advice.")
+    if s["baseline_judge"]:
+        b = s["baseline_judge"]
+        out.append(f"- **Selection quality, model against no model (ADR-118):** of {sum(b.values())} reviews, the model's "
+                   f"selection was better in {b.get('real', 0)}, worse in {b.get('baseline', 0)}, equal in "
+                   f"{b.get('tie', 0)}, identical in {b.get('same', 0)}, and {b.get('split', 0)} changed with the order.")
     out += ["", "| question | answers | needs met in the answer | facts shown (mean) |", "|---|---|---|---|"]
     out += [f"| {key} | {v['answers']} | {v['needs_met']} | {v['facts_shown_mean']} |" for key, v in s["by_question"].items()]
     return [*out, ""]

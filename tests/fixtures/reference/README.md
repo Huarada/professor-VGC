@@ -21,7 +21,31 @@ All games are anonymized public replays. BO3 claims use the games in `tests/fixt
 
 | Date | Commit | Purpose | Answers read? |
 |---|---|---|---|
-| - | - | No runs yet | - |
+| 2026-12-02 | registered, not run yet | Final measurement of version 1 (ADR-118) | Not yet |
+
+### Protocol registered on 2026-12-02 (ADR-118)
+
+- **What runs:** the 38 frozen cases of version 1, each with its registered question (30 BO1: 10 turning, 10 coach_loser,
+  10 decisions; 8 BO3 coach_series). Command: `python -m scripts.coaching_testbench --reference-final-measurement
+  --orchestrator adk --out docs/validation/reference`. Product model: the configured OpenAI model (gpt-4o-mini). Judge:
+  gpt-4o, temperature 0. OpenAI key only. Commit: the merge commit of the pull request that adds this protocol.
+- **Once:** one run. A case that crashes is run once more, and both attempts are reported. No change to the product, the
+  questions, the audits or the judge between registering and running.
+- **Primary outcomes, reported whatever they are:**
+  1. Fact fidelity: problems and unread facts found by the independent audits (`review_audit` on every BO1 catalog fact,
+     `series_audit` plus `review_audit` on every BO3 summary and game fact). Expected: 0 problems.
+  2. BO1 needs met in the answer (`review_selection`), per question type.
+  3. BO1 selection quality: the model's selection against the product's selection without a model, judged in both orders.
+     Only verdicts that survive the swap count. One-sided sign test on "model better" against "no model better", alpha
+     0.05. The result counts only if the judge is valid on the same cases: it must prefer the real selection to the worse
+     control more often than the reverse, with a one-sided sign test at alpha 0.05. Otherwise it is "inconclusive".
+- **Secondary outcomes:** crashes, answers in the wrong mode, first replies that are valid, advice for the right player,
+  and BO3 selection verdicts. BO3 verdicts are descriptive only, because the judge failed its control check on series
+  during development (5 to 4).
+- **Not measured:** strategic quality judged by people. The engine's projected damage. Free text (no frozen question is
+  answered in free text).
+- **After the run:** the answers will be read to write the report, so version 1 becomes development data. A later
+  measurement needs version 2 with new games.
 
 ## Answer key
 
