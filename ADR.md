@@ -7593,7 +7593,7 @@ a lead the player never used. The BO1 review has had no such errors since code w
   and no tools, in every backend. Code writes the answer.
 - When the game has a verified spread plan, code prints its required findings after the review. The model writes no
   "strategic interpretation" any more.
-- The BO3 prompt addendum and the per-game prose input are removed. The series summary is unchanged here (see ADR-113).
+- The BO3 prompt addendum and the per-game prose input are removed. The series summary is unchanged here (see ADR-114).
 
 ### Consequences
 A game review in a series can no longer state a lead, item or move the log does not show. It also no longer compares the game
@@ -7602,3 +7602,33 @@ with the other games: that belongs to the series summary. A series game is revie
 ### Files touched
 `src/domain/models.py`, `src/services/{explanation,ground_truth}.py`, the removed `explanation_bo3_addendum.txt`,
 `.claude/CLAUDE.md` and tests.
+
+## ADR-113 — Paid check of the fact choice; the model's order decides the cut
+
+Status: accepted (2026-12-02). Validates ADR-110 with paid runs. The user allowed paid runs with the OpenAI key only.
+
+### Context
+ADR-110 added speed control facts without measuring whether the model chooses them. The other backends and repeated runs had
+not been measured either.
+
+### Validation
+Each of the 197 sample and hard games got two questions ("How did speed control affect this game?" and the coaching question)
+through the real pipeline: ADK twice, LangChain and native, all with gpt-4o-mini. That is 393 answers per run, with no judge.
+- 0 errors and 0 fact audit problems in the 1,572 answers. The first reply was valid in 389 or 390 of 393 in every run.
+- Speed question: 106 games have speed facts. The model chose one in 105 of them in every backend.
+- Coaching question: every answer that could show advice and key plays showed them, in every backend.
+- Repeated ADK run: the same ids in 75 of 393 answers (mean Jaccard 0.67). The facts that answer the question are kept; the
+  extra facts change between runs.
+
+### Problem found and decision
+A speed fact the model chose was missing from 2 to 5 of the 106 answers, depending on the run. The model chose more than three
+plays, with the speed fact first. Code cut the list in the catalog's order, which ranks knockouts higher, so the speed fact was
+dropped. Now the model's order decides which chosen facts stay within a section's limit. The answer is still printed in turn
+order, and the turning turn's play and one play per player (ADR-110) still come first.
+
+### Consequences
+The answer keeps what the model put first for this question. The model's order is not checked: a model that lists facts at
+random gets a random cut, as before.
+
+### Files touched
+`src/services/review_answer.py`, `ADR.md` and tests.

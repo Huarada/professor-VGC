@@ -53,7 +53,8 @@ def _chosen(reply: str, catalog: ReviewCatalog) -> tuple[ReviewFact, ...] | None
         wanted = _Choice.model_validate(json.loads(json_object(reply))).fact_ids
     except (ValueError, ValidationError):
         return None
-    chosen = tuple(fact for fact in catalog.facts if fact.id in set(wanted))
+    by_id = {fact.id: fact for fact in catalog.facts}
+    chosen = tuple(by_id[key] for key in dict.fromkeys(wanted) if key in by_id)  # in the model's order (ADR-113)
     return chosen if chosen or not wanted else None  # only unknown ids: unusable, not a choice of none
 
 
@@ -85,7 +86,8 @@ def render_review(catalog: ReviewCatalog, chosen: tuple[ReviewFact, ...], *, not
         return "\n\n".join([*parts, NOTHING_FITS])
     for section, title in titles.items():
         available = [fact for fact in catalog.facts if fact.section == section]
-        picked = [fact for fact in available if fact in chosen]
+        # Over the limit, the model's order decides what stays: the catalog's order cut speed facts it put first.
+        picked = [fact for fact in chosen if fact.section == section]
         if section == "key_plays" and catalog.turning_turn:
             decider = [fact for fact in available if fact.turn == catalog.turning_turn][:1]
             picked = decider + [fact for fact in picked if fact not in decider]

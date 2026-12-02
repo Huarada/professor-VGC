@@ -329,6 +329,16 @@ def test_the_limit_never_hides_every_chosen_play_of_one_player() -> None:
     assert [n for n in range(1, 6) if f"Play {n}." in render_review(catalog, plays[:4])] == [1, 2, 3]
 
 
+def test_over_the_limit_the_models_order_decides_what_stays() -> None:
+    """The model put a speed fact first, but code kept the three plays the catalog ranks higher (paid run, 2026-12-02)."""
+    plays = tuple(ReviewFact(id=f"P{n}", section="key_plays", player="p1", turn=n, text=f"Play {n}.", reason="r")
+                  for n in range(1, 6))
+    catalog = ReviewCatalog(result="Ana won.", advised=("Bob",), facts=plays)
+    answer = review_answer(lambda _correction: '{"fact_ids": ["P5", "P1", "P2", "P3"]}', catalog)
+    assert [n for n in range(1, 6) if f"Play {n}." in answer] == [1, 2, 5]
+    assert answer.index("Play 1.") < answer.index("Play 5.")  # still printed in turn order
+
+
 def test_the_turning_turns_main_play_is_always_printed() -> None:
     catalog = _facts(key_plays=6).model_copy(update={"turning_point": "**Turn 4.**", "turning_turn": 4})
     answer = review_answer(lambda _correction: '{"fact_ids": ["K1", "K2", "K3"]}', catalog)
