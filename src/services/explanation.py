@@ -7,29 +7,18 @@ the prompt, the input and the validation. The parser, engine and evidence are th
 from __future__ import annotations
 
 import json
-import logging
 from typing import Any, Callable, Sequence
 
-from src.domain.bo3_inference.narration import (
-    UNVALIDATED_INVESTMENT_NOTICE,
-    contains_numerical_attributes,
-    contains_numerical_investment,
-    contains_speculative_original_spread,
-)
 from src.domain.champions import forbidden_references
 from src.domain.exceptions import UnsupportedRulesError
 from src.domain.interfaces import PromptRepository
 from src.domain.lookups import Lookup
 from src.domain.models import REVIEW_MODES, AllySynergy, AnalysisEvidence, AnalysisRequest, ExplanationMode, GameState
-from src.domain.narrative_claims import NarrativeClaimPlan
-from src.services.bo3_claim_plan import REJECTED_NOTICE, render_claim_plan
-from src.services.bo3_narrative_validation import validate_draft
+from src.domain.review_facts import ReviewCatalog
 from src.services.review_answer import prompt_catalog
 from src.services.review_facts import has_recorded_battle, reviews_this_game
 from src.services.side_labels import label_sides
 from src.services.turning_point import asks_turning_point
-
-_LOGGER = logging.getLogger(__name__)
 
 _MODE_RULES = {ExplanationMode.BO1_FREE_TEXT: "explanation_bo1_structure"}
 _MECHANICS_CORRECTION = ("\nRewrite using Pokemon Champions rules only. Mega Evolution is the "
@@ -94,8 +83,13 @@ def build_explanation_input(question: str, evidence: AnalysisEvidence, correctio
 
 def _review_input(_question: str, evidence: AnalysisEvidence) -> str:
     assert evidence.review_catalog is not None  # AnalysisEvidence checks it against the mode
-    catalog = json.dumps(prompt_catalog(evidence.review_catalog), ensure_ascii=False, indent=2)
-    return (f"review_catalog (JSON):\n{catalog}\n\n"
+    return review_input(evidence.review_catalog)
+
+
+def review_input(catalog: ReviewCatalog) -> str:
+    """The catalog the model chooses from, for a game or a whole series (ADR-114)."""
+    text = json.dumps(prompt_catalog(catalog), ensure_ascii=False, indent=2)
+    return (f"review_catalog (JSON):\n{text}\n\n"
             'Return the JSON object of the BO1 REVIEW CONTRACT, {"fact_ids": ["ID", ...]}, nothing else.')
 
 
@@ -162,51 +156,3 @@ def explain_champions_only(explain: Callable[[str], str], correction: str = "") 
         if forbidden_references(answer):
             raise UnsupportedRulesError("The explanation included unsupported rules. Please retry the analysis.")
     return answer
-
-
-def explain_bo3(
-    explain: Callable[[str], str], correction: str = "", *, plan: NarrativeClaimPlan | None = None,
-) -> str:
-    """BO3 reviews and the series summary: correct once; reject foreign mechanics and safely omit unvalidated prose."""
-    for attempt in range(2):
-        answer = explain(correction)
-        draft = None
-        issues: tuple[str, ...] = ()
-        if plan is not None:
-            draft, issues = validate_draft(answer, plan)
-            if draft is not None:
-                answer = draft.analysis
-        foreign = forbidden_references(answer)
-        investment = contains_numerical_investment(answer) or contains_numerical_attributes(answer)
-        speculative = contains_speculative_original_spread(answer)
-        if not foreign and not investment and not speculative and not issues:
-            if plan is not None and draft is not None:
-                return render_claim_plan(plan, draft.claim_ids, answer)
-            return answer
-        if plan is not None:
-            reasons = (*issues, *(('unsupported rules',) if foreign else ()),
-                       *(('unvalidated numerical attributes',) if investment else ()),
-                       *(('speculative original spread',) if speculative else ()))
-            _LOGGER.warning("BO3 narrative validation attempt %s rejected: %s", attempt + 1, "; ".join(reasons))
-        if attempt:
-            if plan is not None:
-                return render_claim_plan(plan, tuple(claim.id for claim in plan.claims), notice=REJECTED_NOTICE)
-            if foreign:
-                raise UnsupportedRulesError("The explanation included unsupported rules. Please retry the analysis.")
-            _LOGGER.warning("BO3 unvalidated stat-spread narrative omitted after the bounded correction")
-            return UNVALIDATED_INVESTMENT_NOTICE
-        if issues:
-            correction += "\nCorrect the structured BO3 draft: " + " ".join(issues)
-        if foreign:
-            correction += _MECHANICS_CORRECTION
-        if investment:
-            correction += ("\nRemove numerical investment allocations, baseline builds and legacy EV conversions. "
-                           "Champions uses native stat points: at most 32 per stat and 66 total; IVs are fixed at 31. "
-                           "The deterministic tables report all numerical investment and card attributes. "
-                           "Do not claim exact Speed or other attributes from assumed-set projections. "
-                           "Explain uncertainty and battle adjustments in prose instead.")
-        if speculative:
-            correction += ("\nDo not substitute typical species spreads or likely maximized stats for unknown original values. "
-                           "Declared natures/items/abilities are facts, not typical guesses. Use the trusted computed bounds; "
-                           "explain unchanged intervals honestly. Keep hypothetical future team preparation clearly separate.")
-    raise AssertionError("The explanation retry loop must return or raise")

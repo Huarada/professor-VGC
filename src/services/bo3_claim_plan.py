@@ -4,22 +4,12 @@ import hashlib
 import json
 import re
 from collections.abc import Sequence
-from typing import Any, cast
+from typing import cast
 
 from src.domain.bo3_inference.citations import bound_evidence, describe_hit
 from src.domain.bo3_inference.interpretation import interpret_checkpoint
 from src.domain.bo3_inference.models import DamageCitation, InferenceCheckpoint
 from src.domain.narrative_claims import NarrativeClaim, NarrativeClaimPlan
-
-
-def prompt_claim_plan(plan: NarrativeClaimPlan) -> dict[str, Any]:
-    """Share checkpoint/identity scope instead of repeating it in every source."""
-    result = plan.model_dump(mode="json")
-    for claim in result["claims"]:
-        source = claim.pop("source")
-        claim["source_ref"] = source["basis"] + ":" + source["field"]
-    result["source_scope"] = "Each source_ref uses this plan's game/checkpoint_id and its claim's pokemon_id."
-    return result
 
 
 def build_claim_plan(checkpoint: InferenceCheckpoint, question: str,
@@ -85,19 +75,9 @@ def build_claim_plan(checkpoint: InferenceCheckpoint, question: str,
         claims=tuple(claims), required_claim_ids=tuple(required), limitations=tuple(limitations))
 
 
-REJECTED_NOTICE = "The generated explanation did not pass evidence validation. The verified findings are shown below."
-TOO_LARGE_NOTICE = ("This series has more evidence than the app can send to the AI model, so there is no series analysis. "
-                    "The verified findings are shown below, and each game has its own review.")
-
-
-def render_claim_plan(
-    plan: NarrativeClaimPlan, selected: tuple[str, ...], analysis: str = "", *, notice: str = "",
-) -> str:
-    """Render fact values from the approved catalog, never the model's prose. ``notice`` says why there is no analysis."""
-    lines = [notice] if notice else []
-    if analysis.strip():
-        lines.extend(["**Strategic interpretation**", analysis.strip()])
-    lines.append("**Verified teamsheet and spread findings**")
+def render_claim_plan(plan: NarrativeClaimPlan, selected: tuple[str, ...]) -> str:
+    """Render fact values from the approved catalog (ADR-112, ADR-114)."""
+    lines = ["**Verified teamsheet and spread findings**"]
     wanted = set(selected)
     grouped: dict[str, list[str]] = {}
     names = {}

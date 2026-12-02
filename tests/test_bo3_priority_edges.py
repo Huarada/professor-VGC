@@ -1,6 +1,5 @@
 """Causal HP, series identity, runtime traits and conservative inference bounds."""
 
-import copy
 import json
 
 import pytest
@@ -14,7 +13,6 @@ from src.domain.bo3_inference.models import (
     HPReading,
     PointRange,
 )
-from src.domain.bo3_inference.narration import coaching_context
 from src.domain.bo3_inference.session import retain_known_bounds
 from src.domain.exceptions import SeriesValidationError
 from src.domain.models import CalcRequest, PokemonSet
@@ -132,17 +130,6 @@ def test_intersecting_individually_legal_bounds_cannot_exceed_total_budget():
     result = retain_known_bounds(after, before)
     assert result.outcome == "conflict" and result.compatible_families == 0
     assert result.summaries == before.summaries and not result.joint_examples
-
-
-def test_advice_is_labeled_hypothetical_without_mutating_evidence():
-    evidence = {"improvement_suggestions": {"reason": "Improve special bulk"},
-                "speed": {"faster_speed": 200}, "damage": 62}
-    original = copy.deepcopy(evidence)
-    text = coaching_context(evidence)
-    assert text["suggestion_provenance"] == "hypothetical_advice_not_observed_registered_sets"
-    assert "future_team_preparation" in text["investment_change_scope"]
-    assert "faster_speed" not in text["speed"]
-    assert text["damage"] == 62 and evidence == original
 
 
 def test_champions_floor_rounding_preserves_one_percent_and_censored_ko():

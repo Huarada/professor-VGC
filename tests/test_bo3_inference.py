@@ -6,6 +6,7 @@ import json
 
 import pytest
 
+from tests.conftest import game_catalog
 from src.adapters.parsers.showdown_parser import ShowdownReplayParser
 from src.adapters.teamsheet.json_teamsheet import JsonTeamSheetParser
 from src.domain.bo3_inference.candidate_space import profiles
@@ -375,7 +376,7 @@ def test_bo3_service_passes_only_current_game_checkpoints_and_typed_final_eviden
         def analyze(self, request):
             seen.append(request)
             return AnalysisResult(session_id=request.session_id, question=request.question,
-                                  answer="review", selection=SelectionPlan(), meta_context=MetaContext())
+                                  answer="review", selection=SelectionPlan(), meta_context=MetaContext(), review_catalog=game_catalog())
 
     llm = FakeLLM("{}", "Alice and Bob each won one game.")
     coordinator = Bo3InferenceCoordinator(sheets=JsonTeamSheetParser(), projection=AnalyticProjection())
@@ -390,10 +391,9 @@ def test_bo3_service_passes_only_current_game_checkpoints_and_typed_final_eviden
         checkpoints = request.series_context["set_inference"]["checkpoints"]
         assert len(checkpoints) == 2
         assert {checkpoint["game"] for checkpoint in checkpoints} == {number}
-    content = llm.calls[-1]["messages"][-1].content
-    payload = json.loads(content[:content.rfind("}") + 1])
-    assert len(payload["set_inference"]["checkpoints"]) == 4
-    assert payload["set_inference"]["units"] == "champions_stat_points"
+    # The summary model sees only the fact catalog; code prints the final checkpoint's findings (ADR-114).
+    assert "set_inference" not in llm.calls[-1]["messages"][-1].content
+    assert "Verified teamsheet and spread findings" in result.answer
 
 
 def test_registered_item_conflict_is_rejected_before_pipeline_or_model_calls():

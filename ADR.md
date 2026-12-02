@@ -7632,3 +7632,44 @@ random gets a random cut, as before.
 
 ### Files touched
 `src/services/review_answer.py`, `ADR.md` and tests.
+
+## ADR-114 — The BO3 series summary is written by code
+
+Status: accepted (2026-12-02). Completes ADR-112. The user decided that BO3 answers work like BO1.
+
+### Context
+After ADR-112 only the series summary was still model prose. The two factual errors found by hand on 2026-12-02 were both
+in it: advice to "keep" Kangaskhan as a lead it never was, and "Farigiraf and Mawile" as leads when Mawile never led.
+
+### Decision
+- `series_facts.build_series_catalog` builds one catalog for the series. Its result, always printed, gives the score and
+  each game's winner, leads and Pokemon brought. Its facts are every game's facts, tagged with their game, plus, for each
+  advised player, the opposing Pokemon that made the most knockouts against them across the series (at least two).
+- The model gets the same short review prompt and returns fact ids. Code prints the answer, then the required findings of
+  the final verified claim plan and the series limitations.
+- A series fact names its player, not p1/p2, because the sides can swap between games. Facts print as "Game N, turn T".
+- Removed with the prose: the series prompt, the BO3 draft validator, the BO3 context compaction (which could fail a whole
+  series, ADR-108), the allocation and spread prose checks, and the regulation check of the summary. A code-written answer
+  names only Pokemon from the logs.
+- `scripts/series_audit.py` reads the raw logs, without importing `src`, and checks the score, each game's winner, leads and
+  Pokemon brought, and the knockout counts. Game facts in the summary are checked by the review auditor on their own game.
+  The coaching testbench now audits BO3 answers instead of extracting claims from prose.
+
+### Validation
+- Without a model, on the 18 corpus series: 47 games, 4,256 checks, 0 problems and 0 unread facts. The tests change a
+  score, a winner, a lead (the error found by hand), a Pokemon brought and a knockout count; the auditor catches each one.
+- Paid run (ADK, gpt-4o-mini, OpenAI key only), the 18 series with their testbench questions: 8,380 checks of the
+  printed facts (summary and game reviews), 0 problems, 0 unread. Series mb-09, whose prose named leads that never
+  happened, now lists each game's real leads.
+- Not measured: whether the chosen facts are the best ones for the question (no judge was run).
+
+### Consequences
+A series answer can no longer state a lead, move or result that the logs do not show. It also cannot explain why a player
+changed plans: the facts say what changed, not why. Lead changes between games are visible in the result lines, not
+judged. With no fact to choose, as with a series of forfeits, no model call is made.
+
+### Files touched
+`src/services/{series_facts,series_analysis,review_answer,explanation,bo3_claim_plan,container}.py`,
+`src/domain/{review_facts,models,narrative_claims}.py`, removed `src/services/{bo3_prompt_context,bo3_context_encoding,
+bo3_narrative_validation}.py`, `src/domain/bo3_inference/narration.py` and `series_system.txt`, new
+`scripts/series_audit.py`, `scripts/{coaching_testbench,review_testbench}.py`, `.claude/CLAUDE.md` and tests.

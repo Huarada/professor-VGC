@@ -333,6 +333,23 @@ def anonymous_games(games: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [scrub(game) for game in games]
 
 
+def series_audits(games: list[dict[str, Any]], per_game: list[Any], reviews: list[dict[str, Any]]) -> dict[str, Any]:
+    """Every fact the series summary and each game review can print, checked against the logs (ADR-114)."""
+    from scripts.review_audit import audit_review
+    from scripts.series_audit import audit_series
+
+    logs = [str(game["log"]) for game in games]
+    series = next((record["catalog"] for record in reviews if record["catalog"].get("series")), None)
+    audits = [audit_review(log, game.review_catalog.model_dump(mode="json"))
+              for log, game in zip(logs, per_game) if game.review_catalog is not None]
+    if series is not None:
+        audits.append(audit_series(logs, series))
+    return {"checks": sum(sum(audit.checked.values()) for audit in audits),
+            "problems": [problem for audit in audits for problem in audit.problems],
+            "unread": [entry for audit in audits for entry in audit.unread], "summary_catalog": series is not None,
+            "series_facts": len(series["facts"]) if series else 0}
+
+
 def run_case(case: Case, container: Any, judge_llm: Any, claim_llm: Any, args: argparse.Namespace) -> dict[str, Any]:
     from scripts.bo3_depth_benchmark import score_game
     from scripts.faithfulness_benchmark.observed_damage import extract_observed_hits
@@ -341,7 +358,6 @@ def run_case(case: Case, container: Any, judge_llm: Any, claim_llm: Any, args: a
     from src.domain.models import AnalysisRequest
     from src.domain.series import Bo3AnalysisRequest
     from src.services.answer_checks import advice_issues
-    from src.services.bo3_claim_plan import TOO_LARGE_NOTICE
     from src.services.answer_checks import narration_issues
     from src.services.side_attribution import owners_by_species
     from scripts.battle_log import read_battle
@@ -370,8 +386,9 @@ def run_case(case: Case, container: Any, judge_llm: Any, claim_llm: Any, args: a
                          "winner stayed at least half a Pokemon's worth of HP ahead until the end): "
                          + result.turning_point.summary + f" Turn {result.turning_point.turn}.")
     else:
-        result = container.build_bo3_pipeline(args.provider, args.orchestrator, thinking_level="low").analyze(
-            Bo3AnalysisRequest(session_id=case.id, games=list(case.games), question=question, provider=args.provider))
+        with recorded_reviews() as reviews:
+            result = container.build_bo3_pipeline(args.provider, args.orchestrator, thinking_level="low").analyze(
+                Bo3AnalysisRequest(session_id=case.id, games=list(case.games), question=question, provider=args.provider))
         answer, per_game = result.answer, list(result.games)
         warnings = [w for g in per_game for w in g.regulation_warnings]
         turning = None
@@ -383,7 +400,7 @@ def run_case(case: Case, container: Any, judge_llm: Any, claim_llm: Any, args: a
         "players": [str(p) for p in case.games[0].get("players", [])], "group": case.group, "kind": case.kind,
         "id": case.id, "mode": case.mode, "question_key": case.question, "question": question, "source": case.source,
         "seconds": seconds, "chars": len(answer), "answer": answer, "warnings": warnings,
-        "answered_as": _ANSWERED_AS.get(result.mode, "text") if case.mode == "bo1" else "text",
+        "answered_as": _ANSWERED_AS.get(result.mode, "text") if case.mode == "bo1" else "review",  # BO3: ADR-112/114
         "turning_point_turn": turning,
         "turning_point": result.turning_point.model_dump(mode="json") if case.mode == "bo1" and result.turning_point else None,
         "replays": [replay_entry(case, i, game, analysis.battle_result)
@@ -397,6 +414,9 @@ def run_case(case: Case, container: Any, judge_llm: Any, claim_llm: Any, args: a
             audit = audit_lookup(case.asked, read_battle(str(case.games[0]["log"])), answer, Path(args.chaos),
                                  str(case.games[0]["formatid"]))
             row["lookup"] = {"checks": sum(audit.checked.values()), "problems": audit.problems, "unread": audit.unread}
+        elif case.mode == "bo3":
+            row["game_answers"] = [game.answer for game in per_game]
+            row["series_audit"] = series_audits(case.games, per_game, reviews)
         elif reviews and case.asked is not None:
             catalog = reviews[0]["catalog"]
             row["review"] = score_review(case.asked, str(case.games[0]["log"]), reviews[0], answer)
@@ -427,7 +447,6 @@ def run_case(case: Case, container: Any, judge_llm: Any, claim_llm: Any, args: a
         "figures_outside_evidence": figures_outside_evidence(" ".join(texts), evidence_text),
         "validation_rejections": rejections.reasons,
         "fallback_notice": "did not pass evidence validation" in answer.lower(),
-        "too_large_notice": TOO_LARGE_NOTICE in answer,
         "judge": None if args.no_judge else judge(
             judge_llm, question, answer, evidence,
             usage=usage_evidence(result.meta_context) if case.mode == "bo1" else "",

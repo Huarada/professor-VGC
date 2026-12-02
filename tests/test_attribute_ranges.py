@@ -10,7 +10,6 @@ from src.domain.bo3_inference.models import (
     InferenceCheckpoint,
     PointRange,
 )
-from src.domain.bo3_inference.narration import coaching_context
 from src.domain.exceptions import CalcEngineError
 from src.services.bo3_inference.attributes import AttributeProjectionService
 
@@ -53,14 +52,6 @@ def test_unavailable_worker_keeps_inference_and_does_not_invent_stats():
     assert result.coverage == "bounded"
     assert not result.summaries[0].attributes[0].supported
     assert not result.summaries[0].attributes[0].attributes
-
-
-def test_battle_speed_projection_is_not_a_numerical_observation_in_coaching():
-    original = {"speed": {"faster_speed": 200, "slower_speed": 179, "faster": "Gengar"}, "damage": 50}
-    projected = coaching_context(original)
-    assert "faster_speed" not in projected["speed"]
-    assert "not_observed_or_inferred" in projected["speed"]["basis"]
-    assert original["speed"]["faster_speed"] == 200 and projected["damage"] == 50
 
 
 def test_attribute_request_rejects_incomplete_or_illegal_investment():
@@ -109,26 +100,3 @@ render_inference(Bo3InferenceEvidence(continuity="registered_team", checkpoints=
     assert any("not confidence" in entry.value for entry in app.caption)
 
 
-
-@pytest.mark.parametrize("text", [
-    "Mega Gengar achieved a Speed stat of **200**.",
-    "Battle mechanics logged an effective Speed of 234.",
-    "Vivillon's Speed was 155.",
-    "Attack value is 200.",
-])
-def test_numerical_attribute_claims_cannot_be_narrated_as_observed_exact_stats(text):
-    from src.domain.bo3_inference.narration import (
-        UNVALIDATED_INVESTMENT_NOTICE,
-        contains_numerical_attributes,
-    )
-    from src.services.explanation import explain_bo3
-
-    assert contains_numerical_attributes(text)
-    assert explain_bo3(lambda correction: text) == UNVALIDATED_INVESTMENT_NOTICE
-
-
-@pytest.mark.parametrize("text", ["Speed rose by 2 stages.", "Attack was 2 stages higher.", "Shadow Ball dealt 32% damage."])
-def test_observed_stages_and_damage_are_not_exact_card_attribute_claims(text):
-    from src.domain.bo3_inference.narration import contains_numerical_attributes
-
-    assert not contains_numerical_attributes(text)

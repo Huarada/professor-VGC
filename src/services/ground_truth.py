@@ -407,4 +407,5 @@ def build_result(
         regulation=evidence.regulation,
         regulation_warnings=list(regulation_warnings),
         mode=evidence.mode,
+        review_catalog=evidence.review_catalog,
     )

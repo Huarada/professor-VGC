@@ -928,6 +928,8 @@ class AnalysisResult(BaseModel):
     regulation_warnings: list[str] = Field(default_factory=list)
     mode: ExplanationMode | None = None
     """How the answer was written (ADR-098). None in results stored before this field existed."""
+    review_catalog: ReviewCatalog | None = None
+    """The facts a code-written answer chose from; a BO3 series summary reuses each game's (ADR-114)."""
     """Regulation-guard findings shown to the user (e.g. an illegal Pokemon)."""
 
 
