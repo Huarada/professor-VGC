@@ -8,6 +8,8 @@ with the LangChain and Google ADK orchestrators.
 
 from __future__ import annotations
 
+from src.domain.telemetry import llm_stage, recording
+
 from typing import Sequence
 
 from src.domain.interfaces import (
@@ -55,12 +57,17 @@ class AnalysisService:
 
     def analyze(self, request: AnalysisRequest) -> AnalysisResult:
         """Run one full analysis turn and return the UI DTO."""
+        with recording():  # model-call telemetry for this analysis (ADR-127); build_result reads it
+            return self._analyze(request)
+
+    def _analyze(self, request: AnalysisRequest) -> AnalysisResult:
         history = load_champions_history(self._memory, request.session_id)
         game_state = self._evidence.prepare(self._parser, request)
         with prefetch_during_selection(self._evidence, request, game_state) as pending:
-            selection = self._selector.select(
-                request=request, game_state=game_state, history=history
-            )
+            with llm_stage("selection"):
+                selection = self._selector.select(
+                    request=request, game_state=game_state, history=history
+                )
             prefetched = pending.result() if pending is not None else None
             evidence = self._evidence.assemble(
                 request=request, game_state=game_state, selection=selection,

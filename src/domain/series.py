@@ -6,6 +6,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from src.domain.telemetry import LLMCall
 from src.domain.bo3_inference.models import Bo3InferenceEvidence, InferenceOptions
 from src.domain.exceptions import SeriesValidationError
 from src.domain.models import AnalysisResult
@@ -79,6 +80,9 @@ class Bo3ReviewTiming(BaseModel):
 
 class Bo3AnalysisResult(BaseModel):
     """UI DTO: deterministic series evidence and independent per-game reviews."""
+
+    summary_llm_usage: list[LLMCall] = Field(default_factory=list)
+    """Model calls of the series summary; each game result keeps its own (ADR-127)."""
 
     bo3_claim_plan: NarrativeClaimPlan | None = None
     session_id: str

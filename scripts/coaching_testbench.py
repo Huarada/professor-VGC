@@ -420,6 +420,9 @@ def run_case(case: Case, container: Any, judge_llm: Any, claim_llm: Any, args: a
         "seconds": seconds, "chars": len(answer), "answer": answer, "warnings": warnings,
         "answered_as": _ANSWERED_AS.get(result.mode, "text") if case.mode == "bo1" else "review",  # BO3: ADR-112/114
         "turning_point_turn": turning,
+        # Model calls by stage: tokens, time, attempts; never content (ADR-127).
+        "llm_usage": [call.model_dump(mode="json") for game in per_game for call in game.llm_usage]
+        + ([call.model_dump(mode="json") for call in result.summary_llm_usage] if case.mode == "bo3" else []),
         "turning_point": result.turning_point.model_dump(mode="json") if case.mode == "bo1" and result.turning_point else None,
         "replays": [replay_entry(case, i, game, analysis.battle_result)
                     for i, (game, analysis) in enumerate(zip(case.games, per_game))],

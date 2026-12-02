@@ -15,6 +15,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from src.domain.telemetry import LLMCall
 from src.domain.champions import validate_champions_input
 from src.domain.narrative_claims import NarrativeClaimPlan
 from src.domain.review_facts import ReviewCatalog
@@ -930,6 +931,8 @@ class AnalysisResult(BaseModel):
     provider: str = "openai"
     regulation: RegulationInfo | None = None
     regulation_warnings: list[str] = Field(default_factory=list)
+    llm_usage: list[LLMCall] = Field(default_factory=list)
+    """Model calls of this analysis: stage, tokens, time, attempts; never content (ADR-127)."""
     mode: ExplanationMode | None = None
     """How the answer was written (ADR-098). None in results stored before this field existed."""
     review_catalog: ReviewCatalog | None = None

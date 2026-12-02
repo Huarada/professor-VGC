@@ -8178,3 +8178,40 @@ added after the dex icon in the browser's fallback cascade. A test covers it, an
 ### Files touched
 `README.md`, `docs/images/`, `docs/architecture.md`, `docs/validation-evidence.md`, `docs/bo3-inference/README.md`,
 `src/ui/battle_panel.py`, `tests/test_bo3_loading.py`, `ADR.md`.
+
+## ADR-127 — Model-call telemetry by stage, for every backend
+
+Status: accepted (2026-12-02). P2 (telemetry), needed before comparing orchestrators.
+
+### Context
+Only BO3 game reviews had timings (`Bo3ReviewTiming`: seconds and call counts, no tokens). Nothing recorded tokens, retries
+or which stage a call belonged to, so the cost and latency of ADK, LangChain and native could not be compared, and a slow
+or failing stage could not be found without reading logs.
+
+### Decision
+- `src/domain/telemetry.py` keeps one ledger per analysis (a context variable). Each model call becomes an `LLMCall`: stage,
+  backend, model, input and output tokens, seconds, attempts and whether it succeeded. It holds counts and names only: no
+  prompt, message, tool argument, answer or player data. A test checks the field list.
+- Calls are reported where each backend sees them: the OpenAI and Gemini providers (native; Gemini also reports its own
+  retry attempts and counts thinking tokens as output), an ADK after-model callback (usage metadata; timed by invocation id,
+  because ADK passes a different context object before and after a call), and a LangChain callback attached to every
+  selection and explanation call.
+- Stages are named in shared code: `selection` in each backend, `fact_choice` or `explanation` in
+  `explain_within_regulation` (so all three backends label it the same way), and `series_summary` for BO3.
+- `AnalysisResult.llm_usage` lists the calls of one analysis; a BO3 game keeps its own, and `Bo3AnalysisResult` adds
+  `summary_llm_usage`. The coaching testbench stores them per row.
+- Prices are not in the product, because they change: `scripts/orchestrator_report.py` holds a dated price table.
+
+### Validation
+Unit tests for the ledger, OpenAI tokens, Gemini retries and tokens, the LangChain callback and a full native analysis. A live
+OpenAI run on 3 games per backend recorded the selection and fact-choice calls with tokens and seconds in all three backends.
+The first ADK run had no seconds, which led to the invocation-id key above.
+
+### Not covered
+Queue time before an analysis starts (the web job queue) is not measured here, and SDK-internal retries of OpenAI and
+LiteLLM are invisible: only the product's own retries count as attempts.
+
+### Files touched
+`src/domain/{telemetry,models,series}.py`, `src/adapters/llm/{openai_provider,gemini_provider}.py`,
+`src/services/{adk_orchestrator,langchain_orchestrator,analysis_service,ground_truth,series_analysis,bo3_review_telemetry}.py`,
+`scripts/{coaching_testbench,orchestrator_report}.py`, `ADR.md` and tests.

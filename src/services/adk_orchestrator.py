@@ -14,6 +14,7 @@ changes a damage roll.
 from __future__ import annotations
 
 import asyncio
+import time
 import json
 import uuid
 from contextlib import nullcontext
@@ -34,6 +35,7 @@ from src.domain.models import (
 )
 from src.services.battle_context import candidate_species, outcome_summary, rosters
 from src.services.bo3_review_telemetry import current_review
+from src.domain.telemetry import llm_stage, record_llm_call, recording
 from src.services.evidence_prefetch import prefetch_during_selection
 from src.services.explanation import (
     MODEL_MODES,
@@ -189,11 +191,25 @@ class AdkAnalysisOrchestrator:
         else:
             generation_config = None
 
-        def before_model(_context: Any, _request: Any) -> None:
+        # Keyed by invocation: ADK passes a different context object before and after the same call.
+        started_at: dict[str, float] = {}
+        model_name = str(getattr(model, "model", model))
+
+        def before_model(context: Any, _request: Any) -> None:
+            started_at[str(getattr(context, "invocation_id", id(context)))] = time.perf_counter()
             if profile := current_review():
                 profile.start_model("adk-model")
 
-        def after_model(_context: Any, _response: Any) -> None:
+        def after_model(context: Any, response: Any) -> None:
+            started = started_at.pop(str(getattr(context, "invocation_id", id(context))), None)
+            usage = getattr(response, "usage_metadata", None)
+            output = [value for value in (getattr(usage, "candidates_token_count", None),
+                                          getattr(usage, "thoughts_token_count", None)) if isinstance(value, int)]
+            prompt = getattr(usage, "prompt_token_count", None)
+            record_llm_call(backend="adk", model=model_name, input_tokens=prompt if isinstance(prompt, int) else None,
+                            output_tokens=sum(output) if output else None,
+                            seconds=time.perf_counter() - started if started is not None else None,
+                            ok=getattr(response, "error_code", None) is None)
             if profile := current_review():
                 profile.end_model("adk-model")
 
@@ -300,12 +316,16 @@ class AdkAnalysisOrchestrator:
             ) from exc
 
     def analyze(self, request: AnalysisRequest) -> AnalysisResult:
+        with recording():  # model-call telemetry for this analysis (ADR-127); build_result reads it
+            return self._analyze(request)
+
+    def _analyze(self, request: AnalysisRequest) -> AnalysisResult:
         profile = current_review()
         history = load_champions_history(self._memory, request.session_id)
         with profile.stage("selection") if profile else nullcontext():
             game_state = self._evidence.prepare(self._parser, request)
         with prefetch_during_selection(self._evidence, request, game_state) as pending:
-            with profile.stage("selection") if profile else nullcontext():
+            with profile.stage("selection") if profile else nullcontext(), llm_stage("selection"):
                 selection = self._select(request, game_state, history)
             with profile.stage("evidence") if profile else nullcontext():
                 prefetched = pending.result() if pending is not None else None
