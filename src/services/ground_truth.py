@@ -45,7 +45,7 @@ from src.domain.models import (
     SelectionPlan,
     SmogonStrategy,
 )
-from src.domain.regulation import RegulationRoster, RegulationScope
+from src.domain.regulation import RegulationRoster, RegulationScope, custom_rules_notice
 from src.services.battle_context import (
     candidate_species,
     context_species,
@@ -264,7 +264,16 @@ class GroundTruthAssembler:
         evidence: AnalysisEvidence,
         game_state: GameState,
     ) -> tuple[str, list[str]]:
-        """Run ``explain`` with its mode's validation. Returns the answer and any remaining warnings."""
+        """Run ``explain`` with its mode's validation. Returns the answer and any remaining warnings, led by the
+        custom-rules notice when the game changed what is legal (ADR-116)."""
+        notice = (custom_rules_notice(game_state.custom_rules, evidence.regulation.label)
+                  if evidence.regulation is not None else None)
+        answer, warnings = self._explain_checked(explain, evidence, game_state)
+        return answer, ([notice] if notice else []) + warnings
+
+    def _explain_checked(
+        self, explain: Callable[[str], str], evidence: AnalysisEvidence, game_state: GameState,
+    ) -> tuple[str, list[str]]:
         if evidence.review_catalog is not None:  # the model's text is never printed (ADR-097, ADR-112)
             answer = review_answer(explain, evidence.review_catalog)
             plan = evidence.bo3_claim_plan

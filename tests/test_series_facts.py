@@ -60,3 +60,14 @@ def test_a_series_answer_says_which_game_each_fact_comes_from():
     assert "- **Game 2, turn 3:** Play." in answer
     assert "- **Whole series:** Plan." in answer and "- **Game 1, whole game:** Lead." in answer
     assert answer.index("Whole series") < answer.index("Game 1, whole game")  # series facts first, then by game
+
+
+def test_a_series_game_with_custom_rules_gets_a_limitation():
+    """ADR-116: each game played with rules that change legality is named in the series limitations."""
+    from tests.test_bo3_inference import log
+
+    custom = "|raw|<summary><strong>2 custom rules:</strong></summary> + past, Best of = 3</details>"
+    request = Bo3AnalysisRequest(session_id="s", games=[log(), log(swapped=True) + "\n" + custom])
+    evidence, _ = prepare_series(ShowdownReplayParser(), request)
+    notes = [note for note in evidence.limitations if "custom rules" in note]
+    assert len(notes) == 1 and notes[0].startswith("Game 2: ") and "(+ past)" in notes[0]

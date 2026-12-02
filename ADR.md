@@ -7714,3 +7714,42 @@ so that nothing found is lost. The code changes are in ADR-112 to ADR-114.
 
 ### Files touched
 `ADR.md`.
+
+## ADR-116 — Megas used in the game are legal in it, and custom rules get a notice
+
+Status: accepted (2026-12-02). Closes ADR-089 items 10 (the battle formes part) and 11.
+
+### Context
+- ADR-092: the model refused one custom-rules game because of a Mega used in it. The regulation guard compares the answer
+  with the regulation's legal list and lets through every species in the game itself. That list came from
+  `GameState.involved_species()`, which left out battle formes. So a Mega that was used, but that the regulation's usage
+  data does not list, counted as a violation, and the model was told to remove it.
+- ADR-094: 115 of 1,223 pool games use custom rules under an official format name. The product accepted most of them with
+  no notice, although their legality may differ from the official regulation.
+
+### Decision
+- `involved_species()` includes each Pokemon's battle formes. Its other callers only gain the formes too: the BO1
+  lookup check and the benchmark's list of real species.
+- The parser reads Showdown's custom rules box (`|raw|... N custom rules: ...`, singular for one rule) into
+  `GameState.custom_rules`.
+- `regulation.legality_rules` leaves out rules that only change how the match is played: best of N and open team sheets,
+  in each spelling seen. Any other rule (`+ past`, `+ all items`, `+Absol-Mega`, `evasion clause`, a list of bans) leads to a
+  notice. It names up to six rules and says that the usage data and legality checks used are those of the official
+  regulation. In BO1 and each game of a series it is the first regulation warning. In the series summary it is a
+  limitation, "Game N: ...".
+- Custom-rules games are still accepted. Rejecting them would refuse games whose only change is the best-of or team sheet
+  rule, and users do play these rooms.
+
+### Validation
+- Regression tests: a Mega used in the game is not flagged (the test fails without the fix); rules are read, also in the
+  singular form; format-only rules give no notice; the notice is capped at six rules; BO1 warnings and the series limitation.
+- On the 153 cached games with a custom rules box: 124 get the notice, 17 only change best-of or team sheets and get none,
+  and 12 are rejected by the parser for unsupported mechanics, as before. No corpus series has custom rules.
+
+### Consequences
+A game whose custom rules allow Pokemon outside the regulation is still analyzed with the official usage data, but the user is
+told. The guard still flags a Pokemon that is not in the game and not in the regulation, even if the room's rules allowed it.
+
+### Files touched
+`src/domain/{models,regulation}.py`, `src/adapters/parsers/showdown_log/{reader,state}.py`,
+`src/services/{ground_truth,series_analysis}.py`, `.claude/CLAUDE.md` and tests.

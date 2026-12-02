@@ -312,3 +312,69 @@ def test_a_species_listed_only_as_its_mega_is_legal(tmp_path: Path):
     assert roster.allows("Pidgeot") and roster.allows("Pidgeot-Mega")
     assert roster.allows("Meowstic-F")
     assert not roster.allows("Rillaboom")
+
+
+def test_a_mega_used_in_the_game_is_never_flagged():
+    """ADR-092: a custom-rules game used a Mega its regulation does not list, and the guard's in-game list left battle
+    formes out, so naming the Mega that was used counted as a violation."""
+    from src.adapters.parsers.showdown_parser import ShowdownReplayParser
+    from src.domain.regulation import RegulationRoster
+
+    log = "\n".join([
+        "|player|p1|Alice|", "|player|p2|Bob|", "|gametype|doubles", "|tier|[Gen 9 Champions] VGC 2026 Reg M-B",
+        "|poke|p1|Charizard, L50|", "|poke|p1|Garchomp, L50|", "|poke|p2|Incineroar, L50|", "|poke|p2|Ditto, L50|",
+        "|start", "|switch|p1a: Charizard|Charizard, L50|100/100", "|switch|p2a: Incineroar|Incineroar, L50|100/100",
+        "|turn|1", "|detailschange|p1a: Charizard|Charizard-Mega-Y, L50",
+        "|-mega|p1a: Charizard|Charizard|Charizardite Y", "|win|Alice",
+    ])
+    state = ShowdownReplayParser().parse(log)
+    assert "Charizard-Mega-Y" in state.involved_species()
+    guard = RegulationGuard(_NamesCalc())
+    roster = RegulationRoster(legal=frozenset({"charizard", "garchomp", "incineroar", "ditto"}),
+                              known=frozenset({"charizard", "charizardmegay", "garchomp", "incineroar", "ditto"}))
+    text = "Charizard-Mega-Y won it."
+    assert guard.violations(text, roster) == ["Charizard-Mega-Y"]
+    assert guard.violations(text, roster, state.involved_species()) == []
+
+
+_CUSTOM = ('|raw|<div class="infobox"><details class="readmore" open><summary><strong>4 custom rules:</strong></summary>'
+           ' + past, + all items, Best of = 3, !Obtainable Moves</details></div>')
+
+
+def test_custom_rules_are_read_from_the_log():
+    """ADR-116: Showdown lists a room's custom rules in one raw box, singular when there is one rule."""
+    from src.adapters.parsers.showdown_log.reader import custom_rules
+
+    assert custom_rules(_CUSTOM.removeprefix("|raw|")) == ["+ past", "+ all items", "Best of = 3", "!Obtainable Moves"]
+    assert custom_rules("<summary><strong>1 custom rule:</strong></summary> Best of = 3</details>") == ["Best of = 3"]
+    assert custom_rules("<b>Welcome</b>") == []
+    state = ShowdownReplayParser().parse(_log(MB) + "\n" + _CUSTOM)
+    assert state.custom_rules == ["+ past", "+ all items", "Best of = 3", "!Obtainable Moves"]
+    assert ShowdownReplayParser().parse(_log(MB)).custom_rules == []
+
+
+def test_only_rules_that_change_legality_get_a_notice():
+    from src.domain.regulation import custom_rules_notice, legality_rules
+
+    format_only = ["Best of = 3", "bestof=3", "Best Of = 5", "!Openteamsheets", "!Open Team Sheets", "Force Open Team Sheets"]
+    assert legality_rules(format_only) == [] and custom_rules_notice(format_only, "Reg M-B") is None
+    assert legality_rules(["Best of = 3", "evasion clause", "+Absol-Mega"]) == ["evasion clause", "+Absol-Mega"]
+    many = custom_rules_notice([f"+Mon{n}" for n in range(10)], "Reg M-B")
+    assert many is not None and "+Mon5 and 4 more" in many and "+Mon6" not in many and "Reg M-B" in many
+
+
+def test_a_custom_rules_game_warns_that_legality_may_differ(chaos_dir: Path):
+    """ADR-089 item 11: a game with custom rules under an official format name was analyzed with no notice."""
+    from src.domain.models import SelectionPlan
+
+    assembler = _assembler(chaos_dir, MB)
+    request = AnalysisRequest(session_id="s", replay_raw_text=_log(MB) + "\n" + _CUSTOM, question="Who won?")
+    state = assembler.prepare(ShowdownReplayParser(), request)
+    evidence = assembler.assemble(request=request, game_state=state, selection=SelectionPlan(), history=[])
+    _, warnings = assembler.explain_within_regulation(lambda correction: "Garchomp hit hard.", evidence, state)
+    assert len(warnings) == 1 and "custom rules (+ past, + all items, !Obtainable Moves)" in warnings[0]
+    assert "Best of" not in warnings[0] and "Reg M-B" in warnings[0]
+
+    official = assembler.prepare(ShowdownReplayParser(), request.model_copy(update={"replay_raw_text": _log(MB)}))
+    _, warnings = assembler.explain_within_regulation(lambda correction: "Garchomp hit hard.", evidence, official)
+    assert warnings == []

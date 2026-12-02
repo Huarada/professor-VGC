@@ -34,7 +34,7 @@ from src.domain.models import (
     GameState,
 )
 from src.domain.narrative_claims import NarrativeClaimPlan
-from src.domain.regulation import Regulation, RegulationScope, normalize_species
+from src.domain.regulation import Regulation, RegulationScope, custom_rules_notice, normalize_species
 from src.domain.series import (
     Bo3AnalysisRequest,
     Bo3AnalysisResult,
@@ -148,6 +148,9 @@ def prepare_series(
             score[winner] += 1
         else:
             limitations.append(f"Game {number} has no recorded winner; its result remains unknown.")
+        notice = custom_rules_notice(state.custom_rules, current.label)
+        if notice:
+            limitations.append(f"Game {number}: {notice}")
         brought = {names[s.player]: list(s.brought()) for s in state.sides}
         if any(len(s.team) > 6 or len(s.brought()) > 4 for s in state.sides):
             raise SeriesValidationError("Champions teams have at most six Pokemon and bring at most four.")
