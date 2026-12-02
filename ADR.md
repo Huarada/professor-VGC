@@ -7673,3 +7673,44 @@ judged. With no fact to choose, as with a series of forfeits, no model call is m
 `src/domain/{review_facts,models,narrative_claims}.py`, removed `src/services/{bo3_prompt_context,bo3_context_encoding,
 bo3_narrative_validation}.py`, `src/domain/bo3_inference/narration.py` and `series_system.txt`, new
 `scripts/series_audit.py`, `scripts/{coaching_testbench,review_testbench}.py`, `.claude/CLAUDE.md` and tests.
+
+## ADR-115 — Validation record of 2026-12-02 and what stays open
+
+Status: accepted (2026-12-02). Records the checks run after the seven fixes of ADR-104 to ADR-111, and the user's decisions,
+so that nothing found is lost. The code changes are in ADR-112 to ADR-114.
+
+### Checks without a model
+- **Gliscor Earthquake (sample-mb-15), explained, not a bug.** The engine projected 53.9-63.8% against 78% in the log. The
+  assumed set has only 2 Attack points. With maximum Attack the range is 78.6-93.1%, which contains the observed hit. The
+  answer states the assumed set, so nothing was changed.
+- **All 43 free-text questions** of the testbench now get code-written lookups (ADR-105). Each was read by hand: no wrong
+  conclusion. The only mismatch is cosmetic: our percentage can differ by 0.1 from the floored figure in `@smogon/calc`'s own
+  description. It was left as is.
+- **BO3 prose, 4 series read against the logs:** 2 had factual errors the prose checks could not see (a lead "kept" that
+  never happened, and leads "Farigiraf and Mawile" when Mawile never led). This led to ADR-112 and ADR-114.
+
+### Paid checks (OpenAI key only, gpt-4o-mini)
+- Fact choice on 197 games, two questions each, with ADK twice, LangChain and native: see ADR-113. This found the cut that
+  ignored the model's order, which is now fixed.
+- The 18 corpus series with code-written answers: 8,380 checks, 0 problems (ADR-114).
+
+### Decisions by the user
+- BO3 answers work like BO1: code writes the facts, the model picks ids (done in ADR-112 and ADR-114).
+- The replay numbers kept in 89 older tracked fixtures stay. `frozen_numbers()` relies on them to keep the frozen games out of
+  development work. New fixtures still store no names, nicknames, replay numbers or links, and the git history is not
+  rewritten.
+- Paid runs use only the OpenAI key. No Gemini runs were made, so the Gemini provider is not validated by these runs.
+
+### Still open
+- Regulation guard without battle formes (Megas), and replays with custom rules accepted under an official format name with no
+  notice (ADR-089 items 10 and 11).
+- Five check false positives, which now affect only BO1 free text (ADR-092).
+- Selection quality is not scored: no judge was run on the BO3 answers or on the ADR-113 runs. The checks prove the printed
+  facts are true, not that they are the best for the question.
+- The paid BO3 run used ADK only. LangChain and native were not run on series.
+- Unexplained engine gap: Bellibolt's Parabolic Charge (ADR-106).
+- The registered final measurement on the frozen reference cases, and the P1 items: spread inference (the part that needs new
+  real series is paused), evidence clarity and the statistics of the A/B benchmark (p = 0.013 is provisional).
+
+### Files touched
+`ADR.md`.
