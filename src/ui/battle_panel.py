@@ -88,10 +88,11 @@ def _battle_sprite_urls(species: str, forme: str, *, back: bool) -> list[str]:
 
 
 def _dex_icon_urls(species: str) -> list[str]:
-    return [
-        f"https://play.pokemonshowdown.com/sprites/dex/{sid}.png"
-        for sid in _sprite_id_candidates(species)
-    ]
+    """Team-tray icons. The ``dex`` folder has no Pokemon from Generation 8 on (Grimmsnarl is a 404), so the static
+    battle sprite follows it (ADR-126)."""
+    ids = _sprite_id_candidates(species)
+    return ([f"https://play.pokemonshowdown.com/sprites/dex/{sid}.png" for sid in ids]
+            + [f"https://play.pokemonshowdown.com/sprites/gen5/{sid}.png" for sid in ids])
 
 
 def _avatar_urls(avatar: str) -> list[str]:

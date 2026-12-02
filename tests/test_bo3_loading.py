@@ -51,3 +51,12 @@ def test_actual_stage_caption_stays_visible_and_wraps_long_operation_details():
     assert "Stage 1 of 3" in caption and "animation" not in caption
     assert 'aria-live="polite"' in rendered and "height:auto" in rendered
     assert "calc(100vw - 40px)" in rendered
+
+
+def test_team_tray_icons_fall_back_to_the_battle_sprite():
+    """ADR-126: the dex icon folder has no Generation 8+ Pokemon, so Grimmsnarl showed a broken image."""
+    from src.ui.battle_panel import _dex_icon_urls
+
+    urls = _dex_icon_urls("Grimmsnarl")
+    assert urls[0].endswith("/sprites/dex/grimmsnarl.png")
+    assert "https://play.pokemonshowdown.com/sprites/gen5/grimmsnarl.png" in urls[1:]
