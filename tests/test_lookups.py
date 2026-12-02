@@ -276,7 +276,7 @@ def _run(chaos: Path, question: str, llm: FakeLLM, *, dex: object | None = None)
 def test_a_lookup_makes_no_explanation_call(sample_chaos_path: Path) -> None:
     llm = FakeLLM(json.dumps({"focus_species": [], "matchups": []}), "The Sash saves it.")
     result, _ = _run(sample_chaos_path, "What if Garchomp had held a Focus Sash?", llm, dex=FakeDex())
-    assert len(llm.calls) == 1  # only the matchup selection
+    assert llm.calls == []  # no explanation call (ADR-105) and no matchup selection either (ADR-128)
     assert result.mode == "bo1_lookup" and "never fainted" in result.answer and FREE_TEXT_NOTICE not in result.answer
 
 

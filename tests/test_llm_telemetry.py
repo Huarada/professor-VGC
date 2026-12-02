@@ -86,3 +86,41 @@ def test_an_analysis_result_lists_its_calls_by_stage(sample_chaos_path, sample_r
     assert stages[0] == "selection" and len(stages) == len(llm.calls)
     assert set(stages[1:]) <= {"explanation", "fact_choice"}
     assert current_calls() == ()  # the ledger closes with the analysis
+
+
+def test_only_free_text_asks_the_model_for_a_matchup_selection(sample_chaos_path, sample_replay_path):
+    """ADR-128: reviews and lookups are written by code and never read the model's matchup choice."""
+    from scripts.testbench_corpus import load_cases
+
+    replay = load_cases("sample")[0]["games"][0]  # a full anonymized battle log
+
+    def stages(question: str) -> list[str]:
+        llm = _CountingLLM(selection_json=json.dumps({"focus_species": ["Garchomp"], "matchups": [], "rationale": "t"}),
+                           explanation='{"fact_ids": []}')
+        result = _build(sample_chaos_path, llm).analyze(
+            AnalysisRequest(session_id="t", replay_json=replay, question=question))
+        if result.mode == "bo1_review":
+            assert "written by code" in result.selection.rationale and result.verdicts  # verdicts still computed
+        return [call.stage for call in result.llm_usage]
+
+    assert stages("What was the turning point of this game?") == ["fact_choice"]
+    assert stages("What if they held other items?")[0] == "selection"
+
+
+def test_free_text_gets_the_turns_its_question_needs():
+    """ADR-128: knockout turns and the turning turn always; named turns and Pokemon on top; nothing else."""
+    from src.domain.models import TurnCheck, TurnDamageCheck
+    from src.services.explanation import turns_for_question
+
+    def check(turn, actor, target, result=""):
+        return TurnCheck(turn=turn, actor=actor, actor_player="p1", move="Tackle",
+                         damage_checks=[TurnDamageCheck(target=target, target_player="p2", actual_result=result)])
+
+    checks = [check(1, "Garchomp", "Incineroar"), check(2, "Pelipper", "Sinistcha"), check(3, "Garchomp", "Sinistcha", "fainted"),
+              check(4, "Kingambit", "Charizard-Mega-Y"), check(5, "Pelipper", "Incineroar")]
+    evidence = SimpleNamespace(turn_checks=checks, turning_point=SimpleNamespace(turn=2))
+    turns = lambda question: [c.turn for c in turns_for_question(evidence, question)]  # noqa: E731
+    assert turns("Which team styles are strongest in this metagame?") == [2, 3]
+    assert turns("What if Kingambit had held a Black Glasses?") == [2, 3, 4]
+    assert turns("Was Charizard the right lead?") == [2, 3, 4]  # a Mega is found by its base name
+    assert turns("What about turn 5?") == [2, 3, 5]

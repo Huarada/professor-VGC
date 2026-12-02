@@ -51,8 +51,10 @@ from src.services.battle_context import (
     candidate_species,
     context_species,
     outcome_summary,
+    rosters,
 )
 from src.services.bo3_claim_plan import render_claim_plan
+from src.services.selection_logic import cross_side_matchups
 from src.services.bo3_evidence_publication import evidence_ready
 from src.services.concept_tracking import recurring_concepts
 from src.services.evidence_prefetch import PrefetchedReviewContext
@@ -227,6 +229,20 @@ class GroundTruthAssembler:
         )
         evidence_ready(evidence)
         return evidence
+
+    def selection_without_model(self, request: AnalysisRequest, game_state: GameState) -> SelectionPlan | None:
+        """A deterministic matchup plan when the answer cannot use the model's choice, else None.
+
+        Reviews are built from every turn's checks and lookups from the question; the context already covers every
+        Pokemon in play, so the model's matchup choice changes neither (checked on 144 corpus answers, ADR-128). Only
+        free text, which reads the selected verdicts, still asks the model.
+        """
+        mode = explanation_mode(request, game_state, self._lookup(request.question, game_state))
+        if mode not in REVIEW_MODES and mode is not ExplanationMode.BO1_LOOKUP:
+            return None
+        return SelectionPlan(focus_species=candidate_species(game_state), matchups=cross_side_matchups(rosters(game_state)),
+                             rationale="Every cross-side matchup: this answer is written by code and does not use a "
+                                       "model's matchup choice.")
 
     def _lookup(self, question: str, game_state: GameState) -> Lookup | None:
         """The question as a lookup. None when there is no match, a Pokemon is not legal or the engine is unavailable."""

@@ -132,6 +132,10 @@ These are hard invariants. Do not regress them.
    Pokémon from the same roster; a deterministic guardrail enforces it. A Pokémon is
    identified by player + species, never by species alone: both sides can bring the
    same one (ADR-093). BO3 inference uses participant + roster slot.
+   Only free text asks the model for a selection: reviews and lookups get a deterministic
+   plan of every cross-side matchup, because their output does not depend on it (ADR-128).
+   Free text gets the turn checks its question needs (`turns_for_question`), and JSON sent
+   to a model is compact. Measure such changes with `scripts/orchestrator_report.py`.
 6. **Metagame context covers all in-play Pokémon** (both sides), not just the
    leads or the selection focus.
 7. **Chaos rating tiers.** Use the **highest** rating cutoff (e.g. `-1760`) as the

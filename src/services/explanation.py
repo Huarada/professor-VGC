@@ -7,13 +7,22 @@ the prompt, the input and the validation. The parser, engine and evidence are th
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, Callable, Sequence
 
 from src.domain.champions import forbidden_references
 from src.domain.exceptions import UnsupportedRulesError
 from src.domain.interfaces import PromptRepository
 from src.domain.lookups import Lookup
-from src.domain.models import REVIEW_MODES, AllySynergy, AnalysisEvidence, AnalysisRequest, ExplanationMode, GameState
+from src.domain.models import (
+    REVIEW_MODES,
+    AllySynergy,
+    AnalysisEvidence,
+    AnalysisRequest,
+    ExplanationMode,
+    GameState,
+    TurnCheck,
+)
 from src.domain.review_facts import ReviewCatalog
 from src.services.review_answer import prompt_catalog
 from src.services.review_facts import has_recorded_battle, reviews_this_game
@@ -88,7 +97,7 @@ def _review_input(_question: str, evidence: AnalysisEvidence) -> str:
 
 def review_input(catalog: ReviewCatalog) -> str:
     """The catalog the model chooses from, for a game or a whole series (ADR-114)."""
-    text = json.dumps(prompt_catalog(catalog), ensure_ascii=False, indent=2)
+    text = json.dumps(prompt_catalog(catalog), ensure_ascii=False, separators=(",", ":"))  # compact (ADR-128)
     return (f"review_catalog (JSON):\n{text}\n\n"
             'Return the JSON object of the BO1 REVIEW CONTRACT, {"fact_ids": ["ID", ...]}, nothing else.')
 
@@ -99,15 +108,37 @@ def _free_text_input(question: str, evidence: AnalysisEvidence) -> str:
         # The numbered structure in the prompt pulled the section into coaching answers (ADR-087).
         closing = ("This question does not ask what decided the game: write no Turning point section or heading "
                    "(at most one sentence about it inside another section). " + closing)
-    context = json.dumps(build_explanation_context(evidence), ensure_ascii=False, indent=2)
+    context = json.dumps(build_explanation_context(evidence, question), ensure_ascii=False, separators=(",", ":"))
     return f"Trusted context (JSON):\n{context}\n\n{closing}"
 
 
-def build_explanation_context(evidence: AnalysisEvidence) -> dict[str, Any]:
-    """The trusted context for BO1 free text, the only mode where the model writes the answer."""
+_TURN = re.compile(r"\bturns?\s+(\d+)", re.IGNORECASE)
+
+
+def turns_for_question(evidence: AnalysisEvidence, question: str) -> list[TurnCheck]:
+    """The turn checks a free-text question needs (ADR-128): the turns with a knockout and the turning turn, plus every
+    turn the question names and every turn a Pokemon it names acted or was hit in. The ordered timeline in
+    battle_result still covers the whole game."""
+    names = {name for check in evidence.turn_checks
+             for name in (check.actor, *(damage.target for damage in check.damage_checks))}
+    named = {name for name in names
+             if re.search(rf"(?<![\w-]){re.escape(name.split('-Mega')[0])}(?![\w])", question, re.IGNORECASE)}
+    wanted = {int(number) for number in _TURN.findall(question)}
+    if evidence.turning_point is not None:
+        wanted.add(evidence.turning_point.turn)
+    wanted |= {check.turn for check in evidence.turn_checks
+               if any(damage.actual_result.startswith("fainted") for damage in check.damage_checks)}
+    return [check for check in evidence.turn_checks
+            if check.turn in wanted or check.actor in named or any(d.target in named for d in check.damage_checks)]
+
+
+def build_explanation_context(evidence: AnalysisEvidence, question: str | None = None) -> dict[str, Any]:
+    """The trusted context for BO1 free text, the only mode where the model writes the answer. With a question, the turn
+    checks are the ones it needs (``turns_for_question``); without one, all of them."""
+    checks = evidence.turn_checks if question is None else turns_for_question(evidence, question)
     context: dict[str, Any] = {
         "battle_result": evidence.battle_result,
-        "turn_by_turn_checks": [t.model_dump(mode="json") for t in evidence.turn_checks],
+        "turn_by_turn_checks": [t.model_dump(mode="json") for t in checks],
         "protect_reads": [p.model_dump(mode="json") for p in evidence.protect_reads],
         "meta_context": evidence.meta_context.model_dump(mode="json"),
         "deterministic_verdicts": [v.model_dump(mode="json") for v in evidence.verdicts],
