@@ -7267,3 +7267,31 @@ free-text facts still have no such check.
 
 ### Files touched
 `scripts/{coaching_testbench,review_selection,review_testbench}.py`, tests and `.claude/CLAUDE.md`.
+
+## ADR-104 — A move's usage is the share of sets that have it
+
+Status: accepted (2026-12-01). Found while building the code-written answers for usage questions.
+
+### Context
+In the usage files, each set counts once in abilities and items, but four times in moves, because it has four moves. `ChaosAdapter`
+divided each move by the total of all moves, so every move showed **a quarter of its real usage**. For example, 96.4% of Infernape sets
+have Fake Out at the top Reg M-B tier, but the product used 24.1%. Items and abilities were right. The old test could not catch this,
+because its data was impossible: Fake Out had a weight of 3,000 with only 1,000 sets.
+
+### Decision
+Divide moves by the weight of all sets, which is the abilities total. Items and abilities do not change. Nothing in `data/chaos` was
+edited.
+
+### Validation
+- **Raw files:** for both regulations, at the top and lowest tiers, every Pokemon with data has four move slots per set. In all
+  four files, only empty slots go above 100% of sets. They were already left out.
+- The corrected test uses four move slots per set and fails with the old code.
+
+### Consequences
+- The order of each Pokemon's moves and the damage calculations do not change, because neither uses these percentages.
+- Move percentages in the model's context and tools are now four times higher, so earlier answers and reports that quote them are
+  wrong. The 22 item percentages checked in the 2026-12-01 report are still right.
+- `smogon_dex_adapter` reads its shares from another source and was not changed or checked.
+
+### Files touched
+`src/adapters/chaos/chaos_adapter.py`, `src/domain/models.py` and `tests/test_chaos_adapter.py`.

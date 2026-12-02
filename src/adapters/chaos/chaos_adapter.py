@@ -101,9 +101,9 @@ class ChaosAdapter:
 
     @staticmethod
     def _category_weight(mapping: dict[str, Any]) -> float:
-        """A category's percentage denominator: the SUM of its own values, never
-        "Raw count" (an unrelated, unweighted figure in real dumps). Moves and
-        Teammates each have their own total, so compute it per category.
+        """The weight of every set, from a category with exactly one value per set
+        (abilities or items). Never "Raw count", an unrelated, unweighted figure in
+        real dumps, and never the moves' own total, which counts each set four times.
         """
         total = sum(
             float(value) for value in mapping.values() if isinstance(value, (int, float))
@@ -131,7 +131,7 @@ class ChaosAdapter:
             reverse=True,
         )[:count]
         top_spread_nature, top_spread_evs = self._structured_top_spread(spreads)
-        move_weight = self._category_weight(moves_map)
+        move_weight = self._category_weight(abilities)  # the share of sets with the move (ADR-104)
         return PokemonMetaSummary(
             top_abilities=self._top_items(abilities, count, self._category_weight(abilities)),
             top_items=self._top_items(items, count, self._category_weight(items)),

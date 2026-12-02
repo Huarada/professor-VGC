@@ -372,6 +372,7 @@ class PokemonMetaSummary(BaseModel):
     top_abilities: dict[str, float] = Field(default_factory=dict)
     top_items: dict[str, float] = Field(default_factory=dict)
     top_moves: dict[str, float] = Field(default_factory=dict)
+    """Share of this Pokemon's sets with each move (1.0 = all of them), like ``top_items``; each set has up to four."""
     top_spreads: list[str] = Field(default_factory=list)  # human-readable, for the LLM prompt
     top_spread_nature: str | None = None
     top_spread_evs: StatSpread | None = None
