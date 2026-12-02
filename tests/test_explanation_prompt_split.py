@@ -1,4 +1,4 @@
-"""BO1 calls carry only the BO1 explanation rules; BO3 game reviews append the series rules."""
+"""BO1 free text carries only its own rules; reviews and series games share the short fact-id prompt."""
 
 from __future__ import annotations
 
@@ -17,24 +17,19 @@ _BO3_ONLY = ("BO3 VERIFIED CLAIM CONTRACT", "verified_claim_plan", "set_inferenc
 _prompts = FilePromptRepository()
 
 
-def test_bo1_prompt_has_no_series_rules_and_bo3_prompt_keeps_all_of_them() -> None:
+def test_free_text_has_no_series_rules_and_a_series_game_uses_the_review_prompt() -> None:
     bo1 = explanation_system_prompt(_prompts, ExplanationMode.BO1_FREE_TEXT)
-    bo3 = explanation_system_prompt(_prompts, ExplanationMode.BO3_REVIEW)
-    assert not any(marker in bo1 for marker in _BO3_ONLY)
-    assert all(marker in bo3 for marker in _BO3_ONLY)
-    shared = _prompts.get("explanation_system")
-    assert bo1.startswith(shared) and bo3.startswith(shared) and len(bo3) > len(bo1) + 1000
-    # The BO1 answer structure must never compete with the BO3 JSON contract (it made gpt-4o-mini answer in prose).
-    assert "BO1 ANSWER STRUCTURE" in bo1 and "BO1 ANSWER STRUCTURE" not in bo3 and "Answer structure" not in bo3
+    assert not any(marker in bo1 for marker in _BO3_ONLY) and "BO1 ANSWER STRUCTURE" in bo1
+    assert bo1.startswith(_prompts.get("explanation_system"))
+    # A series game is written by code like a BO1 review (ADR-112): same prompt, no tools, with or without an agent.
+    review = explanation_system_prompt(_prompts, ExplanationMode.BO1_REVIEW)
+    assert explanation_system_prompt(_prompts, ExplanationMode.BO3_REVIEW, tools=True) == review
 
 
-def test_agent_prompts_keep_each_modes_contract_last_and_never_mix_them() -> None:
+def test_the_free_text_agent_prompt_keeps_its_contract_last() -> None:
     bo1 = explanation_system_prompt(_prompts, ExplanationMode.BO1_FREE_TEXT, tools=True)
-    bo3 = explanation_system_prompt(_prompts, ExplanationMode.BO3_REVIEW, tools=True)
-    assert not any(marker in bo1 for marker in (*_BO3_ONLY, "claim_ids")) and "fact_ids" not in bo3
-    assert bo3.count("BO3 VERIFIED CLAIM CONTRACT") == 1
+    assert not any(marker in bo1 for marker in (*_BO3_ONLY, "claim_ids", "fact_ids"))
     assert bo1.index("On-demand tools") < bo1.index("BO1 ANSWER STRUCTURE")
-    assert bo3.index("On-demand tools") < bo3.index("BO3 VERIFIED CLAIM CONTRACT")
 
 
 def test_the_review_prompt_is_short_and_holds_only_its_own_contract() -> None:
@@ -43,8 +38,6 @@ def test_the_review_prompt_is_short_and_holds_only_its_own_contract() -> None:
     assert not any(marker in review for marker in (*_BO3_ONLY, "claim_ids", "BO1 ANSWER STRUCTURE", "On-demand tools",
                                                    "damage_calc", "turn_by_turn_checks"))
     assert review == explanation_system_prompt(_prompts, ExplanationMode.BO1_REVIEW)  # the same in every backend
-    for mode in (ExplanationMode.BO1_FREE_TEXT, ExplanationMode.BO3_REVIEW):
-        assert "fact_ids" not in explanation_system_prompt(_prompts, mode, tools=True)
 
 
 def test_bo1_prompt_structure_regulation_example_and_callback_order() -> None:

@@ -814,9 +814,10 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
 
 ## 26. BO1 coaching evidence, checks and validation (ADR-078 to ADR-105)
 
-- **Prompts (ADR-078/081/099):** BO1 reviews use only `explanation_bo1_review.txt`, and their agent has no
-  tools. BO1 free text adds `explanation_bo1_structure.txt` and BO3 reviews add `explanation_bo3_addendum.txt` to the
-  shared prompt. Never put one mode's rules in the shared file. BO3 keeps p1/p2 and its claim contract.
+- **Prompts (ADR-078/081/099/112):** BO1 reviews and each game of a BO3 use only `explanation_bo1_review.txt`, and
+  their agent has no tools: the model picks fact ids and code writes the answer. A BO3 game also prints its verified
+  spread findings, rendered by code. BO1 free text adds `explanation_bo1_structure.txt` to the shared prompt. Never put
+  one mode's rules in the shared file.
 - **Evidence (BO1):** the engine chooses `turning_point` (ADR-079). Every Pokemon is
   named with its owner, and only `actual_damage_percent` is damage dealt (ADR-082).
   `wasted_actions` lists losses against opponents; partner effects go to `ally_synergies`,

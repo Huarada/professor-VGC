@@ -36,6 +36,7 @@ from src.domain.models import (
     AnalysisRequest,
     AnalysisResult,
     ChatMessage,
+    REVIEW_MODES,
     ExplanationMode,
     GameState,
     MetaContext,
@@ -50,12 +51,12 @@ from src.services.battle_context import (
     context_species,
     outcome_summary,
 )
+from src.services.bo3_claim_plan import render_claim_plan
 from src.services.bo3_evidence_publication import evidence_ready
 from src.services.concept_tracking import recurring_concepts
 from src.services.evidence_prefetch import PrefetchedReviewContext
 from src.services.explanation import (
     FREE_TEXT_NOTICE,
-    explain_bo3,
     explain_champions_only,
     explanation_mode,
 )
@@ -188,11 +189,11 @@ class GroundTruthAssembler:
         meta_context = (prefetched.meta_context if use_prefetched and prefetched else
                         self._load_meta(context_mons, data_format, game_state.rating, roster))
         turn_checks = self._simulator.simulate(game_state, meta_context)
-        single_game = mode is not ExplanationMode.BO3_REVIEW  # sides are named, wasted actions and the turning point added
+        single_game = mode is not ExplanationMode.BO3_REVIEW  # sides are named, and the turning point is kept
         protect_reads = self._simulator.build_protect_reads(turn_checks, game_state)
-        turning_point = find_turning_point(game_state) if single_game else None
-        wasted_actions = find_wasted_actions(game_state) if single_game else []
-        ally_synergies = find_ally_synergies(game_state) if single_game else []
+        turning_point = find_turning_point(game_state)
+        wasted_actions = find_wasted_actions(game_state)
+        ally_synergies = find_ally_synergies(game_state)
         evidence = AnalysisEvidence(
             mode=mode,
             selection=selection.model_copy(update={
@@ -212,14 +213,14 @@ class GroundTruthAssembler:
             regulation=self._regulation_info(roster),
             series_context=clean_champions_knowledge(request.series_context),
             bo3_claim_plan=request.bo3_claim_plan,
-            turning_point=turning_point,
+            turning_point=turning_point if single_game else None,
             wasted_actions=wasted_actions,
             ally_synergies=ally_synergies,
             side_names=side_names(game_state) if single_game else {},
             review_catalog=build_review_catalog(
                 request.question, game_state, turn_checks, turning_point=turning_point, wasted=wasted_actions,
                 synergies=ally_synergies, reads=protect_reads,
-            ) if mode is ExplanationMode.BO1_REVIEW else None,
+            ) if mode in REVIEW_MODES else None,
             lookup_answer=self._lookups.answer(lookup, game_state, meta_context)
             if self._lookups and lookup and mode is ExplanationMode.BO1_LOOKUP else None,
         )
@@ -264,13 +265,12 @@ class GroundTruthAssembler:
         game_state: GameState,
     ) -> tuple[str, list[str]]:
         """Run ``explain`` with its mode's validation. Returns the answer and any remaining warnings."""
-        if evidence.review_catalog is not None:
-            return review_answer(explain, evidence.review_catalog), []  # the model's text is never printed (ADR-097)
+        if evidence.review_catalog is not None:  # the model's text is never printed (ADR-097, ADR-112)
+            answer = review_answer(explain, evidence.review_catalog)
+            plan = evidence.bo3_claim_plan
+            return (answer if plan is None else answer + "\n\n" + render_claim_plan(plan, plan.required_claim_ids)), []
         if evidence.lookup_answer is not None:
             return evidence.lookup_answer, []  # no explanation call (ADR-105)
-        if evidence.mode is ExplanationMode.BO3_REVIEW:
-            return self._regulation_pass(
-                lambda correction: explain_bo3(explain, correction, plan=evidence.bo3_claim_plan), evidence, game_state)
         return self._checked_free_text(explain, evidence, game_state)
 
     def _checked_free_text(

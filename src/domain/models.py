@@ -856,7 +856,11 @@ class ExplanationMode(str, Enum):
     BO1_LOOKUP = "bo1_lookup"
     """A BO1 question beyond the game that code answers by itself: the explanation model is not called (ADR-105)."""
     BO3_REVIEW = "bo3_review"
-    """One game of a series: verified claim ids and an analysis (prose without a claim plan)."""
+    """One game of a series: the model returns fact ids, code writes the review and the spread findings (ADR-112)."""
+
+
+REVIEW_MODES = frozenset({ExplanationMode.BO1_REVIEW, ExplanationMode.BO3_REVIEW})
+"""Modes where the model only chooses fact ids and code writes the answer (ADR-097, ADR-112)."""
 
 
 class AnalysisEvidence(BaseModel):
@@ -887,7 +891,7 @@ class AnalysisEvidence(BaseModel):
     side_names: dict[str, str] = Field(default_factory=dict)
     """BO1 only: player id -> display name; every side field in the explanation context is rendered with these."""
     review_catalog: ReviewCatalog | None = None
-    """BO1 reviews only: the only facts the answer may print (ADR-097)."""
+    """BO1 reviews and BO3 games: the only facts the answer may print (ADR-097, ADR-112)."""
     lookup_answer: str | None = None
     """BO1 lookups only: the whole answer (ADR-105)."""
 
@@ -896,8 +900,8 @@ class AnalysisEvidence(BaseModel):
         series = self.mode is ExplanationMode.BO3_REVIEW
         if (self.series_context is not None) != series or (self.bo3_claim_plan is not None and not series):
             raise ValueError("Series data belongs only to BO3 reviews")
-        if (self.review_catalog is not None) != (self.mode is ExplanationMode.BO1_REVIEW):
-            raise ValueError("A review catalog belongs only to BO1 reviews")
+        if (self.review_catalog is not None) != (self.mode in REVIEW_MODES):
+            raise ValueError("A review catalog belongs only to BO1 reviews and BO3 games")
         if (self.lookup_answer is not None) != (self.mode is ExplanationMode.BO1_LOOKUP):
             raise ValueError("A lookup answer belongs only to BO1 lookups")
         return self

@@ -12,7 +12,6 @@ from typing import Any, Callable, Sequence
 
 from src.domain.bo3_inference.narration import (
     UNVALIDATED_INVESTMENT_NOTICE,
-    coaching_context,
     contains_numerical_attributes,
     contains_numerical_investment,
     contains_speculative_original_spread,
@@ -21,11 +20,10 @@ from src.domain.champions import forbidden_references
 from src.domain.exceptions import UnsupportedRulesError
 from src.domain.interfaces import PromptRepository
 from src.domain.lookups import Lookup
-from src.domain.models import AllySynergy, AnalysisEvidence, AnalysisRequest, ExplanationMode, GameState
+from src.domain.models import REVIEW_MODES, AllySynergy, AnalysisEvidence, AnalysisRequest, ExplanationMode, GameState
 from src.domain.narrative_claims import NarrativeClaimPlan
-from src.services.bo3_claim_plan import REJECTED_NOTICE, prompt_claim_plan, render_claim_plan
+from src.services.bo3_claim_plan import REJECTED_NOTICE, render_claim_plan
 from src.services.bo3_narrative_validation import validate_draft
-from src.services.bo3_prompt_context import checked_bo3_message, compact_bo3_context, encode_context
 from src.services.review_answer import prompt_catalog
 from src.services.review_facts import has_recorded_battle, reviews_this_game
 from src.services.side_labels import label_sides
@@ -33,10 +31,7 @@ from src.services.turning_point import asks_turning_point
 
 _LOGGER = logging.getLogger(__name__)
 
-_MODE_RULES = {
-    ExplanationMode.BO1_FREE_TEXT: "explanation_bo1_structure",
-    ExplanationMode.BO3_REVIEW: "explanation_bo3_addendum",
-}
+_MODE_RULES = {ExplanationMode.BO1_FREE_TEXT: "explanation_bo1_structure"}
 _MECHANICS_CORRECTION = ("\nRewrite using Pokemon Champions rules only. Mega Evolution is the "
                          "only permitted special battle mechanic. Remove all references to other games' mechanics.")
 
@@ -65,20 +60,20 @@ def explanation_mode(
 def explanation_system_prompt(prompts: PromptRepository, mode: ExplanationMode, *, tools: bool = False) -> str:
     """A BO1 review has its own short prompt. The other modes get the shared rules, the tool rules for agents, then
     their own rules; the output contract comes last."""
-    if mode is ExplanationMode.BO1_REVIEW:
+    if mode in REVIEW_MODES:
         return prompts.get("explanation_bo1_review")
     names = ["explanation_system", *(["explanation_agent_addendum"] if tools else []), _MODE_RULES[mode]]
     return "\n\n".join(prompts.get(name) for name in names)
 
 
 def explanation_tools(mode: ExplanationMode, tools: Sequence[Any]) -> list[Any]:
-    """A BO1 review only chooses fact ids, so its agent has no tools."""
-    return [] if mode is ExplanationMode.BO1_REVIEW else list(tools)
+    """A review only chooses fact ids, so its agent has no tools."""
+    return [] if mode in REVIEW_MODES else list(tools)
 
 
 def expects_json(evidence: AnalysisEvidence) -> bool:
-    """Whether the mode's contract is a JSON object; a BO3 review without a claim plan answers in prose."""
-    return evidence.mode is ExplanationMode.BO1_REVIEW or evidence.bo3_claim_plan is not None
+    """Whether the mode's contract is a JSON object: only free text answers in prose."""
+    return evidence.mode in REVIEW_MODES
 
 
 # -- input --------------------------------------------------------------------- #
@@ -89,12 +84,12 @@ def build_explanation_input(question: str, evidence: AnalysisEvidence, correctio
     build = {
         ExplanationMode.BO1_REVIEW: _review_input,
         ExplanationMode.BO1_FREE_TEXT: _free_text_input,
-        ExplanationMode.BO3_REVIEW: _bo3_input,
+        ExplanationMode.BO3_REVIEW: _review_input,
     }[evidence.mode]
     text = f"User question: {question or '(general analysis)'}\n\n{build(question, evidence)}"
     if correction:
         text += f"\n\n{correction}"
-    return checked_bo3_message(text) if evidence.mode is ExplanationMode.BO3_REVIEW else text
+    return text
 
 
 def _review_input(_question: str, evidence: AnalysisEvidence) -> str:
@@ -114,15 +109,8 @@ def _free_text_input(question: str, evidence: AnalysisEvidence) -> str:
     return f"Trusted context (JSON):\n{context}\n\n{closing}"
 
 
-def _bo3_input(_question: str, evidence: AnalysisEvidence) -> str:
-    # A review that carries a claim plan must answer with the JSON contract, not prose.
-    closing = ("Return the JSON object of the BO3 VERIFIED CLAIM CONTRACT (claim_ids and analysis), nothing else."
-               if evidence.bo3_claim_plan is not None else "Write the final ProfessorVGC explanation.")
-    return f"Trusted context (JSON):\n{encode_context(build_explanation_context(evidence))}\n\n{closing}"
-
-
 def build_explanation_context(evidence: AnalysisEvidence) -> dict[str, Any]:
-    """The trusted context for the two modes that narrate evidence (BO1 free text and BO3 reviews)."""
+    """The trusted context for BO1 free text, the only mode where the model writes the answer."""
     context: dict[str, Any] = {
         "battle_result": evidence.battle_result,
         "turn_by_turn_checks": [t.model_dump(mode="json") for t in evidence.turn_checks],
@@ -138,23 +126,16 @@ def build_explanation_context(evidence: AnalysisEvidence) -> dict[str, Any]:
         "improvement_suggestions": dict(evidence.improvement_suggestions),
         "selection_rationale": evidence.selection.rationale,
     }
-    series = evidence.mode is ExplanationMode.BO3_REVIEW
-    if not series:
-        if evidence.turning_point is not None:
-            context["turning_point"] = evidence.turning_point.model_dump(mode="json")
-        context["wasted_actions"] = [w.model_dump(mode="json") for w in evidence.wasted_actions]
-        context["ally_synergies"] = [a.model_dump(mode="json") for a in evidence.ally_synergies]
-        _mark_own_allies(context["turn_by_turn_checks"], evidence.ally_synergies)
-        if evidence.side_names:
-            context = label_sides(context, evidence.side_names)
+    if evidence.turning_point is not None:
+        context["turning_point"] = evidence.turning_point.model_dump(mode="json")
+    context["wasted_actions"] = [w.model_dump(mode="json") for w in evidence.wasted_actions]
+    context["ally_synergies"] = [a.model_dump(mode="json") for a in evidence.ally_synergies]
+    _mark_own_allies(context["turn_by_turn_checks"], evidence.ally_synergies)
+    if evidence.side_names:
+        context = label_sides(context, evidence.side_names)
     if evidence.regulation is not None:
         context["regulation"] = evidence.regulation.model_dump(mode="json")
-    if not series:
-        return context
-    if evidence.bo3_claim_plan is not None:
-        context["verified_claim_plan"] = prompt_claim_plan(evidence.bo3_claim_plan)
-    context["series_context"] = evidence.series_context
-    return compact_bo3_context(dict(coaching_context(context)))
+    return context
 
 
 def _mark_own_allies(checks: list[dict[str, Any]], synergies: list[AllySynergy]) -> None:

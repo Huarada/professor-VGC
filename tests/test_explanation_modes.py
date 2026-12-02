@@ -81,12 +81,13 @@ def test_one_agent_pipeline_uses_the_right_prompt_and_tools_for_every_mode(
             sent.append(str(messages[0].content))
             return super()._generate(messages, *args, **kwargs)
 
-    reply = '{"fact_ids": ["P1"]}' if mode is _REVIEW else "ok"
+    reviews = mode in (_REVIEW, _BO3)  # a series game is written by code too (ADR-112)
+    reply = '{"fact_ids": ["P1"]}' if reviews else "ok"
     expected = explanation_system_prompt(FilePromptRepository(), mode, tools=True)
     adk._build(sample_chaos_path, RecordingModel(["{}", reply])).analyze(_request(mode))
     assert expected in sent[-1]
-    assert offered[-1] == (set() if mode is _REVIEW else {"damage_calc", "chaos_meta_stats", "smogon_strategy"})
+    assert offered[-1] == (set() if reviews else {"damage_calc", "chaos_meta_stats", "smogon_strategy"})
     chat = RecordingChat(messages=iter([langchain.AIMessage(content="{}"), langchain.AIMessage(content=reply)]))
     langchain._build(sample_chaos_path, chat).analyze(_request(mode))
     assert sent[-1] == expected
-    assert bound == ([] if mode is _REVIEW else [3])  # create_agent binds tools only when the mode has some
+    assert bound == ([] if reviews else [3])  # create_agent binds tools only when the mode has some
