@@ -32,7 +32,7 @@ from its moves.
 ```
 python -m scripts.testbench_corpus --check                       # the games have not changed
 python -m scripts.coaching_checkup                               # free: facts of every sample game
-python -m scripts.coaching_testbench --corpus sample --limit 34  # paid: model answers, two per question
+python -m scripts.coaching_testbench --corpus sample --limit 38  # paid: model answers, two per question
 ```
 
 ## Limits

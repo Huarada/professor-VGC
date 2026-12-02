@@ -28,7 +28,7 @@ class Question:
     text: str
     needs: tuple[str, ...] = ()
     advised: str = ""  # loser, winner or both; empty = not checked
-    review: bool = True  # False: a question beyond the game, answered in free text
+    kind: str = "review"  # or "lookup" (code answers by itself, ADR-105) or "text" (the model writes the answer)
 
 
 QUESTIONS = (
@@ -51,10 +51,12 @@ QUESTIONS = (
     Question("winner", "{winner} won, but what could they still improve?", ("changes",), "winner"),
     Question("both", "What should each player change next time?", ("changes",), "both"),
     Question("portuguese", "O que {loser} deveria ter feito diferente nesta partida?", ("changes",), "loser"),
-    Question("what_if", "What if {loser}'s {pokemon} had held a Focus Sash?", review=False),
-    Question("matchup", "Does {pokemon} beat {rival} one on one?", review=False),
-    Question("set", "Which item and moveset would help {loser}'s {pokemon} most?", review=False),
-    Question("usage", "Which items does {rival} usually run in this metagame?", review=False),
+    Question("what_if", "What if {loser}'s {pokemon} had held a Focus Sash?", kind="lookup"),
+    Question("matchup", "Does {pokemon} beat {rival} one on one?", kind="lookup"),
+    Question("set", "Which item and moveset would help {loser}'s {pokemon} most?", kind="lookup"),
+    Question("usage", "Which items does {rival} usually run in this metagame?", kind="lookup"),
+    Question("team_styles", "Which team styles are strongest in this metagame?", kind="text"),
+    Question("counter_team", "How would you build a team to beat {winner}'s team?", kind="text"),
 )
 BY_KEY = {question.key: question for question in QUESTIONS}
 

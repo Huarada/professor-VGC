@@ -65,6 +65,9 @@ SECTIONS = ("result", "turning point", "decisions", "what to change")
 RUBRIC = ("grounded", "actionable", "specific", "consistent", "honest")
 
 
+_ANSWERED_AS = {"bo1_review": "review", "bo1_lookup": "lookup"}  # ExplanationMode -> Case.kind
+
+
 @dataclass(frozen=True)
 class Case:
     id: str
@@ -77,8 +80,8 @@ class Case:
 
     @property
     def kind(self) -> str:
-        """How the question should be answered: a code-written review, or text by the model."""
-        return "review" if self.asked is not None and self.asked.question.review else "text"
+        """How the question should be answered: a code-written review or lookup, or text by the model."""
+        return self.asked.question.kind if self.asked is not None else "text"
 
 
 def corpus_cases(group: str, limit: int = 0) -> list[Case]:
@@ -341,6 +344,7 @@ def run_case(case: Case, container: Any, judge_llm: Any, claim_llm: Any, args: a
     from src.services.answer_checks import narration_issues
     from src.services.side_attribution import owners_by_species
     from scripts.battle_log import read_battle
+    from scripts.lookup_audit import audit_lookup
     from scripts.review_selection import BY_KEY, ask, sash_reference
     from scripts.review_testbench import check_sash_claim, judge_selection, recorded_reviews, score_review
 
@@ -378,17 +382,22 @@ def run_case(case: Case, container: Any, judge_llm: Any, claim_llm: Any, args: a
         "players": [str(p) for p in case.games[0].get("players", [])], "group": case.group, "kind": case.kind,
         "id": case.id, "mode": case.mode, "question_key": case.question, "question": question, "source": case.source,
         "seconds": seconds, "chars": len(answer), "answer": answer, "warnings": warnings,
+        "answered_as": _ANSWERED_AS.get(result.mode, "text") if case.mode == "bo1" else "text",
         "turning_point_turn": turning,
         "turning_point": result.turning_point.model_dump(mode="json") if case.mode == "bo1" and result.turning_point else None,
         "replays": [replay_entry(case, i, game, analysis.battle_result)
                     for i, (game, analysis) in enumerate(zip(case.games, per_game))],
     }
-    if case.mode == "bo1" and reviews:  # written by code: there is no model prose to check
-        catalog = reviews[0]["catalog"]
+    if row["answered_as"] != "text":  # written by code: there is no model prose to check
         row |= {"game_answers": [], "sections": None, "presents_turning_point": None, "contradictions": [],
                 "advice_sentences": advice_sentences(answer), "damage_claims": [], "figures_outside_evidence": [],
                 "validation_rejections": [], "fallback_notice": False, "judge": None}
-        if case.asked is not None:
+        if row["answered_as"] == "lookup" and case.asked is not None and case.asked.question.kind == "lookup":
+            audit = audit_lookup(case.asked, read_battle(str(case.games[0]["log"])), answer, Path(args.chaos),
+                                 str(case.games[0]["formatid"]))
+            row["lookup"] = {"checks": sum(audit.checked.values()), "problems": audit.problems, "unread": audit.unread}
+        elif reviews and case.asked is not None:
+            catalog = reviews[0]["catalog"]
             row["review"] = score_review(case.asked, str(case.games[0]["log"]), reviews[0], answer)
             row["selection_judge"] = None if args.no_judge else judge_selection(
                 judge_llm, case.id, question, catalog, row["review"]["shown"])
@@ -440,6 +449,16 @@ def render(report: dict[str, Any]) -> str:
     for mode in sorted({group(r) for r in report["rows"]}):
         rows = [r for r in report["rows"] if group(r) == mode]
         s = summarize(rows)
+        if any(r.get("lookup") for r in rows):
+            found = [r["lookup"] for r in rows if r.get("lookup")]
+            wrong = sum("error" not in r and r["answered_as"] != r["kind"] for r in rows)
+            out += [f"## {mode.upper()} summary", "",
+                    f"{s['answers']} answers, {s['errors']} errors, {s['seconds_mean']} s on average. Code-written lookups: "
+                    f"{len(found)}. Answers in the wrong mode: {wrong}.", "",
+                    f"- **Checked against the log and usage files:** {sum(entry['checks'] for entry in found)} checks, "
+                    f"{sum(len(entry['problems']) for entry in found)} problems, {sum(len(entry['unread']) for entry in found)} "
+                    "answers the audit could not read.", ""]
+            continue
         if any(r.get("review") for r in rows):
             out += [f"## {mode.upper()} summary", "",
                     f"{s['answers']} answers, {s['errors']} errors, {s['seconds_mean']} s on average", "", *render_reviews(rows)]
@@ -475,6 +494,12 @@ def render(report: dict[str, Any]) -> str:
         out += [f"### {r['id']}", ""]
         if "error" in r:
             out += [f"Error: {r['error']}", ""]
+            continue
+        if r.get("lookup"):
+            out += [f"Source: {r['source']}. Question: {r['question']}", "",
+                    f"Lookup checks: {r['lookup']['checks']}, problems {r['lookup']['problems'] or 'none'}, "
+                    f"unread {len(r['lookup']['unread'])}.", "",
+                    *(f"> {line}" if line else ">" for line in r["answer"].splitlines()), ""]
             continue
         if r.get("review"):
             review = r["review"]
@@ -607,7 +632,9 @@ def main() -> None:
             print(f"[{index}/{len(cases)}] {case.id} ...", flush=True)
             try:
                 row = run_case(case, container, judge_llm, claim_llm, args)
-                if row.get("review"):
+                if row.get("lookup"):
+                    print(f"   {row['seconds']}s lookup {row['lookup']}", flush=True)
+                elif row.get("review"):
                     print(f"   {row['seconds']}s fact problems={len(row['review']['fact_problems'])} "
                           f"needs={row['review']['needs']} judge={row['selection_judge']}", flush=True)
                 else:

@@ -33,7 +33,7 @@ from src.domain.interfaces import AnalysisPipeline
 from src.domain.models import AnalysisRequest
 from src.services.adk_orchestrator import AdkAnalysisOrchestrator
 from src.services.bo3_review_telemetry import ReviewProfiler, active_review
-from tests.conftest import PROMPTS, FakeCalcEngine, build_evidence, build_tools
+from tests.conftest import PROMPTS, FakeCalcEngine, build_evidence, build_tools, noticed
 
 # Each scripted "turn" is either a plain string (a final text response) or a
 # (tool_name, args_dict) pair (a function-call response, to exercise the
@@ -215,7 +215,7 @@ def test_selection_turn_timeout_falls_back_like_any_other_failure(
     orch = _build(sample_chaos_path, model, agent_timeout_seconds=0.5)
     replay = json.loads(sample_replay_path.read_text(encoding="utf-8"))
     result = orch.analyze(AnalysisRequest(session_id="adk-timeout-2", replay_json=replay, question="q"))
-    assert result.answer == "plain answer, no tools needed"
+    assert result.answer == noticed("plain answer, no tools needed")
     assert result.verdicts  # deterministic fallback still picked candidate species
 
 
@@ -259,7 +259,7 @@ def test_selection_empty_final_text_falls_back_like_any_other_failure(
     orch = _build(sample_chaos_path, model)
     replay = json.loads(sample_replay_path.read_text(encoding="utf-8"))
     result = orch.analyze(AnalysisRequest(session_id="adk-empty-2", replay_json=replay, question="q"))
-    assert result.answer == "plain answer, no tools needed"
+    assert result.answer == noticed("plain answer, no tools needed")
     assert result.verdicts  # deterministic fallback still picked candidate species
 
 
@@ -324,7 +324,7 @@ def test_explanation_agent_calls_a_tool_and_the_result_is_flagged(
         AnalysisRequest(session_id="adk-4", replay_json=replay,
                         question="What if Garchomp had Life Orb?")
     )
-    assert result.answer == "With Life Orb it would 2HKO."
+    assert result.answer == noticed("With Life Orb it would 2HKO.")
     assert len(result.agent_tool_calls) == 1
     call = result.agent_tool_calls[0]
     assert call.tool == "damage_calc"
@@ -352,7 +352,7 @@ def test_bo3_adk_profile_counts_real_agent_round_trips_without_changing_answer(s
     with active_review(profile):
         result = orch.analyze(AnalysisRequest(session_id="adk-timing", replay_json=replay, question="q"))
     timing = profile.snapshot(1, result.provider, 1.0)
-    assert result.answer == "Recorded answer."
+    assert result.answer == noticed("Recorded answer.")
     assert timing.model_calls == 3 and timing.tool_calls == 1
     assert timing.tool_counts == {"damage_calc": 1}
     assert timing.selection_seconds > 0 and timing.explanation_seconds > 0
@@ -389,7 +389,7 @@ def test_failed_tool_call_degrades_instead_of_crashing_the_turn(
     )
     replay = json.loads(sample_replay_path.read_text(encoding="utf-8"))
     result = orch.analyze(AnalysisRequest(session_id="adk-6", replay_json=replay, question="q"))
-    assert result.answer == "That move isn't recognized, so I can't say."
+    assert result.answer == noticed("That move isn't recognized, so I can't say.")
     assert len(result.agent_tool_calls) == 1
     assert result.agent_tool_calls[0].ok is False
     assert "Nonexistentmove" in result.agent_tool_calls[0].summary

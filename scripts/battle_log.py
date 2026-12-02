@@ -48,11 +48,17 @@ class Battle:
     faints: list[tuple[int, Mon]] = field(default_factory=list)
     leads: dict[str, set[Mon]] = field(default_factory=lambda: {"p1": set(), "p2": set()})
     end_hp: dict[int, dict[Mon, float]] = field(default_factory=dict)  # HP once each turn is over, residuals included
+    first_items: dict[Mon, str] = field(default_factory=dict)  # the first item the log shows; "" if it came from a move
     sheets: dict[str, str] = field(default_factory=dict)  # open team sheets, as printed
     team_size: dict[str, int] = field(default_factory=dict)
     winner: str = ""
     forfeited: str = ""
     turns: int = 0
+
+    @property
+    def sash_holders(self) -> set[Mon]:
+        """Pokemon the log shows started with a Focus Sash."""
+        return {mon for mon, item in self.first_items.items() if item == "Focus Sash"}
 
     def lost(self, player: str, turn: int | None = None) -> int:
         return sum(mon.player == player and (turn is None or when <= turn) for when, mon in self.faints)
@@ -120,6 +126,11 @@ def read_battle(log: str) -> Battle:
             battle.team_size[parts[2]] = int(parts[3])
         elif tag == "showteam" and len(parts) > 3:
             battle.sheets[parts[2]] = "|".join(parts[3:])
+        elif tag in ("-item", "-enditem") and len(parts) > 3:
+            holder = find(parts[2])
+            if holder is not None:
+                received = tag == "-item" and "[from] move:" in line  # such as Trick: not the item it started with
+                battle.first_items.setdefault(holder, "" if received else parts[3].strip())
         elif tag == "turn":
             turn = battle.turns = int(parts[2])
         elif tag in ("switch", "drag") and len(parts) > 3:

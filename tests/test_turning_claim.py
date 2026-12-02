@@ -13,7 +13,7 @@ from src.services.analysis_service import AnalysisService
 from src.services.ground_truth import parse_replay
 from src.services.selection_service import LLMSelectionService
 from src.services.turning_claim import claimed_turning_turns, turning_point_issues
-from tests.conftest import PROMPTS, FakeLLM, build_evidence
+from tests.conftest import PROMPTS, FakeLLM, build_evidence, noticed
 
 _REPLAY = Path(__file__).parent / "fixtures" / "replays" / "gen9championsvgc2026regmb-2691404852.json"  # engine turn: 11
 _SELECTION = json.dumps({"focus_species": [], "matchups": []})
@@ -68,5 +68,5 @@ def test_service_asks_for_one_correction_when_another_turn_is_called_decisive() 
         evidence=build_evidence(chaos), llm=llm, memory=InMemoryConversationMemory(), prompts=PROMPTS)
     replay = json.loads(_REPLAY.read_text(encoding="utf-8"))
     result = service.analyze(AnalysisRequest(session_id="s", replay_json=replay, question="What if they held other items?"))
-    assert result.answer == right and not any("contradict" in w for w in result.regulation_warnings)
+    assert result.answer == noticed(right) and not any("contradict" in w for w in result.regulation_warnings)
     assert "the engine computed turn 11" in llm.calls[-1]["messages"][-1].content

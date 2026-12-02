@@ -20,6 +20,7 @@ from src.domain.bo3_inference.narration import (
 from src.domain.champions import forbidden_references
 from src.domain.exceptions import UnsupportedRulesError
 from src.domain.interfaces import PromptRepository
+from src.domain.lookups import Lookup
 from src.domain.models import AllySynergy, AnalysisEvidence, AnalysisRequest, ExplanationMode, GameState
 from src.domain.narrative_claims import NarrativeClaimPlan
 from src.services.bo3_claim_plan import prompt_claim_plan, render_claim_plan
@@ -40,13 +41,22 @@ _MECHANICS_CORRECTION = ("\nRewrite using Pokemon Champions rules only. Mega Evo
                          "only permitted special battle mechanic. Remove all references to other games' mechanics.")
 
 
-def explanation_mode(request: AnalysisRequest, game_state: GameState) -> ExplanationMode:
-    """BO3 if the request belongs to a series; else a review if the question is about a recorded game."""
+MODEL_MODES: tuple[ExplanationMode, ...] = tuple(mode for mode in ExplanationMode if mode is not ExplanationMode.BO1_LOOKUP)
+"""Modes whose explanation comes from a model: the only ones that need an agent, a prompt or an input."""
+FREE_TEXT_NOTICE = ("*An AI model wrote this answer. The app checks only some of its claims, so check important details "
+                    "before you rely on them.*")
+
+
+def explanation_mode(
+    request: AnalysisRequest, game_state: GameState, lookup: Lookup | None = None,
+) -> ExplanationMode:
+    """BO3 if the request belongs to a series; else a review if the question is about a recorded game; else the lookup
+    that code can answer, if the caller found one."""
     if request.series_context is not None:
         return ExplanationMode.BO3_REVIEW
     if reviews_this_game(request.question) and has_recorded_battle(game_state):
         return ExplanationMode.BO1_REVIEW
-    return ExplanationMode.BO1_FREE_TEXT
+    return ExplanationMode.BO1_FREE_TEXT if lookup is None else ExplanationMode.BO1_LOOKUP
 
 
 # -- prompt -------------------------------------------------------------------- #

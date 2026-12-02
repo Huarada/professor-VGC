@@ -98,9 +98,10 @@ read this choice. OpenAI keeps its own provider behavior.
 
 For questions about the game, code writes every fact and reason, and the model only
 selects which ones to show. Its own text is never printed (ADR-097). That call has its
-own short prompt and no tools (ADR-099). These answers are in English. Questions that are clearly about something else, such as a hypothetical
-item, sets or the metagame, get a free-text answer. After the rules and roster guard,
-free-text BO1 answers are checked against the log and the engine. Narration checks cover sides, faints, actions, damage wording and the turning
+own short prompt and no tools (ADR-099). These answers are in English. Some questions about something else are also answered by code,
+with no explanation call: what another item would have changed, how two Pokemon compare one on
+one, and what a Pokemon usually runs (ADR-105). Other questions get a free-text answer with a
+notice that only some of its claims are checked. After the rules and roster guard, free-text BO1 answers are checked against the log and the engine. Narration checks cover sides, faints, actions, damage wording and the turning
 turn. Advice checks cover KO claims, switches, which Pokemon could act, the other side's
 Pokemon and moves never shown. If they find a problem, the model gets one correction.
 Sentences that still fail are removed and named in a warning.
@@ -122,7 +123,10 @@ flowchart TD
     catalog --> choose["LLM selects fact IDs: one correction, then the top facts"]
     choose --> render["Code writes the whole answer"]
     render --> result
-    about -->|"clearly not: hypothetical, sets or metagame"| explain["LLM explanation with evidence and read-only tools"]
+    about -->|"clearly not: hypothetical, sets or metagame"| known{"Item, matchup or usage question code fully understands?"}
+    known -->|"yes"| lookup["Code answers from the log, engine and usage data: no explanation call"]
+    lookup --> result
+    known -->|"no"| explain["LLM explanation with evidence, read-only tools and a notice"]
     explain --> guard["Rules and roster guard: at most one correction each"]
     guard --> checks{"Issues found by narration and advice checks?"}
     checks -->|"no"| result["AnalysisResult: answer, evidence, warnings and battle viewer"]
@@ -180,6 +184,7 @@ flowchart LR
 | BO1 evidence for coaching | `src/services/turning_point.py`, `wasted_actions.py`, `side_labels.py`, `decision_review.py` |
 | Explanation modes: choice, prompt, input and validation | `src/services/explanation.py` |
 | BO1 code-written reviews: facts, advice rules, selection and rendering | `src/domain/review_facts.py`, `src/services/review_facts.py`, `review_answer.py` |
+| BO1 lookups: recognized questions and code-written answers | `src/domain/lookups.py`, `src/services/lookup_questions.py`, `lookup_answers.py` |
 | BO1 free-text answer checks and correction note | `src/services/answer_checks.py`, `side_attribution.py`, `faint_timing.py`, `action_claims.py`, `turning_claim.py`, `damage_wording.py`, `advice_claims.py`, `advice_scope.py` |
 | Coaching validation | `scripts/coaching_testbench.py`, `scripts/coaching_checkup.py`, `scripts/review_testbench.py` (reviews), `scripts/review_audit.py` (facts against the log) and `scripts/testbench_corpus.py` (real games) |
 | React/FastAPI beta | `src/api/`, `web/` |

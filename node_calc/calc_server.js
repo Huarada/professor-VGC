@@ -14,13 +14,14 @@
  *   {"cmd":"formeResolves","gen":9,"species":"Staraptor-Mega"}
  *   {"cmd":"moveInfo","gen":9,"move":"Icy Wind"}
  *   {"cmd":"speciesNames","gen":9}
+ *   {"cmd":"dexNames","gen":0,"kind":"items"}   (or "abilities")
  *   {"cmd":"ping"}
  * Responses:
  *   {"ok":true,"result":{...}}  |  {"ok":false,"error":"message"}
  */
 
 const readline = require('readline');
-const { calcDamage, compareSpeed, formeResolves, moveInfo, speciesNames } = require('./src/calcEngine');
+const { calcDamage, compareSpeed, dexNames, formeResolves, moveInfo, speciesNames } = require('./src/calcEngine');
 const candidateSupport = require('./src/candidateSupport');
 
 function handle(request) {
@@ -76,6 +77,8 @@ function handle(request) {
       };
     case 'speciesNames':
       return { ok: true, result: { names: speciesNames(request.gen ?? 9) } };
+    case 'dexNames':
+      return { ok: true, result: { names: dexNames(request.gen ?? 9, request.kind) } };
     case 'moveInfo':
       return { ok: true, result: moveInfo(request.gen ?? 9, request.move) };
     default:

@@ -9,7 +9,7 @@ import json
 import subprocess
 import threading
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from src.domain.exceptions import CalcEngineError
 from src.domain.models import (
@@ -45,6 +45,7 @@ class SmogonCalcAdapter:
         self._lock = threading.Lock()
         self._process: subprocess.Popen[str] | None = None
         self._species_names: dict[int, list[str]] = {}
+        self._dex_names: dict[tuple[int, str], list[str]] = {}
 
         if not self._script.exists():
             raise CalcEngineError(f"Calc server script not found: {self._script}")
@@ -331,6 +332,18 @@ class SmogonCalcAdapter:
                 raise CalcEngineError(f"Malformed species list: {response!r}")
             cached = [str(name) for name in names]
             self._species_names[gen] = cached
+        return list(cached)
+
+    def dex_names(self, gen: int, kind: Literal["items", "abilities"]) -> list[str]:
+        """Every item or ability name the generation has (cached); satisfies
+        :class:`~src.domain.interfaces.DexCatalog`."""
+        cached = self._dex_names.get((gen, kind))
+        if cached is None:
+            response = self._rpc({"cmd": "dexNames", "gen": gen, "kind": kind})
+            names = response.get("result", {}).get("names")
+            if not isinstance(names, list):
+                raise CalcEngineError(f"Malformed {kind} list: {response!r}")
+            cached = self._dex_names[(gen, kind)] = [str(name) for name in names]
         return list(cached)
 
     def forme_resolves(self, gen: int, species: str) -> bool:

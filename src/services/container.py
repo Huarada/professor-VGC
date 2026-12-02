@@ -301,6 +301,7 @@ class Container:
             regulation_catalog=chaos,
             guard=RegulationGuard(calc, self._settings.calc_gen),
             prefetch_enabled=self._settings.bo3_prefetch_context,
+            dex=calc,
         )
 
     def build_native_pipeline(

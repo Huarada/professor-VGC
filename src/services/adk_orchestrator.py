@@ -29,14 +29,18 @@ from src.domain.models import (
     AnalysisRequest,
     AnalysisResult,
     ChatMessage,
-    ExplanationMode,
     GameState,
     SelectionPlan,
 )
 from src.services.battle_context import candidate_species, outcome_summary, rosters
 from src.services.bo3_review_telemetry import current_review
 from src.services.evidence_prefetch import prefetch_during_selection
-from src.services.explanation import build_explanation_input, explanation_system_prompt, explanation_tools
+from src.services.explanation import (
+    MODEL_MODES,
+    build_explanation_input,
+    explanation_system_prompt,
+    explanation_tools,
+)
 from src.services.ground_truth import (
     GroundTruthAssembler,
     build_result,
@@ -226,7 +230,7 @@ class AdkAnalysisOrchestrator:
             after_model_callback=after_model,
             before_tool_callback=before_tool,
             after_tool_callback=after_tool,
-        ) for mode in ExplanationMode}
+        ) for mode in MODEL_MODES}
         self._explanation_runners = {mode: Runner(
             agent=agent,
             app_name=_APP_NAME,

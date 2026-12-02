@@ -53,6 +53,9 @@ _LATE = frozenset(map(to_id, (
 _INACCURATE = frozenset(map(to_id, (  # below 80% accuracy without the right weather
     "Blizzard", "Dragon Rush", "Dynamic Punch", "Fissure", "Focus Blast", "Guillotine", "Horn Drill", "Hurricane",
     "Inferno", "Iron Tail", "Magma Storm", "Mega Kick", "Sheer Cold", "Thunder", "Zap Cannon")))
+PRIORITY_MOVES = _EARLY
+UNRELIABLE_MOVES = _CONDITIONAL | _LOCKING | _EARLY | _LATE | _INACCURATE
+"""Moves whose damage or turn order depends on more than the two Pokemon."""
 _HITS_PARTNER = frozenset(map(to_id, (
     "Boomburst", "Brutal Swing", "Bulldoze", "Discharge", "Earthquake", "Lava Plume", "Magnitude", "Mind Blown",
     "Parabolic Charge", "Petal Blizzard", "Searing Shot", "Sludge Wave", "Surf", "Synchronoise")))

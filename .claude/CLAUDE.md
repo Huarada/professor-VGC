@@ -240,6 +240,7 @@ professor-VGC/
 │   │   ├── turning_point.py                  # BO1 decisive turn + whether the question asks for it
 │   │   ├── wasted_actions.py, side_labels.py # BO1 lost actions / partner synergies; owner names
 │   │   ├── explanation.py                    # explanation modes: choice, prompt, input, validation (ADR-098)
+│   │   ├── lookup_questions.py, lookup_answers.py # BO1 answers with no explanation call (ADR-105)
 │   │   ├── review_facts.py, review_answer.py # BO1 code-written reviews (ADR-097)
 │   │   ├── answer_checks.py                  # BO1 narration checks entry point + the correction note (ADR-090)
 │   │   ├── {side_attribution,faint_timing,action_claims,turning_claim,damage_wording,advice_claims,advice_scope}.py  # BO1 answer checks
@@ -811,7 +812,7 @@ X-Forwarded-For entry (`PROFESSORVGC_TRUSTED_PROXY_HOPS`, default 1), never from
 client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.example`.
 
 
-## 26. BO1 coaching evidence, checks and validation (ADR-078 to ADR-103)
+## 26. BO1 coaching evidence, checks and validation (ADR-078 to ADR-105)
 
 - **Prompts (ADR-078/081/099):** BO1 reviews use only `explanation_bo1_review.txt`, and their agent has no
   tools. BO1 free text adds `explanation_bo1_structure.txt` and BO3 reviews add `explanation_bo3_addendum.txt` to the
@@ -829,9 +830,15 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   nothing that makes it unplayable, visible only in hindsight or dependent on another move order. When in
   doubt, leave it out. Check rule changes by reading real advice, not only counts. Answers are in English.
 - **Explanation modes (ADR-098):** `explanation.explanation_mode` is the only place that chooses
-  `BO1_REVIEW`, `BO1_FREE_TEXT` or `BO3_REVIEW`. `AnalysisEvidence.mode` carries the choice and is checked
+  `BO1_REVIEW`, `BO1_LOOKUP`, `BO1_FREE_TEXT` or `BO3_REVIEW`. `AnalysisEvidence.mode` carries the choice and is checked
   against its data. Prompt, input and validation all read it; never infer the mode from other fields or fix it
   when building a pipeline. The agent addendum is shared, so never put a mode's output contract in it.
+- **Lookups (BO1, ADR-105):** `parse_lookup` accepts an item, one-on-one or usage question only if it understands all
+  of it; any extra condition goes to free text. `LookupAnswers` writes the whole answer from the log, engine and usage
+  data, with no explanation call. Never compare an assumed item with the new one. Only name a one-on-one winner when
+  the faster one surely knocks out the other before it acts; longer exchanges never have a winner. Usage shows what is
+  common, not best. `scripts/lookup_audit.py` must never import `src`. It cannot judge a conclusion, so read every
+  named winner after a rule change. The free-text notice is added in `build_result`, so it never enters the memory.
 - **Free-text answer checks (BO1):** these cover questions beyond the game. `narration_issues` covers sides, faints, actions, damage
   wording and the turning turn. `advice_issues` covers KO claims, switches, presence, the other side's Pokemon
   and moves the log never shows for that Pokemon (ADR-096).

@@ -9,7 +9,7 @@ touches only an adapter, never the domain or the services.
 
 from __future__ import annotations
 
-from typing import Any, Protocol, Sequence, runtime_checkable
+from typing import Any, Literal, Protocol, Sequence, runtime_checkable
 
 from src.domain.bo3_inference.models import (
     AttributeBoundsRequest,
@@ -203,6 +203,19 @@ class SpeciesCatalog(Protocol):
 
     def species_names(self, gen: int) -> list[str]:
         """Display names (e.g. ``"Iron Hands"``, ``"Charizard-Mega-Y"``).
+
+        Raises:
+            CalcEngineError: On transport failure or invalid engine output.
+        """
+        ...
+
+
+@runtime_checkable
+class DexCatalog(Protocol):
+    """The items and abilities the engine knows in a generation (0 = Champions)."""
+
+    def dex_names(self, gen: int, kind: Literal["items", "abilities"]) -> list[str]:
+        """Display names (e.g. ``"Focus Sash"``).
 
         Raises:
             CalcEngineError: On transport failure or invalid engine output.

@@ -10,6 +10,7 @@ import pytest
 from src.adapters.llm.evidence_tools import EvidenceTools
 from src.adapters.llm.prompts import FilePromptRepository
 from src.domain.models import CalcRequest, ChatMessage, DamageResult, MoveInfo, SpeedComparison
+from src.services.explanation import FREE_TEXT_NOTICE
 from src.services.ground_truth import GroundTruthAssembler
 
 PROMPTS = FilePromptRepository()
@@ -40,7 +41,9 @@ def fake_move_info(move: str) -> MoveInfo:
 SAMPLE_DIR = Path(__file__).resolve().parent.parent / "sample_data"
 
 
-def build_evidence(chaos_path: Path, calc_engine: object | None = None) -> GroundTruthAssembler:
+def build_evidence(
+    chaos_path: Path, calc_engine: object | None = None, dex: object | None = None,
+) -> GroundTruthAssembler:
     """The shared evidence stage wired to the bundled sample Chaos file."""
     from src.adapters.chaos.chaos_adapter import ChaosAdapter
     from src.adapters.smogon.smogon_strategy_adapter import ChaosStrategyAdapter
@@ -49,6 +52,7 @@ def build_evidence(chaos_path: Path, calc_engine: object | None = None) -> Groun
         meta_provider=ChaosAdapter(chaos_path),
         calc_engine=calc_engine or FakeCalcEngine(),  # type: ignore[arg-type]
         strategy_provider=ChaosStrategyAdapter(chaos_path),
+        dex=dex,  # type: ignore[arg-type]
     )
 
 
@@ -62,6 +66,21 @@ def build_tools(chaos_path: Path, calc_engine: object | None = None) -> Evidence
         meta_provider=ChaosAdapter(chaos_path),
         strategy_provider=ChaosStrategyAdapter(chaos_path),
     )
+
+
+def noticed(answer: str) -> str:
+    """A BO1 free-text answer as the user sees it: the text, then the notice (ADR-105)."""
+    return f"{answer}\n\n{FREE_TEXT_NOTICE}"
+
+
+class FakeDex:
+    """Item and ability names. Like the real lists, only generation 9 has Choice Band."""
+
+    def dex_names(self, gen: int, kind: str) -> list[str]:
+        if kind == "abilities":
+            return ["Prankster", "Rough Skin"]
+        items = ["Choice Scarf", "Focus Sash", "Life Orb", "Sitrus Berry"]
+        return [*items, "Choice Band"] if gen == 9 else items
 
 
 class FakeCalcEngine:

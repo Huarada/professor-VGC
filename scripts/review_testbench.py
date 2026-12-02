@@ -121,7 +121,7 @@ def check_sash_claim(llm: Any, pokemon: str, answer: str, could_help: bool) -> d
 
 def summarize_reviews(rows: list[dict[str, Any]]) -> dict[str, Any]:
     reviews = [row["review"] for row in rows if row.get("review")]
-    wrong_mode = [row for row in rows if "error" not in row and bool(row.get("review")) != (row.get("kind") == "review")]
+    wrong_mode = [row for row in rows if "error" not in row and row.get("answered_as", "review" if row.get("review") else "text") != row.get("kind")]
     needs = [met for review in reviews for met in review["needs"].values()]
     advised = [review["advised_right"] for review in reviews if review["advised_right"] is not None]
     asked = [review for review in reviews if review["calls"]]

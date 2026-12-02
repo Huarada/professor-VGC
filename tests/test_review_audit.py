@@ -160,6 +160,6 @@ def test_hp_includes_damage_after_the_last_hit_and_illusions_are_resolved() -> N
 
 def test_the_audit_never_imports_the_product() -> None:
     scripts = Path(__file__).resolve().parents[1] / "scripts"
-    for name in ("battle_log.py", "review_audit.py", "review_selection.py"):
+    for name in ("battle_log.py", "review_audit.py", "review_selection.py", "lookup_audit.py"):
         source = (scripts / name).read_text(encoding="utf-8")
         assert "from src" not in source and "import src" not in source

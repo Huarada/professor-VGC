@@ -8,6 +8,8 @@ speed-control options. One ``TurnCheck`` per action.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 from src.domain.exceptions import CalcEngineError
 from src.domain.interfaces import CalcEngineAdapter
 from src.domain.models import (
@@ -137,28 +139,34 @@ class TurnReplaySimulator:
         gen = calc_generation(game_state.format_id, self._gen)  # Champions has its own rules
         evaluator = MatchupEvaluator(calc, gen)
         reviewer = DecisionReviewer(calc, gen)
-        sets = evaluator.index_sets(game_state)
-        checks: list[TurnCheck] = []
+        eaten = _items_eaten_per_move(game_state.outcome.events)
+        protected = protected_by_turn(game_state.outcome.events)
+        return [self._check(moment, calc, evaluator, reviewer, eaten.get(index, {}), protected.get(moment.turn, set()))
+                for index, moment in self._indexed_moments(game_state, meta, evaluator, gen)]
 
+    def moments(self, game_state: GameState, meta: MetaContext) -> Iterator[MoveMoment]:
+        """The battle at each move used. Read each one before asking for the next: the stat stages are shared."""
+        gen = calc_generation(game_state.format_id, self._gen)
+        for _, moment in self._indexed_moments(game_state, meta, MatchupEvaluator(self._engine, gen), gen):
+            yield moment
+
+    def _indexed_moments(
+        self, game_state: GameState, meta: MetaContext, evaluator: MatchupEvaluator, gen: int,
+    ) -> Iterator[tuple[int, MoveMoment]]:
+        sets = evaluator.index_sets(game_state)
         # Stat stages per (player, species), replayed in event order: a switch
         # resets them, boosts accumulate, each move reads the current value.
         boosts: BoostLedger = {}
-
-        eaten = _items_eaten_per_move(game_state.outcome.events)
-        protected = protected_by_turn(game_state.outcome.events)
-        for index, event in enumerate(game_state.outcome.events):
+        for index, event in enumerate(game_state.outcome.events if game_state.outcome else []):
             if event.kind == "switch":
                 boosts[(event.actor_player, event.actor)] = {}
             elif event.kind == "boost":
                 self._apply_boost_event(boosts, event)
             elif event.kind == "move" and event.move:
-                moment = MoveMoment(
+                yield index, MoveMoment(
                     game_state=game_state, event=event, meta=meta, sets=sets,
                     evaluator=evaluator, boosts=boosts, gen=gen,
                 )
-                checks.append(self._check(moment, calc, evaluator, reviewer, eaten.get(index, {}),
-                                          protected.get(event.turn, set())))
-        return checks
 
     def _check(
         self,

@@ -31,7 +31,7 @@ from src.domain.interfaces import AnalysisPipeline
 from src.domain.models import AnalysisRequest
 from src.services.bo3_review_telemetry import ReviewProfiler, active_review
 from src.services.langchain_orchestrator import LangChainAnalysisOrchestrator
-from tests.conftest import PROMPTS, FakeCalcEngine, build_evidence, build_tools
+from tests.conftest import PROMPTS, FakeCalcEngine, build_evidence, build_tools, noticed
 
 
 class _ToolCapableFakeChatModel(GenericFakeChatModel):
@@ -171,7 +171,7 @@ def test_explanation_agent_calls_a_tool_and_the_result_is_flagged(
         AnalysisRequest(session_id="lc-4", replay_json=replay,
                         question="What if Garchomp had Life Orb?")
     )
-    assert result.answer == "With Life Orb it would 2HKO."
+    assert result.answer == noticed("With Life Orb it would 2HKO.")
     assert len(result.agent_tool_calls) == 1
     call = result.agent_tool_calls[0]
     assert call.tool == "damage_calc"
@@ -199,7 +199,7 @@ def test_bo3_langchain_profile_counts_model_and_tool_calls(sample_chaos_path, sa
     with active_review(profile):
         result = orch.analyze(AnalysisRequest(session_id="lc-timing", replay_json=replay, question="q"))
     timing = profile.snapshot(1, result.provider, 1.0)
-    assert result.answer == "Recorded answer."
+    assert result.answer == noticed("Recorded answer.")
     assert timing.model_calls == 3 and timing.tool_calls == 1
     assert timing.tool_counts == {"damage_calc": 1}
     assert timing.selection_seconds > 0 and timing.explanation_seconds > 0
@@ -212,7 +212,7 @@ def test_langchain_extracts_text_blocks_instead_of_python_list_repr(sample_chaos
     orch = _build(sample_chaos_path, model)
     replay = json.loads(sample_replay_path.read_text(encoding="utf-8"))
     result = orch.analyze(AnalysisRequest(session_id="lc-text-block", replay_json=replay, question="q"))
-    assert result.answer == "Structured answer."
+    assert result.answer == noticed("Structured answer.")
 
 
 def test_bo3_langchain_text_blocks_pass_verified_narration_without_correction(sample_chaos_path, sample_replay_path):
@@ -260,7 +260,7 @@ def test_failed_tool_call_degrades_instead_of_crashing_the_turn(
     )
     replay = json.loads(sample_replay_path.read_text(encoding="utf-8"))
     result = orch.analyze(AnalysisRequest(session_id="lc-6", replay_json=replay, question="q"))
-    assert result.answer == "That move isn't recognized, so I can't say."
+    assert result.answer == noticed("That move isn't recognized, so I can't say.")
     assert len(result.agent_tool_calls) == 1
     assert result.agent_tool_calls[0].ok is False
     assert "Nonexistentmove" in result.agent_tool_calls[0].summary

@@ -75,7 +75,10 @@ svg { max-width: none !important; }
     catalog --&gt; choose[&quot;LLM selects fact IDs: one correction, then the top facts&quot;]
     choose --&gt; render[&quot;Code writes the whole answer&quot;]
     render --&gt; result
-    about --&gt;|&quot;clearly not: hypothetical, sets or metagame&quot;| explain[&quot;LLM explanation with evidence and read-only tools&quot;]
+    about --&gt;|&quot;clearly not: hypothetical, sets or metagame&quot;| known{&quot;Item, matchup or usage question code fully understands?&quot;}
+    known --&gt;|&quot;yes&quot;| lookup[&quot;Code answers from the log, engine and usage data: no explanation call&quot;]
+    lookup --&gt; result
+    known --&gt;|&quot;no&quot;| explain[&quot;LLM explanation with evidence, read-only tools and a notice&quot;]
     explain --&gt; guard[&quot;Rules and roster guard: at most one correction each&quot;]
     guard --&gt; checks{&quot;Issues found by narration and advice checks?&quot;}
     checks --&gt;|&quot;no&quot;| result[&quot;AnalysisResult: answer, evidence, warnings and battle viewer&quot;]
