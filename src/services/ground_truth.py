@@ -22,14 +22,16 @@ from src.domain.exceptions import CalcEngineError, UnsupportedRulesError
 from src.domain.interfaces import (
     CalcEngineAdapter,
     ConversationMemory,
+    CountersSource,
     DexCatalog,
     LogParser,
     MetaStatsProvider,
     RegulationCatalog,
+    SmogonAnalysisSource,
     SmogonSuggestionSource,
     StrategyKnowledgeProvider,
 )
-from src.domain.lookups import Lookup
+from src.domain.lookups import Lookup, LookupKind
 from src.domain.models import (
     AgentToolInvocation,
     AnalysisEvidence,
@@ -44,6 +46,8 @@ from src.domain.models import (
     RegulationInfo,
     SelectionPlan,
     SmogonStrategy,
+    TurnCheck,
+    WastedAction,
 )
 from src.domain.regulation import RegulationRoster, RegulationScope, custom_rules_notice
 from src.domain.telemetry import current_calls, llm_stage
@@ -69,6 +73,7 @@ from src.services.matchup_evaluator import MatchupEvaluator, collect_strategies
 from src.services.regulation_guard import RegulationGuard
 from src.services.answer_checks import advice_issues, correction_note, narration_issues, without_flagged
 from src.services.side_labels import side_names
+from src.services.team_change import TeamChangeAnswer, find_threat, pick_options, smogon_excerpts
 from src.services.review_answer import review_answer
 from src.services.review_facts import build_review_catalog
 from src.services.turning_point import find_turning_point
@@ -93,6 +98,9 @@ class GroundTruthAssembler:
         guard: RegulationGuard | None = None,
         prefetch_enabled: bool = True,
         dex: DexCatalog | None = None,
+        counters_source: CountersSource | None = None,
+        analysis_source: SmogonAnalysisSource | None = None,
+        reference_formats: Sequence[str] = (),
     ) -> None:
         self._meta = meta_provider
         self._strategy = strategy_provider
@@ -104,6 +112,9 @@ class GroundTruthAssembler:
         self._guard = guard or RegulationGuard(None)
         self.prefetch_enabled = prefetch_enabled
         self._lookups = LookupAnswers(calc_engine, dex, default_gen) if dex is not None else None
+        self._counters = counters_source
+        self._analyses = analysis_source
+        self._reference_formats = tuple(reference_formats)
 
     # -- regulation ---------------------------------------------------------- #
 
@@ -224,7 +235,8 @@ class GroundTruthAssembler:
                 request.question, game_state, turn_checks, turning_point=turning_point, wasted=wasted_actions,
                 synergies=ally_synergies, reads=protect_reads,
             ) if mode in REVIEW_MODES else None,
-            lookup_answer=self._lookups.answer(lookup, game_state, meta_context)
+            lookup_answer=self._lookup_answer(lookup, game_state, meta_context, turn_checks, wasted_actions,
+                                              data_format, roster)
             if self._lookups and lookup and mode is ExplanationMode.BO1_LOOKUP else None,
         )
         evidence_ready(evidence)
@@ -244,6 +256,30 @@ class GroundTruthAssembler:
                              rationale="Every cross-side matchup: this answer is written by code and does not use a "
                                        "model's matchup choice.")
 
+    def _lookup_answer(
+        self, lookup: Lookup, game_state: GameState, meta: MetaContext, checks: Sequence[TurnCheck],
+        wasted: Sequence[WastedAction], data_format: str, roster: RegulationRoster,
+    ) -> str:
+        assert self._lookups is not None
+        if lookup.kind is not LookupKind.TEAM_CHANGE:
+            return self._lookups.answer(lookup, game_state, meta)
+        player = lookup.pokemon[0][0]
+        threat = find_threat(game_state, player)
+        counters, source = (self._counters.get_counters(threat.species, metagame=data_format)
+                            if threat is not None and self._counters is not None else ([], ""))
+        team = [mon.species for side in game_state.sides if side.player == player for mon in side.team]
+        options = pick_options(counters, threat.species, team, roster.allows) if threat is not None else []
+        extra = [name for name in (*(c.species for c in options), *([threat.species] if threat else []))
+                 if name not in meta.pokemon_stats]
+        if extra:  # the options are not in this game, so their usual sets come from the usage data too
+            more = self._load_meta(extra, data_format, game_state.rating, roster)
+            meta = meta.model_copy(update={"pokemon_stats": {**meta.pokemon_stats, **more.pokemon_stats}})
+        # Only the option's own analysis: the threat's analysis names other Pokemon mostly as its teammates.
+        pairs = [(c.species, threat.species) for c in options] if threat else []
+        excerpts = smogon_excerpts(self._analyses, self._reference_formats, pairs)
+        return TeamChangeAnswer(self._lookups, self._lookups.calc_gen).render(
+            player, game_state, meta, wasted, threat, options, source, excerpts)
+
     def _lookup(self, question: str, game_state: GameState) -> Lookup | None:
         """The question as a lookup. None when there is no match, a Pokemon is not legal or the engine is unavailable."""
         if self._lookups is None:
@@ -254,13 +290,13 @@ class GroundTruthAssembler:
             lookup = parse_lookup(question, game_state, mentioned, self._lookups.known_items(game_state.format_id))
         except CalcEngineError:
             return None
-        if lookup is None or any(name not in in_game and not roster.allows(name) for _, name in lookup.pokemon):
+        if lookup is None or any(name and name not in in_game and not roster.allows(name) for _, name in lookup.pokemon):
             return None
         return lookup
 
     def _lookup_species(self, lookup: Lookup) -> list[str]:
         """The species asked about and their legal Megas, which the usage data lists on their own."""
-        species = [name for _, name in lookup.pokemon]
+        species = [name for _, name in lookup.pokemon if name]
         legal = self._guard.legal_display_names(self._roster().legal)
         return [*species, *(name for name in legal if any(name.startswith(f"{base}-Mega") for base in species))]
 

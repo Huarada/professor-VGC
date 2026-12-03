@@ -13,7 +13,7 @@ from typing import Any, Sequence
 
 from src.adapters.chaos.chaos_repository import ChaosRepository, ChaosRepositoryLike
 from src.domain.exceptions import ConfigurationError
-from src.domain.models import MetaContext, PokemonMetaSummary, StatSpread
+from src.domain.models import CounterStat, MetaContext, PokemonMetaSummary, StatSpread
 from src.domain.regulation import Regulation, RegulationRoster, with_mega_bases
 
 _EV_MULTIPLIER = 8
@@ -164,6 +164,30 @@ class ChaosAdapter:
         if not mon_data:
             return None
         return self._summarize(mon_data, f"{file.metagame}@{file.cutoff}", count)
+
+    def get_counters(self, species: str, *, metagame: str | None = None) -> tuple[list[CounterStat], str]:
+        """The "Checks and Counters" table from the highest rating tier of this format that has it (ADR-133).
+
+        The top tier of a regulation often has no table (too few battles per pair), so lower tiers of the same format
+        are read; other regulations never are.
+        """
+        meta = self._repo.resolve_metagame(metagame)
+        for file, suffix in self._repo.lookup_chain(meta, other_regulations=False):
+            table = (self._repo.mon_data(file, species) or {}).get("Checks and Counters") or {}
+            counters = [counter for name, value in table.items() if (counter := self._counter(name, value)) is not None]
+            if counters:
+                return counters, f"{file.metagame}@{file.cutoff}{suffix}"
+        return [], ""
+
+    @staticmethod
+    def _counter(name: str, value: Any) -> CounterStat | None:
+        """One entry, stored as {"n", "p", "d"} or as Smogon's [n, p, d] list; None when malformed."""
+        n, p, d = (value.get("n"), value.get("p"), value.get("d")) if isinstance(value, dict) else (
+            value if isinstance(value, (list, tuple)) and len(value) == 3 else (None, None, None))
+        try:
+            return CounterStat(species=name, encounters=float(n), win_share=float(p), deviation=float(d))  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            return None
 
     def build_match_context(
         self,

@@ -68,6 +68,9 @@ class Settings(BaseSettings):
     # --- Official Smogon data via @pkmn/smogon (needs network) ----------- #
     use_smogon_dex: bool = False
     smogon_dex_timeout_seconds: float = 30.0
+    # Smogon has no analyses for Champions; team-change answers quote these older VGC formats, labelled (ADR-133).
+    smogon_reference_formats: tuple[str, ...] = (
+        "gen9vgc2025regj", "gen9vgc2025regi", "gen9vgc2024regh", "gen9vgc2024regg", "gen9vgc2024regf")
 
     # --- Semantic retrieval over Smogon prose (needs use_smogon_dex; ADR-027)
     use_semantic_strategy: bool = False

@@ -49,6 +49,7 @@ from src.domain.interfaces import (
     AnalysisPipeline,
     Bo3AnalysisPipeline,
     ConversationMemory,
+    CountersSource,
     EmbeddingProvider,
     LLMProvider,
     ProgressReporter,
@@ -302,6 +303,9 @@ class Container:
             guard=RegulationGuard(calc, self._settings.calc_gen),
             prefetch_enabled=self._settings.bo3_prefetch_context,
             dex=calc,
+            counters_source=chaos if isinstance(chaos, CountersSource) else None,
+            analysis_source=self.smogon_dex(),
+            reference_formats=self._settings.smogon_reference_formats,
         )
 
     def build_native_pipeline(

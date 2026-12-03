@@ -18,11 +18,12 @@ _TOLERANCE = 1.5  # pp, rounding of the logged percents
 _MIN_GAP = 3.0
 
 
-def _percent(raw: str) -> float | None:
-    """The numerator of a "77/100" HP; None for any other scale (absolute HP is not a percent)."""
+def logged_percent(raw: str) -> float | None:
+    """The numerator of a "77/100" HP; None for any other scale (absolute HP is not a percent). The log may add an HP
+    colour letter at the 50% and 20% boundaries ("50/100g", "20/100y"; ADR-066): it was read as no HP (ADR-133)."""
     numerator, _, denominator = raw.split()[0].partition("/") if raw.strip() else ("", "", "")
     try:
-        return float(numerator) if denominator == "100" else None
+        return float(numerator) if denominator.rstrip("gyr") == "100" else None
     except ValueError:
         return None
 
@@ -38,7 +39,7 @@ def remaining_hp_as_damage_issues(answer: str, game_state: GameState) -> list[st
     hits: dict[str, list[tuple[str, float, float]]] = {}
     for event in outcome.events:
         for hit in event.hits:
-            before, after = _percent(hit.hp_before_raw), hit.hp_after
+            before, after = logged_percent(hit.hp_before_raw), hit.hp_after
             if before is not None and after is not None:
                 hits.setdefault(hit.species, []).append((hit.player, after, before - after))
     holder, species = alternation(list(who)), alternation(list(owners))

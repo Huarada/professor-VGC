@@ -143,3 +143,79 @@ def _matchup(audit: Audit, answer: str) -> None:
     _expect(audit, "matchup winner", given == expected, f"{result[0]} (the figures give {expected})")
     if stated[2] and stated[2].startswith("wins"):
         _expect(audit, "matchup claims a winner", expected == (stated[1], "knockout") and answer.count("damage roll") == 1, result[0])
+
+
+# -- team change (ADR-133) ------------------------------------------------------------- #
+
+_DECIDED = re.compile(r"\*\*What decided the game:\*\* (Player [AB])'s (.+?) made (\d+) of the (\d+) knockouts against "
+                      r"(Player [AB]) \(")
+_ROW = re.compile(r"^\| (?!Pokemon |---)(.+?) \| (\d+) \| ([\d.]+)% \| (\d+) \| (\d+) \|", re.M)
+_OPTION = re.compile(r"^- \*\*(.+?)\*\*: beat (.+?) in ([\d.]+)% of about (\d+) weighted encounters", re.M)
+_SOURCE = re.compile(r"in the usage data\*\* \((\w+)@(\d+)")
+
+
+def audit_team_change(battle: Battle, answer: str, usage_dir: Path) -> Audit:
+    """The knockout count, each Pokemon's moves, damage and knockouts from the raw log, and each option's figures from
+    the usage file the answer names. The engine columns cannot be read from a log, so they are not checked."""
+    audit = Audit()
+    sides = {name: side for side, name in battle.names.items()}
+    untouched = re.search(r"The log shows no opposing move that hit (Player [AB])'s Pokemon", answer)
+    if untouched is not None:
+        side = sides[untouched[1]]
+        hit = any(mon.player == side and end < start for action in battle.actions if action.mon.player != side
+                  for mon, (start, end) in action.hits.items())
+        _expect(audit, "team untouched", not hit, "the log shows a hit")
+        return audit
+    decided = _DECIDED.search(answer)
+    most = re.search(r"no opposing Pokemon knocked out (Player [AB])'s Pokemon; (Player [AB])'s (.+?) hit them the most\.",
+                     answer)
+    rows = _ROW.findall(answer)
+    if (decided is None and most is None) or not rows:
+        audit.unread.append(answer)
+        return audit
+    if decided is not None:
+        owner, threat, made, lost, player = decided.groups()
+    else:
+        player, owner, threat = most.groups()  # type: ignore[union-attr]
+    side, rival = sides[player], sides[owner]
+    knocked = {(action.mon, mon) for action in battle.actions if action.mon.player == rival
+               for mon, (_, end) in action.hits.items() if mon.player == side and end == 0}
+    if decided is not None:
+        _expect(audit, "team lost", battle.lost(side) == int(lost), f"the log shows {battle.lost(side)}")
+        by_threat = sum(1 for attacker, _ in knocked if attacker.called(threat))
+        _expect(audit, "team threat knockouts", by_threat == int(made), f"the log shows {by_threat}")
+    else:
+        dealt: dict[str, float] = {}
+        for action in battle.actions:
+            if action.mon.player == rival:
+                dealt[action.mon.name] = dealt.get(action.mon.name, 0.0) + sum(
+                    start - end for mon, (start, end) in action.hits.items() if mon.player == side)
+        top = max(dealt, key=lambda name: dealt[name], default="")
+        _expect(audit, "team threat damage", not knocked and top and any(
+            mon.called(threat) for mon in battle.mons if mon.name == top), f"knocked {len(knocked)}, most {top}")
+    for species, used, dealt, kos, _ in rows:
+        mine = [action for action in battle.actions if action.mon.player == side and action.mon.called(species)]
+        hits = [(start, end) for action in mine for mon, (start, end) in action.hits.items() if mon.player != side]
+        _expect(audit, "team moves used", len(mine) == int(used), f"{species}: the log shows {len(mine)}")
+        _expect(audit, "team damage dealt", abs(sum(start - end for start, end in hits) - float(dealt)) <= max(1.0, len(hits)),
+                f"{species}: the log shows {sum(start - end for start, end in hits):g}")
+        _expect(audit, "team knockouts", sum(end == 0 for _, end in hits) == int(kos), f"{species}")
+    options = _OPTION.findall(answer)
+    source = _SOURCE.search(answer)
+    if options and source is None:
+        audit.unread.append(answer)
+        return audit
+    if source is not None:
+        data = json.loads((usage_dir / f"{source[1]}-{source[2]}.json").read_text(encoding="utf-8"))["data"]
+        brought = {name for mon in battle.mons if mon.player == side for name in mon.names}
+        for name, target, share, encounters in options:
+            # Data for a base stands in for its other formes (Sinistcha-Masterpiece), never for a Mega, as in _usage.
+            known = [target] if "-Mega" in target else ["-".join(target.split("-")[:cut]) for cut in range(target.count("-") + 1, 0, -1)]
+            block = next((entry for wanted in known for key, entry in data.items() if _id(key) == _id(wanted)), {})
+            entry = (block.get("Checks and Counters") or {}).get(name)
+            n, p = (entry["n"], entry["p"]) if isinstance(entry, dict) else (entry[0], entry[1]) if entry else (None, None)
+            _expect(audit, "team option figures", n is not None and p is not None and abs(n - int(encounters)) <= 0.5
+                    and abs(p * 100 - float(share)) <= 0.05, f"{name} against {target}: {entry}")
+            _expect(audit, "team option share", float(share) > 50, f"{name} {share}%")
+            _expect(audit, "team option new", name not in brought and target == threat, f"{name}")
+    return audit

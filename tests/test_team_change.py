@@ -1,0 +1,139 @@
+"""Code-written answers to "which Pokemon should this player change?" (ADR-133), without a model or the network."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from scripts.battle_log import read_battle
+from scripts.lookup_audit import audit_team_change
+from scripts.testbench_corpus import load_cases
+from src.adapters.chaos.chaos_adapter import ChaosAdapter
+from src.adapters.parsers.showdown_parser import ShowdownReplayParser
+from src.domain.exceptions import StrategyKnowledgeError
+from src.domain.lookups import LookupKind
+from src.domain.models import AnalysisRequest, CounterStat, SelectionPlan
+from src.services.damage_wording import logged_percent
+from src.services.lookup_questions import parse_lookup
+from src.services.review_facts import reviews_this_game
+from src.services.side_labels import side_names
+from src.services.team_change import pick_options, smogon_excerpts
+from tests.conftest import FakeDex, build_evidence
+
+_GAMES = [case for case in load_cases() if case["group"] != "series" and "refused" not in case["situations"]]
+_QUESTION = "which pokemon the loser team should change beforehand, to increase their chances of winning in the match?"
+
+
+def _state(index: int = 0) -> Any:
+    return ShowdownReplayParser().parse(_GAMES[index]["games"][0])
+
+
+@pytest.mark.parametrize("question", [
+    _QUESTION, "Which Pokemon should I bring instead of Chimecho?", "Should the loser replace Aurorus?",
+    "Who should I swap out of my team?", "Quais pokemon o perdedor deveria trocar no time?"])
+def test_a_team_change_question_is_answered_by_code_for_the_loser(question: str) -> None:
+    state = _state()
+    lookup = parse_lookup(question, state, [], [])
+    assert not reviews_this_game(question)
+    assert lookup is not None and lookup.kind is LookupKind.TEAM_CHANGE
+    loser = next(player for player in side_names(state) if player != state.outcome.winner_player)
+    assert lookup.pokemon == ((loser, ""),)
+
+
+def test_the_winner_or_a_named_player_can_be_asked_about() -> None:
+    state = _state()
+    names = side_names(state)
+    winner = state.outcome.winner_player
+    assert parse_lookup("Which Pokemon should the winner replace?", state, [], []).pokemon == ((winner, ""),)
+    other = next(player for player in names if player != winner)
+    assert parse_lookup(f"Which Pokemon should {names[winner]} replace?", state, [], []).pokemon == ((winner, ""),)
+    assert parse_lookup(f"Which Pokemon should {names[other]} replace?", state, [], []).pokemon == ((other, ""),)
+
+
+def test_coaching_questions_still_get_the_review() -> None:
+    for question in ("What should the loser change?", "What should the loser have done differently?",
+                     "Coach the losing player: what should they change in their leads and moves?"):
+        assert reviews_this_game(question), question
+
+
+def test_options_are_reliable_legal_new_and_ranked_like_smogon() -> None:
+    def counter(name: str, n: float, p: float, d: float) -> CounterStat:
+        return CounterStat(species=name, encounters=n, win_share=p, deviation=d)
+
+    counters = [counter("Sneasler", 1278, 0.56, 0.015), counter("Medicham-Mega", 25, 0.60, 0.098),  # rank by p - 4d
+                counter("Hippowdon", 12, 0.90, 0.05),  # too few encounters
+                counter("Incineroar", 300, 0.39, 0.03),  # loses more than it wins
+                counter("Kingambit", 700, 0.5004, 0.019),  # shown as 50.0%: not above half
+                counter("Floette-Mega", 300, 0.55, 0.03),  # the team already has Floette-Eternal
+                counter("Charizard-Mega-Y", 400, 0.55, 0.02),  # the team already has Charizard
+                counter("Ogerpon", 400, 0.58, 0.02),  # not legal here
+                counter("Rillaboom", 1500, 0.53, 0.013)]
+    picked = pick_options(counters, "Archaludon", ["Floette-Eternal", "Charizard", "Chimecho"],
+                          lambda name: name != "Ogerpon")
+    assert [option.species for option in picked] == ["Sneasler", "Rillaboom", "Medicham-Mega"]
+
+
+class _Analyses:
+    def __init__(self, by_format: dict[tuple[str, str], list[dict[str, Any]]]) -> None:
+        self.by_format = by_format
+        self.calls: list[tuple[str, str | None]] = []
+
+    def get_analyses_raw(self, species: str, *, metagame: str | None = None) -> list[dict[str, Any]]:
+        self.calls.append((species, metagame))
+        if species == "Broken":
+            raise StrategyKnowledgeError("unavailable")
+        return self.by_format.get((species, metagame or ""), [])
+
+
+def test_smogon_is_quoted_as_written_only_when_it_names_the_other_pokemon() -> None:
+    source = _Analyses({
+        ("Sneasler", "old-b"): [{"overview": "<p>Sneasler threatens Pokemon such as <b>Incineroar</b> and Archaludon, "
+                                             "Pokemon that Rillaboom struggles to break through.</p>"}],
+        ("Sneasler", "old-a"): [{"overview": "<p>Sneasler is fast and hits hard.</p>"}],
+        ("Archaludon", "old-a"): [{"sets": [{"description": "Archaludon fears nothing at all in this format."}]}]})
+    found = smogon_excerpts(source, ["old-a", "old-b"], [("Sneasler", "Archaludon"), ("Archaludon", "Sneasler"),
+                                                        ("Broken", "Archaludon")])
+    assert found == {("Sneasler", "Archaludon"): (
+        "old-b", "Sneasler threatens Pokemon such as Incineroar and Archaludon, Pokemon that Rillaboom struggles to "
+                 "break through.")}
+    assert smogon_excerpts(None, ["old-a"], [("Sneasler", "Archaludon")]) == {}
+
+
+def test_hp_with_a_colour_letter_is_still_a_percent() -> None:
+    """ADR-133: "50/100g" was read as no HP, so hits at the 50% and 20% boundaries were left out of every count."""
+    assert (logged_percent("50/100g"), logged_percent("20/100y"), logged_percent("77/100"), logged_percent("150/300")) == (
+        50.0, 20.0, 77.0, None)
+
+
+def test_counters_come_from_the_highest_tier_that_has_them(tmp_path: Path) -> None:
+    """The top tier of a regulation usually has no Checks and Counters table; a lower tier of the same format does."""
+    def tier(cutoff: int, counters: dict[str, Any]) -> None:
+        mon = {"Abilities": {"Stamina": 10.0}, "Items": {"Leftovers": 10.0}, "Moves": {"Flash Cannon": 10.0},
+               "Checks and Counters": counters}
+        (tmp_path / f"gen9championsvgc2026regmc-{cutoff}.json").write_text(json.dumps(
+            {"info": {"metagame": "gen9championsvgc2026regmc", "cutoff": cutoff}, "data": {"Archaludon": mon}}),
+            encoding="utf-8")
+
+    tier(1760, {})
+    tier(1500, {"Sneasler": {"n": 97.2, "p": 0.56, "d": 0.05}, "Bad": "not a counter"})
+    counters, source = ChaosAdapter(tmp_path).get_counters("Archaludon", metagame="gen9championsvgc2026regmc")
+    assert [(c.species, c.encounters, c.win_share) for c in counters] == [("Sneasler", 97.2, 0.56)]
+    assert source.startswith("gen9championsvgc2026regmc@1500")
+
+
+@pytest.mark.parametrize("case", _GAMES, ids=lambda case: case["id"])
+def test_every_stored_game_gets_a_team_change_answer_the_log_confirms(case: dict[str, Any], sample_chaos_path: Path) -> None:
+    (game,) = case["games"]
+    request = AnalysisRequest(session_id=case["id"], replay_json=game, question=_QUESTION)
+    assembler = build_evidence(sample_chaos_path, dex=FakeDex())
+    state = assembler.prepare(ShowdownReplayParser(), request)
+    evidence = assembler.assemble(request=request, game_state=state, selection=SelectionPlan(), history=[])
+    if state.outcome is None or not state.outcome.winner_player:
+        assert evidence.lookup_answer is None  # no loser to plan for
+        return
+    assert evidence.lookup_answer is not None and evidence.lookup_answer.startswith("### Which Pokemon")
+    audit = audit_team_change(read_battle(str(game["log"])), evidence.lookup_answer, sample_chaos_path.parent)
+    assert audit.unread == [] and audit.problems == [] and sum(audit.checked.values()) > 0
