@@ -63,6 +63,27 @@ class LookupAnswers:
         self._dex = dex
         self._default_gen = default_gen
 
+    @property
+    def calc(self) -> CalcEngineAdapter:
+        return self._calc
+
+    def calc_gen(self, format_id: str) -> int:
+        return self._gen(format_id)
+
+    def best_move(self, attacker: PokemonSet, defender: PokemonSet, meta: MetaContext, gen: int) -> tuple[str, DamageResult] | None:
+        """The reliable move with the highest minimum damage (see ``_best_move``), for other code-written answers."""
+        return self._best_move(attacker, defender, meta, gen)
+
+    def moves_first(self, first: PokemonSet, second: PokemonSet, gen: int) -> str:
+        """The species that moves first with same-priority moves; "" when the engine cannot say or they tie."""
+        found = self._faster(("1", first.species), ("2", second.species), {("1", first.species): first, ("2", second.species): second}, gen)
+        return found[0][1] if found else ""
+
+    @staticmethod
+    def hit_count(result: DamageResult | None) -> tuple[float, float]:
+        """Fewest and most hits to knock out from full HP (see ``_hit_count``)."""
+        return LookupAnswers._hit_count(result)
+
     def known_items(self, format_id: str) -> list[str]:
         """Items this format has, and items from the main games, so a missing one is named instead of ignored."""
         return [*self._dex.dex_names(9, "items"), *self._dex.dex_names(self._gen(format_id), "items")]

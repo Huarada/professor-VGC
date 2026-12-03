@@ -397,6 +397,24 @@ class PokemonMetaSummary(BaseModel):
         return not (self.top_abilities or self.top_items or self.top_moves)
 
 
+class CounterStat(BaseModel):
+    """One "Checks and Counters" entry of the usage data: how often ``species`` beat the Pokemon it was listed under,
+    in the encounters where one of them was knocked out or forced out (ADR-133)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    species: str
+    encounters: float = Field(ge=0.0)
+    """Weighted by the players' ratings, so not a whole number of battles."""
+    win_share: float = Field(ge=0.0, le=1.0)
+    deviation: float = Field(ge=0.0)
+
+    @property
+    def score(self) -> float:
+        """Smogon's own ranking for this table: the share minus four deviations, so small samples rank low."""
+        return self.win_share - 4 * self.deviation
+
+
 class MetaContext(BaseModel):
     """Metagame context for the prompts: ``pokemon_stats`` = ideal (highest)
     tier, ``current_tier_stats`` = the match's own rating bracket."""

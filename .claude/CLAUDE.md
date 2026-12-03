@@ -845,7 +845,10 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   against its data. Prompt, input and validation all read it; never infer the mode from other fields or fix it
   when building a pipeline. The agent addendum is shared, so never put a mode's output contract in it.
 - **Lookups (BO1, ADR-105):** `parse_lookup` accepts an item, one-on-one or usage question only if it understands all
-  of it; any extra condition goes to free text. `LookupAnswers` writes the whole answer from the log, engine and usage
+  of it; any extra condition goes to free text. A team-change question ("which Pokemon should X replace") is a
+  `TEAM_CHANGE` lookup written by `services/team_change.py` (ADR-133): log counts come from the events, never from the
+  engine's checks; options come from Checks and Counters ranked by p - 4d; Smogon is quoted verbatim, labelled with its
+  older format, fetched by code, never a model tool; `scripts/lookup_audit.audit_team_change` re-reads every figure. `LookupAnswers` writes the whole answer from the log, engine and usage
   data, with no explanation call. Never compare an assumed item with the new one. Only name a one-on-one winner when
   the faster one surely knocks out the other before it acts; longer exchanges never have a winner. Usage shows what is
   common, not best. `scripts/lookup_audit.py` must never import `src`. It cannot judge a conclusion, so read every

@@ -8466,3 +8466,84 @@ little, which opposing Pokemon decided the game, and which legal options resist 
 
 ### Files touched
 `src/services/review_facts.py`, `scripts/review_audit.py`, `tests/test_review_facts.py`, `tests/test_review_audit.py`.
+
+## ADR-133 — A code-written answer to "which Pokemon should I replace?", with Smogon quotes
+
+Status: accepted (2026-12-03). The user asked for it after ADR-132 sent team-building questions out of the review. They
+suggested calling the Smogon wiki through tool calling to support the "why" and the suggested swaps, even at some cost in
+time.
+
+### Why not the model with a Smogon tool
+The free-text answer to this question (ADR-132) suggested a fast Pokemon "while still supporting Trick Room". A model that
+calls a Smogon tool still chooses what to say. The user also wants answers to stay deterministic. So code calls the Smogon
+lookup, the same source the agent tool uses, and code writes the answer. The model is not called at all.
+
+### What the answer contains (new `LookupKind.TEAM_CHANGE`, `services/team_change.py`)
+1. **What decided the game.** The opposing Pokemon with the most knockouts against the player, then the most damage.
+   Megas and other formes count under their team entry.
+2. **A table of the player's Pokemon.** From the log: moves used, damage dealt, knockouts and moves with no effect. From
+   the engine: each one's best hit into that Pokemon, that Pokemon's best hit back, and who moves first.
+3. **Which of them lose one on one.** The threat needs fewer hits, or as many while moving first. The answer says damage
+   does not show support moves, so it never says which Pokemon "did least".
+4. **Options.** They come from the usage data's Checks and Counters table for the threat:
+   - ranked by Smogon's own score, p − 4d, so small samples rank low;
+   - at least 20 weighted encounters and more than 50.0% won;
+   - legal in the regulation, and not already on the team (Megas and formes included).
+
+   Each option gets an engine one-on-one. The top rating tier usually has no table, so `ChaosAdapter.get_counters` reads
+   the highest tier of the same format that has one (a new `CountersSource` port). Other regulations are never read.
+5. **Smogon quotes.** Smogon has no analyses for Champions. So the answer quotes, word for word, the first sentence of the
+   option's own analysis that names the threat. It takes the first format that has one, among the Scarlet/Violet VGC
+   formats in `smogon_reference_formats`, and labels it with that format. The footer says it is a different game and that
+   the quotes are not checked. Quotes come only from the option's own analysis; one from the threat's analysis named the
+   option as a teammate ("Sneasler can also threaten Fairy-types"). A new `SmogonAnalysisSource` port fetches them; it
+   is the existing dex adapter.
+
+The player is the one the question names, else the winner when it asks about the winner, else the loser. With no
+winner, there is no lookup.
+
+### Independent audit and bugs it found
+`scripts/lookup_audit.audit_team_change` never imports `src`. It re-reads every figure from the raw log and the usage
+files: the knockout count, each Pokemon's moves, damage and knockouts, and each option's encounters and share. It also
+checks that each option is new and above 50%, and confirms the "never hit" and "hit them the most" cases. Run with the
+real engine on all 196 stored games: from 400 problems to 0, and 0 unread. Along the way it found:
+- **Weighted encounters.** Checks and Counters `n` is rating-weighted (97.16), not a count. The answer truncated it to
+  "97 encounters" and rounded 50.5% to "50%". It now says "about 97 weighted encounters" and gives one decimal.
+- **The engine's checks skip targets it cannot calculate** (a Vivillon-Garden knockout was missing). Damage and
+  knockouts are now read from the log's events.
+- **HP colour letters (pre-existing bug).** The log adds a colour letter at the 50% and 20% boundaries ("50/100g").
+  `damage_wording._percent`, now `logged_percent`, returned no HP for those hits, so the "remaining HP written as damage"
+  check skipped them too. Fixed at the source.
+- **Formes and Megas.** Aegislash-Blade was not mapped to Aegislash. Floette-Mega was offered to a team with
+  Floette-Eternal.
+- **Wrong wording.** "Its knockouts came from…" appeared for a threat with no knockouts.
+- **Judgments the data cannot support.** A first "did the least" line named a support Pokemon (Whimsicott, 0% damage)
+  and was replaced by the one-on-one rule. Options that won 39% were shown as beating the threat.
+
+### Time
+Measured warm, with code only and no model: 0.5 s median and 0.7 s p90 per answer. The first Smogon lookup of a format
+costs about 1.2 s, and later ones are cached.
+
+### Validation
+`tests/test_team_change.py` (208 tests, no network) covers:
+- question routing and player choice;
+- option filtering;
+- quoting;
+- the HP colour letter;
+- the counters tier;
+- every stored game's answer, audited.
+
+Checked in the React app on an anonymized game and on the user's game (OpenAI selected, no model call made). The answer's
+table scrolls sideways inside the card.
+
+### Limits
+- Checks and Counters ignores the rest of each team.
+- The engine uses common sets at full HP with no field.
+- The app does not judge roles or synergy, and the answer says so.
+- A quoted sentence names the threat but may not be about beating it.
+- Smogon text describes another game.
+
+### Files touched
+`src/domain/{lookups,models,interfaces}.py`, `src/config.py`, `src/adapters/chaos/chaos_adapter.py`,
+`src/services/{team_change,lookup_questions,lookup_answers,review_facts,ground_truth,container,damage_wording}.py`,
+`scripts/lookup_audit.py`, `tests/test_team_change.py`, README, `.claude/CLAUDE.md`.

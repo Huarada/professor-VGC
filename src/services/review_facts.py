@@ -82,9 +82,10 @@ _REVIEWS_GAME = re.compile(
 _BEYOND_GAME = re.compile(
     r"\bwhat if\b|\bhypothetical|\be se\b|\b(?:items?|nature|evs?|ivs?|spreads?|movesets?|teammates?|usage|meta|metagame|"
     r"tiers?|builds?|natureza|equipe)\b|\bsets?\b(?!\s+up)|\b(?:team (?:building|changes?)|improve (?:my|the|this) team)\b"
-    r"|^\s*(?:does|do|can|will|would)\b.*\b(?:beat|survive|live|outspeed|outspeeds|[1-4o]hko|ko)\b"
-    # Changing the team itself is team building, not a review of the plays (ADR-132).
-    r"|\b(?:replace|swap(?:ped)? out|substitut\w*|beforehand|before the (?:game|match)|trocar no time|mudar o time)\b"
+    r"|^\s*(?:does|do|can|will|would)\b.*\b(?:beat|survive|live|outspeed|outspeeds|[1-4o]hko|ko)\b", re.I)
+# Changing the team itself is team building, not a review of the plays (ADR-132); code answers it (ADR-133).
+_TEAM_CHANGE = re.compile(
+    r"\b(?:replace|swap(?:ped)? out|substitut\w*|beforehand|before the (?:game|match)|trocar no time|mudar o time)\b"
     r"|\b(?:which|what) pok[eé]mon\b.{0,60}\b(?:change|replace|swap|bring)\b|\bbring\b.{0,40}\binstead\b", re.I)
 _BOTH_PLAYERS = re.compile(r"\bboth\b|\beach player\b|\bambos\b|\bcada jogador", re.I)
 _ASKS_LEADS = re.compile(r"\bleads?\b|\bleading\b|\babertura", re.I)
@@ -92,7 +93,13 @@ _ASKS_LEADS = re.compile(r"\bleads?\b|\bleading\b|\babertura", re.I)
 
 def reviews_this_game(question: str) -> bool:
     """False only for a question clearly about something else: a hypothetical, a matchup, sets or the metagame."""
-    return bool(asks_turning_point(question) or _REVIEWS_GAME.search(question) or not _BEYOND_GAME.search(question))
+    return bool(asks_turning_point(question) or _REVIEWS_GAME.search(question)
+                or not (_BEYOND_GAME.search(question) or asks_team_change(question)))
+
+
+def asks_team_change(question: str) -> bool:
+    """A question about which Pokemon to put on the team instead (ADR-133)."""
+    return bool(_TEAM_CHANGE.search(question))
 
 
 def has_recorded_battle(game_state: GameState) -> bool:

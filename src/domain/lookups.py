@@ -14,6 +14,8 @@ class LookupKind(str, Enum):
     """How two Pokemon compare one on one."""
     USAGE = "usage"
     """What one Pokemon usually runs."""
+    TEAM_CHANGE = "team_change"
+    """Which Pokemon a player could change before the next game (ADR-133); ``pokemon`` holds (player, "")."""
 
 
 class Lookup(BaseModel):

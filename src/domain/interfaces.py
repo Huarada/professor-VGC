@@ -27,6 +27,7 @@ from src.domain.models import (
     AnalysisRequest,
     AnalysisResult,
     CalcRequest,
+    CounterStat,
     ChatMessage,
     DamageResult,
     GameState,
@@ -158,6 +159,25 @@ class CalcEngineAdapter(Protocol):
 
     def close(self) -> None:
         """Release any long-lived engine resources (subprocess, sockets)."""
+        ...
+
+
+@runtime_checkable
+class CountersSource(Protocol):
+    """The usage data's "Checks and Counters" table (ADR-133)."""
+
+    def get_counters(self, species: str, *, metagame: str | None = None) -> tuple[list[CounterStat], str]:
+        """Every listed counter of ``species`` from the highest rating tier of the format that has the table, and that
+        tier's label; ``([], "")`` when no tier has it."""
+        ...
+
+
+@runtime_checkable
+class SmogonAnalysisSource(Protocol):
+    """Smogon's official written analyses for one format (ADR-133)."""
+
+    def get_analyses_raw(self, species: str, *, metagame: str | None = None) -> list[dict[str, Any]]:
+        """The analyses for exactly that format; empty when Smogon has none."""
         ...
 
 

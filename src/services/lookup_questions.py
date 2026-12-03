@@ -12,6 +12,7 @@ from collections.abc import Iterable, Sequence
 from src.domain.lookups import Lookup, LookupKind
 from src.domain.models import GameState
 from src.domain.names import to_id
+from src.services.review_facts import asks_team_change
 from src.services.side_labels import side_names
 
 _TOPIC = r"(?:items?|moves?|movesets?|abilit(?:y|ies)|sets?|builds?)"
@@ -46,6 +47,9 @@ def parse_lookup(
         player = next((player for player, name in names.items() if name.casefold() == owner), "")
         return player, species[result[f"mon{tag}"].casefold()]
 
+    if asks_team_change(question):
+        player = _team_change_player(question, game_state, names)
+        return Lookup(kind=LookupKind.TEAM_CHANGE, pokemon=((player, ""),)) if player else None
     by_item = {to_id(name): name for name in items}
     if by_item:
         any_item = "|".join(re.escape(name) for name in sorted(by_item.values(), key=len, reverse=True))
@@ -65,3 +69,19 @@ def parse_lookup(
         rf"(?:which|what) {_TOPICS} (?:is|are) {_POPULAR} (?:for|on) {mon('')}{_WHERE}",
         rf"what(?:['’]s| is| are) {_POPULAR} {_TOPICS} (?:for|on) {mon('')}{_WHERE}")
     return Lookup(kind=LookupKind.USAGE, pokemon=(found_mon(asked, ""),)) if asked is not None else None
+
+
+_WINNER = re.compile(r"\b(?:winner|winning (?:player|team|side)|won|vencedor)\b", re.I)
+
+
+def _team_change_player(question: str, game_state: GameState, names: dict[str, str]) -> str:
+    """The player the question names, else the winner if it asks about the winner, else the loser; "" with no winner."""
+    named = [player for player, name in names.items() if re.search(rf"(?<!\w){re.escape(name)}(?!\w)", question, re.I)]
+    if len(named) == 1:
+        return named[0]
+    winner = game_state.outcome.winner_player if game_state.outcome else None
+    if not winner:
+        return ""
+    if _WINNER.search(question):
+        return winner
+    return next((player for player in names if player != winner), "")
