@@ -29,6 +29,7 @@ from src.services.side_labels import side_names
 from src.services.turning_point import asks_turning_point
 
 _BIG_HIT_PERCENT = 40.0
+_ROLL_TOLERANCE = 1.0  # Showdown shows whole percents
 _SPEED_REASONS = {
     "Tailwind": "The log shows the turns it was up. Tailwind doubles the Speed of that side's Pokemon.",
     "Trick Room": "The log shows the turns it was up. Under Trick Room, slower Pokemon move first within the same priority.",
@@ -81,7 +82,10 @@ _REVIEWS_GAME = re.compile(
 _BEYOND_GAME = re.compile(
     r"\bwhat if\b|\bhypothetical|\be se\b|\b(?:items?|nature|evs?|ivs?|spreads?|movesets?|teammates?|usage|meta|metagame|"
     r"tiers?|builds?|natureza|equipe)\b|\bsets?\b(?!\s+up)|\b(?:team (?:building|changes?)|improve (?:my|the|this) team)\b"
-    r"|^\s*(?:does|do|can|will|would)\b.*\b(?:beat|survive|live|outspeed|outspeeds|[1-4o]hko|ko)\b", re.I)
+    r"|^\s*(?:does|do|can|will|would)\b.*\b(?:beat|survive|live|outspeed|outspeeds|[1-4o]hko|ko)\b"
+    # Changing the team itself is team building, not a review of the plays (ADR-132).
+    r"|\b(?:replace|swap(?:ped)? out|substitut\w*|beforehand|before the (?:game|match)|trocar no time|mudar o time)\b"
+    r"|\b(?:which|what) pok[eé]mon\b.{0,60}\b(?:change|replace|swap|bring)\b|\bbring\b.{0,40}\binstead\b", re.I)
 _BOTH_PLAYERS = re.compile(r"\bboth\b|\beach player\b|\bambos\b|\bcada jogador", re.I)
 _ASKS_LEADS = re.compile(r"\bleads?\b|\bleading\b|\babertura", re.I)
 
@@ -208,9 +212,57 @@ class _Game:
             return None
         told = [text for damage in hits if (text := self._hit_text(damage, event.actor_player))]
         text = f"{self._label(event.actor_player, event.actor)} used {event.move}: {'; '.join(told)}."
-        reason = (f"It was a knockout. By the end of turn {event.turn}, {self._losses(event.turn)} Pokemon." if kos
-                  else f"One action took {biggest:g}% of an opponent's HP.")
+        if kos:  # what the fact does not already say: how sure the knockout was, and what it changed (ADR-132)
+            named = len(kos) > 1
+            reason = " ".join(filter(None, [*(self._ko_roll(damage, named) for damage in kos),
+                                            self._position(event.turn, event.actor_player)]))
+        else:
+            main = max(against, key=lambda damage: damage.actual_damage_percent or 0.0)
+            reason = self._hit_roll(main) or f"One action took {biggest:g}% of an opponent's HP."
         return 1000.0 * len(kos) + biggest, self._fact("key_plays", event.actor_player, event.turn, text, reason)
+
+    @staticmethod
+    def _ko_roll(damage: TurnDamageCheck, named: bool) -> str:
+        """How sure the knockout was by the engine: every roll, some rolls, or more damage than projected."""
+        low, high, hp = damage.projected_min_percent, damage.projected_max_percent, damage.target_hp_before_percent
+        on = f" on {damage.target}" if named else ""
+        if not high or hp is None:
+            return f"The engine had no projection for the knockout{on}."
+        stake = f"The engine projected {low:g}-{high:g}%{on} against {hp:g}% HP:"
+        if low >= hp:
+            return f"{stake} every roll knocks it out."
+        if high >= hp:
+            return f"{stake} only some rolls knock it out."
+        return f"{stake} it took more damage than projected for the assumed sets."
+
+    @staticmethod
+    def _hit_roll(damage: TurnDamageCheck) -> str:
+        """Whether a big hit matched the engine's range for the assumed sets."""
+        low, high, dealt = damage.projected_min_percent, damage.projected_max_percent, damage.actual_damage_percent
+        if not high or dealt is None:
+            return ""
+        verdict = ("more than projected for the assumed sets" if dealt > high + _ROLL_TOLERANCE
+                   else "less than projected for the assumed sets" if dealt < low - _ROLL_TOLERANCE
+                   else "within the projection")
+        return f"The engine projected {low:g}-{high:g}% for {damage.target}: {dealt:g}% is {verdict}."
+
+    def _position(self, turn: int, actor_player: str) -> str:
+        """Only what the knockout changed: the lead, a tie, or the last Pokemon left. A count alone says nothing new."""
+        opponent = next((player for player in self.names if player != actor_player), None)
+        if opponent is None:
+            return ""
+        def lost(player: str, until: int) -> int:
+            return sum(ko.player == player and ko.turn <= until for ko in self.outcome.kos)
+        before = lost(opponent, turn - 1) - lost(actor_player, turn - 1)
+        mine, theirs = lost(actor_player, turn), lost(opponent, turn)
+        left = len(self.state.brought_by_player().get(opponent, [])) - theirs
+        if left == 1:
+            return f"{self.names[opponent]} had one Pokemon left."
+        if theirs > mine and before <= 0:
+            return f"It put {self.names[actor_player]} ahead on knockouts, {theirs}-{mine}."
+        if theirs == mine and before < 0:
+            return f"It evened the knockouts at {theirs}-{mine}."
+        return ""
 
     def _hit_text(self, damage: TurnDamageCheck, actor_player: str) -> str:
         target = self._label(damage.target_player, damage.target)
