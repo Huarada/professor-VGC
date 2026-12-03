@@ -8704,3 +8704,60 @@ effect is a problem. New wrong versions that the tests must catch:
 ### Files touched
 `src/domain/review_facts.py`, `src/services/{review_facts,review_answer}.py`, `scripts/review_audit.py`,
 `tests/test_review_audit.py`, `.claude/CLAUDE.md`.
+
+## ADR-137 — BO3 advice for the next game, from the earlier games only
+
+Status: accepted (2026-12-03). Asked by the user as item P6:
+- compare the leads, choices and reveals of earlier games to suggest an adaptation for the next game, using only what
+  the player would know by then;
+- describe observed changes without stating the opponent's intent as fact;
+- prove with tests that swap the games and add information revealed later that no advice uses future data.
+
+### Context
+The series summary (ADR-114) printed each game's leads and Pokemon brought, plus one whole-series "Plan for X next
+time" fact. Nothing compared one game with the one before it. Nothing was advice before a game: the only series advice
+used every game, including the last.
+
+### Decision
+- **Changes in each game's line.** After game 1, each game line ends with "Changes since game N-1:". It lists each
+  player whose lead differs from the game before ("led A and C instead of A and B") and the Pokemon a player brought for
+  the first time. It only states what happened and gives no reason for it.
+- **Advice before each game.** For each advised player and each game N from 2 on, `before_game` builds facts from
+  `evidence.games[:N-1]` and `states[:N-1]` only:
+  - "Plan for X's Y." when that opposing Pokemon made at least two of this player's knockouts in games 1 to N-1, with
+    each knockout listed;
+  - "Plan a lead against X's A and B." when the opponent led the same pair in every one of games 1 to N-1.
+  
+  Each has the effect "It uses only games 1-(N-1); later games are left out, and the opponent can bring or lead
+  differently". They are printed under "Before game N", a new `BEFORE_GAME` turn value (-1), and the model only picks
+  their ids, as before.
+- **Audit.** `scripts/series_audit.py` (still no `src` import):
+  - rebuilds each before-game fact and its effect from the logs of games 1 to N-1 only;
+  - checks every listed change, and that no change is left out.
+
+### Tests that prove no future data is used
+- On the 11 stored three-game series:
+  - the advice before game 2 is the same with and without game 3;
+  - the advice before game 3 is the same when game 3 is replaced by another game.
+- With games 1 and 2 swapped, the advice before the second game is checked by the auditor against the old game 2's log
+  alone.
+- A deliberate leak, building from games 1 to N instead of 1 to N-1, failed 40 tests.
+- Wrong versions caught: an invented "brought for the first time", a change left out, a span that includes game N, an
+  effect naming the wrong span, and a fact moved to a later game.
+
+### Result
+- 18 stored series: 47 game lines with 28 "Changes since" clauses, and 85 before-game facts (41 threats, 44 leads).
+  0 problems and 0 unread.
+- In the React app, a stored three-game series (anonymized, OpenAI) showed the changes in each game line and a "Before
+  game 2" plan, with its effect.
+
+### Consequences
+- A repeated lead or a threat is an observation, not a prediction. The effect says that the opponent can choose
+  differently, and nothing says why they changed.
+- The advice names what to plan for, not how: it does not pick a counter-lead or a set. ADR-133's team-change answer
+  does that for BO1 only.
+- One earlier game is enough for a lead fact before game 2. It may be weak evidence; it is labelled "in game 1".
+
+### Files touched
+`src/domain/review_facts.py`, `src/services/{series_facts,review_answer}.py`, `scripts/series_audit.py`,
+`tests/{test_series_facts,test_bo3_parallel_reviews}.py`, `.claude/CLAUDE.md`.

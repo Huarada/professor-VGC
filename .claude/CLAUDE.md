@@ -796,7 +796,8 @@ Series-local evidence retrieval follows ADR-064: fresh SeriesEvidenceIndex per a
 
 BO3 answers are written by code (ADR-112, ADR-114). Each game gets the BO1 review catalog. The series summary
 (`series_facts.build_series_catalog`) adds the score, each game's leads and Pokemon brought, and the opposing Pokemon
-that made the most knockouts across the games; game facts keep their game, and a player is named, never p1/p2, because
+that made the most knockouts across the games; each game line lists what changed since the game before, and
+"Before game N" advice is built from games 1 to N-1 only (ADR-137, tested by swapping games); game facts keep their game, and a player is named, never p1/p2, because
 sides swap between games. The model only returns fact ids. Code prints the required findings of the verified claim plan
 (ADR-065) after the facts. `scripts/series_audit.py` checks every series fact against the logs and must never import
 `src`; add a format there, with a wrong version the tests catch, whenever a series fact is added or reworded.

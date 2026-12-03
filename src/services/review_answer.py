@@ -8,7 +8,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from src.domain.review_facts import WHOLE_GAME, FactSection, ReviewCatalog, ReviewFact
+from src.domain.review_facts import BEFORE_GAME, WHOLE_GAME, FactSection, ReviewCatalog, ReviewFact
 
 _SECTION_LIMITS: dict[FactSection, int] = {"key_plays": 3, "lost_actions": 2, "changes": 3}
 _CORRECTION = ('CORRECTION: return exactly one JSON object {"fact_ids": ["ID", ...]} with ids from review_catalog.facts, '
@@ -90,6 +90,8 @@ def _missing_players(picked: list[ReviewFact], available: list[ReviewFact]) -> l
 
 def _when(fact: ReviewFact, series: bool) -> str:
     """Where the fact happened: its turn, and its game in a series summary."""
+    if fact.game and fact.turn == BEFORE_GAME:
+        return f"Before game {fact.game}"
     if fact.game:
         return f"Game {fact.game}, {'whole game' if fact.turn == WHOLE_GAME else f'turn {fact.turn}'}"
     return "Whole series" if series else "Whole game" if fact.turn == WHOLE_GAME else f"Turn {fact.turn}"
