@@ -141,7 +141,8 @@ These are hard invariants. Do not regress them.
    other move as `summary_only` (never dropped: the model invented dropped moves, ADR-130); JSON
    sent to a model is compact. Measure such changes with `scripts/orchestrator_report.py` and
    `scripts/free_text_judge.py`. Web workers reuse one container per thread and record job
-   timing (ADR-129); measure with `scripts/web_job_timing.py`.
+   timing (ADR-129); measure with `scripts/web_job_timing.py`. At startup one job thread runs a code-written lookup on
+   `src/api/warm_up_replay.json` to pay the first job's imports and connections (ADR-134).
 6. **Metagame context covers all in-play Pokémon** (both sides), not just the
    leads or the selection focus.
 7. **Chaos rating tiers.** Use the **highest** rating cutoff (e.g. `-1760`) as the

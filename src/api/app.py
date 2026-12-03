@@ -6,6 +6,7 @@ import hashlib
 import ipaddress
 import os
 import secrets
+import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -103,6 +104,13 @@ def create_app(*, store: JobStore | None = None,
     app.router.on_shutdown.append(runner.shutdown)  # the worker threads' reused containers (ADR-129)
     app.state.runner = runner
     app.state.store = store
+    if executor is not None:
+        # One thread warms up; the pool only starts the second when the first is busy, so an early job never queues
+        # behind the warm-up, and an idle server's first job lands on the warm thread (ADR-134).
+        app.router.on_startup.append(lambda: executor.submit(runner.warm_up))
+    elif role == "worker":  # Cloud Tasks requests run on server threads, so only the process-wide imports carry over
+        app.router.on_startup.append(lambda: threading.Thread(target=runner.warm_up, kwargs={"keep": False},
+                                                              daemon=True, name="pvgc-warm-up").start())
     if executor is not None and isinstance(store, SqliteJobStore):
         for pending_id in store.recover_after_restart():
             executor.submit(runner.run, pending_id)

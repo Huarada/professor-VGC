@@ -62,8 +62,9 @@ The arrows go from before ADR-128, to ADR-128, to ADR-129.
   round fell by about a third (sequential) and by almost half (burst).
 - **Queue wait follows job time.** With two workers, a queued job waits for the jobs ahead of it. Shorter jobs made the
   median queue wait two to three times shorter.
-- **The first job after a start is still slow** (about 24 s for a review): importing ADK, LiteLLM and their pydantic
-  schemas. On Cloud Run every new instance pays this once. It is not fixed here.
+- **The first job after a start was slow** (about 24 s for a review): importing ADK, LiteLLM and their pydantic
+  schemas, then opening Firestore and the Node workers. ADR-134 runs a warm-up at startup: a first lookup sent a minute
+  after the start fell from 16-20 s to 4-7 s.
 
 ## Limits
 

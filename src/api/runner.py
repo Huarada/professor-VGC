@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import threading
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 from src.api.contracts import AnalysisInput
@@ -17,6 +18,8 @@ from src.domain.series import Bo3AnalysisRequest
 from src.services.container import Container
 
 _LOG = logging.getLogger(__name__)
+_WARM_UP_REPLAY = Path(__file__).with_name("warm_up_replay.json")  # an anonymized stored game (ADR-134)
+_WARM_UP_SESSION = "warm-up"  # owner cookies are random 43-character tokens, so this never names a real visitor
 
 
 class AnalysisRunner:
@@ -49,6 +52,25 @@ class AnalysisRunner:
             with self._lock:
                 self._containers.remove(container)
             container.shutdown()
+
+    def warm_up(self, *, keep: bool = True) -> None:
+        """Pay a new process's first-job costs before a visitor waits for them (ADR-134).
+
+        One code-written lookup (no model call) imports the model SDKs and opens the Firestore channel, the Node
+        workers and the Smogon worker. ``keep`` leaves this thread's container ready for its jobs."""
+        try:
+            container = self._container()
+            request = AnalysisRequest(session_id=_WARM_UP_SESSION, question="Which Pokemon should the loser replace?",
+                                      replay_raw_text=_WARM_UP_REPLAY.read_text(encoding="utf-8"))
+            try:
+                container.build_pipeline(request.provider).analyze(request)
+            finally:
+                container.memory().clear(_WARM_UP_SESSION)
+        except Exception:  # noqa: BLE001 - a failed warm-up only means the first job pays the cost itself
+            _LOG.warning("Warm-up failed; the first job will start cold.", exc_info=True)
+            keep = False
+        if not keep:
+            self._discard()
 
     def shutdown(self) -> None:
         """Release every worker thread's container (Node subprocesses, Firestore channels)."""
