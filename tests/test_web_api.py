@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
 from src.adapters.memory.sqlite_conversation_memory import SqliteConversationMemory
@@ -170,6 +171,59 @@ def test_bo3_preview_survives_provider_failure(tmp_path: Path) -> None:
         assert finding["range_reductions"]["atk"]["reduction_percent"] == 90.9
         assert preview["inference"]["damage_citations"][0]["move"] == "Dragon Claw"
         assert client.get(f"/api/v1/analyses/{job_id}/result").status_code == 202
+
+
+def test_a_job_reports_its_queue_wait_and_run_time(tmp_path: Path) -> None:
+    """ADR-129: queue wait, time to verified evidence and worker time, from both stores' timestamps."""
+    from datetime import datetime, timezone
+
+    from src.api.jobs import job_timing
+
+    app = _app(tmp_path)
+    with TestClient(app) as client:
+        job_id = client.post("/api/v1/analyses", json=_body("bo3"), headers={"Idempotency-Key": "timed-001"}).json()["id"]
+        assert client.get(f"/api/v1/analyses/{job_id}").json()["timing"]["queued_seconds"] is None  # not started yet
+        app.state.runner.run(job_id)
+        timing = client.get(f"/api/v1/analyses/{job_id}").json()["timing"]
+    assert 0 <= timing["preview_seconds"] <= timing["run_seconds"]
+    assert timing["total_seconds"] == pytest.approx(timing["queued_seconds"] + timing["run_seconds"], abs=0.02)
+    start = datetime(2026, 12, 2, 12, 0, 0, tzinfo=timezone.utc)  # Firestore returns datetimes
+    cloud = {"created_at": start, "started_at": start.replace(second=7), "finished_at": start.replace(second=37)}
+    assert job_timing(cloud) == {"queued_seconds": 7.0, "preview_seconds": None, "run_seconds": 30.0, "total_seconds": 37.0}
+
+
+def test_a_worker_reuses_its_container_until_a_job_fails(tmp_path: Path) -> None:
+    """ADR-129: a fresh container cost ~10 s per job; a failed job must not hand a broken one to the next."""
+    made: list[Any] = []
+
+    class _Counted(_Container):
+        closed = False
+
+        def __init__(self) -> None:
+            made.append(self)
+
+        def shutdown(self) -> None:
+            self.closed = True
+
+    _Container.quota = _Quota()
+    app = create_app(store=SqliteJobStore(tmp_path / "jobs.sqlite3"), container_factory=_Counted, background=False)
+
+    client = TestClient(app)  # no context manager: leaving one runs the app's shutdown, which closes containers
+
+    def analyse(key: str, mode: str = "bo1") -> None:
+        app.state.runner.run(client.post("/api/v1/analyses", json=_body(mode), headers={"Idempotency-Key": key}).json()["id"])
+
+    analyse("reuse-001")
+    analyse("reuse-002")
+    assert sum(not c.closed for c in made) == 1  # one live container served both jobs (submit's are closed)
+    _Container.fail_explanation = True
+    analyse("reuse-003", "bo3")
+    _Container.fail_explanation = False
+    assert all(c.closed for c in made)  # the failed job discarded it
+    analyse("reuse-004")
+    assert sum(not c.closed for c in made) == 1
+    app.state.runner.shutdown()
+    assert all(c.closed for c in made)
 
 
 def test_invalid_input_does_not_consume_quota(tmp_path: Path) -> None:

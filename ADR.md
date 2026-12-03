@@ -8264,3 +8264,61 @@ OpenAI SDK are still invisible (ADR-127).
 ### Files touched
 `src/services/{ground_truth,explanation,adk_orchestrator,langchain_orchestrator,analysis_service}.py`,
 `scripts/orchestrator_report.py`, `docs/validation/orchestrators/`, `ADR.md` and tests.
+
+## ADR-129 — Web job timing, and one reused container per worker
+
+Status: accepted (2026-12-02). Asked by the user: measure the queue wait of web jobs (left unmeasured in ADR-127/128) and
+check whether ADR-128's speed-up is real for a user of the web version.
+
+### What was missing
+Web jobs (`src/api`) had no timestamps: nothing could say how long a job waited for a worker or ran. The testbench measures
+the pipeline alone, not the job around it.
+
+### Decisions
+1. **Timestamps on every job.** Both stores record `created_at`, `started_at` (claimed by a worker), `preview_at` (first
+   verified BO3 evidence) and `finished_at` (complete or failed, including the restart and lost-lease failures). SQLite adds
+   the columns on start-up if they are missing; Firestore stores datetimes. `job_timing()` turns them into queue, preview,
+   worker and total seconds. The status response carries them as `timing`, and the runner logs one line per job (seconds
+   only, no content), so Cloud Run logs give production queue times.
+2. **`scripts/web_job_timing.py`.** Starts the real local API (two workers, real pipeline, OpenAI, local Chaos dumps),
+   submits anonymized corpus games from one browser session each and polls them. It runs a sequential round (no queue) and
+   a burst round (15 jobs on two workers). The rounds use different games, so a reused container cannot answer from a
+   cache. Times are taken on the client, so the same script runs on older commits.
+3. **One container per worker thread, reused.** A first measurement found web BO1 jobs taking 8-17 s when the testbench
+   took about 2 s. A profile of one lookup (no model call) on a fresh container showed:
+   - 4.9 s loading the Chaos tiers;
+   - 2.2 s starting the Node dex worker and its strategy search;
+   - about 1.5 s starting the calculator.
+
+   With a reused container the same lookup took 0.8 s. `AnalysisRunner` now keeps one container per worker thread
+   (`threading.local`) and uses it for one job at a time. That is the reuse the Streamlit app already makes of a session's
+   container, so no container is shared between threads. A job that fails discards its container, so the next job starts
+   clean. The app's shutdown closes all of them.
+
+### Measurement bug found and fixed
+The first timing run used the same games in both rounds. With a reused container the burst round's series reached their
+verified evidence in 4 s instead of 32 s, because the container had cached the same games. That run was discarded. The
+script now gives each round different games (checked: no shared case id), and all three commits were measured again.
+
+### Result (same script and games; median seconds; one run per commit)
+| | before ADR-128 | ADR-128 | ADR-129 |
+|---|---|---|---|
+| Sequential, worker time: review / lookup / free text / series | 9.7 / 9.2 / 17.0 / 46.2 | 9.4 / 8.2 / 15.9 / 43.3 | 3.1 / 2.1 / 13.1 / 37.2 |
+| Sequential round, 15 jobs | 290.8 s | 275.1 s | 186.2 s |
+| Burst, queue wait: review / lookup / free text / series | 26.6 / 38.8 / 44.5 / 116.9 | 19.1 / 26.1 / 33.1 / 80.4 | 7.9 / 10.0 / 11.2 / 39.7 |
+| Burst round, 15 jobs | 178.8 s | 171.9 s | 98.9 s |
+
+The report is in `docs/validation/web-jobs/`.
+
+### Consequences
+- ADR-128 was real but small on the web, about 5% of the sequential round. The container built for each job hid it.
+- ADR-129 cuts a BO1 review or lookup from about 9 s to 2-3 s, and the burst round by 45%. Queue waits fall by the same
+  ratio, because a queued job waits for the jobs ahead of it.
+- The first job of a new process still pays about 24 s of imports (ADK, LiteLLM, pydantic schemas). Cloud Run pays this
+  on every new instance. It is not addressed here.
+- One run per commit on one machine with real OpenAI latency, so 1-2 s differences are noise. Cloud Tasks, Firestore and
+  Storage were not measured, and production reads Chaos from Firestore, not from local dumps.
+
+### Files touched
+`src/api/{jobs,cloud_jobs,runner,app}.py`, `scripts/web_job_timing.py`, `docs/validation/web-jobs/`,
+`tests/test_web_api.py`.

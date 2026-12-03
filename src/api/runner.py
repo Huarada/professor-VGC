@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import logging
+import threading
 from collections.abc import Callable
 from typing import Any
 
 from src.api.contracts import AnalysisInput
-from src.api.jobs import JobStore
+from src.api.jobs import JobStore, job_timing
 from src.api.projection import bo1_view, bo3_view, preview_view
 from src.domain.bo3_inference.models import InferenceOptions
 from src.domain.exceptions import ProfessorVGCError
@@ -19,9 +20,42 @@ _LOG = logging.getLogger(__name__)
 
 
 class AnalysisRunner:
+    """Runs jobs on the calling thread with that thread's container (ADR-129).
+
+    A fresh container per job spent about 10 s before any analysis (Chaos tiers, the Node calculator and dex workers),
+    so each worker thread keeps one and reuses it, one job at a time: the sequential reuse the Streamlit app already
+    makes of a session's container. A job that fails discards it, so the next job starts clean."""
+
     def __init__(self, store: JobStore, container_factory: Callable[[], Container] = Container) -> None:
         self.store = store
         self.container_factory = container_factory
+        self._local = threading.local()
+        self._lock = threading.Lock()
+        self._containers: list[Container] = []
+
+    def _container(self) -> Container:
+        container: Container | None = getattr(self._local, "container", None)
+        if container is None:
+            container = self.container_factory()
+            self._local.container = container
+            with self._lock:
+                self._containers.append(container)
+        return container
+
+    def _discard(self) -> None:
+        container: Container | None = getattr(self._local, "container", None)
+        self._local.container = None
+        if container is not None:
+            with self._lock:
+                self._containers.remove(container)
+            container.shutdown()
+
+    def shutdown(self) -> None:
+        """Release every worker thread's container (Node subprocesses, Firestore channels)."""
+        with self._lock:
+            containers, self._containers = self._containers, []
+        for container in containers:
+            container.shutdown()
 
     def run(self, job_id: str) -> None:
         if not self.store.claim(job_id):
@@ -30,9 +64,8 @@ class AnalysisRunner:
         if job is None:
             return
         inputs = AnalysisInput.model_validate(self.store.read_payload(job_id))
-        container: Container | None = None
         try:
-            container = self.container_factory()
+            container = self._container()
             if inputs.mode == "bo1":
                 self.store.update(job_id, stage="reviewing", detail="Checking the replay and damage evidence")
                 bo1_request = AnalysisRequest(session_id=job["owner"], replay_raw_text=inputs.replay,
@@ -74,11 +107,13 @@ class AnalysisRunner:
                 self.store.update(job_id, state="complete", stage="complete", detail="Series analysis ready",
                                   result=bo3_view(bo3_result, replays))
         except ProfessorVGCError as exc:
+            self._discard()
             self.store.update(job_id, state="failed", stage="failed", detail="Analysis failed", error=str(exc))
         except Exception:  # noqa: BLE001 - persist unexpected job failure and keep verified preview
+            self._discard()
             _LOG.exception("Analysis job %s failed", job_id)
             self.store.update(job_id, state="failed", stage="failed", detail="Analysis failed",
                               error="Analysis failed unexpectedly. Verified evidence, if available, remains below.")
         finally:
-            if container is not None:
-                container.shutdown()
+            # One line per job for the queue-time report and Cloud Run logs (ADR-129): seconds only, no content.
+            _LOG.info("Analysis job %s mode=%s timing=%s", job_id, inputs.mode, job_timing(self.store.get(job_id) or {}))
