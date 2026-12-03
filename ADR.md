@@ -8761,3 +8761,59 @@ used every game, including the last.
 ### Files touched
 `src/domain/review_facts.py`, `src/services/{series_facts,review_answer}.py`, `scripts/series_audit.py`,
 `tests/{test_series_facts,test_bo3_parallel_reviews}.py`, `.claude/CLAUDE.md`.
+
+## ADR-138 — The team-change answer shows status moves and the rest of the opposing team
+
+Status: accepted (2026-12-03). Asked by the user as item P7:
+- refine the team-change lookup (ADR-133) to weigh an option against the four Pokemon brought and support roles, not
+  only one on one;
+- keep quotes from other formats clearly labelled;
+- never call a support Pokemon useless for dealing little damage, and never present a one-on-one edge as a sure way
+  to improve the team.
+
+### Context
+ADR-133's answer compared each option with the threat only. It said that the Pokemon losing one on one "are the places
+where a replacement that handles it would help most", which reads as a verdict. Its only note on support was a general
+sentence. The footer already said that a replacement gives up what the replaced Pokemon did, and the Smogon quotes
+were already labelled with their format.
+
+### Decision
+- The table has a new "Status moves" column. It lists the status moves (the Protect family left out) and the speed
+  control moves each Pokemon used, from the log, with each move classified by the engine's move data. A first version
+  called the column "Support moves". In the React app it listed Swords Dance, a boost to the user, so it was renamed.
+- "Lose one on one" no longer calls those Pokemon the places to replace. It now says that losing one on one does not
+  make a Pokemon the one to replace, names the status moves of the Pokemon that lose ("moves whose value damage does
+  not measure"), and says the app does not judge which Pokemon did least for the team.
+- Each option is also compared one on one with every other Pokemon the opponent brought: it beats, loses to, or neither
+  surely against each. The options header says that beating one Pokemon is not a guarantee that the team does better.
+- The Smogon labelling is unchanged.
+
+`scripts/lookup_audit.audit_team_change` adds these checks:
+- each listed status move was used by that Pokemon;
+- each option's "Against the others" line names every other Pokemon the opponent brought, once each;
+- the "not a guarantee" sentence is there when options are shown;
+- the answer never says "useless", "did (the) least" outside the app's own disclaimer, or "will win" or "will improve".
+
+A test feeds a wrong version of each check, and the auditor catches all of them.
+
+### Result (no model calls)
+- 196 stored games (test engine, sample usage data): 767 rows checked, 0 problems. That data has no Checks and Counters
+  entries, so no options appear there.
+- The 30 BO1 reference games (development data) with the real engine and Firestore:
+  - 30 answers, with 55 options compared with the rest of the opposing team;
+  - 16 answers name status moves of the Pokemon that lose one on one;
+  - 0 problems in the new checks.
+  - The option figures could not be checked locally: Firestore holds the VGC usage data, but the local Reg M-B file is
+    singles data (`gen9championsbssregmb`, see CLAUDE.md §12) and there is no local Reg M-C file. The figures check
+    is still tested on its own data.
+- In the React app: the "Status moves" column, and the note naming Banette's Swords Dance and Incineroar's Helping Hand.
+
+### Consequences
+- The rest-of-team comparison is still one on one, at full HP with no field effects. It does not model doubles
+  positioning, partners or roles such as redirection.
+- Damaging support moves such as Fake Out are not listed as status moves, because the engine classifies them as
+  attacks.
+- The app still does not choose which Pokemon to replace.
+
+### Files touched
+`src/services/team_change.py`, `scripts/lookup_audit.py`, `tests/test_team_change.py`, `.claude/CLAUDE.md`.
