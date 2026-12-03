@@ -8322,3 +8322,64 @@ The report is in `docs/validation/web-jobs/`.
 ### Files touched
 `src/api/{jobs,cloud_jobs,runner,app}.py`, `scripts/web_job_timing.py`, `docs/validation/web-jobs/`,
 `tests/test_web_api.py`.
+
+## ADR-130 — A claim-by-claim judge for free text, and summary-only turns
+
+Status: accepted (2026-12-02). Asked by the user: run a judge on the free-text answers if it makes sense for the
+architecture. ADR-128 had said "no judge was run on free text".
+
+### Where the judge lives
+`scripts/free_text_judge.py` is testbench tooling. It reads `coaching_testbench` JSON reports and calls a stronger model
+(gpt-4o, temperature 0, OpenAI key only) than the one that answers (gpt-4o-mini). The product does not call it, because a
+model checking a model at run time would add cost and latency without a guarantee. The product's guarantees stay in code.
+The existing 1-5 rubric judge was not reused, because a score cannot say which sentence is wrong.
+
+### How it judges
+- **Full evidence.** For each free-text answer, the judge rebuilds the whole-game trusted context from the anonymized
+  replay, with no model call: every turn's checks, the result and the usage data. That is the context before ADR-128, so
+  the judge can see what a trimmed context left out.
+- **Claim by claim.** It lists each factual claim about the game and marks it supported, contradicted or unsupported.
+  Advice and hypotheticals are not claims. "Partly supported" counts as unsupported.
+- **Validated before use.** A copy of each answer gets one planted false claim: a Pokemon that never fainted "was knocked
+  out on turn 1". A judge that misses it would make "no contradictions" meaningless. Each contradiction it reports on a
+  real answer is listed in full for a person to check.
+
+### Results (16 free-text answers per version, ADK, sample corpus)
+| | before ADR-128 | ADR-128 | with summary-only turns |
+|---|---|---|---|
+| Planted false claims caught | 15/15 (45/45 for all three) | | |
+| Claims checked | 118 | 121 | 131 |
+| Contradicted | 3 (2.5%) | 4 (3.3%) | 1 (0.8%) |
+| Unsupported | 18.6% | 14.9% | 21.4% |
+| Answers with a contradiction | 3 | 3 | 1 |
+
+A first pass over all six runs (three backends, before and after ADR-128) agreed: contradictions in 2 of 45 answers before
+and 5 of 46 after. It lost 11 answers to unusable replies (the "partly supported" label), which is now mapped.
+
+### Bug found: ADR-128 dropped turns the model then invented
+Two contradictions after ADR-128 traced to the trimmed context:
+- an answer gave Gliscor "Tailwind and Protect" when it used Toxic: the full context has 4 of Gliscor's turns, the trimmed
+  one had 1;
+- an answer called a failed Parting Shot a safe pivot: that turn's check had been dropped.
+
+The deterministic text checks saw neither. This was the risk ADR-128 named.
+**Fix:** every move stays in `turn_by_turn_checks`, in order. Turns the question does not need are reduced to who used
+what on whom and what the log recorded, marked `summary_only`, and the prompt says to cite no engine figures for them. The
+prompt's promise that the list is exhaustive is true again.
+**Cost:** BO1 tokens per answer went from 4,336 to 4,690 (+8%), and the cost per 160 answers from $0.111 to $0.120. That is
+still 37% below the cost before ADR-128. Median time stayed 1.8 s, and quality was unchanged (0 fact problems, needs met
+142/144; `docs/validation/orchestrators/2026-12-02-sample-summary-only.md`).
+
+### Consequences
+- The judge's sensitivity to a planted knockout is high: 45 of 45.
+- The other contradictions are game-knowledge or reading errors (a score written as 2-4, Bug Buzz called a spread move,
+  a team member credited to the wrong player) that no context choice explains.
+- With 16 answers per version the differences are not statistically significant. The judge shows that the cause is gone,
+  not that the rate is now lower.
+- The judge rarely says the metagame questions are fully answered ("yes" in 0-1 of 16). One game cannot show a metagame,
+  and the answers say so.
+
+### Files touched
+`scripts/free_text_judge.py`, `src/services/explanation.py`, `src/adapters/llm/prompts/explanation_system.txt`,
+`docs/validation/free-text-judge/`, `docs/validation/orchestrators/2026-12-02-sample-summary-only.md`,
+`tests/test_free_text_judge.py`, `tests/test_llm_telemetry.py`, README (speed and cost), CLAUDE.md, `docs/validation-evidence.md`.

@@ -62,6 +62,9 @@ You are given, as trusted context:
   Pokemon actually used, its projected damage vs the logged result, and that turn's
   field-aware speed order. Use these to judge, turn by turn, whether a play hit as
   intended, was a misplay, or got unlucky.
+  An entry marked summary_only keeps only what was used, on whom, and what the
+  log recorded: its engine figures were left out because the question does not
+  need them, so cite no projected damage or speed for that move.
   Every figure in an entry is computed under the battle state AT THAT MOVE, which
   its 'conditions' list names (weather, terrain, Tailwind, Trick Room, Reflect/
   Light Screen/Aurora Veil, Helping Hand): the status, held item (a consumed or

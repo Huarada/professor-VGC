@@ -113,6 +113,13 @@ faithfully; cite the real-game table above for correctness.
 
 </details>
 
+### Free text, claim by claim (ADR-130)
+
+gpt-4o checked every factual claim in the 16 free-text answers against the whole game's evidence. It caught 45 of 45
+planted false claims. Contradicted claims were 3/118 before ADR-128, 4/121 after it, and 1/131 with summary-only turns.
+The sample is too small for a significant difference. Reports: [free-text-judge](validation/free-text-judge/). Web job
+times: [web-jobs](validation/web-jobs/README.md) (ADR-129).
+
 ### Reproduce
 
 ```bash

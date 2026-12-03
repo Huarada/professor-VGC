@@ -124,3 +124,17 @@ def test_free_text_gets_the_turns_its_question_needs():
     assert turns("What if Kingambit had held a Black Glasses?") == [2, 3, 4]
     assert turns("Was Charizard the right lead?") == [2, 3, 4]  # a Mega is found by its base name
     assert turns("What about turn 5?") == [2, 3, 5]
+
+
+def test_moves_a_question_does_not_need_stay_as_a_summary():
+    """ADR-130: dropping them let the model invent moves (a Gliscor 'with Tailwind and Protect' that used Toxic)."""
+    from src.domain.models import TurnCheck, TurnDamageCheck
+    from src.services.explanation import _summary_only
+
+    check = TurnCheck(turn=2, actor="Gliscor", actor_player="p1", move="Toxic", effects=["poisoned"],
+                      damage_checks=[TurnDamageCheck(target="Sinistcha", target_player="p2", actual_result="poisoned",
+                                                     projected_min_percent=10.0, description="engine text")])
+    assert _summary_only(check) == {"turn": 2, "actor": "Gliscor", "actor_player": "p1", "move": "Toxic",
+                                    "effects": ["poisoned"], "summary_only": True,
+                                    "damage_checks": [{"target": "Sinistcha", "target_player": "p2",
+                                                       "actual_result": "poisoned"}]}

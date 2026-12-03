@@ -55,6 +55,13 @@ printed fact against the raw log in the tests and the testbench.
 Limits: ranges narrow slowly (about two points of one stat per extra hit) and are never a confirmed spread; strategic
 quality is not proven by these numbers. Full evidence: [validation](docs/validation-evidence.md).
 
+## Speed and cost
+
+On the web version (two workers, gpt-4o-mini), a BO1 review or lookup takes about 2-3 s and a free-text answer about
+13 s. A BO3 series takes about 37 s. When 15 analyses arrive at once, the median wait for a worker is 8-11 s for BO1 and
+40 s for BO3. A BO1 answer costs about $0.0008. Measured on 2026-12-02: [job timing](docs/validation/web-jobs/README.md)
+([ADR-129](ADR.md)). Free text was checked claim by claim by a stronger model: 1 contradicted claim in 131 ([ADR-130](ADR.md)).
+
 ## Run locally
 
 Python 3.10+ and Node.js 20+. In PowerShell, from the repository root:
