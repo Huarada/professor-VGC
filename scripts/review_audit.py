@@ -149,6 +149,8 @@ class _Auditor:
         if not self.expect("play move", bool(used)):
             return
         biggest = 0.0
+        knocked: dict[str, float] = {}  # opponents knocked out -> HP before the hit, from the log
+        hit_hp: dict[str, float] = {}  # opponents hit -> damage the log shows
         for part in told.split("; "):
             hit = re.fullmatch(rf"{_OWNED}( \(its own partner\))? "
                                r"(?:was knocked out(?: from ([\d.]+)% HP)?|lost ([\d.]+)% HP|(blocked it))", part)
@@ -165,18 +167,71 @@ class _Auditor:
                 damage = [round(start - end, 1) for start, end in seen]
                 self.expect("play damage", any(self.near(d, float(lost)) for d in damage), f"the log shows {damage}")
                 biggest = max(biggest, 0.0 if partner else float(lost))
+                if not partner:
+                    hit_hp[target] = float(lost)
             else:
                 ok = any(end == 0 and (before is None or self.near(start, float(before))) for start, end in seen)
                 self.expect("play knockout", ok, f"the log shows {seen}")
-        if "knockout" in reason:
-            self.expect("play knockout reason", any(
-                end == 0 and mon.player != a.mon.player for a in used for mon, (_, end) in a.hits.items()))
-            stated = re.search(r"By the end of turn (\d+)", reason)
-            self.expect("play reason turn", stated is not None and int(stated[1]) == turn)
-            self.losses(reason, turn)
-        else:
-            share = re.fullmatch(r"One action took ([\d.]+)% of an opponent's HP\.", reason)
-            self.expect("play reason share", share is not None and float(share[1]) == biggest)
+                if not partner:
+                    knocked[target] = next((start for start, end in seen if end == 0), -1.0)
+        self._play_reason(reason, turn, owner, knocked, hit_hp, biggest)
+
+    def _play_reason(self, reason: str, turn: int, owner: str, knocked: dict[str, float], hit_hp: dict[str, float],
+                     biggest: float) -> None:
+        """ADR-132: a knockout says how sure the engine was and what it changed; a big hit, whether it matched the
+        engine. Engine ranges are only checked for consistency with the log's HP."""
+        side = self.sides[owner]
+        rival = next(s for s in self.battle.names if s != side)
+        rival_name = self.battle.names[rival]
+        for sentence in re.split(r"(?<=\.) (?=The engine|It |Player [AB] had|One action)", reason):  # not "Mr. Rime"
+            ko = re.fullmatch(rf"The engine projected {_RANGE}(?: on (.+?))? against ([\d.]+)% HP: "
+                              r"(every roll knocks it out|only some rolls knock it out|"
+                              r"it took more damage than projected for the assumed sets)\.", sentence)
+            if ko and knocked:
+                low, high, name, hp, verdict = float(ko[1]), float(ko[2]), ko[3], float(ko[4]), ko[5]
+                start = knocked.get(name) if name else next(iter(knocked.values()))
+                self.expect("play knockout hp", start is not None and self.near(start, hp), f"the log shows {start}")
+                fits = {"every roll knocks it out": low >= hp,
+                        "only some rolls knock it out": low < hp <= high}.get(verdict, high < hp)
+                self.expect("play knockout roll", fits, f"{low}-{high} vs {hp}")
+                continue
+            if knocked and re.fullmatch(r"The engine had no projection for the knockout(?: on .+?)?\.", sentence):
+                continue
+            ahead = re.fullmatch(r"It put (Player [AB]) ahead on knockouts, (\d+)-(\d+)\.", sentence)
+            if ahead and knocked:
+                theirs, mine = self.battle.lost(rival, turn), self.battle.lost(side, turn)
+                was = self.battle.lost(rival, turn - 1) - self.battle.lost(side, turn - 1)
+                self.expect("play lead", ahead[1] == owner and (int(ahead[2]), int(ahead[3])) == (theirs, mine)
+                            and theirs > mine and was <= 0, f"the log shows {theirs}-{mine}, before {was:+d}")
+                continue
+            even = re.fullmatch(r"It evened the knockouts at (\d+)-(\d+)\.", sentence)
+            if even and knocked:
+                theirs, mine = self.battle.lost(rival, turn), self.battle.lost(side, turn)
+                was = self.battle.lost(rival, turn - 1) - self.battle.lost(side, turn - 1)
+                self.expect("play tie", (int(even[1]), int(even[2])) == (theirs, mine) and theirs == mine and was < 0)
+                continue
+            last = re.fullmatch(r"(Player [AB]) had one Pokemon left\.", sentence)
+            if last and knocked:
+                brought = sum(mon.player == rival for mon in self.battle.mons)
+                self.expect("play last pokemon", last[1] == rival_name and brought - self.battle.lost(rival, turn) == 1,
+                            f"brought {brought}, lost {self.battle.lost(rival, turn)}")
+                continue
+            roll = re.fullmatch(rf"The engine projected {_RANGE} for (.+?): ([\d.]+)% is "
+                                r"(more than projected for the assumed sets|less than projected for the assumed sets|"
+                                r"within the projection)\.", sentence)
+            if roll and not knocked:
+                low, high, name, dealt, verdict = float(roll[1]), float(roll[2]), roll[3], float(roll[4]), roll[5]
+                self.expect("play hit damage", name in hit_hp and self.near(hit_hp[name], dealt), f"{hit_hp}")
+                fits = {"more than projected for the assumed sets": dealt > high + _HP_TOLERANCE,
+                        "less than projected for the assumed sets": dealt < low - _HP_TOLERANCE}.get(
+                    verdict, low - _HP_TOLERANCE <= dealt <= high + _HP_TOLERANCE)
+                self.expect("play hit roll", fits, f"{dealt} vs {low}-{high}")
+                continue
+            share = re.fullmatch(r"One action took ([\d.]+)% of an opponent's HP\.", sentence)
+            if share and not knocked:
+                self.expect("play reason share", float(share[1]) == biggest)
+                continue
+            self.out.unread.append(f"{self.fact} [{sentence}]")
 
     @staticmethod
     def _blocked(action: Action, mon: Mon | None) -> bool:

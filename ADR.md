@@ -8423,3 +8423,46 @@ use anonymized games. "Run locally" now starts the React app.
 ### Files touched
 `src/api/projection.py`, `web/src/{App.tsx,types.ts,style.css}`, `tests/test_web_api.py`, `docs/images/`, README,
 `CONTRIBUTING.md`, `.claude/CLAUDE.md`, `.claude/skills/professorvgc-architect/SKILL.md`.
+
+## ADR-132 — Key-play reasons that add something, and team questions routed out of the review
+
+Status: accepted (2026-12-03). User feedback on a real game: the fixed review format (key plays, lost actions, what the
+loser could change) is the expected behaviour and is wanted, but:
+1. a knockout's reason was weak: "It was a knockout. By the end of turn 7, A had lost 1 and B had lost 2 Pokemon."
+   If a Pokemon fainted, the count went up; the reason repeated the fact;
+2. "which pokemon the loser team should change beforehand, to increase their chances of winning?" got the standard
+   play review, which does not answer a team-building question.
+
+### Decisions
+1. **A knockout's reason says how sure it was and what it changed.** Both parts come from code:
+   - the engine's range against the HP the target had: "The engine projected 115.1-137% against 90% HP: every roll
+     knocks it out" ("only some rolls knock it out"; "it took more damage than projected for the assumed sets"; or "the
+     engine had no projection");
+   - the position, only when the knockout changed it: who it put ahead ("It put A ahead on knockouts, 2-1"), a tie
+     ("It evened the knockouts at 1-1"), or "B had one Pokemon left". Otherwise nothing; a plain count is not shown.
+
+   A big hit without a knockout now compares the damage with the engine ("The engine projected 40-48% for Pelipper: 49%
+   is within the projection"), with the old sentence kept only when there is no projection.
+2. **Team-building questions leave the review.** Questions that replace, swap out or substitute a Pokemon, ask which
+   Pokemon to change or bring instead, or ask what to change "beforehand" or "before the game" count as beyond the
+   recorded game (`_BEYOND_GAME`). Coaching questions ("coach", "should have", "decision") still win. Routing of the 17
+   testbench questions and of the 160 corpus questions is unchanged (112 of 160 reviews before and after); only the new
+   team-change phrasings moved.
+
+### Checks
+- The independent auditor (`scripts/review_audit.py`, which never imports `src`) reads every new sentence. It checks
+  the stated HP against the log, the roll verdict against the stated range, the lead, tie and last-Pokemon claims
+  against the log's faints, and the big-hit damage against the log. Anything else is reported as unread. It passes on
+  every stored corpus game. A bug found on the way: splitting reasons into sentences at ". " broke "Mr. Rime"; the
+  split now only cuts before a known sentence start.
+- Checked on the user's game through the React API (OpenAI). The review shows the new reasons. The team question gets
+  an answer about which Pokemon to change.
+
+### Consequences and open item
+The team-change answer is BO1 free text, which the model writes. It addresses the question but is not deterministic,
+and the app checks only some of its claims. On the user's game it suggested a fast Pokemon "while still supporting Trick
+Room". A code-written team-change lookup could answer it the way reviews are answered: which of the loser's Pokemon did
+little, which opposing Pokemon decided the game, and which legal options resist it. That is left for the user to decide.
+
+### Files touched
+`src/services/review_facts.py`, `scripts/review_audit.py`, `tests/test_review_facts.py`, `tests/test_review_audit.py`.

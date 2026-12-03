@@ -43,7 +43,8 @@ _FACTS: dict[str, tuple[str, int, str, str]] = {
     "hit": ("key_plays", 1, "Player A's Garchomp used Earthquake: Player A's Sableye (its own partner) lost 30% HP; "
             "Player B's Torkoal lost 80% HP.", "One action took 80% of an opponent's HP."),
     "knockout": ("key_plays", 2, "Player B's Torkoal used Heat Wave: Player A's Sableye was knocked out from 70% HP.",
-                 "It was a knockout. By the end of turn 2, Player A had lost 1 and Player B had lost 0 Pokemon."),
+                 "The engine projected 80-95% against 70% HP: every roll knocks it out. "
+                 "It put Player B ahead on knockouts, 1-0."),
     "block": ("key_plays", 2, "Player B's Pelipper blocked Player A's Sableye's Foul Play.",
               "The engine projected 20-30% damage and no one-hit KO. Its teammate Torkoal fainted that turn."),
     "saved": ("key_plays", 2, "Player B's Pelipper blocked Player A's Sableye's Foul Play.",
@@ -78,8 +79,9 @@ def test_a_true_fact_passes_and_is_really_checked(name: str) -> None:
     ("hit", "took 80%", "took 81%", "play reason share"),
     ("knockout", "from 70% HP", "from 100% HP", "play knockout"),
     ("knockout", "Sableye was", "Garchomp was", "play knockout"),
-    ("knockout", "Player A had lost 1", "Player A had lost 2", "loss count"),
-    ("knockout", "end of turn 2", "end of turn 3", "play reason turn"),
+    ("knockout", "80-95% against", "40-60% against", "play knockout roll"),
+    ("knockout", "against 70% HP", "against 30% HP", "play knockout hp"),
+    ("knockout", "ahead on knockouts, 1-0", "ahead on knockouts, 2-0", "play lead"),
     ("block", "Player A's Sableye's Foul Play", "Player A's Garchomp's Dragon Claw", "read block"),
     ("block", "Its teammate", "Its teammate", "read teammate"),  # Torkoal did not faint
     ("saved", "Pelipper had 100% HP. ", "", None),  # 120% can knock out from full HP, so no HP is needed

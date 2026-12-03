@@ -211,7 +211,9 @@ def test_speed_control_says_who_set_it_up_and_the_turns_it_was_up() -> None:
     assert {"speed control turns", "speed control ended"} <= {p.split(":")[0] for p in audit_review(log, wrong).problems}
 
 
-def test_key_plays_show_every_target_and_the_losses_so_far() -> None:
+def test_key_plays_show_every_target_and_what_the_knockout_changed() -> None:
+    """ADR-132: "It was a knockout. By the end of turn 1, ..." repeated the fact; the reason now says how sure the
+    knockout was and what it changed."""
     hits = {"damage_checks": [
         _damage(actual_result="fainted (KO)", target_hp_before_percent=40.0),
         TurnDamageCheck(target="Sableye", target_player="p1", actual_result="fainted (KO)", target_hp_before_percent=10.0)]}
@@ -220,7 +222,27 @@ def test_key_plays_show_every_target_and_the_losses_so_far() -> None:
     (fact,) = [fact for fact in _catalog(state, Dragon_Claw=hits).facts if fact.section == "key_plays"]
     assert fact.text == ("Ana's Garchomp used Dragon Claw: Bob's Pelipper was knocked out from 40% HP; "
                          "Ana's Sableye (its own partner) was knocked out from 10% HP.")
-    assert "By the end of turn 1, Ana had lost 1 and Bob had lost 1 Pokemon." in fact.reason
+    assert fact.reason.startswith("The engine had no projection for the knockout.")  # the helper has no range
+    assert "By the end of turn" not in fact.reason
+
+
+def test_a_knockout_reason_says_how_sure_it_was_and_who_it_put_ahead() -> None:
+    hits = {"damage_checks": [_damage(actual_result="fainted (KO)", target_hp_before_percent=90.0,
+                                      projected_min_percent=70.0, projected_max_percent=95.0)]}
+    state = _state("|turn|1", "|move|p1a: Garchomp|Dragon Claw|p2a: Pelipper", "|-damage|p2a: Pelipper|0 fnt",
+                   "|faint|p2a: Pelipper", "|turn|2")
+    (fact,) = [fact for fact in _catalog(state, Dragon_Claw=hits).facts if fact.section == "key_plays"]
+    assert fact.reason.startswith("The engine projected 70-95% against 90% HP: only some rolls knock it out.")
+    assert "It put Ana ahead on knockouts, 1-0." in fact.reason or "Bob had one Pokemon left." in fact.reason
+
+
+def test_a_big_hit_reason_compares_it_with_the_engine() -> None:
+    hits = {"damage_checks": [_damage(actual_result="->51%", actual_damage_percent=49.0,
+                                      projected_min_percent=40.0, projected_max_percent=48.0)]}
+    state = _state("|turn|1", "|move|p1a: Garchomp|Dragon Claw|p2a: Pelipper", "|-damage|p2a: Pelipper|51/100",
+                   "|turn|2")
+    (fact,) = [fact for fact in _catalog(state, Dragon_Claw=hits).facts if fact.section == "key_plays"]
+    assert fact.reason == "The engine projected 40-48% for Pelipper: 49% is within the projection."
 
 
 def test_a_blocked_knockout_says_how_much_hp_the_blocker_had() -> None:
