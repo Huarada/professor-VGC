@@ -8817,3 +8817,62 @@ A test feeds a wrong version of each check, and the auditor catches all of them.
 
 ### Files touched
 `src/services/team_change.py`, `scripts/lookup_audit.py`, `tests/test_team_change.py`, `.claude/CLAUDE.md`.
+
+## ADR-139 — A blind review of coaching answers by experienced players
+
+Status: accepted (2026-12-03). Asked by the user as item P3:
+- build a new set of games and questions, apart from the development cases;
+- compare the current answer with the deterministic reference selection;
+- have experienced players rate usefulness, feasibility and justification blind, and record each serious error on its
+  own;
+- report per question type with good and bad examples, and never claim strategic superiority from another model's
+  score.
+
+### Context
+Every quality figure so far came from audits, which check facts, and from model judges (ADR-103, ADR-118). The final
+measurement (ADR-119) did not show the model's selection to be better than the product without a model (2 to 0, with 24
+verdicts that changed with the order). Nobody who plays the game had judged the advice.
+
+### Decision
+`scripts/player_review/` builds the set, the answers, the rating page data and the report.
+- **Games.** 16 recent public games (8 Reg M-B, 8 Reg M-C).
+  - Excluded: anything in the 1,681 development replays or the frozen set, any player of a frozen game, a second game
+    by the same player, forfeits and games under 6 turns.
+  - An earlier filter also dropped every player seen in the development replays. It kept 2 games, because almost every
+    recent player appears there, so only games are now kept apart.
+  - Anonymized with `private_games`, and checked with `leaks`.
+  - The download uses a generic user agent, with no project details.
+- **Questions.** The testbench's turning, coach_loser and decisions questions, in rotation: 6, 5 and 5.
+- **Answers.** Each case gets the product's answer (gpt-4o-mini through ADK, OpenAI key only) and the reference
+  selection (`render_review(catalog, catalog.facts)`, no model). They are labelled A and B in a seeded random order,
+  and the key stays in a git-ignored file until the ratings are in.
+  - 5 of 16 pairs are identical; the page shows them once.
+  - Fact audit on all cases: 1,615 checks, 0 problems.
+- **Rating page.** A private claude.ai page:
+  - it shows each game as plain turns;
+  - raters score usefulness, feasibility and justification (1 to 5), add each serious error separately, and choose a
+    preference;
+  - each rater writes only their own document (`ratings/{self}`, write `self`), which only the owner and editors read;
+  - "Copy all my ratings" covers raters who cannot write to the store.
+- **Report.** `report.py` unblinds per question type. It gives:
+  - mean scores, preferences with a sign test, and the best and worst rated answer;
+  - every serious error on its own line, with its case, answer and rater (R1, R2, ..., never an account id).
+  
+  Its last line says that a model's rating is not used as a measure of strategic quality.
+
+### Alternatives considered
+- Asking a model to rate strategy: rejected, as the user asked. Judges were only checked against hand labels for facts
+  (ADR-103).
+- Showing the raters which answer used the model: rejected; it would no longer be blind.
+
+### Consequences
+- The ratings are not in yet: the user has to invite experienced players. The report, the examples and the errors per
+  question type come after that.
+- 16 cases and a handful of raters can show large differences and serious errors, not small effects.
+- After the report is read, this set is development data, like reference version 1.
+- A rater must be invited by e-mail as an editor or contributor to write to the store. Otherwise they send the copied
+  text.
+
+### Files touched
+`scripts/player_review/{__init__,build,answers,page,report}.py`, `docs/validation/player-review/`,
+`tests/test_player_review.py`, `.gitignore`.

@@ -1,0 +1,292 @@
+<title>Coaching Answer Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a header with the rater's profile, a strip of case chips, then the game log beside two answer columns. */
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --fg: #1b2330; --muted: #5b6676; --line: #d9dee6;
+  --accent: #2f5fb3; --accent-soft: #e6eefb; --good: #217a4b; --warn: #a15c07; --bad: #b3261e;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12161d; --panel: #1a2029; --fg: #e4e8ee; --muted: #9aa5b4; --line: #2c3542;
+  --accent: #8db0f0; --accent-soft: #22314a; --good: #6fcf97; --warn: #f2b45c; --bad: #f28b82; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12161d; --panel: #1a2029; --fg: #e4e8ee; --muted: #9aa5b4; --line: #2c3542;
+  --accent: #8db0f0; --accent-soft: #22314a; --good: #6fcf97; --warn: #f2b45c; --bad: #f28b82; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--sans); }
+.wrap { max-width: 1280px; margin: 0 auto; padding-block: 24px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 20px; }
+h1 { font-size: 1.6rem; font-weight: 600; margin: 0; text-wrap: balance; }
+h2 { font-size: 1.1rem; font-weight: 600; margin: 0; }
+h3 { font-size: 1rem; margin: 0; }
+p { margin: 0; max-width: 72ch; }
+.muted { color: var(--muted); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.intro ul { margin: 0; padding-left: 1.2em; max-width: 72ch; }
+.profile { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; }
+label.field { display: grid; gap: 4px; font-size: 0.9rem; color: var(--muted); }
+select, input[type="number"], textarea { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+textarea { width: 100%; box-sizing: border-box; min-height: 56px; resize: vertical; }
+button { font: inherit; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); padding: 6px 12px; cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--panel); font-weight: 600; }
+button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font: 500 0.85rem var(--mono); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); }
+.chip[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.chip.done::after { content: " ✓"; color: var(--good); }
+.case-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; justify-content: space-between; }
+.question { font-size: 1.05rem; font-weight: 500; }
+.grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.log { font: 0.82rem/1.5 var(--mono); max-height: 70vh; overflow: auto; display: grid; gap: 8px; }
+.log .teams { display: grid; gap: 2px; }
+.log details summary { cursor: pointer; font-weight: 500; color: var(--accent); }
+.log .line { white-space: pre-wrap; }
+.answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.answers.single { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 700px) { .answers { grid-template-columns: minmax(0, 1fr); } }
+.answer { display: grid; gap: 12px; min-width: 0; }
+.answer .md { font-size: 0.92rem; overflow-wrap: anywhere; }
+.answer .md h3 { font-size: 0.95rem; margin: 12px 0 4px; }
+.answer .md ul { padding-left: 1.1em; margin: 4px 0; }
+.answer .md p { margin: 4px 0; }
+.scale { display: grid; gap: 4px; }
+.scale .opts { display: flex; flex-wrap: wrap; gap: 4px; }
+.scale input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.scale label.opt { min-width: 2.2em; text-align: center; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.scale input:checked + label.opt { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+.scale input:focus-visible + label.opt { outline: 2px solid var(--accent); outline-offset: 2px; }
+.errors { display: grid; gap: 6px; }
+.errors ol { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; }
+.errors li { color: var(--bad); }
+.errors li button { margin-left: 8px; padding: 0 6px; font-size: 0.8rem; }
+.status { font-size: 0.9rem; }
+.status.ok { color: var(--good); } .status.warn { color: var(--warn); } .status.bad { color: var(--bad); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.export textarea { font: 0.8rem var(--mono); min-height: 120px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="panel intro">
+    <h1>Coaching Answer Review</h1>
+    <p>Each case is one Pokemon Champions VGC game and one question about it. You will see two coaching answers, A and B, in a random order. Read the game log, then rate each answer as an experienced player would. Both answers were written by the same app; you are judging which facts and advice it chose to show.</p>
+    <ul>
+      <li><strong>Useful:</strong> would this help the player play the next game better?</li>
+      <li><strong>Feasible:</strong> could the player really have made the suggested play or plan, with what they knew at that moment?</li>
+      <li><strong>Justified:</strong> does the "Why" actually support the claim or the advice?</li>
+      <li><strong>Serious error:</strong> a claim the game contradicts, or advice that was impossible or would clearly have lost. Add each one on its own, with the turn or a short quote.</li>
+    </ul>
+    <p class="muted">Please rate on your own and do not discuss the cases with other reviewers until everyone is done. About 5 minutes per case; your answers are saved per case, so you can stop and come back.</p>
+    <div class="profile">
+      <label class="field" for="experience">Competitive VGC experience
+        <select id="experience"><option value="">Choose…</option><option>Less than 1 year</option><option>1 to 3 years</option><option>More than 3 years</option></select></label>
+      <label class="field" for="level">Highest level played
+        <select id="level"><option value="">Choose…</option><option>Ladder only</option><option>Online tournaments</option><option>Regionals or higher</option></select></label>
+      <label class="field" for="rating">Best ladder rating (optional)
+        <input id="rating" type="number" min="1000" max="2500" step="1" inputmode="numeric"></label>
+    </div>
+    <p id="storage" class="status muted">Connecting to the shared store…</p>
+  </header>
+
+  <nav class="chips" id="chips" aria-label="Cases"></nav>
+
+  <main class="panel" id="case" aria-live="polite">
+    <p class="muted">Loading the cases…</p>
+  </main>
+
+  <section class="panel export">
+    <h2>Send your ratings another way</h2>
+    <p class="muted">If the page says your ratings are kept only in this browser, copy them here and send the text to the person who invited you.</p>
+    <div class="actions"><button type="button" id="copy">Copy all my ratings</button><span id="copied" class="status"></span></div>
+    <textarea id="dump" readonly aria-label="All my ratings as text" hidden></textarea>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script>
+(() => {
+  const CRITERIA = [["useful", "Useful"], ["feasible", "Feasible"], ["justified", "Justified"]];
+  const DRAFT = "pvgc-review-draft";
+  let cases = [], current = 0, store = null, docRef = null;
+  let state = { profile: {}, cases: {} };
+
+  const $ = (id) => document.getElementById(id);
+  const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const markdown = (text) => (window.marked ? window.marked.parse(escapeHtml(text)) : `<pre>${escapeHtml(text)}</pre>`);
+  const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+
+  function loadDraft() { try { const d = JSON.parse(localStorage.getItem(DRAFT) || "null"); if (d && d.cases) state = d; } catch {} }
+  function saveDraft() { try { localStorage.setItem(DRAFT, JSON.stringify(state)); } catch {} }
+  function setStatus(text, kind) { const s = $("storage"); s.textContent = text; s.className = `status ${kind}`; }
+
+  async function connect() {
+    const db = await window.claude?.use?.("db").catch?.(() => null) ?? null;
+    const user = db ? await window.claude.use("user") : null;
+    const id = user ? await user.id().catch(() => null) : null;
+    if (!db || !id) { setStatus("Your ratings are kept only in this browser. Use “Copy all my ratings” below when you finish.", "warn"); return; }
+    store = db; docRef = db.doc(`ratings/${id}`);
+    const timer = setTimeout(() => setStatus("The shared store is slow to answer; your ratings are kept in this browser meanwhile.", "warn"), 10000);
+    try {
+      const snap = await docRef.get();
+      clearTimeout(timer);
+      const saved = snap.data();
+      if (saved && saved.cases) state = { profile: saved.profile || {}, cases: { ...saved.cases, ...state.cases } };
+      setStatus("Your ratings are saved to the shared store after each case.", "ok");
+    } catch (error) {
+      clearTimeout(timer);
+      store = null; docRef = null;
+      setStatus("This link does not let you save to the shared store; your ratings are kept in this browser. Use “Copy all my ratings” below when you finish.", "warn");
+    }
+    fillProfile(); renderChips(); renderCase();
+  }
+
+  async function persist() {
+    state.updated = new Date().toISOString();
+    saveDraft();
+    if (!docRef) return "browser";
+    try { await docRef.set(JSON.parse(JSON.stringify(state))); return "store"; }
+    catch { setStatus("Saving to the shared store failed; your ratings are kept in this browser. Use “Copy all my ratings” below.", "bad"); docRef = null; return "browser"; }
+  }
+
+  function fillProfile() {
+    for (const key of ["experience", "level", "rating"]) $(key).value = state.profile[key] || "";
+  }
+  for (const key of ["experience", "level", "rating"]) {
+    $(key).addEventListener("change", () => { state.profile[key] = $(key).value; persist(); });
+  }
+
+  function renderChips() {
+    const nav = $("chips"); nav.replaceChildren();
+    cases.forEach((c, i) => {
+      const done = Boolean(state.cases[c.id]?.saved_at);
+      const chip = el("button", { type: "button", className: `chip${done ? " done" : ""}`, textContent: `Case ${i + 1}` });
+      chip.setAttribute("aria-current", String(i === current));
+      chip.setAttribute("aria-label", `Case ${i + 1}${done ? ", rated" : ""}`);
+      chip.addEventListener("click", () => { current = i; renderChips(); renderCase(); window.scrollTo({ top: 0 }); });
+      nav.append(chip);
+    });
+  }
+
+  function scale(name, label, value, onPick) {
+    const box = el("div", { className: "scale" }, el("span", { textContent: label }));
+    const opts = el("div", { className: "opts", role: "radiogroup" });
+    opts.setAttribute("aria-label", label);
+    for (let v = 1; v <= 5; v++) {
+      const id = `${name}-${v}`;
+      const input = el("input", { type: "radio", name, id, value: String(v), checked: value === v });
+      input.addEventListener("change", () => onPick(v));
+      opts.append(input, el("label", { className: "opt", htmlFor: id, textContent: String(v) }));
+    }
+    box.append(opts, el("span", { className: "muted", textContent: "1 = poor, 5 = excellent" }));
+    return box;
+  }
+
+  function answerCard(c, label, rating, heading) {
+    const card = el("section", { className: "panel answer" });
+    card.setAttribute("aria-label", heading);
+    const md = el("div", { className: "md" }); md.innerHTML = markdown(c.answers[label]);
+    card.append(el("h2", { textContent: heading }), md);
+    for (const [key, name] of CRITERIA) card.append(scale(`${c.id}-${label}-${key}`, name, rating[key], (v) => { rating[key] = v; }));
+    const errors = el("div", { className: "errors" }, el("h3", { textContent: "Serious errors" }));
+    const list = el("ol");
+    const draw = () => {
+      list.replaceChildren(...rating.errors.map((text, i) => {
+        const remove = el("button", { type: "button", textContent: "Remove" });
+        remove.setAttribute("aria-label", `Remove error ${i + 1}`);
+        remove.addEventListener("click", () => { rating.errors.splice(i, 1); draw(); });
+        return el("li", {}, el("span", { textContent: text }), remove);
+      }));
+    };
+    const box = el("textarea", { id: `${c.id}-${label}-error`, placeholder: "One error: the turn or a short quote, and what is wrong" });
+    box.setAttribute("aria-label", `New serious error in ${heading}`);
+    const add = el("button", { type: "button", textContent: "Add this error" });
+    add.addEventListener("click", () => { const t = box.value.trim(); if (t) { rating.errors.push(t); box.value = ""; draw(); } });
+    draw();
+    errors.append(list, box, el("div", { className: "actions" }, add, el("span", { className: "muted", textContent: "Leave empty if there is none." })));
+    card.append(errors);
+    return card;
+  }
+
+  function renderCase() {
+    const c = cases[current]; if (!c) return;
+    const saved = state.cases[c.id];
+    const blank = () => ({ useful: 0, feasible: 0, justified: 0, errors: [] });
+    const draft = saved ? JSON.parse(JSON.stringify(saved)) : { A: blank(), B: blank(), preference: "" };
+    const main = $("case"); main.replaceChildren();
+    main.append(el("div", { className: "case-head" },
+      el("h2", { textContent: `Case ${current + 1} of ${cases.length}` }),
+      el("span", { className: "muted", textContent: `${c.format} · question type: ${c.question_key.replace("_", " ")}` })),
+      el("p", { className: "question", textContent: c.question }));
+
+    const log = el("section", { className: "panel log" });
+    log.setAttribute("aria-label", "Game log");
+    log.append(el("h3", { textContent: "Game log" }));
+    const teams = el("div", { className: "teams" });
+    for (const [player, mons] of Object.entries(c.game.teams)) teams.append(el("div", { textContent: `${player}: ${mons.join(", ")}` }));
+    log.append(teams);
+    for (const turn of c.game.turns) {
+      const box = el("details", { open: true }, el("summary", { textContent: turn.turn === 0 ? "Leads" : `Turn ${turn.turn}` }));
+      for (const line of turn.lines) box.append(el("div", { className: "line", textContent: line }));
+      log.append(box);
+    }
+
+    const answers = el("div", { className: `answers${c.identical ? " single" : ""}` });
+    if (c.identical) {
+      answers.append(answerCard(c, "A", draft.A, "Answer (A and B are the same here)"));
+    } else {
+      answers.append(answerCard(c, "A", draft.A, "Answer A"), answerCard(c, "B", draft.B, "Answer B"));
+    }
+    const right = el("div", { className: "answer" }, answers);
+    if (!c.identical) {
+      const pref = el("div", { className: "scale" }, el("span", { textContent: "Which answer would you rather give this player?" }));
+      const opts = el("div", { className: "opts", role: "radiogroup" });
+      opts.setAttribute("aria-label", "Preference");
+      for (const [value, text] of [["A", "A"], ["B", "B"], ["same", "No real difference"]]) {
+        const id = `${c.id}-pref-${value}`;
+        const input = el("input", { type: "radio", name: `${c.id}-pref`, id, value, checked: draft.preference === value });
+        input.addEventListener("change", () => { draft.preference = value; });
+        opts.append(input, el("label", { className: "opt", htmlFor: id, textContent: text }));
+      }
+      pref.append(opts);
+      right.append(el("section", { className: "panel" }, pref));
+    }
+    const note = el("span", { className: "status" });
+    const save = el("button", { type: "button", className: "primary", textContent: "Save ratings for this case" });
+    save.addEventListener("click", async () => {
+      const labels = c.identical ? ["A"] : ["A", "B"];
+      const missing = labels.some((l) => CRITERIA.some(([k]) => !draft[l][k])) || (!c.identical && !draft.preference);
+      if (missing) { note.textContent = "Rate every criterion" + (c.identical ? "" : " and choose a preference") + " before saving."; note.className = "status bad"; return; }
+      if (c.identical) { draft.B = JSON.parse(JSON.stringify(draft.A)); draft.preference = "same"; }
+      draft.identical = c.identical; draft.saved_at = new Date().toISOString();
+      state.cases[c.id] = draft;
+      const where = await persist();
+      note.textContent = where === "store" ? "Saved." : "Saved in this browser.";
+      note.className = `status ${where === "store" ? "ok" : "warn"}`;
+      renderChips();
+    });
+    const next = el("button", { type: "button", textContent: "Next case" });
+    next.disabled = current >= cases.length - 1;
+    next.addEventListener("click", () => { current += 1; renderChips(); renderCase(); window.scrollTo({ top: 0 }); });
+    right.append(el("div", { className: "actions" }, save, next, note));
+    main.append(el("div", { className: "grid" }, log, right));
+  }
+
+  $("copy").addEventListener("click", async () => {
+    const text = JSON.stringify({ review: "player-review-v1", ...state }, null, 1);
+    const dump = $("dump"); dump.value = text; dump.hidden = false;
+    try { await navigator.clipboard.writeText(text); $("copied").textContent = "Copied."; $("copied").className = "status ok"; }
+    catch { dump.focus(); dump.select(); $("copied").textContent = "Select the text below and copy it."; $("copied").className = "status warn"; }
+  });
+
+  loadDraft();
+  fetch("cases.json").then((r) => r.json()).then((rows) => {
+    cases = rows; fillProfile(); renderChips(); renderCase();
+  }).catch(() => { $("case").replaceChildren(el("p", { className: "status bad", textContent: "The cases could not be loaded. Reload the page to try again." })); });
+  connect();
+})();
+</script>
