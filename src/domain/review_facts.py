@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, model_validator
 
 WHOLE_GAME = 0  # the turn of a fact about the whole game
+BEFORE_GAME = -1  # the turn of series advice for a game, built only from the games before it (ADR-137)
 
 FactSection = Literal["key_plays", "lost_actions", "changes"]
 

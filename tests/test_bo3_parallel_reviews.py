@@ -99,7 +99,9 @@ def test_series_summary_starts_from_ordered_evidence_before_game_narration_finis
     llm = SummaryLLM()
     result = Bo3AnalysisService(parser=ShowdownReplayParser(), pipeline_factory=Pipeline,
         llm=llm, prompts=PROMPTS, parallel_reviews=3).analyze(series())
-    assert [fact["game"] for fact in _sent_catalog(llm.messages)["facts"]] == [1, 2, 3]  # every game, in order
+    facts = _sent_catalog(llm.messages)["facts"]
+    assert [fact["game"] for fact in facts if fact["turn"] != -1] == [1, 2, 3]  # every game, in order
+    assert {fact["game"] for fact in facts if fact["turn"] == -1} <= {2, 3}  # advice before a game (ADR-137)
     assert [game.answer for game in result.games] == ["Game 1", "Game 2", "Game 3"]
 
 
