@@ -5,12 +5,14 @@
 Coaching for Pokemon Champions VGC from your Showdown replays. Paste a game or a best-of-three, ask a question,
 and get a review where every fact comes from the battle log and the game's own damage engine.
 
-![ProfessorVGC: choose BO1 or BO3 and the explanation model](docs/images/landing.png)
+![ProfessorVGC: paste a replay, choose BO1 or BO3 and the explanation model](docs/images/landing.png)
 
 ![A BO1 review: battle viewer on the left; result, turning point, key plays and advice on the right](docs/images/bo1-review.png)
 
-*A real public game with the players anonymized. Everything in the answer was written by code from the log and the
-engine; the model only chose which facts answer the question.*
+![BO3 stat-point inference: the range each stat can still have, and the hits behind every narrowed bound](docs/images/bo3-spreads.png)
+
+*The React app on real public games with the players anonymized. Everything in the answers was written by code from the
+log and the engine; the model only chose which facts answer the question.*
 
 ## What it does
 
@@ -70,12 +72,14 @@ Python 3.10+ and Node.js 20+. In PowerShell, from the repository root:
 python -m venv .venv-windows
 .\.venv-windows\Scripts\python.exe -m pip install -r requirements.txt
 npm --prefix node_calc ci
+npm --prefix web ci; npm --prefix web run build
 if (!(Test-Path .env)) { Copy-Item .env.example .env }   # then add your Gemini or OpenAI key
-python scripts/run_local.py                               # http://localhost:8501
+python scripts/run_web_local.py                           # http://127.0.0.1:8503
 ```
 
 Usage data comes from Firestore; see [DATA.md](DATA.md). On Linux or macOS use `python3 -m venv .venv` and
-`.venv/bin/python`. A React/FastAPI version runs alongside: [web setup](docs/react-migration.md).
+`.venv/bin/python`. More in the [web setup](docs/react-migration.md). The older Streamlit UI (`scripts/run_local.py`)
+is deprecated ([ADR-131](ADR.md)).
 
 ## Tests
 

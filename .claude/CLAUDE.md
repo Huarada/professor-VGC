@@ -6,6 +6,9 @@
 > community. Keep it that way in every change.
 
 
+> **The React app is the product (ADR-131).** `web/` (React) with `src/api` (FastAPI) is the version we prioritize and run; the Streamlit UI (`src/ui`) is deprecated. Every user-visible change must reach the React app (through `src/api/projection.py` and `web/src`) and be checked there, in a real browser, before it is called done. Do not start the Streamlit app to test or demo; Streamlit gets no new features, only fixes that keep it running.
+
+
 ## 1. What this project is
 
 ProfessorVGC (the product name) analyzes Pokémon **VGC**
@@ -179,8 +182,8 @@ composition root `src/services/container.py`.
 | Domain (core) | `src/domain` | Pydantic models, Protocols, exceptions. Zero framework deps. |
 | Adapters (infra) | `src/adapters` | Chaos, Showdown parser, Node calc IPC, Smogon (Chaos-derived + official), OpenAI/Gemini, LangChain, memory, generic Node IPC. |
 | Services (use cases) | `src/services` | Orchestration (native + LangChain), selection, matchup eval, turn simulator, suggestions, DI container. |
-| Presentation | `src/ui` | Streamlit (production reference). Pure view — calls a use case, renders a DTO. |
-| Presentation (beta) | `src/api`, `web` | FastAPI jobs + React over the same services (ADR-076, §25). |
+| Presentation (primary) | `src/api`, `web` | FastAPI jobs + React over the same services: THE product (ADR-076, ADR-131, §25). |
+| Presentation (deprecated) | `src/ui` | Streamlit. Kept running, no new features (ADR-131). |
 | Polyglot subsystem | `node_calc` | Node workers: `@smogon/calc` (damage/speed) and `@pkmn/smogon` (official data), each behind a stdin/stdout IPC boundary. |
 
 **Ports (Protocols):** `LogParser`, `MetaStatsProvider`, `CalcEngineAdapter`,
@@ -806,10 +809,11 @@ Spread search follows ADR-068: exact per-hit Node tables (`candidateTable`, at m
 BO3 game reviews run concurrently (ADR-069): each already has its own request, session and pipeline, results keep game order, progress is reported only from the calling thread, and the series summary still waits for all reviews. Never let a review depend on another game's generated answer.
 
 
-## 25. React/FastAPI beta (ADR-076)
+## 25. React/FastAPI: the product (ADR-076, ADR-131)
 
-`web/` (React) and `src/api` (FastAPI) run beside Streamlit, which remains the
-production reference until the rollout gates in `docs/react-migration.md` pass. They
+ADR-131 makes `web/` (React) and `src/api` (FastAPI) the version we prioritize; Streamlit
+is deprecated (see the rule at the top of this file). The rollout gates in
+`docs/react-migration.md` still apply to the cloud deployment. They
 use the same BO1/BO3 services and never implement battle rules. Local jobs and BO1
 conversations use SQLite. Cloud uses Firestore, private Cloud Storage and Cloud Tasks;
 the job and its quota slot are created in one transaction. `/internal/run/{job_id}`
