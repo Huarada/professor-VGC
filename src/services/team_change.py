@@ -178,14 +178,17 @@ class TeamChangeAnswer:
             dealt, kos, used = _dealt(game_state, player, species)
             no_effect = sum(action.actor_player == player and team_species(game_state, player, action.actor) == species
                             for action in wasted)
-            rows.append(_Row(species, used, dealt, kos, no_effect))
-        table = [f"**What each of {names[player]}'s Pokemon did** (moves used, damage dealt, knockouts and moves with no effect "
-                 f"are from the log; the best hits and speed are the damage engine, one on one with {threat.species})", "",
-                 f"| Pokemon | Moves | Damage | KOs | No effect | Its best hit | {threat.species}'s best hit | Faster |",
-                 "|---|---|---|---|---|---|---|---|"]
+            rows.append(_Row(species, used, dealt, kos, no_effect, self._support(game_state, player, species, gen)))
+        table = [f"**What each of {names[player]}'s Pokemon did** (moves used, damage dealt, knockouts, moves with no effect "
+                 "and status moves are from the log; the best hits and speed are the damage engine, one on one with "
+                 f"{threat.species})", "",
+                 f"| Pokemon | Moves | Damage | KOs | No effect | Status moves | Its best hit | {threat.species}'s best hit "
+                 "| Faster |",
+                 "|---|---|---|---|---|---|---|---|---|"]
         for row in rows:
             duel = duels[row.species]
-            table.append(f"| {row.species} | {row.used} | {row.dealt:g}% | {row.kos} | {row.no_effect} | {self._hit(duel.into)} | "
+            table.append(f"| {row.species} | {row.used} | {row.dealt:g}% | {row.kos} | {row.no_effect} | "
+                         f"{', '.join(row.support) or 'none'} | {self._hit(duel.into)} | "
                          f"{self._hit(duel.back)} | "
                          f"{duel.faster or 'unknown'} |")
         team = [mon.species for side in game_state.sides if side.player == player for mon in side.team]
@@ -193,17 +196,21 @@ class TeamChangeAnswer:
         parts = [title, decided, "\n".join(table)]
         if benched:
             parts.append(f"Not brought: {', '.join(benched)}. The log shows nothing about them.")
-        losing = [row.species for row in rows if _loses(duels[row.species])]
+        losing = [row for row in rows if _loses(duels[row.species])]
         if losing:
-            parts.append(f"**Lose one on one to {threat.species}:** {', '.join(losing)}. {threat.species} needs fewer hits to "
-                         "knock each of them out than they need against it (or as many, and it moves first). These are the "
-                         "places where a replacement that handles it would help most. Damage does not show support moves "
-                         "(Tailwind, Fake Out, redirection), so the table cannot say which Pokemon did least for the team.")
+            supports = [f"{row.species} used {', '.join(row.support)}" for row in losing if row.support]
+            parts.append(f"**Lose one on one to {threat.species}:** {', '.join(row.species for row in losing)}. "
+                         f"{threat.species} needs fewer hits to knock each of them out than they need against it (or as many, "
+                         "and it moves first). Losing one on one does not make a Pokemon the one to replace"
+                         + (f": {'; '.join(supports)}, moves whose value damage does not measure." if supports else ".")
+                         + " The app does not judge which Pokemon did least for the team.")
         else:
             parts.append(f"**Against {threat.species}:** by the engine's hit counts, none of these Pokemon loses one on one."
                          + (" Its knockouts came from the rest of the game (other targets, damage already taken, two "
                             "attackers)." if threat.knockouts else ""))
-        parts.append(self._options(threat, threat_set, options, source, meta, gen, team, excerpts))
+        others = [(name, evaluator.enrich_set(sets.get((threat.player, name)) or PokemonSet(species=name), meta))
+                  for name in game_state.brought_by_player().get(threat.player, []) if name != threat.species]
+        parts.append(self._options(threat, threat_set, options, source, meta, gen, excerpts, names[threat.player], others))
         parts.append(
             "*Checks and Counters counts the encounters where one of the two was knocked out or forced to switch; it "
             "ignores the rest of each team. Engine figures use the sets the log reveals and the most common set for the "
@@ -214,13 +221,14 @@ class TeamChangeAnswer:
 
     def _options(
         self, threat: Threat, threat_set: PokemonSet, options: Sequence[CounterStat], source: str, meta: MetaContext,
-        gen: int, team: Sequence[str], excerpts: dict[tuple[str, str], tuple[str, str]],
+        gen: int, excerpts: dict[tuple[str, str], tuple[str, str]], rival: str, others: Sequence[tuple[str, PokemonSet]],
     ) -> str:
         if not options:
             return (f"**Options:** the usage data has no Checks and Counters entry for {threat.species} that is legal here, "
                     "not on this team and seen in enough encounters, so the app suggests no replacement.")
         lines = [f"**Pokemon that beat {threat.species} most reliably in the usage data** ({source}; legal here and not on "
-                 "this team):"]
+                 "this team). Beating one Pokemon is not a guarantee that the team does better: each option is also "
+                 f"compared, one on one, with the other Pokemon {rival} brought:"]
         evaluator = MatchupEvaluator(self._answers.calc, gen)
         for counter in options:
             duel = self._duel(evaluator.enrich_set(PokemonSet(species=counter.species), meta), threat_set, meta, gen)
@@ -228,11 +236,31 @@ class TeamChangeAnswer:
                     f"{counter.encounters:.0f} weighted encounters (± {counter.deviation * 100:.1f}%). Engine, one on one "
                     "with common sets: "
                     f"{self._duel_text(counter.species, threat.species, duel)}")
+            if others:
+                line += f"\n  - {self._against_others(evaluator.enrich_set(PokemonSet(species=counter.species), meta), others, meta, gen)}"
             if (counter.species, threat.species) in excerpts:
                 fmt, sentence = excerpts[(counter.species, threat.species)]
                 line += f"\n  - Smogon's {counter.species} analysis ({fmt}): \"{sentence}\""
             lines.append(line)
         return "\n".join(lines)
+
+    def _against_others(self, mine: PokemonSet, others: Sequence[tuple[str, PokemonSet]], meta: MetaContext, gen: int) -> str:
+        """Engine, one on one with each other opposing Pokemon: which it beats, which beat it, which neither surely."""
+        found: dict[str, list[str]] = {"beats": [], "loses to": [], "neither surely against": []}
+        for name, other in others:
+            duel = self._duel(mine, other, meta, gen)
+            found["loses to" if _loses(duel) else "beats" if _beats(duel) else "neither surely against"].append(name)
+        said = "; ".join(f"{verdict} {', '.join(names)}" for verdict, names in found.items() if names)
+        return f"Against the others (engine, one on one): {said}."
+
+    def _support(self, game_state: GameState, player: str, species: str, gen: int) -> tuple[str, ...]:
+        """Status moves (Protect-family left out) and speed control this Pokemon used, from the log (ADR-138)."""
+        used = dict.fromkeys(event.move for event in (game_state.outcome.events if game_state.outcome else [])
+                             if event.kind == "move" and event.move and event.actor_player == player
+                             and team_species(game_state, player, event.actor) == species)
+        infos = {move: self._answers.calc.move_info(gen, move) for move in used}
+        return tuple(move for move, info in infos.items()
+                     if (info.category == "Status" and not info.is_protect) or info.speed_control)
 
     def _duel(self, mine: PokemonSet, threat: PokemonSet, meta: MetaContext, gen: int) -> _Duel:
         into = self._answers.best_move(mine, threat, meta, gen)
@@ -262,6 +290,7 @@ class _Row:
     dealt: float
     kos: int
     no_effect: int
+    support: tuple[str, ...]  # status and speed control moves it used (ADR-138)
 
 
 def _dealt(game_state: GameState, player: str, species: str) -> tuple[float, int, int]:
@@ -278,6 +307,17 @@ def _dealt(game_state: GameState, player: str, species: str) -> tuple[float, int
                 dealt += max(before - hit.hp_after, 0.0)
                 kos += hit.hp_after == 0.0
     return round(dealt, 1), kos, used
+
+
+def _beats(duel: _Duel) -> bool:
+    """It surely needs fewer hits than the other, or as many while moving first."""
+    if duel.into is None or duel.back is None:
+        return False
+    mine_most = LookupAnswers.hit_count(duel.into)[1]
+    theirs_fewest = LookupAnswers.hit_count(duel.back)[0]
+    if mine_most == float("inf"):
+        return False
+    return mine_most < theirs_fewest or (mine_most == theirs_fewest and duel.faster == duel.mine)
 
 
 def _loses(duel: _Duel) -> bool:

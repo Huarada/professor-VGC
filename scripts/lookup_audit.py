@@ -149,7 +149,10 @@ def _matchup(audit: Audit, answer: str) -> None:
 
 _DECIDED = re.compile(r"\*\*What decided the game:\*\* (Player [AB])'s (.+?) made (\d+) of the (\d+) knockouts against "
                       r"(Player [AB]) \(")
-_ROW = re.compile(r"^\| (?!Pokemon |---)(.+?) \| (\d+) \| ([\d.]+)% \| (\d+) \| (\d+) \|", re.M)
+_ROW = re.compile(r"^\| (?!Pokemon |---)(.+?) \| (\d+) \| ([\d.]+)% \| (\d+) \| (\d+) \| (.+?) \|", re.M)
+_OTHERS = re.compile(r"^  - Against the others \(engine, one on one\): (.+)\.$", re.M)
+_VERDICTS = ("beats ", "loses to ", "neither surely against ")
+_JUDGED = re.compile(r"\buseless\b|\bdid (?:the )?least\b(?! for the team\.)|\bwill (?:win|improve)\b", re.I)
 _OPTION = re.compile(r"^- \*\*(.+?)\*\*: beat (.+?) in ([\d.]+)% of about (\d+) weighted encounters", re.M)
 _SOURCE = re.compile(r"in the usage data\*\* \((\w+)@(\d+)")
 
@@ -193,8 +196,13 @@ def audit_team_change(battle: Battle, answer: str, usage_dir: Path) -> Audit:
         top = max(dealt, key=lambda name: dealt[name], default="")
         _expect(audit, "team threat damage", not knocked and top and any(
             mon.called(threat) for mon in battle.mons if mon.name == top), f"knocked {len(knocked)}, most {top}")
-    for species, used, dealt, kos, _ in rows:
+    # ADR-138: never a verdict on a Pokemon's worth from damage, never one on one as a sure team improvement
+    _expect(audit, "team no worth verdict", not _JUDGED.search(answer), str(_JUDGED.search(answer)))
+    for species, used, dealt, kos, _, support in rows:
         mine = [action for action in battle.actions if action.mon.player == side and action.mon.called(species)]
+        listed = [] if support == "none" else support.split(", ")
+        _expect(audit, "team support moves used", all(any(action.move == move for action in mine) for move in listed),
+                f"{species}: {support}")
         hits = [(start, end) for action in mine for mon, (start, end) in action.hits.items() if mon.player != side]
         _expect(audit, "team moves used", len(mine) == int(used), f"{species}: the log shows {len(mine)}")
         _expect(audit, "team damage dealt", abs(sum(start - end for start, end in hits) - float(dealt)) <= max(1.0, len(hits)),
@@ -205,6 +213,17 @@ def audit_team_change(battle: Battle, answer: str, usage_dir: Path) -> Audit:
     if options and source is None:
         audit.unread.append(answer)
         return audit
+    if options:
+        _expect(audit, "team option not a guarantee", "is not a guarantee that the team does better" in answer, "")
+    others = [mon for mon in battle.mons if mon.player == rival and not mon.called(threat)]
+    for told in _OTHERS.findall(answer):  # each other Pokemon the opponent brought, once
+        named = [name for part in told.split("; ") for verdict in _VERDICTS if part.startswith(verdict)
+                 for name in part[len(verdict):].split(", ")]
+        matched = {id(mon) for name in named for mon in others if mon.called(name)}
+        _expect(audit, "team option others", len(named) == len(others) == len(matched),
+                f"{told} | the log: {[mon.name for mon in others]}")
+    _expect(audit, "team option others shown", not others or len(_OTHERS.findall(answer)) == len(options),
+            f"{len(_OTHERS.findall(answer))} of {len(options)}")
     if source is not None:
         data = json.loads((usage_dir / f"{source[1]}-{source[2]}.json").read_text(encoding="utf-8"))["data"]
         brought = {name for mon in battle.mons if mon.player == side for name in mon.names}

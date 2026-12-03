@@ -852,7 +852,9 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   of it; any extra condition goes to free text. A team-change question ("which Pokemon should X replace") is a
   `TEAM_CHANGE` lookup written by `services/team_change.py` (ADR-133): log counts come from the events, never from the
   engine's checks; options come from Checks and Counters ranked by p - 4d; Smogon is quoted verbatim, labelled with its
-  older format, fetched by code, never a model tool; `scripts/lookup_audit.audit_team_change` re-reads every figure. `LookupAnswers` writes the whole answer from the log, engine and usage
+  older format, fetched by code, never a model tool; `scripts/lookup_audit.audit_team_change` re-reads every figure. The table lists status moves, each option is compared with every other
+  opposing Pokemon brought, and the answer never ranks a Pokemon's worth by damage or calls one on one a sure team
+  improvement (ADR-138). `LookupAnswers` writes the whole answer from the log, engine and usage
   data, with no explanation call. Never compare an assumed item with the new one. Only name a one-on-one winner when
   the faster one surely knocks out the other before it acts; longer exchanges never have a winner. Usage shows what is
   common, not best. `scripts/lookup_audit.py` must never import `src`. It cannot judge a conclusion, so read every

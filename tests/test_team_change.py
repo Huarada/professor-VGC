@@ -137,3 +137,53 @@ def test_every_stored_game_gets_a_team_change_answer_the_log_confirms(case: dict
     assert evidence.lookup_answer is not None and evidence.lookup_answer.startswith("### Which Pokemon")
     audit = audit_team_change(read_battle(str(game["log"])), evidence.lookup_answer, sample_chaos_path.parent)
     assert audit.unread == [] and audit.problems == [] and sum(audit.checked.values()) > 0
+
+
+def _answer_with_options(tmp_path: Path, sample_chaos_path: Path) -> tuple[Any, str]:
+    """A stored game's answer plus an options block as the app prints it, and a usage file that backs its figures."""
+    case = next(case for case in _GAMES if "Status moves" in _render(case, sample_chaos_path) and
+                "Lose one on one" in _render(case, sample_chaos_path))
+    battle = read_battle(str(case["games"][0]["log"]))
+    answer = _render(case, sample_chaos_path)
+    threat = answer.split("one on one with ")[1].split(")")[0]
+    winner = next(side for side, name in battle.names.items() if name == answer.split("**What decided the game:** ")[1][:8])
+    others = [mon.name for mon in battle.mons if mon.player == winner and not mon.called(threat)]
+    (tmp_path / "gen9championsvgc2026regmb-1760.json").write_text(json.dumps({"data": {threat: {
+        "Checks and Counters": {"Sneasler": {"n": 97.2, "p": 0.56, "d": 0.05}}}}}), encoding="utf-8")
+    options = (f"**Pokemon that beat {threat} most reliably in the usage data** (gen9championsvgc2026regmb@1760; legal "
+               "here and not on this team). Beating one Pokemon is not a guarantee that the team does better: each option "
+               f"is also compared, one on one, with the other Pokemon Player B brought:\n"
+               f"- **Sneasler**: beat {threat} in 56.0% of about 97 weighted encounters (± 5.0%). Engine, one on one with "
+               f"common sets: none.\n  - Against the others (engine, one on one): beats {', '.join(others[:1])}"
+               + (f"; loses to {', '.join(others[1:])}" if others[1:] else "") + ".")
+    return battle, answer.replace("\n\n*Checks and Counters", f"\n\n{options}\n\n*Checks and Counters")
+
+
+def _render(case: dict[str, Any], sample_chaos_path: Path) -> str:
+    (game,) = case["games"]
+    request = AnalysisRequest(session_id=case["id"], replay_json=game, question=_QUESTION)
+    assembler = build_evidence(sample_chaos_path, dex=FakeDex())
+    state = assembler.prepare(ShowdownReplayParser(), request)
+    evidence = assembler.assemble(request=request, game_state=state, selection=SelectionPlan(), history=[])
+    return evidence.lookup_answer or ""
+
+
+def test_support_roles_and_the_rest_of_the_team_are_shown_and_wrong_versions_caught(
+        tmp_path: Path, sample_chaos_path: Path) -> None:
+    """ADR-138: status moves from the log, no verdict on a Pokemon's worth from damage, each option compared with the
+    other Pokemon the opponent brought, and one on one never presented as a sure team improvement."""
+    battle, answer = _answer_with_options(tmp_path, sample_chaos_path)
+    assert "Losing one on one does not make a Pokemon the one to replace" in answer
+    right = audit_team_change(battle, answer, tmp_path)
+    assert right.problems == [] and right.unread == [] and right.checked["team option others"] == 1
+    row = next(line for line in answer.splitlines() if line.startswith("| ") and "| none |" in line)
+    others = answer.split("Against the others (engine, one on one): ")[1].split(".")[0]
+    wrong = {
+        "team support moves used": answer.replace(row, row.replace("| none |", "| Trick Room |", 1)),
+        "team no worth verdict": answer.replace("Losing one on one does not", "Its damage shows it is useless; losing does not"),
+        "team option not a guarantee": answer.replace("is not a guarantee that the team does better", "will improve the team"),
+        "team option others": answer.replace(others, others.split("; ")[0]) if "; " in others
+        else answer.replace(others, f"{others}, Pikachu"),
+    }
+    for kind, text in wrong.items():
+        assert any(problem.startswith(kind) for problem in audit_team_change(battle, text, tmp_path).problems), kind
