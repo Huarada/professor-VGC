@@ -25,6 +25,9 @@ strategy.
 - Ratings go to the page's store at `ratings/<rater id>`. Each rater writes only their own document; only the owner and
   editors read them all.
 - Raters who cannot write to the store use "Copy all my ratings" and send the text.
+- Each case links to its original replay (asked by the user on 2026-12-03). The links are in the git-ignored
+  `data/replays/player-review/links.json` and are published only with the private page, because a replay shows the
+  players' names. The repository keeps no link or replay number.
 
 ## Report
 Export the store with `ArtifactData list ratings` (`out_dir`), or save each copied text as a JSON file. Then run:

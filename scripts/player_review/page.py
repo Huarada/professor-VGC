@@ -2,17 +2,22 @@
 
     python -m scripts.player_review.page
 
-The page never learns which answer is the product's: the key stays in the git-ignored folder.
+The page never learns which answer is the product's: the key stays in the git-ignored folder. Each case's link to its
+original replay is written to that folder too (``links.json``) and published only with the private page, because a
+replay shows the players' names: the repository keeps no link or replay number.
 """
 
 from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 
-from scripts.player_review.build import CASES
+from scripts.player_review.build import CASES, RAW
+from scripts.testbench_corpus import private_games
 
 PAGE_DATA = CASES.parent / "page" / "cases.json"
+LINKS = RAW / "links.json"
 _SLOT = re.compile(r"(p[12])[a-d]?: ([^|]+)")
 
 
@@ -69,6 +74,20 @@ def readable(log: str) -> dict[str, object]:
     return {"teams": {names[side]: mons for side, mons in teams.items()}, "turns": turns}
 
 
+def replay_links(cases: list[dict[str, object]], raw: Path = RAW) -> dict[str, str]:
+    """Each case's original replay URL, found by anonymizing every downloaded replay the same way as the case."""
+    by_log: dict[str, str] = {}
+    for path in sorted(raw.glob("*/*.json")):
+        replay = json.loads(path.read_text(encoding="utf-8"))
+        if "log" not in replay or "id" not in replay:
+            continue
+        for case in cases:
+            (game,) = private_games([replay], str(case["id"]))
+            by_log.setdefault(game["log"], f"https://replay.pokemonshowdown.com/{replay['id']}")
+    return {str(case["id"]): by_log[case["game"]["log"]] for case in cases  # type: ignore[index]
+            if case["game"]["log"] in by_log}  # type: ignore[index]
+
+
 def main() -> None:
     cases = {case["id"]: case for case in json.loads(CASES.read_text(encoding="utf-8"))["cases"]}
     answers = json.loads(CASES.with_name("answers.json").read_text(encoding="utf-8"))["rows"]
@@ -78,6 +97,9 @@ def main() -> None:
              "identical": row["identical"]} for row in answers]
     PAGE_DATA.parent.mkdir(parents=True, exist_ok=True)
     PAGE_DATA.write_text(json.dumps(rows, separators=(",", ":")), encoding="utf-8")
+    links = replay_links(list(cases.values()))
+    LINKS.write_text(json.dumps(links, indent=1), encoding="utf-8")
+    print(f"{len(links)} of {len(rows)} replay links (git-ignored): {LINKS}")
     print(f"{len(rows)} cases, {PAGE_DATA.stat().st_size // 1024} KB: {PAGE_DATA}")
 
 
