@@ -1,0 +1,558 @@
+{
+  "date": "2026-12-02",
+  "bo1": 12,
+  "bo3": 3,
+  "workers": 2,
+  "model": "gpt-4o-mini",
+  "rounds": {
+    "sequential": [
+      {
+        "id": "bo1-sample-mb-01-turning",
+        "mode": "bo1",
+        "kind": "review",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.16,
+        "queued_seconds": 0.06,
+        "preview_seconds": null,
+        "run_seconds": 23.58,
+        "total_seconds": 23.8,
+        "server_timing": {
+          "queued_seconds": 0.01,
+          "preview_seconds": null,
+          "run_seconds": 23.61,
+          "total_seconds": 23.62
+        }
+      },
+      {
+        "id": "bo1-sample-mb-14-what_if",
+        "mode": "bo1",
+        "kind": "lookup",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.08,
+        "queued_seconds": 0.11,
+        "preview_seconds": null,
+        "run_seconds": 0.45,
+        "total_seconds": 0.64,
+        "server_timing": {
+          "queued_seconds": 0.04,
+          "preview_seconds": null,
+          "run_seconds": 0.5,
+          "total_seconds": 0.54
+        }
+      },
+      {
+        "id": "bo1-sample-mb-18-team_styles",
+        "mode": "bo1",
+        "kind": "text",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.06,
+        "queued_seconds": 0.11,
+        "preview_seconds": null,
+        "run_seconds": 9.91,
+        "total_seconds": 10.08,
+        "server_timing": {
+          "queued_seconds": 0.05,
+          "preview_seconds": null,
+          "run_seconds": 9.78,
+          "total_seconds": 9.83
+        }
+      },
+      {
+        "id": "bo1-sample-mb-02-coach_loser",
+        "mode": "bo1",
+        "kind": "review",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.08,
+        "queued_seconds": 0.01,
+        "preview_seconds": null,
+        "run_seconds": 4.44,
+        "total_seconds": 4.53,
+        "server_timing": {
+          "queued_seconds": 0.04,
+          "preview_seconds": null,
+          "run_seconds": 4.31,
+          "total_seconds": 4.35
+        }
+      },
+      {
+        "id": "bo1-sample-mb-15-matchup",
+        "mode": "bo1",
+        "kind": "lookup",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.08,
+        "queued_seconds": 0.12,
+        "preview_seconds": null,
+        "run_seconds": 0.27,
+        "total_seconds": 0.47,
+        "server_timing": {
+          "queued_seconds": 0.04,
+          "preview_seconds": null,
+          "run_seconds": 0.37,
+          "total_seconds": 0.41
+        }
+      },
+      {
+        "id": "bo1-sample-mb-19-counter_team",
+        "mode": "bo1",
+        "kind": "text",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.08,
+        "queued_seconds": 0.08,
+        "preview_seconds": null,
+        "run_seconds": 16.47,
+        "total_seconds": 16.62,
+        "server_timing": {
+          "queued_seconds": 0.03,
+          "preview_seconds": null,
+          "run_seconds": 16.47,
+          "total_seconds": 16.49
+        }
+      },
+      {
+        "id": "bo1-sample-mb-03-decisions",
+        "mode": "bo1",
+        "kind": "review",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.06,
+        "queued_seconds": 0.11,
+        "preview_seconds": null,
+        "run_seconds": 1.58,
+        "total_seconds": 1.75,
+        "server_timing": {
+          "queued_seconds": 0.03,
+          "preview_seconds": null,
+          "run_seconds": 1.45,
+          "total_seconds": 1.48
+        }
+      },
+      {
+        "id": "bo1-sample-mb-16-set",
+        "mode": "bo1",
+        "kind": "lookup",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.08,
+        "queued_seconds": 0.03,
+        "preview_seconds": null,
+        "run_seconds": 3.53,
+        "total_seconds": 3.64,
+        "server_timing": {
+          "queued_seconds": 0.03,
+          "preview_seconds": null,
+          "run_seconds": 3.44,
+          "total_seconds": 3.48
+        }
+      },
+      {
+        "id": "bo1-sample-mb-37-team_styles",
+        "mode": "bo1",
+        "kind": "text",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.06,
+        "queued_seconds": 0.09,
+        "preview_seconds": null,
+        "run_seconds": 6.92,
+        "total_seconds": 7.08,
+        "server_timing": {
+          "queued_seconds": 0.03,
+          "preview_seconds": null,
+          "run_seconds": 6.83,
+          "total_seconds": 6.86
+        }
+      },
+      {
+        "id": "bo1-sample-mb-04-general",
+        "mode": "bo1",
+        "kind": "review",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.08,
+        "queued_seconds": 0.12,
+        "preview_seconds": null,
+        "run_seconds": 1.34,
+        "total_seconds": 1.55,
+        "server_timing": {
+          "queued_seconds": 0.05,
+          "preview_seconds": null,
+          "run_seconds": 1.37,
+          "total_seconds": 1.42
+        }
+      },
+      {
+        "id": "bo1-sample-mb-17-usage",
+        "mode": "bo1",
+        "kind": "lookup",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.06,
+        "queued_seconds": 0.14,
+        "preview_seconds": null,
+        "run_seconds": 4.22,
+        "total_seconds": 4.42,
+        "server_timing": {
+          "queued_seconds": 0.03,
+          "preview_seconds": null,
+          "run_seconds": 4.19,
+          "total_seconds": 4.22
+        }
+      },
+      {
+        "id": "bo1-sample-mb-38-counter_team",
+        "mode": "bo1",
+        "kind": "text",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.08,
+        "queued_seconds": 0.02,
+        "preview_seconds": null,
+        "run_seconds": 16.09,
+        "total_seconds": 16.19,
+        "server_timing": {
+          "queued_seconds": 0.04,
+          "preview_seconds": null,
+          "run_seconds": 15.93,
+          "total_seconds": 15.97
+        }
+      },
+      {
+        "id": "bo3-series-mb-01-coach_series",
+        "mode": "bo3",
+        "kind": "series",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.14,
+        "queued_seconds": 0.03,
+        "preview_seconds": 28.45,
+        "run_seconds": 39.05,
+        "total_seconds": 39.22,
+        "server_timing": {
+          "queued_seconds": 0.03,
+          "preview_seconds": 27.96,
+          "run_seconds": 39.02,
+          "total_seconds": 39.05
+        }
+      },
+      {
+        "id": "bo3-series-mb-02-spread",
+        "mode": "bo3",
+        "kind": "series",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.16,
+        "queued_seconds": 0.01,
+        "preview_seconds": 21.59,
+        "run_seconds": 37.02,
+        "total_seconds": 37.19,
+        "server_timing": {
+          "queued_seconds": 0.03,
+          "preview_seconds": 21.39,
+          "run_seconds": 36.95,
+          "total_seconds": 36.98
+        }
+      },
+      {
+        "id": "bo3-series-mb-03-coach_series",
+        "mode": "bo3",
+        "kind": "series",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.11,
+        "queued_seconds": 0.03,
+        "preview_seconds": 8.67,
+        "run_seconds": 15.67,
+        "total_seconds": 15.81,
+        "server_timing": {
+          "queued_seconds": 0.03,
+          "preview_seconds": 8.51,
+          "run_seconds": 15.64,
+          "total_seconds": 15.68
+        }
+      }
+    ],
+    "burst": [
+      {
+        "id": "bo1-sample-mb-05-why_lost",
+        "mode": "bo1",
+        "kind": "review",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.08,
+        "queued_seconds": 4.94,
+        "preview_seconds": null,
+        "run_seconds": 1.14,
+        "total_seconds": 6.16,
+        "server_timing": {
+          "queued_seconds": 0.03,
+          "preview_seconds": null,
+          "run_seconds": 5.55,
+          "total_seconds": 5.59
+        }
+      },
+      {
+        "id": "bo1-sample-mb-33-what_if",
+        "mode": "bo1",
+        "kind": "lookup",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.16,
+        "queued_seconds": 4.81,
+        "preview_seconds": null,
+        "run_seconds": 2.11,
+        "total_seconds": 7.08,
+        "server_timing": {
+          "queued_seconds": 0.04,
+          "preview_seconds": null,
+          "run_seconds": 6.65,
+          "total_seconds": 6.69
+        }
+      },
+      {
+        "id": "bo1-sample-mb-06-leads",
+        "mode": "bo1",
+        "kind": "review",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 1.86,
+        "queued_seconds": 3.8,
+        "preview_seconds": null,
+        "run_seconds": 2.05,
+        "total_seconds": 7.7,
+        "server_timing": {
+          "queued_seconds": 3.53,
+          "preview_seconds": null,
+          "run_seconds": 1.88,
+          "total_seconds": 5.41
+        }
+      },
+      {
+        "id": "bo1-sample-mb-34-matchup",
+        "mode": "bo1",
+        "kind": "lookup",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.42,
+        "queued_seconds": 5.52,
+        "preview_seconds": null,
+        "run_seconds": 0.0,
+        "total_seconds": 5.94,
+        "server_timing": {
+          "queued_seconds": 5.0,
+          "preview_seconds": null,
+          "run_seconds": 0.43,
+          "total_seconds": 5.43
+        }
+      },
+      {
+        "id": "bo1-sample-mb-56-team_styles",
+        "mode": "bo1",
+        "kind": "text",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 1.33,
+        "queued_seconds": 4.64,
+        "preview_seconds": null,
+        "run_seconds": 8.7,
+        "total_seconds": 14.67,
+        "server_timing": {
+          "queued_seconds": 4.92,
+          "preview_seconds": null,
+          "run_seconds": 8.98,
+          "total_seconds": 13.9
+        }
+      },
+      {
+        "id": "bo1-sample-mb-07-protect",
+        "mode": "bo1",
+        "kind": "review",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.09,
+        "queued_seconds": 10.92,
+        "preview_seconds": null,
+        "run_seconds": 3.66,
+        "total_seconds": 14.67,
+        "server_timing": {
+          "queued_seconds": 10.63,
+          "preview_seconds": null,
+          "run_seconds": 3.59,
+          "total_seconds": 14.22
+        }
+      },
+      {
+        "id": "bo1-sample-mb-57-counter_team",
+        "mode": "bo1",
+        "kind": "text",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.11,
+        "queued_seconds": 5.45,
+        "preview_seconds": null,
+        "run_seconds": 11.75,
+        "total_seconds": 17.31,
+        "server_timing": {
+          "queued_seconds": 5.34,
+          "preview_seconds": null,
+          "run_seconds": 11.75,
+          "total_seconds": 17.09
+        }
+      },
+      {
+        "id": "bo1-sample-mb-35-set",
+        "mode": "bo1",
+        "kind": "lookup",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.09,
+        "queued_seconds": 14.5,
+        "preview_seconds": null,
+        "run_seconds": 4.56,
+        "total_seconds": 19.16,
+        "server_timing": {
+          "queued_seconds": 14.15,
+          "preview_seconds": null,
+          "run_seconds": 4.56,
+          "total_seconds": 18.71
+        }
+      },
+      {
+        "id": "bo1-sample-mb-08-speed",
+        "mode": "bo1",
+        "kind": "review",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.08,
+        "queued_seconds": 18.95,
+        "preview_seconds": null,
+        "run_seconds": 1.05,
+        "total_seconds": 20.08,
+        "server_timing": {
+          "queued_seconds": 18.57,
+          "preview_seconds": null,
+          "run_seconds": 1.28,
+          "total_seconds": 19.85
+        }
+      },
+      {
+        "id": "bo1-sample-mb-36-usage",
+        "mode": "bo1",
+        "kind": "lookup",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.08,
+        "queued_seconds": 19.95,
+        "preview_seconds": null,
+        "run_seconds": 4.24,
+        "total_seconds": 24.27,
+        "server_timing": {
+          "queued_seconds": 19.81,
+          "preview_seconds": null,
+          "run_seconds": 4.4,
+          "total_seconds": 24.21
+        }
+      },
+      {
+        "id": "bo1-sample-mb-75-team_styles",
+        "mode": "bo1",
+        "kind": "text",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.08,
+        "queued_seconds": 16.98,
+        "preview_seconds": null,
+        "run_seconds": 9.3,
+        "total_seconds": 26.36,
+        "server_timing": {
+          "queued_seconds": 16.85,
+          "preview_seconds": null,
+          "run_seconds": 9.4,
+          "total_seconds": 26.25
+        }
+      },
+      {
+        "id": "bo1-sample-mb-76-counter_team",
+        "mode": "bo1",
+        "kind": "text",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.08,
+        "queued_seconds": 24.12,
+        "preview_seconds": null,
+        "run_seconds": 15.86,
+        "total_seconds": 40.06,
+        "server_timing": {
+          "queued_seconds": 24.15,
+          "preview_seconds": null,
+          "run_seconds": 15.64,
+          "total_seconds": 39.79
+        }
+      },
+      {
+        "id": "bo3-series-mb-04-spread",
+        "mode": "bo3",
+        "kind": "series",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.2,
+        "queued_seconds": 25.92,
+        "preview_seconds": 23.83,
+        "run_seconds": 37.08,
+        "total_seconds": 63.2,
+        "server_timing": {
+          "queued_seconds": 25.87,
+          "preview_seconds": 23.47,
+          "run_seconds": 37.16,
+          "total_seconds": 63.03
+        }
+      },
+      {
+        "id": "bo3-series-mb-05-coach_series",
+        "mode": "bo3",
+        "kind": "series",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.16,
+        "queued_seconds": 39.67,
+        "preview_seconds": 9.95,
+        "run_seconds": 27.33,
+        "total_seconds": 67.16,
+        "server_timing": {
+          "queued_seconds": 39.43,
+          "preview_seconds": 9.78,
+          "run_seconds": 27.47,
+          "total_seconds": 66.9
+        }
+      },
+      {
+        "id": "bo3-series-mb-06-spread",
+        "mode": "bo3",
+        "kind": "series",
+        "state": "complete",
+        "error": null,
+        "submit_seconds": 0.17,
+        "queued_seconds": 62.76,
+        "preview_seconds": 20.83,
+        "run_seconds": 30.92,
+        "total_seconds": 93.86,
+        "server_timing": {
+          "queued_seconds": 62.7,
+          "preview_seconds": 20.7,
+          "run_seconds": 30.97,
+          "total_seconds": 93.67
+        }
+      }
+    ]
+  },
+  "wall_seconds": {
+    "sequential": 186.2,
+    "burst": 98.9
+  },
+  "commit": "1ef59e1"
+}

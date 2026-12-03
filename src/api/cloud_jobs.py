@@ -149,14 +149,14 @@ class CloudJobStore:
                     tx.update(ref, {"state": "failed", "stage": "failed",
                                     "detail": "Previous model call interrupted",
                                     "error": "The worker stopped during a model call. Verified evidence remains available; no automatic paid retry was made.",
-                                    "revision": firestore.Increment(1)})
+                                    "revision": firestore.Increment(1), "finished_at": now})
                     return False
             elif record["state"] != "queued":
                 return False
             tx.update(ref, {"state": "running", "stage": "validating",
                             "detail": "Preparing verified battle evidence",
                             "lease_until": now + timedelta(minutes=20),
-                            "revision": firestore.Increment(1)})
+                            "revision": firestore.Increment(1), "started_at": now})
             return True
 
         return cast(bool, claim_one(transaction))
@@ -170,6 +170,9 @@ class CloudJobStore:
             path = f"web-jobs/{job_id}/preview.json"
             self._upload(path, preview)
             changes["preview_ref"] = path
+            changes["preview_at"] = datetime.now(timezone.utc)  # the runner publishes one preview per job
+        if state in ("complete", "failed"):
+            changes["finished_at"] = datetime.now(timezone.utc)
         if result is not None:
             path = f"web-jobs/{job_id}/result.json"
             self._upload(path, result)

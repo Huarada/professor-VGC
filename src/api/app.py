@@ -22,6 +22,7 @@ from src.api.jobs import (
     IdempotencyConflict,
     JobStore,
     SqliteJobStore,
+    job_timing,
 )
 from src.api.runner import AnalysisRunner
 from src.domain.exceptions import ProfessorVGCError, UsageLimitExceededError
@@ -61,7 +62,7 @@ def _status(job: dict[str, Any]) -> dict[str, Any]:
     return {"schema_version": 1, "id": job["id"], "state": job["state"],
             "stage": job["stage"], "detail": job["detail"], "revision": job["revision"],
             "preview_ready": job["preview"] is not None, "result_ready": job["result"] is not None,
-            "error": job["error"]}
+            "error": job["error"], "timing": job_timing(job)}
 
 
 def create_app(*, store: JobStore | None = None,
@@ -99,6 +100,7 @@ def create_app(*, store: JobStore | None = None,
     runner = AnalysisRunner(store, container_factory)
     executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="pvgc-web") if background and backend == "local" else None
     app = FastAPI(title="ProfessorVGC API", version="1.0.0")
+    app.router.on_shutdown.append(runner.shutdown)  # the worker threads' reused containers (ADR-129)
     app.state.runner = runner
     app.state.store = store
     if executor is not None and isinstance(store, SqliteJobStore):
