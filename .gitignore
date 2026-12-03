@@ -49,3 +49,6 @@ tools/bo3_sim/node_modules/
 .cache/
 *.log
 tsconfig.tsbuildinfo
+
+# Original replays of the player-review set (ADR-139); only anonymized games are committed
+data/replays/player-review/
