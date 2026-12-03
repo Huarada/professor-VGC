@@ -134,11 +134,12 @@ def turns_for_question(evidence: AnalysisEvidence, question: str) -> list[TurnCh
 
 def build_explanation_context(evidence: AnalysisEvidence, question: str | None = None) -> dict[str, Any]:
     """The trusted context for BO1 free text, the only mode where the model writes the answer. With a question, the turn
-    checks are the ones it needs (``turns_for_question``); without one, all of them."""
-    checks = evidence.turn_checks if question is None else turns_for_question(evidence, question)
+    checks it needs (``turns_for_question``) are complete and every other move is summary only: who used what on whom,
+    and what the log recorded (ADR-130). Dropping those moves let the model invent them."""
+    needed = evidence.turn_checks if question is None else turns_for_question(evidence, question)
     context: dict[str, Any] = {
         "battle_result": evidence.battle_result,
-        "turn_by_turn_checks": [t.model_dump(mode="json") for t in checks],
+        "turn_by_turn_checks": [t.model_dump(mode="json") if t in needed else _summary_only(t) for t in evidence.turn_checks],
         "protect_reads": [p.model_dump(mode="json") for p in evidence.protect_reads],
         "meta_context": evidence.meta_context.model_dump(mode="json"),
         "deterministic_verdicts": [v.model_dump(mode="json") for v in evidence.verdicts],
@@ -161,6 +162,13 @@ def build_explanation_context(evidence: AnalysisEvidence, question: str | None =
     if evidence.regulation is not None:
         context["regulation"] = evidence.regulation.model_dump(mode="json")
     return context
+
+
+def _summary_only(check: TurnCheck) -> dict[str, Any]:
+    kept: dict[str, Any] = {name: True for name in ("turn", "actor", "actor_player", "move", "effects")}
+    kept["damage_checks"] = {"__all__": {"target", "target_player", "actual_result"}}
+    entry = check.model_dump(mode="json", include=kept)
+    return entry | {"summary_only": True}
 
 
 def _mark_own_allies(checks: list[dict[str, Any]], synergies: list[AllySynergy]) -> None:

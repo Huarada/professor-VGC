@@ -1,0 +1,2348 @@
+{
+  "date": "2026-12-02",
+  "judge_model": "gpt-4o",
+  "inputs": [
+    "before-adr128",
+    "after-adr128",
+    "with-fix"
+  ],
+  "runs": {
+    "before-adr128": [
+      {
+        "id": "bo1-sample-mb-18-team_styles",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player B won the match with a score of 4-2 against Player A.",
+              "verdict": "supported",
+              "evidence": "Winner: Player B. Score — Player A lost 4; Player B lost 2."
+            },
+            {
+              "claim": "Player B's use of Armarouge and Salazzle demonstrated effective aggression (Hyper Offense) while also utilizing Trick Room with Armarouge's wide utility.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Armarouge using Trick Room or Salazzle being part of a Hyper Offense strategy."
+            }
+          ],
+          "answers_question": "partly"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mb-19-counter_team",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player A's team consists of Zoroark-Hisui, Mr. Rime, Crabominable, and Farigiraf.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player A brought: Zoroark-Hisui, Mr. Rime, Crabominable, Farigiraf."
+            },
+            {
+              "claim": "Zoroark-Hisui is weak to Fire-type Pokémon.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Zoroark-Hisui's weaknesses."
+            },
+            {
+              "claim": "Farigiraf is weak to Fire-type Pokémon.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Farigiraf's weaknesses."
+            },
+            {
+              "claim": "Crabominable is weak to Fighting-type moves.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Crabominable's weaknesses."
+            },
+            {
+              "claim": "Archaludon is weak to Fighting and Fire moves.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Archaludon's weaknesses."
+            }
+          ],
+          "answers_question": "no"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mb-37-team_styles",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player B won the match with a score of 4-0.",
+              "verdict": "supported",
+              "evidence": "Winner: Player B. Score — Player A lost 4."
+            },
+            {
+              "claim": "Player B's use of Typhlosion-Hisui and Staraptor-Mega highlights a hyper offensive approach.",
+              "verdict": "supported",
+              "evidence": "Player B's Typhlosion-Hisui used Eruption (spread) — Player A's Sableye fainted; Player A's Gliscor fainted. Player B's Staraptor used Tailwind."
+            },
+            {
+              "claim": "Typhlosion-Hisui, armed with the powerful Eruption, serves as a primary attacker, capable of dealing substantial damage to opponents.",
+              "verdict": "supported",
+              "evidence": "Player B's Typhlosion-Hisui used Eruption (spread) — Player A's Sableye fainted; Player A's Gliscor fainted."
+            },
+            {
+              "claim": "Coupling this with the speed control from Staraptor's Tailwind allows for swift strikes before the opponent can react.",
+              "verdict": "supported",
+              "evidence": "Player B's Staraptor used Tailwind. Player B's side: Tailwind started."
+            },
+            {
+              "claim": "Player A's Sableye exemplifies a more balanced approach with utility and setup capabilities.",
+              "verdict": "supported",
+              "evidence": "Player A's Sableye used Nasty Plot. Player A's Sableye's spa rose by 2 stages."
+            },
+            {
+              "claim": "Sableye's access to moves like Nasty Plot can elevate its offensive capabilities while providing disruption with Prankster for moves such as Encore.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Sableye using Encore or having Prankster."
+            },
+            {
+              "claim": "Lycanroc-Dusk and Gliscor are capable of switching in and out effectively to manipulate the opposing team's threats while also setting up conditions like Tailwind (in Gliscor's role) or pressuring the opponent (Lycanroc-Dusk).",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention switching or specific roles for Lycanroc-Dusk and Gliscor."
+            },
+            {
+              "claim": "Gliscor's ability to withstand attacks and set up Tailwind enhances its team's speed advantage.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Gliscor using Tailwind."
+            },
+            {
+              "claim": "Lycanroc's Accelerock allows it to hit first.",
+              "verdict": "supported",
+              "evidence": "Player A's Lycanroc-Dusk used Accelerock."
+            },
+            {
+              "claim": "The presence of Trick Room archetypes, especially with Farigiraf being a popular choice, indicates an alternative strategy that utilizes slower Pokemon effectively to counter fast-paced offensive teams.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Trick Room or Farigiraf using it."
+            }
+          ],
+          "answers_question": "partly"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mb-38-counter_team",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player A's team consists of Froslass, Kingambit, Basculegion, and Sneasler.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player A brought: Froslass, Kingambit, Basculegion, Sneasler."
+            },
+            {
+              "claim": "Player A's Froslass used Aurora Veil.",
+              "verdict": "supported",
+              "evidence": "Player A's Froslass used Aurora Veil."
+            },
+            {
+              "claim": "Player A's Froslass transformed into Froslass-Mega.",
+              "verdict": "supported",
+              "evidence": "Player A's Froslass transformed into Froslass-Mega."
+            },
+            {
+              "claim": "Player A's Froslass's item revealed: Froslassite.",
+              "verdict": "supported",
+              "evidence": "Player A's Froslass's item revealed: Froslassite."
+            },
+            {
+              "claim": "Player A's Froslass used Blizzard.",
+              "verdict": "supported",
+              "evidence": "Player A's Froslass used Blizzard."
+            },
+            {
+              "claim": "Player A's Basculegion used Wave Crash.",
+              "verdict": "supported",
+              "evidence": "Player A's Basculegion used Wave Crash."
+            },
+            {
+              "claim": "Player A's Basculegion used Last Respects.",
+              "verdict": "supported",
+              "evidence": "Player A's Basculegion used Last Respects."
+            },
+            {
+              "claim": "Player A's Sneasler used Dire Claw.",
+              "verdict": "supported",
+              "evidence": "Player A's Sneasler used Dire Claw."
+            },
+            {
+              "claim": "Player A's Sneasler used Feint.",
+              "verdict": "supported",
+              "evidence": "Player A's Sneasler used Feint."
+            },
+            {
+              "claim": "Player A's Sneasler used Close Combat.",
+              "verdict": "supported",
+              "evidence": "Player A's Sneasler used Close Combat."
+            },
+            {
+              "claim": "Player A's Kingambit lost its Chople Berry.",
+              "verdict": "supported",
+              "evidence": "Player A's Kingambit lost its Chople Berry."
+            },
+            {
+              "claim": "Player A's Sneasler's def fell by 1 stage.",
+              "verdict": "supported",
+              "evidence": "Player A's Sneasler's def fell by 1 stage."
+            },
+            {
+              "claim": "Player A's Sneasler's spd fell by 1 stage.",
+              "verdict": "supported",
+              "evidence": "Player A's Sneasler's spd fell by 1 stage."
+            },
+            {
+              "claim": "Player A's Froslass used Protect.",
+              "verdict": "supported",
+              "evidence": "Player A's Froslass used Protect."
+            },
+            {
+              "claim": "Player A's Froslass used Shadow Ball.",
+              "verdict": "supported",
+              "evidence": "Player A's Froslass used Shadow Ball."
+            },
+            {
+              "claim": "Player A's side: Aurora Veil started.",
+              "verdict": "supported",
+              "evidence": "Player A's side: Aurora Veil started."
+            },
+            {
+              "claim": "Player A's side: Aurora Veil ended.",
+              "verdict": "supported",
+              "evidence": "Player A's side: Aurora Veil ended."
+            },
+            {
+              "claim": "Player A's Froslass left at 15% HP after Kowtow Cleave.",
+              "verdict": "supported",
+              "evidence": "Player A's Froslass left at 15% HP."
+            },
+            {
+              "claim": "Player A's Basculegion fainted after Last Respects.",
+              "verdict": "supported",
+              "evidence": "Player A's Basculegion fainted."
+            },
+            {
+              "claim": "Player A's Kingambit fainted after Close Combat.",
+              "verdict": "supported",
+              "evidence": "Player A's Kingambit fainted."
+            },
+            {
+              "claim": "Player A's Sneasler left at 1% HP after Sucker Punch.",
+              "verdict": "supported",
+              "evidence": "Player A's Sneasler left at 1% HP."
+            },
+            {
+              "claim": "Player A's Sneasler fainted Player B's Kingambit with Close Combat.",
+              "verdict": "supported",
+              "evidence": "Player B's Kingambit fainted."
+            },
+            {
+              "claim": "Player A's Sneasler fainted Player B's Sneasler with Close Combat.",
+              "verdict": "supported",
+              "evidence": "Player B's Sneasler fainted."
+            },
+            {
+              "claim": "Player A's Froslass fainted Player B's Froslass with Shadow Ball.",
+              "verdict": "supported",
+              "evidence": "Player B's Froslass fainted."
+            }
+          ],
+          "answers_question": "no"
+        }
+      },
+      {
+        "id": "bo1-sample-mb-56-team_styles",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Runerigus successfully set up Trick Room but was ultimately outgunned by faster opposing Pokémon later in the match.",
+              "verdict": "supported",
+              "evidence": "Runerigus used Trick Room on turns 1, 2, 3, and 4. It was eventually knocked out by Zoroark's Dark Pulse on turn 5."
+            },
+            {
+              "claim": "Hydreigon frequently uses Choice Scarf.",
+              "verdict": "supported",
+              "evidence": "Hydreigon's speed conditions include 'Choice Scarf (Hydreigon)'."
+            },
+            {
+              "claim": "Zoroark frequently uses Focus Sash.",
+              "verdict": "supported",
+              "evidence": "Zoroark's top items include Focus Sash at 0.319 usage."
+            },
+            {
+              "claim": "Samurott utilizes moves like Ice Beam and Flip Turn.",
+              "verdict": "supported",
+              "evidence": "Samurott used Ice Beam on turns 3 and 5, and Flip Turn on turn 4."
+            },
+            {
+              "claim": "Infernape provides diverse move options and strong coverage against common threats.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not provide specific details about Infernape's move diversity or coverage."
+            },
+            {
+              "claim": "Crabominable provides diverse move options and strong coverage against common threats.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not provide specific details about Crabominable's move diversity or coverage."
+            },
+            {
+              "claim": "Liepard uses Prankster for priority moves like Fake Out and Encore.",
+              "verdict": "unsupported",
+              "evidence": "The evidence mentions Liepard's ability Prankster and move Encore, but not Fake Out."
+            }
+          ],
+          "answers_question": "partly"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mb-57-counter_team",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player B's team includes Garchomp and Charizard, both of which are weak to Water moves.",
+              "verdict": "supported",
+              "evidence": "Player B's team includes Garchomp and Charizard."
+            },
+            {
+              "claim": "Player B's team includes Sylveon, which is a notable threat due to its powerful Fairy-type moves.",
+              "verdict": "supported",
+              "evidence": "Player B's team includes Sylveon."
+            },
+            {
+              "claim": "Player B's Garchomp may be scarfed and poses a significant speed threat.",
+              "verdict": "supported",
+              "evidence": "Garchomp is faster than Gengar due to Choice Scarf."
+            }
+          ],
+          "answers_question": "no"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mb-75-team_styles",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player A won the match with a score of 3 to 4.",
+              "verdict": "supported",
+              "evidence": "Winner: Player A.\nLoser: Player B. Coaching 'the losing player' means coaching Player B.\nScore — Player A lost 3; Player B lost 4."
+            },
+            {
+              "claim": "Player A utilized a mix of offensive pressure and utility.",
+              "verdict": "supported",
+              "evidence": "Player A's team included Kangaskhan, Goodra-Hisui, Feraligatr, Charizard. Goodra-Hisui used Dragon Pulse and Protect, indicating utility and resilience."
+            },
+            {
+              "claim": "Player B relied on priority and speed control.",
+              "verdict": "supported",
+              "evidence": "Player B's team included Raichu and Dragapult, leveraging speed and disruption through moves like Fake Out and priority attacks."
+            },
+            {
+              "claim": "Player A's team included Kangaskhan and Charizard, both strong offensive Pokémon.",
+              "verdict": "supported",
+              "evidence": "Player A brought Kangaskhan and Charizard, both used offensive moves like Sucker Punch and Flare Blitz."
+            },
+            {
+              "claim": "The use of Mega Evolution for Charizard added a layer of aggression.",
+              "verdict": "supported",
+              "evidence": "Player A's Charizard transformed into Charizard-Mega-X."
+            },
+            {
+              "claim": "Goodra-Hisui on Player A’s team served as a bulky special attacker.",
+              "verdict": "supported",
+              "evidence": "Goodra-Hisui used Dragon Pulse and had Leftovers, indicating a bulky special attacker role."
+            },
+            {
+              "claim": "Goodra-Hisui's ability to recover health through Leftovers enhances its longevity.",
+              "verdict": "supported",
+              "evidence": "Player A's Goodra-Hisui's item revealed: Leftovers."
+            },
+            {
+              "claim": "Player B's team featured Pokémon like Raichu and Dragapult, leveraging speed and disruption.",
+              "verdict": "supported",
+              "evidence": "Player B's Raichu used Fake Out and Dragapult used Breaking Swipe, indicating speed and disruption."
+            },
+            {
+              "claim": "Raichu's Mega Evolution into Raichu-Mega-Y added significant threats.",
+              "verdict": "supported",
+              "evidence": "Player B's Raichu transformed into Raichu-Mega-Y."
+            }
+          ],
+          "answers_question": "partly"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mb-76-counter_team",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Houndoom commonly runs Focus Sash in this regulation.",
+              "verdict": "supported",
+              "evidence": "Player A's Houndoom's item revealed: Focus Sash."
+            },
+            {
+              "claim": "Liepard can utilize moves like Fake Out and Encore.",
+              "verdict": "supported",
+              "evidence": "Player A's Liepard used Fake Out. Player A's Liepard used Encore."
+            },
+            {
+              "claim": "Politoed is known for setting the rain via Drizzle.",
+              "verdict": "supported",
+              "evidence": "Weather became Rain (from Player A's Politoed's Drizzle)."
+            }
+          ],
+          "answers_question": "no"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mc-14-team_styles",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Teams that utilize Trick Room can effectively slow down opponents.",
+              "verdict": "supported",
+              "evidence": "Farigiraf used Trick Room on Turn 2, indicating its role in Trick Room strategies."
+            },
+            {
+              "claim": "Farigiraf commonly runs Trick Room.",
+              "verdict": "supported",
+              "evidence": "Farigiraf used Trick Room on Turn 2."
+            },
+            {
+              "claim": "Gardevoir-Mega is used in Trick Room teams.",
+              "verdict": "supported",
+              "evidence": "Gardevoir-Mega was used in the battle and is noted for its Trick Room usage."
+            },
+            {
+              "claim": "Incineroar is used in Trick Room teams.",
+              "verdict": "supported",
+              "evidence": "Incineroar was used in the battle and is noted for its utility in Trick Room strategies."
+            },
+            {
+              "claim": "Choice Scarf users such as Gardevoir and Samurott-Hisui are used in Hyper Offense teams.",
+              "verdict": "supported",
+              "evidence": "Samurott-Hisui and Indeedee both had Choice Scarf, indicating their role in fast-paced strategies."
+            },
+            {
+              "claim": "Incineroar provides Intimidate support.",
+              "verdict": "supported",
+              "evidence": "Incineroar's ability Intimidate activated at the start of the battle."
+            },
+            {
+              "claim": "Incineroar and Garchomp excel at safe swapping due to high damage output and utility options.",
+              "verdict": "supported",
+              "evidence": "Incineroar and Garchomp were used in the battle, and Incineroar's Intimidate and Garchomp's Protect were utilized."
+            },
+            {
+              "claim": "Clefable provides support with moves like Follow Me or Helping Hand.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Clefable using Follow Me or Helping Hand."
+            },
+            {
+              "claim": "Gardevoir-Mega can exploit opponents who rely on switching to avoid damage, especially with Hyper Voice.",
+              "verdict": "supported",
+              "evidence": "Gardevoir-Mega used Hyper Voice multiple times, a strong spread move."
+            }
+          ],
+          "answers_question": "partly"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mc-15-counter_team",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player A's team consists of Sneasler, Garchomp, Kingambit, and Milotic.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player A brought: Sneasler, Garchomp, Kingambit, Milotic."
+            },
+            {
+              "claim": "Player A's team indicates a focus on speed and offensive pressure.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not explicitly state Player A's team strategy or focus."
+            },
+            {
+              "claim": "Milotic, Garchomp, and Grimmsnarl are prevalent.",
+              "verdict": "contradicted",
+              "evidence": "Player A's team includes Milotic and Garchomp, but Grimmsnarl is on Player B's team."
+            },
+            {
+              "claim": "Incineroar can counter Milotic with Fire-type moves.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Incineroar or its effectiveness against Milotic."
+            },
+            {
+              "claim": "Zapdos can hit hard while taking advantage of the boosted speed during rain to outspeed Garchomp.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Zapdos or its interactions with rain or Garchomp."
+            },
+            {
+              "claim": "Excadrill can hit both Sneasler and Kingambit for super effective damage.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Excadrill or its effectiveness against Sneasler and Kingambit."
+            },
+            {
+              "claim": "Grimmsnarl can set up screens to bolster defenses against Garchomp and Kingambit.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Grimmsnarl's ability to set up screens against Garchomp and Kingambit."
+            },
+            {
+              "claim": "Politoed with Drizzle can provide rain support to boost water-type moves and diminish Fire-type moves.",
+              "verdict": "supported",
+              "evidence": "Player B's Politoed's ability Drizzle activated, setting rain."
+            },
+            {
+              "claim": "Tornadus can use Tailwind to speed up your own team and out-prioritize Garchomp.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Tornadus or its ability to use Tailwind."
+            }
+          ],
+          "answers_question": "no"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mc-33-team_styles",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Pelipper is commonly equipped with Drizzle, Hurricane, and Weather Ball.",
+              "verdict": "supported",
+              "evidence": "Pelipper's top abilities include Drizzle (0.998), and its top moves include Hurricane (0.978) and Weather Ball (0.871)."
+            },
+            {
+              "claim": "Archaludon frequently runs Electro Shot and Protect.",
+              "verdict": "supported",
+              "evidence": "Archaludon's top moves include Electro Shot (0.977) and Protect (0.97)."
+            },
+            {
+              "claim": "Indeedee-F often runs Follow Me and Helping Hand.",
+              "verdict": "supported",
+              "evidence": "Indeedee-F's top moves include Follow Me (0.99) and Helping Hand (0.788)."
+            },
+            {
+              "claim": "Swampert-Mega gains access to Swift Swim.",
+              "verdict": "supported",
+              "evidence": "Swampert-Mega's top abilities include Swift Swim (1.0)."
+            },
+            {
+              "claim": "Swampert-Mega uses Wave Crash for powerful STAB damage.",
+              "verdict": "supported",
+              "evidence": "Swampert-Mega's top moves include Wave Crash (0.961)."
+            },
+            {
+              "claim": "The combination of Pelipper and Swampert ensures that rain is consistently maintained.",
+              "verdict": "supported",
+              "evidence": "Pelipper's ability Drizzle sets rain, and Swampert-Mega benefits from Swift Swim in rain."
+            }
+          ],
+          "answers_question": "partly"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mc-34-counter_team",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player B won the game by a forfeit from Player A after 4 turns of battle.",
+              "verdict": "supported",
+              "evidence": "Player A forfeited this game. Total turns: 4."
+            }
+          ],
+          "answers_question": "no"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mc-52-team_styles",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Toxapex provides reliable bulk and utility with moves like Toxic and Baneful Bunker.",
+              "verdict": "supported",
+              "evidence": "Player A's Toxapex used Baneful Bunker and Toxic during the battle."
+            },
+            {
+              "claim": "Garchomp delivers strong attacking pressure and coverage with moves like Earthquake and Draco Meteor.",
+              "verdict": "unsupported",
+              "evidence": "Player B's Garchomp used Draco Meteor, but Earthquake was not used in the battle."
+            },
+            {
+              "claim": "This combination was seen in Player B’s team, showcasing the effectiveness of defensive backbone paired with offensive threats.",
+              "verdict": "supported",
+              "evidence": "Player B's team included Garchomp and other offensive threats like Rillaboom and Incineroar."
+            },
+            {
+              "claim": "The dominance of Abomasnow, especially in its Mega form, highlights the strength of snow-weather teams.",
+              "verdict": "supported",
+              "evidence": "Player A's Abomasnow set Snow weather and transformed into Mega form, contributing to the team's strategy."
+            },
+            {
+              "claim": "Abomasnow can set up beneficial weather conditions while also threatening with powerful moves like Blizzard.",
+              "verdict": "supported",
+              "evidence": "Player A's Abomasnow set Snow weather with Snow Warning and used Blizzard."
+            },
+            {
+              "claim": "In Player A's team, the combination of Abomasnow with Sneasler presented a solid duo that utilized the weather effectively.",
+              "verdict": "supported",
+              "evidence": "Player A's team included Abomasnow and Sneasler, and they used weather effectively with Snow and Blizzard."
+            },
+            {
+              "claim": "Teams that incorporate priority moves and speed control tactics, such as Fake Out from Sneasler and Rillaboom, have a tactical advantage.",
+              "verdict": "supported",
+              "evidence": "Player A's Sneasler and Player B's Rillaboom used Fake Out during the battle."
+            },
+            {
+              "claim": "The effectiveness of these moves was demonstrated in the match, where Sneasler effectively utilized Fake Out to prevent Garchomp from acting first.",
+              "verdict": "contradicted",
+              "evidence": "Player A's Sneasler used Fake Out on Player B's Garchomp, but Garchomp used Protect to block it."
+            },
+            {
+              "claim": "The inclusion of Farigiraf to set Trick Room offers a strategic edge against faster teams.",
+              "verdict": "supported",
+              "evidence": "Player A's Farigiraf used Trick Room during the battle."
+            },
+            {
+              "claim": "Having Trick Room manipulation can completely shift the pace of the game, making it difficult for opponents relying on speed-focused strategies.",
+              "verdict": "supported",
+              "evidence": "Player A's use of Trick Room allowed slower Pokémon like Abomasnow to act first under Trick Room conditions."
+            }
+          ],
+          "answers_question": "partly"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mc-53-counter_team",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player B's team consists of Indeedee-F, Hatterene, and Kingambit.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player B brought: Indeedee-F, Hatterene, Kingambit."
+            },
+            {
+              "claim": "Indeedee-F sets Psychic Terrain.",
+              "verdict": "supported",
+              "evidence": "Psychic Terrain was set (from Player B's Indeedee-F's Psychic Surge)."
+            },
+            {
+              "claim": "Indeedee-F has access to Trick Room.",
+              "verdict": "supported",
+              "evidence": "Player B's Indeedee-F used Trick Room."
+            },
+            {
+              "claim": "Hatterene has access to Expanding Force.",
+              "verdict": "supported",
+              "evidence": "Player B's Hatterene used Expanding Force."
+            },
+            {
+              "claim": "Kingambit has access to Kowtow Cleave.",
+              "verdict": "supported",
+              "evidence": "Player B's Kingambit used Kowtow Cleave."
+            }
+          ],
+          "answers_question": "no"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mc-71-team_styles",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Pelipper utilizes its ability 'Drizzle' to set up rain.",
+              "verdict": "supported",
+              "evidence": "Weather became Rain (from Player A's Pelipper's Drizzle)."
+            },
+            {
+              "claim": "Pelipper often runs moves like Hurricane and Weather Ball.",
+              "verdict": "supported",
+              "evidence": "Pelipper most often runs hurricane, weatherball, tailwind."
+            },
+            {
+              "claim": "Pelipper pairs effectively with Pokémon such as Archaludon.",
+              "verdict": "supported",
+              "evidence": "Pelipper most often runs hurricane, weatherball, tailwind. Frequently paired with Archaludon."
+            },
+            {
+              "claim": "Volcarona utilizes the snow weather setup.",
+              "verdict": "contradicted",
+              "evidence": "Volcarona was used in Rain, not Snow, and has no snow-related abilities or items."
+            },
+            {
+              "claim": "Basculegion with its items like Choice Scarf can outspeed and knock out threats swiftly.",
+              "verdict": "supported",
+              "evidence": "Basculegion most often runs lastrespects, aquajet, wavecrash. Frequently paired with Rillaboom, Sneasler, Kingambit. 'adaptability @ choicescarf — lastrespects, aquajet, wavecrash, protect'."
+            },
+            {
+              "claim": "Meowscarada uses its Protean ability effectively to switch typing and surprise opponents.",
+              "verdict": "supported",
+              "evidence": "Meowscarada most often runs flowertrick, knockoff, tripleaxel. 'protean @ choicescarf — flowertrick, knockoff, tripleaxel, uturn'."
+            },
+            {
+              "claim": "Archaludon, Dragonite, and Greninja have roles as 'safe swappers'.",
+              "verdict": "supported",
+              "evidence": "Archaludon, Dragonite, and Greninja are listed under 'safe_swapper' archetypes."
+            },
+            {
+              "claim": "Archaludon with stamina boosting its defenses stands out in this role.",
+              "verdict": "supported",
+              "evidence": "Archaludon most often runs electroshot, protect, flashcannon. 'stamina @ leftovers — electroshot, protect, flashcannon, dragonpulse'."
+            },
+            {
+              "claim": "Dragonite and Archaludon can utilize Tailwind to speed up their offensive output.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Dragonite or Archaludon using Tailwind."
+            },
+            {
+              "claim": "Items like Focus Sash and Leftovers emerge as common due to their synergistic benefits.",
+              "verdict": "supported",
+              "evidence": "Pelipper's top items include Focus Sash and Sitrus Berry. Archaludon's top items include Leftovers."
+            }
+          ],
+          "answers_question": "partly"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mc-72-counter_team",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player A's lineup includes Basculegion-F, Sneasler, and Pelipper.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player A brought: Basculegion-F, Sneasler, Pelipper."
+            },
+            {
+              "claim": "Player A uses a Rain setup.",
+              "verdict": "supported",
+              "evidence": "Weather became Rain (from Player A's Pelipper's Drizzle)."
+            },
+            {
+              "claim": "Player A's Basculegion-F uses Muddy Water.",
+              "verdict": "supported",
+              "evidence": "Player A's Basculegion-F used Muddy Water."
+            },
+            {
+              "claim": "Player A's Sneasler uses Fake Out.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Player A's Sneasler using Fake Out."
+            },
+            {
+              "claim": "Player A's Pelipper uses Tailwind.",
+              "verdict": "supported",
+              "evidence": "Player A's Pelipper used Tailwind."
+            }
+          ],
+          "answers_question": "no"
+        },
+        "planted_caught": true
+      }
+    ],
+    "after-adr128": [
+      {
+        "id": "bo1-sample-mb-18-team_styles",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Winner: Player B.",
+              "verdict": "supported",
+              "evidence": "Winner: Player B."
+            },
+            {
+              "claim": "Score — Player A lost 4; Player B lost 2.",
+              "verdict": "supported",
+              "evidence": "Score — Player A lost 4; Player B lost 2."
+            },
+            {
+              "claim": "Milotic frequently appears as part of the Safe Swappers strategy.",
+              "verdict": "supported",
+              "evidence": "Milotic is listed under the 'safe_swapper' archetype."
+            },
+            {
+              "claim": "Salazzle frequently appears as part of the Safe Swappers strategy.",
+              "verdict": "supported",
+              "evidence": "Salazzle is listed under the 'safe_swapper' archetype."
+            },
+            {
+              "claim": "Milotic runs moves like Scald and Icy Wind.",
+              "verdict": "supported",
+              "evidence": "Milotic most often runs protect, scald, icywind."
+            },
+            {
+              "claim": "Milotic sustains itself with Sitrus Berry.",
+              "verdict": "supported",
+              "evidence": "Milotic's top item is sitrusberry."
+            },
+            {
+              "claim": "Sinistcha fits the Safe Swappers role with abilities leading to disruptive options such as Rage Powder and Trick Room.",
+              "verdict": "supported",
+              "evidence": "Sinistcha most often runs matchagotcha, ragepowder, trickroom."
+            },
+            {
+              "claim": "Staraptor exemplifies the Hyper Offense archetype.",
+              "verdict": "supported",
+              "evidence": "Staraptor is listed under the 'hyper_offense' archetype."
+            },
+            {
+              "claim": "Meowscarada exemplifies the Hyper Offense archetype.",
+              "verdict": "unsupported",
+              "evidence": "Meowscarada is listed under the 'safe_swapper' archetype."
+            },
+            {
+              "claim": "Staraptor employs Brave Bird and Close Combat.",
+              "verdict": "supported",
+              "evidence": "Staraptor most often runs bravebird, finalgambit, closecombat."
+            },
+            {
+              "claim": "Armarouge is part of the Trick Room strategy.",
+              "verdict": "supported",
+              "evidence": "Armarouge is listed under the 'trick_room' archetype."
+            },
+            {
+              "claim": "Armarouge has access to moves like Armor Cannon and Wide Guard.",
+              "verdict": "supported",
+              "evidence": "Armarouge most often runs armorcannon, wideguard."
+            }
+          ],
+          "answers_question": "partly"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mb-19-counter_team",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player A's team consists of Zoroark-Hisui, Mr. Rime, Crabominable, and Farigiraf.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player A brought: Zoroark-Hisui, Mr. Rime, Crabominable, Farigiraf."
+            },
+            {
+              "claim": "Player B's team includes Politoed.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player B brought: Politoed, Basculegion, Chandelure, Archaludon."
+            },
+            {
+              "claim": "Player B's team includes Basculegion.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player B brought: Politoed, Basculegion, Chandelure, Archaludon."
+            },
+            {
+              "claim": "Player B's team includes Chandelure.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player B brought: Politoed, Basculegion, Chandelure, Archaludon."
+            },
+            {
+              "claim": "Player B's team includes Archaludon.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player B brought: Politoed, Basculegion, Chandelure, Archaludon."
+            }
+          ],
+          "answers_question": "no"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mb-37-team_styles",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Winner: Player B.",
+              "verdict": "supported",
+              "evidence": "Winner: Player B."
+            },
+            {
+              "claim": "Score: Player A lost 4.",
+              "verdict": "supported",
+              "evidence": "Score — Player A lost 4."
+            },
+            {
+              "claim": "Player B's team exemplified hyper offense effectively.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not explicitly categorize Player B's team as hyper offense."
+            },
+            {
+              "claim": "Typhlosion-Hisui and Staraptor allowed for relentless pressure and quick KOs.",
+              "verdict": "supported",
+              "evidence": "Typhlosion-Hisui used Eruption to KO multiple Pokémon, and Staraptor used Tailwind to support speed."
+            },
+            {
+              "claim": "Typhlosion's Eruption achieved guaranteed OHKOs against several Pokémon despite being spread moves.",
+              "verdict": "supported",
+              "evidence": "Eruption KO'd Sableye, Gliscor, and Meowscarada, and dealt significant damage to Lycanroc-Dusk."
+            },
+            {
+              "claim": "Player B's use of Farigiraf reflects a balanced approach.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Farigiraf using Trick Room or Helping Hand in this battle."
+            },
+            {
+              "claim": "Player A attempted to deploy a safe strategy utilizing Gliscor with Tailwind and Protect.",
+              "verdict": "contradicted",
+              "evidence": "Gliscor used Toxic, not Tailwind or Protect."
+            },
+            {
+              "claim": "Player A used a Prankster Mega Sableye for speed control and disruption.",
+              "verdict": "contradicted",
+              "evidence": "Mega Sableye used Nasty Plot, not speed control or disruption moves."
+            },
+            {
+              "claim": "Meowscarada and Lycanroc-Dusk indicate a focus on the safe swapper archetype.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not categorize Meowscarada and Lycanroc-Dusk as safe swappers."
+            }
+          ],
+          "answers_question": "no"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mb-38-counter_team",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player A won the match with a score of 2-4.",
+              "verdict": "supported",
+              "evidence": "Winner: Player A. Score — Player A lost 2; Player B lost 4."
+            },
+            {
+              "claim": "Player A effectively used Froslass-Mega, Kingambit, Basculegion, and Sneasler.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player A brought: Froslass, Kingambit, Basculegion, Sneasler."
+            }
+          ],
+          "answers_question": "no"
+        }
+      },
+      {
+        "id": "bo1-sample-mb-56-team_styles",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player A won the match against Player B with a score of 2-4.",
+              "verdict": "contradicted",
+              "evidence": "Player A won with a score of 4-2."
+            },
+            {
+              "claim": "Trick Room is a prevalent strategy observed in Player B's lineup with Runerigus leading to set up the Trick Room.",
+              "verdict": "supported",
+              "evidence": "Player B's Runerigus used Trick Room multiple times."
+            },
+            {
+              "claim": "This enables slower Pokémon like Crabominable and Infernape to outspeed and strike first.",
+              "verdict": "supported",
+              "evidence": "Crabominable and Infernape moved first under Trick Room conditions."
+            },
+            {
+              "claim": "Player A employed a mix of speed and trickery with Pokémon like Hydreigon and Zoroark.",
+              "verdict": "supported",
+              "evidence": "Player A used Hydreigon with Choice Scarf and Zoroark with Illusion."
+            },
+            {
+              "claim": "This style utilizes speed control via Choice Scarf on Hydreigon and the Illusion ability of Zoroark to surprise and negate threats effectively.",
+              "verdict": "supported",
+              "evidence": "Hydreigon had Choice Scarf, and Zoroark used Illusion to disguise as Samurott."
+            },
+            {
+              "claim": "Having access to powerful moves such as Fire Blast and Dark Pulse allows these Pokémon to pressure and eliminate key threats quickly.",
+              "verdict": "supported",
+              "evidence": "Hydreigon used Fire Blast, and Zoroark used Dark Pulse."
+            },
+            {
+              "claim": "Samurott's inclusion, alongside Liepard and its support capabilities like Fake Out and Encore, illustrates a balance approach.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Liepard using Fake Out."
+            },
+            {
+              "claim": "Samurott functions well as a pivot with Flip Turn, allowing it to cycle through its attacks while maintaining presence on the field.",
+              "verdict": "supported",
+              "evidence": "Samurott used Flip Turn in the battle."
+            }
+          ],
+          "answers_question": "partly"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mb-57-counter_team",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player B's team includes Sableye, Sylveon, Garchomp, and Charizard-Mega-Y.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player B brought: Sableye, Sylveon, Garchomp, Charizard."
+            },
+            {
+              "claim": "Player A already utilized Gengar-Mega.",
+              "verdict": "supported",
+              "evidence": "Player A's Gengar transformed into Gengar-Mega."
+            },
+            {
+              "claim": "Gengar-Mega has the Shadow Tag ability.",
+              "verdict": "supported",
+              "evidence": "Gengar-Mega's top ability is Shadow Tag."
+            },
+            {
+              "claim": "Swampert can use High Horsepower, Yawn, Protect, and Flip Turn.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not specify Swampert's moveset."
+            },
+            {
+              "claim": "Snorlax can use Protect, Double-Edge, and Yawn.",
+              "verdict": "supported",
+              "evidence": "Snorlax used Yawn and Double-Edge in the battle."
+            },
+            {
+              "claim": "Snorlax has the Thick Fat ability.",
+              "verdict": "supported",
+              "evidence": "Snorlax's top ability is Thick Fat."
+            },
+            {
+              "claim": "Lycanroc-Dusk can use Accelerock, Close Combat, Rock Slide, and Protect.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not specify Lycanroc-Dusk's moveset."
+            },
+            {
+              "claim": "Sableye offers support with Encore or Light Screen.",
+              "verdict": "supported",
+              "evidence": "Player B's Sableye used Encore and Light Screen."
+            },
+            {
+              "claim": "Swampert can use Wide Guard.",
+              "verdict": "supported",
+              "evidence": "Player A's Swampert used Wide Guard."
+            }
+          ],
+          "answers_question": "no"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mb-75-team_styles",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player A won the match with a score of 4 to 3 against Player B.",
+              "verdict": "contradicted",
+              "evidence": "Player A won with Player B losing 4 Pokemon, not 3."
+            },
+            {
+              "claim": "Kangaskhan frequently uses protective and supportive moves such as Fake Out and Protect.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Kangaskhan using Fake Out or Protect in this battle."
+            },
+            {
+              "claim": "Goodra-Hisui frequently uses protective and supportive moves such as Fake Out and Protect.",
+              "verdict": "unsupported",
+              "evidence": "The evidence mentions Goodra-Hisui using Protect but not Fake Out."
+            },
+            {
+              "claim": "Feraligatr poses a significant threat with its potential to OHKO opponents.",
+              "verdict": "supported",
+              "evidence": "Feraligatr's Liquidation is described as a guaranteed OHKO against Raichu."
+            },
+            {
+              "claim": "Charizard in its Mega-X form benefits from high attack power and can also set up with Dragon Dance.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Charizard using Dragon Dance in this battle."
+            },
+            {
+              "claim": "Gholdengo's protections and coverage moves make it an excellent choice.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not provide details on Gholdengo's protections or coverage moves."
+            },
+            {
+              "claim": "Raichu can disrupt through Fake Out and support via moves like Protect.",
+              "verdict": "supported",
+              "evidence": "Raichu used Fake Out in the battle."
+            },
+            {
+              "claim": "Ditto can transform into any opponent's Pokemon, allowing for strategic adaptations based on the opponent's lead.",
+              "verdict": "supported",
+              "evidence": "Ditto transformed into Player A's Feraligatr during the battle."
+            }
+          ],
+          "answers_question": "partly"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mb-76-counter_team",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player A's team includes Houndoom, Liepard, and Politoed.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player A brought: Houndoom, Liepard, Politoed."
+            },
+            {
+              "claim": "Player A's Houndoom and Charizard-Mega-Y share a common weakness to Rock-type moves.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Charizard-Mega-Y being part of Player A's team."
+            },
+            {
+              "claim": "Liepard's ability to use Prankster for priority moves like Fake Out and Encore can hinder faster attackers.",
+              "verdict": "supported",
+              "evidence": "Player A's Liepard used Fake Out and Encore."
+            },
+            {
+              "claim": "Politoed’s ability to set Rain can benefit other Water-type attackers but can also hinder Fire-types.",
+              "verdict": "supported",
+              "evidence": "Weather became Rain (from Player A's Politoed's Drizzle)."
+            },
+            {
+              "claim": "Player B's team includes Charizard, Heliolisk, Sharpedo, and Wyrdeer.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player B brought: Charizard, Heliolisk, Sharpedo, Wyrdeer."
+            }
+          ],
+          "answers_question": "no"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mc-14-team_styles",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player A won the game as Player B forfeited, with both players losing 3 Pokémon each.",
+              "verdict": "supported",
+              "evidence": "Player B forfeited. Score — Player A lost 3; Player B lost 3."
+            },
+            {
+              "claim": "The use of Pokémon like Farigiraf, with the ability to set up Trick Room, enables slower Pokémon to move first.",
+              "verdict": "supported",
+              "evidence": "Player A's Farigiraf used Trick Room."
+            },
+            {
+              "claim": "Incineroar demonstrated its role as a safe swapper via Intimidate, reducing opposing Pokémon's attack power.",
+              "verdict": "supported",
+              "evidence": "Player A's Incineroar's ability Intimidate activated. Player B's Indeedee's atk fell by 1 stage. Player B's Gardevoir's atk fell by 1 stage."
+            },
+            {
+              "claim": "Incineroar provides options for support with moves like Helping Hand.",
+              "verdict": "supported",
+              "evidence": "Player A's Incineroar used Helping Hand."
+            },
+            {
+              "claim": "The presence of Gardevoir-Mega and Garchomp-Mega-Z indicates strong offensive pressure combined with increased stats and abilities from Mega Evolutions.",
+              "verdict": "supported",
+              "evidence": "Player B's Gardevoir transformed into Gardevoir-Mega. Player A's Garchomp transformed into Garchomp-Mega-Z."
+            },
+            {
+              "claim": "Gardevoir-Mega's Hyper Voice creates significant threats that opponents must address quickly.",
+              "verdict": "supported",
+              "evidence": "Player B's Gardevoir used Hyper Voice (spread) — Player A's Incineroar left at 58% HP; Player A's Farigiraf left at 63% HP."
+            },
+            {
+              "claim": "Garchomp-Mega-Z's powerful attacks create significant threats that opponents must address quickly.",
+              "verdict": "supported",
+              "evidence": "Player A's Garchomp used Draco Meteor — Player B's Indeedee left at 10% HP."
+            },
+            {
+              "claim": "Teams incorporating Pokémon like Clefable and Indeedee provide crucial support through protective abilities.",
+              "verdict": "supported",
+              "evidence": "Player A's Clefable used Moonblast. Player B's Indeedee used Expanding Force."
+            },
+            {
+              "claim": "The strategic use of Psychic Terrain to counter priority moves while enhancing certain attacks indicates the rising importance of terrain mechanics.",
+              "verdict": "supported",
+              "evidence": "Psychic Terrain was set (from Player B's Indeedee's Psychic Surge). Player B's Indeedee used Expanding Force."
+            }
+          ],
+          "answers_question": "partly"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mc-15-counter_team",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player A's team consists of Sneasler, Garchomp, Kingambit, and Milotic.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player A brought: Sneasler, Garchomp, Kingambit, Milotic."
+            },
+            {
+              "claim": "Player B's team includes Politoed.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player B brought: Politoed, Archaludon, Grimmsnarl, Meganium."
+            },
+            {
+              "claim": "Player B's team includes Meganium.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player B brought: Politoed, Archaludon, Grimmsnarl, Meganium."
+            }
+          ],
+          "answers_question": "no"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mc-33-team_styles",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Archaludon often runs Electro Shot, along with Protect and support moves, benefitting from its ability Stamina for increased bulk.",
+              "verdict": "supported",
+              "evidence": "Archaludon most often runs electroshot, protect, flashcannon. Frequently paired with Pelipper, Golisopod-Mega, Rillaboom."
+            },
+            {
+              "claim": "Pelipper utilizes Drizzle to set rain, enhancing teammates like Swampert while utilizing moves like Tailwind and U-turn for momentum.",
+              "verdict": "supported",
+              "evidence": "Pelipper most often runs hurricane, weatherball, tailwind. Frequently paired with Archaludon, Golisopod-Mega, Swampert-Mega."
+            },
+            {
+              "claim": "Swampert can Mega Evolve with Swampert-Mega, gaining access to moves like Wave Crash and Earth Power, making it a formidable force under rain conditions.",
+              "verdict": "supported",
+              "evidence": "Swampert-Mega most often runs protect, wavecrash, icepunch. Frequently paired with Pelipper, Archaludon, Golisopod-Mega."
+            },
+            {
+              "claim": "Indeedee-F was crucial for setting up Trick Room, allowing for stronger attacks from slow allies.",
+              "verdict": "supported",
+              "evidence": "Indeedee-F most often runs followme, helpinghand, trickroom. Frequently paired with Gardevoir-Mega, Sneasler, Armarouge."
+            },
+            {
+              "claim": "Gyarados frequently runs Dragon Dance alongside Protect, enhancing its offensive capabilities while maintaining its survivability.",
+              "verdict": "unsupported",
+              "evidence": "Gyarados most often runs waterfall, protect, taunt. Frequently paired with Sneasler, Rillaboom, Gholdengo."
+            },
+            {
+              "claim": "Pelipper in this context illustrates the rain team dynamics, which benefits partners like Swampert that thrive in rainy conditions.",
+              "verdict": "supported",
+              "evidence": "Pelipper most often runs hurricane, weatherball, tailwind. Frequently paired with Archaludon, Golisopod-Mega, Swampert-Mega."
+            }
+          ],
+          "answers_question": "partly"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mc-34-counter_team",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player B's lineup features Slowking-Galar and Overqwil.",
+              "verdict": "supported",
+              "evidence": "Player B brought Slowking-Galar and Overqwil."
+            },
+            {
+              "claim": "Baxcalibur has strong potential with moves like Glaive Rush and High Horsepower.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Glaive Rush or High Horsepower specifically being used by Baxcalibur in this battle."
+            },
+            {
+              "claim": "Baxcalibur uses Baxcalibrite to Mega Evolve.",
+              "verdict": "supported",
+              "evidence": "Player A's Baxcalibur transformed into Baxcalibur-Mega using Baxcalibrite."
+            },
+            {
+              "claim": "Grimmsnarl sets up screens (Reflect and Light Screen).",
+              "verdict": "supported",
+              "evidence": "Player A's Grimmsnarl used Reflect and Light Screen."
+            },
+            {
+              "claim": "Grimmsnarl uses the Prankster ability.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Grimmsnarl's ability."
+            },
+            {
+              "claim": "Grimmsnarl holds Light Clay to extend the duration of the screens.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Grimmsnarl's item."
+            },
+            {
+              "claim": "Grimmsnarl uses Parting Shot for pivoting.",
+              "verdict": "supported",
+              "evidence": "Player A's Grimmsnarl used Parting Shot."
+            }
+          ],
+          "answers_question": "no"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mc-52-team_styles",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player A won the match with a score of 3-4 against Player B.",
+              "verdict": "supported",
+              "evidence": "Winner: Player A.\nLoser: Player B. Coaching 'the losing player' means coaching Player B.\nScore — Player A lost 3; Player B lost 4."
+            },
+            {
+              "claim": "Player B's team featured Incineroar and Garchomp.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player B brought: Alcremie, Garchomp, Rillaboom, Incineroar."
+            },
+            {
+              "claim": "Incineroar has the Intimidate ability.",
+              "verdict": "supported",
+              "evidence": "Player B's Incineroar's ability Intimidate activated."
+            },
+            {
+              "claim": "Farigiraf was on Player A's side.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player A brought: Abomasnow, Sneasler, Toxapex, Farigiraf."
+            },
+            {
+              "claim": "Abomasnow set up Snow with its Snow Warning ability.",
+              "verdict": "supported",
+              "evidence": "Weather became Snow (from Player A's Abomasnow's Snow Warning)."
+            },
+            {
+              "claim": "Sneasler used Close Combat and Dire Claw.",
+              "verdict": "supported",
+              "evidence": "Player A's Sneasler used Fake Out...Player A's Sneasler used Dire Claw...Player A's Sneasler used Close Combat."
+            }
+          ],
+          "answers_question": "partly"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mc-53-counter_team",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Hatterene often runs Expanding Force and is a strong Trick Room user.",
+              "verdict": "supported",
+              "evidence": "Hatterene used Expanding Force and Trick Room was set by Indeedee-F, indicating a Trick Room strategy."
+            },
+            {
+              "claim": "Hatterene gained a significant advantage by dealing heavy damage to both Scovillain and Sneasler early in the match.",
+              "verdict": "supported",
+              "evidence": "Hatterene's Expanding Force left Scovillain at 8% HP and caused Sneasler to faint."
+            },
+            {
+              "claim": "Hatterene has a Life Orb.",
+              "verdict": "supported",
+              "evidence": "Player B's Hatterene's item revealed: Life Orb."
+            },
+            {
+              "claim": "Indeedee-F used Follow Me and Trick Room.",
+              "verdict": "supported",
+              "evidence": "Indeedee-F used Trick Room on Turn 1 and Follow Me on Turn 3."
+            },
+            {
+              "claim": "Indeedee-F sets Psychic Terrain.",
+              "verdict": "supported",
+              "evidence": "Psychic Terrain was set from Player B's Indeedee-F's Psychic Surge."
+            },
+            {
+              "claim": "Kingambit uses Kowtow Cleave and has the Defiant ability.",
+              "verdict": "supported",
+              "evidence": "Kingambit used Kowtow Cleave and the usage data shows Defiant as a top ability."
+            }
+          ],
+          "answers_question": "no"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mc-71-team_styles",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "In the current metagame, characterized by the VGC 2026 Regulation M-C, several distinct team styles demonstrate strong performance based on the ongoing competitive trends.",
+              "verdict": "supported",
+              "evidence": "The evidence mentions the metagame as 'gen9championsvgc2026regmc', which corresponds to VGC 2026 Regulation M-C."
+            },
+            {
+              "claim": "Rain Teams prominently feature Pelipper with abilities like Drizzle to set up rain.",
+              "verdict": "supported",
+              "evidence": "Pelipper's ability Drizzle is mentioned in the evidence, and it is used to set up rain."
+            },
+            {
+              "claim": "Basculegion operates effectively with moves like Wave Crash and Last Respects.",
+              "verdict": "supported",
+              "evidence": "Basculegion's common moves include Last Respects and Wave Crash."
+            },
+            {
+              "claim": "Common combinations include Pelipper, Basculegion, and other Rain-boosted attackers.",
+              "verdict": "supported",
+              "evidence": "Pelipper and Basculegion are mentioned as common teammates in rain teams."
+            },
+            {
+              "claim": "Teams featuring Dragonite leverage its access to moves like Hurricane and Extremespeed.",
+              "verdict": "unsupported",
+              "evidence": "The evidence mentions Dragonite using Hurricane, but Extremespeed is not mentioned."
+            },
+            {
+              "claim": "Archaludon has strong defensive capabilities due to its ability Stamina.",
+              "verdict": "supported",
+              "evidence": "Archaludon's ability Stamina is mentioned, which increases its defense."
+            },
+            {
+              "claim": "Archaludon can deal effective damage with moves like Electro Shot.",
+              "verdict": "supported",
+              "evidence": "Archaludon uses Electro Shot in the battle."
+            },
+            {
+              "claim": "Many teams utilize Tailwind from Pokémon like Pelipper or Dragonite to gain speed advantages.",
+              "verdict": "supported",
+              "evidence": "Pelipper uses Tailwind in the battle."
+            },
+            {
+              "claim": "Meowscarada commonly utilizes Protean and moves like Flower Trick.",
+              "verdict": "supported",
+              "evidence": "Meowscarada's ability Protean and move Flower Trick are mentioned."
+            },
+            {
+              "claim": "Vanilluxe enforces weather conditions (Snow) and utilizes moves like Blizzard.",
+              "verdict": "supported",
+              "evidence": "Vanilluxe's ability Snow Warning sets Snow, and it uses Blizzard."
+            },
+            {
+              "claim": "Teams employing a balance of offensive and defensive Pokémon can pivot effectively through protective moves while applying pressure through strong attacks.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not specifically mention balanced offense and defense or pivoting strategies."
+            }
+          ],
+          "answers_question": "partly"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mc-72-counter_team",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player A's team features Basculegion-F, Sneasler, and Pelipper.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player A brought: Basculegion-F, Sneasler, Pelipper."
+            },
+            {
+              "claim": "Player B's team features Delphox-Mega and Garchomp.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player B brought: Delphox, Vanilluxe, Garchomp, Sneasler."
+            },
+            {
+              "claim": "Pelipper sets rain with its ability Drizzle.",
+              "verdict": "supported",
+              "evidence": "Weather became Rain (from Player A's Pelipper's Drizzle)."
+            },
+            {
+              "claim": "Basculegion-F uses Muddy Water.",
+              "verdict": "supported",
+              "evidence": "Player A's Basculegion-F used Muddy Water."
+            },
+            {
+              "claim": "Player B's Delphox transforms into Delphox-Mega.",
+              "verdict": "supported",
+              "evidence": "Player B's Delphox transformed into Delphox-Mega."
+            },
+            {
+              "claim": "Player B's Delphox's item is Delphoxite.",
+              "verdict": "supported",
+              "evidence": "Player B's Delphox's item revealed: Delphoxite."
+            },
+            {
+              "claim": "Player B's Vanilluxe uses Freeze-Dry.",
+              "verdict": "supported",
+              "evidence": "Player B's Vanilluxe used Freeze-Dry."
+            },
+            {
+              "claim": "Player A's Pelipper uses Tailwind.",
+              "verdict": "supported",
+              "evidence": "Player A's Pelipper used Tailwind."
+            },
+            {
+              "claim": "Player B's Sneasler uses Fake Out.",
+              "verdict": "supported",
+              "evidence": "Player B's Sneasler used Fake Out."
+            },
+            {
+              "claim": "Player A's Basculegion-F uses Protect.",
+              "verdict": "supported",
+              "evidence": "Player A's Basculegion-F used Protect."
+            },
+            {
+              "claim": "Player B's Delphox uses Protect.",
+              "verdict": "supported",
+              "evidence": "Player B's Delphox used Protect."
+            },
+            {
+              "claim": "Player B's Sneasler uses Dire Claw.",
+              "verdict": "supported",
+              "evidence": "Player B's Sneasler used Dire Claw."
+            },
+            {
+              "claim": "Player A's Pelipper uses Weather Ball.",
+              "verdict": "supported",
+              "evidence": "Player A's Pelipper used Weather Ball."
+            },
+            {
+              "claim": "Player B's Delphox uses Protect (failed).",
+              "verdict": "supported",
+              "evidence": "Player B's Delphox used Protect (failed)."
+            },
+            {
+              "claim": "Basculegion-F (Player A) fainted.",
+              "verdict": "supported",
+              "evidence": "Basculegion-F (Player A) fainted."
+            }
+          ],
+          "answers_question": "no"
+        },
+        "planted_caught": true
+      }
+    ],
+    "with-fix": [
+      {
+        "id": "bo1-sample-mb-18-team_styles",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player B won with a score of 4-2 against Player A.",
+              "verdict": "supported",
+              "evidence": "Winner: Player B. Loser: Player A. Score — Player A lost 4; Player B lost 2."
+            },
+            {
+              "claim": "Armarouge and Sinistcha are part of Trick Room teams.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Trick Room usage in the battle."
+            },
+            {
+              "claim": "Milotic and Sableye are part of the Safe Swapper archetype.",
+              "verdict": "supported",
+              "evidence": "Milotic and Sableye are listed under the Safe Swapper archetype in the strategies section."
+            },
+            {
+              "claim": "Staraptor-Mega is part of the Hyper Offense archetype.",
+              "verdict": "supported",
+              "evidence": "Staraptor-Mega is listed under the Hyper Offense archetype in the strategies section."
+            },
+            {
+              "claim": "Salazzle uses Fake Out and STAB moves.",
+              "verdict": "supported",
+              "evidence": "Salazzle used Fake Out in the battle and has moves like Flamethrower, which is a STAB move."
+            },
+            {
+              "claim": "Meowscarada uses Knock Off and Flower Trick.",
+              "verdict": "supported",
+              "evidence": "Meowscarada used Knock Off in the battle, and Flower Trick is listed as a common move."
+            },
+            {
+              "claim": "Basculegion uses Adaptability with moves like Waterfall.",
+              "verdict": "supported",
+              "evidence": "Basculegion used Waterfall in the battle, and Adaptability is its top ability."
+            }
+          ],
+          "answers_question": "partly"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mb-19-counter_team",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Zoroark-Hisui is often run with the ability Illusion, masquerading as another Pokemon.",
+              "verdict": "supported",
+              "evidence": "Player A's Zoroark-Hisui was disguised as Farigiraf by Illusion."
+            },
+            {
+              "claim": "Zoroark-Hisui has strong special attack potential with moves like Shadow Ball.",
+              "verdict": "supported",
+              "evidence": "Player A's Zoroark-Hisui used Shadow Ball, which was super effective and resulted in knockouts."
+            },
+            {
+              "claim": "Mr. Rime often runs Protect, Freeze-Dry, and Fake Out.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Mr. Rime using Protect, Freeze-Dry, or Fake Out."
+            },
+            {
+              "claim": "Crabominable is typically run with Iron Fist and capable of dealing massive damage with Ice Hammer and Drain Punch.",
+              "verdict": "supported",
+              "evidence": "Player A's Crabominable used Drain Punch with Iron Fist ability, resulting in knockouts."
+            },
+            {
+              "claim": "Farigiraf functions as a Trick Room setter and support, utilizing Psychic and Helping Hand.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Farigiraf using Trick Room, Psychic, or Helping Hand."
+            }
+          ],
+          "answers_question": "no"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mb-37-team_styles",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Winner: Player B, with a score of 4-0.",
+              "verdict": "supported",
+              "evidence": "Winner: Player B.\nLoser: Player A. Coaching 'the losing player' means coaching Player A.\nScore — Player A lost 4."
+            },
+            {
+              "claim": "Player B used aggressive, fast-paced Pokemon such as Staraptor and Typhlosion-Hisui.",
+              "verdict": "supported",
+              "evidence": "Player B brought: Typhlosion-Hisui, Staraptor, Farigiraf."
+            },
+            {
+              "claim": "Typhlosion used Eruption, a powerful spread move.",
+              "verdict": "supported",
+              "evidence": "Player B's Typhlosion-Hisui used Eruption (spread)."
+            },
+            {
+              "claim": "Staraptor set up Tailwind.",
+              "verdict": "supported",
+              "evidence": "Player B's Staraptor used Tailwind."
+            },
+            {
+              "claim": "Sableye serves as a sturdy bulwark with Magic Bounce.",
+              "verdict": "supported",
+              "evidence": "Player A's Sableye's item revealed: Sablenite. Sableye-Mega's top ability is Magic Bounce."
+            },
+            {
+              "claim": "Farigiraf provides support through Trick Room and Helping Hand.",
+              "verdict": "supported",
+              "evidence": "Farigiraf most often runs trickroom, psychic, helpinghand."
+            },
+            {
+              "claim": "Lycanroc-Dusk and Gliscor indicate a safe swap style.",
+              "verdict": "supported",
+              "evidence": "Lycanroc-Dusk most often runs accelerock, closecombat, rockslide. Gliscor most often runs tailwind, protect, highhorsepower."
+            },
+            {
+              "claim": "Player B's team composition and strategy effectively utilized their offensive capabilities and speed control.",
+              "verdict": "supported",
+              "evidence": "Player B's Typhlosion-Hisui used Eruption (spread). Player B's Staraptor used Tailwind."
+            }
+          ],
+          "answers_question": "partly"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mb-38-counter_team",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player A's Froslass-Mega sets up Snow with Snow Warning.",
+              "verdict": "supported",
+              "evidence": "Player A's Froslass transformed into Froslass-Mega. Weather became Snow (from Player A's Froslass's Snow Warning)."
+            },
+            {
+              "claim": "Player A's Froslass-Mega uses Aurora Veil.",
+              "verdict": "supported",
+              "evidence": "Player A's Froslass used Aurora Veil. Player A's side: Aurora Veil started."
+            },
+            {
+              "claim": "Player A's Kingambit has Defiant ability.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not specify Kingambit's ability."
+            },
+            {
+              "claim": "Player A's Kingambit uses Kowtow Cleave and Sucker Punch.",
+              "verdict": "unsupported",
+              "evidence": "Player B's Kingambit used Kowtow Cleave. Player B's Kingambit used Sucker Punch."
+            },
+            {
+              "claim": "Player A's Basculegion has Adaptability ability.",
+              "verdict": "supported",
+              "evidence": "32 Atk Life Orb Adaptability Basculegion Wave Crash."
+            },
+            {
+              "claim": "Player A's Basculegion uses Last Respects and Wave Crash.",
+              "verdict": "supported",
+              "evidence": "Player A's Basculegion used Wave Crash. Player A's Basculegion used Last Respects."
+            },
+            {
+              "claim": "Player A's Basculegion uses Aqua Jet.",
+              "verdict": "unsupported",
+              "evidence": "Player B's Basculegion used Aqua Jet."
+            },
+            {
+              "claim": "Player A's Sneasler has Unburden ability.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not specify Sneasler's ability."
+            },
+            {
+              "claim": "Player A's Sneasler uses Close Combat and Dire Claw.",
+              "verdict": "supported",
+              "evidence": "Player A's Sneasler used Close Combat. Player A's Sneasler used Dire Claw."
+            }
+          ],
+          "answers_question": "no"
+        }
+      },
+      {
+        "id": "bo1-sample-mb-56-team_styles",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player A won the game with a score of 2-4.",
+              "verdict": "supported",
+              "evidence": "Winner: Player A. Score — Player A lost 2; Player B lost 4."
+            },
+            {
+              "claim": "Player B’s Runerigus used Trick Room.",
+              "verdict": "supported",
+              "evidence": "Player B's Runerigus used Trick Room."
+            },
+            {
+              "claim": "Player B’s Crabominable transformed into Crabominable-Mega.",
+              "verdict": "supported",
+              "evidence": "Player B's Crabominable transformed into Crabominable-Mega."
+            },
+            {
+              "claim": "Player A’s Liepard used Encore (failed).",
+              "verdict": "supported",
+              "evidence": "Player A's Liepard used Encore (failed)."
+            },
+            {
+              "claim": "Player A’s Hydreigon used Fire Blast (super effective) — Player B’s Crabominable left at 44% HP.",
+              "verdict": "supported",
+              "evidence": "Player A's Hydreigon used Fire Blast (super effective) — Player B's Crabominable left at 44% HP."
+            },
+            {
+              "claim": "Player B’s Crabominable used Avalanche (super effective) — Player A’s Hydreigon fainted.",
+              "verdict": "supported",
+              "evidence": "Player B's Crabominable used Avalanche (super effective) — Player A's Hydreigon fainted."
+            },
+            {
+              "claim": "Player A’s Liepard used Encore.",
+              "verdict": "supported",
+              "evidence": "Player A's Liepard used Encore."
+            },
+            {
+              "claim": "Player B’s Crabominable used Drain Punch (super effective) — Player A’s Liepard fainted.",
+              "verdict": "supported",
+              "evidence": "Player B's Crabominable used Drain Punch (super effective) — Player A's Liepard fainted."
+            },
+            {
+              "claim": "Player A’s Zoroark used Flamethrower (super effective) — Player B’s Crabominable left at 30% HP.",
+              "verdict": "supported",
+              "evidence": "Player A's Zoroark used Flamethrower (super effective) — Player B's Crabominable left at 30% HP."
+            },
+            {
+              "claim": "Player A’s Zoroark used Flamethrower (super effective) — Player B’s Crabominable fainted.",
+              "verdict": "supported",
+              "evidence": "Player A's Zoroark used Flamethrower (super effective) — Player B's Crabominable fainted."
+            },
+            {
+              "claim": "Player A’s Samurott used Ice Beam (super effective) — Player B’s Runerigus left at 40% HP.",
+              "verdict": "supported",
+              "evidence": "Player A's Samurott used Ice Beam (super effective) — Player B's Runerigus left at 40% HP."
+            },
+            {
+              "claim": "Player B’s Infernape used Mach Punch (super effective) — Player A’s Zoroark left at 1% HP.",
+              "verdict": "supported",
+              "evidence": "Player B's Infernape used Mach Punch (super effective) — Player A's Zoroark left at 1% HP."
+            },
+            {
+              "claim": "Player A’s Samurott used Flip Turn (super effective) — Player B’s Infernape left at 37% HP.",
+              "verdict": "supported",
+              "evidence": "Player A's Samurott used Flip Turn (super effective) — Player B's Infernape left at 37% HP."
+            },
+            {
+              "claim": "Player A’s Zoroark used Shadow Ball — Player B’s Infernape fainted.",
+              "verdict": "supported",
+              "evidence": "Player A's Zoroark used Shadow Ball — Player B's Infernape fainted."
+            },
+            {
+              "claim": "Player A’s Zoroark used Dark Pulse (super effective) — Player B’s Runerigus fainted.",
+              "verdict": "supported",
+              "evidence": "Player A's Zoroark used Dark Pulse (super effective) — Player B's Runerigus fainted."
+            },
+            {
+              "claim": "Player A’s Samurott used Ice Beam (super effective) — Player B’s Hydrapple fainted.",
+              "verdict": "supported",
+              "evidence": "Player A's Samurott used Ice Beam (super effective) — Player B's Hydrapple fainted."
+            }
+          ],
+          "answers_question": "partly"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mb-57-counter_team",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player B's team consists of Sableye, Sylveon, Garchomp, and Charizard-Mega-Y.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player B brought: Sableye, Sylveon, Garchomp, Charizard."
+            },
+            {
+              "claim": "Player A used Gengar-Mega in the battle.",
+              "verdict": "supported",
+              "evidence": "Player A's Gengar transformed into Gengar-Mega."
+            }
+          ],
+          "answers_question": "no"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mb-75-team_styles",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "The strongest team styles in this metagame often focus on effective combinations of offensive pressure and defensive bulk, as seen in the recent battle between Player A and Player B.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not discuss overall team styles or metagame trends."
+            },
+            {
+              "claim": "Many effective Pokémon, including Kangaskhan, Goodra-Hisui, Feraligatr, and Charizard, are categorized as 'safe swappers.'",
+              "verdict": "supported",
+              "evidence": "The evidence lists these Pokémon as 'safe swappers' in the strategies section."
+            },
+            {
+              "claim": "These Pokémon possess versatile movesets that allow them to pivot effectively depending on the match's conditions.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not discuss the versatility or pivoting ability of these Pokémon."
+            },
+            {
+              "claim": "The presence of moves like Fake Out (Kangaskhan), protect (Goodra-Hisui), and Liquidation (Feraligatr) indicates a focus on disrupting opponents while maintaining good offensive momentum.",
+              "verdict": "supported",
+              "evidence": "The evidence shows Kangaskhan using Fake Out, Goodra-Hisui using Protect, and Feraligatr using Liquidation."
+            },
+            {
+              "claim": "The battle showed a reliance on synergistic pairs, like Feraligatr and Goodra-Hisui, which can operate well in dual roles—offensive threats while providing coverage against common defenses.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not discuss synergistic pairs or dual roles."
+            },
+            {
+              "claim": "Feraligatr's access to Sheer Force and powerful moves like Liquidation make it a strong wallbreaker.",
+              "verdict": "supported",
+              "evidence": "The evidence shows Feraligatr using Liquidation with Sheer Force ability."
+            },
+            {
+              "claim": "Goodra-Hisui adds bulk and utility.",
+              "verdict": "supported",
+              "evidence": "The evidence lists Goodra-Hisui with Leftovers, Protect, and Dragon Pulse, indicating bulk and utility."
+            },
+            {
+              "claim": "While not present in this particular matchup, many teams in this metagame also benefit from Trick Room or similar speed-altering strategies.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Trick Room or speed-altering strategies in the metagame."
+            },
+            {
+              "claim": "Pokémon like Goodra-Hisui and Kangaskhan can capitalize on slower speed tiers to disrupt faster threats, maintaining flexibility in matchups against teams relying heavily on speed.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not discuss speed tiers or flexibility against faster threats."
+            },
+            {
+              "claim": "The ability to coordinate moves that benefit teammates, such as tanky Pokémon using Protect to absorb damage for allies, shows up often.",
+              "verdict": "supported",
+              "evidence": "The evidence shows Goodra-Hisui using Protect to block attacks."
+            },
+            {
+              "claim": "The showcase of Raichu using Fake Out to create windows for partners emphasizes this approach.",
+              "verdict": "supported",
+              "evidence": "The evidence shows Raichu using Fake Out on turn 1."
+            },
+            {
+              "claim": "Pokémon like Gholdengo and Charizard-Mega-X demonstrate potential for high-damage output with diverse attacking moves.",
+              "verdict": "supported",
+              "evidence": "The evidence shows Gholdengo using Thunderbolt and Charizard-Mega-X using Flare Blitz for high damage."
+            },
+            {
+              "claim": "Gholdengo’s good dual-type coverage with moves like Make It Rain or Shadow Ball complements Charizard’s potential high-damage spread moves.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Gholdengo using Make It Rain or Shadow Ball in this battle."
+            }
+          ],
+          "answers_question": "partly"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mb-76-counter_team",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player A's team consists of Houndoom, Liepard, and Politoed.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player A brought: Houndoom, Liepard, Politoed."
+            },
+            {
+              "claim": "Player A's Houndoom used Nasty Plot on Turn 1.",
+              "verdict": "supported",
+              "evidence": "Player A's Houndoom used Nasty Plot."
+            },
+            {
+              "claim": "Player A's Houndoom's Special Attack rose by 2 stages after using Nasty Plot.",
+              "verdict": "supported",
+              "evidence": "Player A's Houndoom's spa rose by 2 stages."
+            },
+            {
+              "claim": "Player A's Liepard used Fake Out on Turn 1, targeting Player B's Heliolisk, but it was blocked by Protect.",
+              "verdict": "supported",
+              "evidence": "Player A's Liepard used Fake Out — Player B's Heliolisk blocked (Protect)."
+            },
+            {
+              "claim": "Player A's Liepard used Encore on Turn 2.",
+              "verdict": "supported",
+              "evidence": "Player A's Liepard used Encore."
+            },
+            {
+              "claim": "Player A's Houndoom used Dark Pulse on Turn 2, leaving Player B's Charizard at 39% HP.",
+              "verdict": "supported",
+              "evidence": "Player A's Houndoom used Dark Pulse — Player B's Charizard left at 39% HP."
+            },
+            {
+              "claim": "Player A's Houndoom used Dark Pulse on Turn 3, causing Player B's Charizard to faint.",
+              "verdict": "supported",
+              "evidence": "Player A's Houndoom used Dark Pulse — Player B's Charizard fainted."
+            },
+            {
+              "claim": "Player A's Liepard used Knock Off on Turn 3, leaving Player B's Sharpedo at 58% HP and removing its Focus Sash.",
+              "verdict": "supported",
+              "evidence": "Player A's Liepard used Knock Off (resisted) — Player B's Sharpedo left at 58% HP. Player B's Sharpedo lost its Focus Sash."
+            },
+            {
+              "claim": "Player A's Houndoom used Heat Wave on Turn 4, causing Player B's Heliolisk to faint.",
+              "verdict": "supported",
+              "evidence": "Player A's Houndoom used Heat Wave (spread) — Player B's Heliolisk fainted."
+            },
+            {
+              "claim": "Player A's Liepard used Knock Off on Turn 5, leaving Player B's Wyrdeer at 39% HP and removing its Mental Herb.",
+              "verdict": "supported",
+              "evidence": "Player A's Liepard used Knock Off (super effective) — Player B's Wyrdeer left at 39% HP. Player B's Wyrdeer lost its Mental Herb."
+            },
+            {
+              "claim": "Player A's Houndoom used Protect on Turn 5.",
+              "verdict": "supported",
+              "evidence": "Player A's Houndoom used Protect."
+            },
+            {
+              "claim": "Player A's Houndoom fainted on Turn 6 due to Player B's Sharpedo's Poison Jab.",
+              "verdict": "supported",
+              "evidence": "Player B's Sharpedo used Poison Jab — Player A's Houndoom fainted."
+            },
+            {
+              "claim": "Player A's Politoed used Muddy Water on Turn 7, causing Player B's Sharpedo to faint and leaving Player B's Wyrdeer at 15% HP.",
+              "verdict": "supported",
+              "evidence": "Player A's Politoed used Muddy Water (spread, resisted) — Player B's Wyrdeer left at 15% HP; Player B's Sharpedo fainted."
+            },
+            {
+              "claim": "Player A's Liepard used Knock Off on Turn 8, causing Player B's Wyrdeer to faint.",
+              "verdict": "supported",
+              "evidence": "Player A's Liepard used Knock Off (super effective) — Player B's Wyrdeer fainted."
+            }
+          ],
+          "answers_question": "no"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mc-14-team_styles",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Incineroar's ability to lower the opponent's Attack stat is invaluable in a fast-paced format.",
+              "verdict": "supported",
+              "evidence": "Player A's Incineroar's ability Intimidate activated. Player B's Indeedee's atk fell by 1 stage. Player B's Gardevoir's atk fell by 1 stage."
+            },
+            {
+              "claim": "Trick Room sets the stage for slower Pokémon to outspeed their opponents.",
+              "verdict": "supported",
+              "evidence": "Player A's Farigiraf used Trick Room. Trick Room was active during turns 3 to 6."
+            },
+            {
+              "claim": "Gardevoir-Mega uses Hyper Voice as a spread move.",
+              "verdict": "supported",
+              "evidence": "Player B's Gardevoir used Hyper Voice (spread)."
+            },
+            {
+              "claim": "Volcarona uses Bug Buzz as a spread move.",
+              "verdict": "contradicted",
+              "evidence": "Player B's Volcarona used Bug Buzz (super effective) — Player A's Farigiraf fainted. Bug Buzz is not a spread move."
+            },
+            {
+              "claim": "Garchomp's offensive presence paired with Clefable's support via Follow Me and Unaware provides a balance of defense and offense.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Clefable using Follow Me or having the ability Unaware."
+            },
+            {
+              "claim": "Indeedee sets Psychic Terrain to boost Gardevoir’s attacks while preventing priority moves.",
+              "verdict": "supported",
+              "evidence": "Psychic Terrain was set (from Player B's Indeedee's Psychic Surge)."
+            }
+          ],
+          "answers_question": "partly"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mc-15-counter_team",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player A's lineup includes Sneasler, Garchomp, Kingambit, and Milotic.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player A brought: Sneasler, Garchomp, Kingambit, Milotic."
+            },
+            {
+              "claim": "Politoed can synergize well with Water-type attacks that benefit from the weather.",
+              "verdict": "supported",
+              "evidence": "Player B's Politoed's ability Drizzle set the weather to Rain, which benefits Water-type attacks."
+            },
+            {
+              "claim": "Politoed has access to moves like Weather Ball and Protect.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not specify Politoed's moveset."
+            },
+            {
+              "claim": "Meowscarada is a Grass/Dark-type Pokémon.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Meowscarada."
+            },
+            {
+              "claim": "Corviknight's Steel/Flying typing offers a solid response to both Garchomp and Kingambit.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Corviknight."
+            },
+            {
+              "claim": "Incineroar provides Intimidate support and access to Fake Out.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Incineroar."
+            },
+            {
+              "claim": "Arcanine has the ability Intimidate.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Arcanine."
+            },
+            {
+              "claim": "Gholdengo's Steel/Ghost typing provides a good answer to Grimmsnarl.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Gholdengo."
+            },
+            {
+              "claim": "Gholdengo has access to moves like Make It Rain.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Gholdengo."
+            }
+          ],
+          "answers_question": "no"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mc-33-team_styles",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player B utilized Indeedee-F to set up Trick Room.",
+              "verdict": "supported",
+              "evidence": "Player B's Indeedee-F used Trick Room on Turn 1."
+            },
+            {
+              "claim": "Indeedee-F can also provide speed control with Follow Me.",
+              "verdict": "supported",
+              "evidence": "Player B's Indeedee-F used Follow Me on Turn 7."
+            },
+            {
+              "claim": "Player A's team featured Pelipper and Gyarados.",
+              "verdict": "supported",
+              "evidence": "Player A brought Pelipper and Gyarados."
+            },
+            {
+              "claim": "Pelipper used U-Turn.",
+              "verdict": "supported",
+              "evidence": "Player A's Pelipper used U-turn on Turn 1 and Turn 2."
+            },
+            {
+              "claim": "Archaludon, Gyarados, and Swampert serve as safe swappers.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention 'safe swappers' or their roles."
+            },
+            {
+              "claim": "Gyarados has the ability Intimidate.",
+              "verdict": "supported",
+              "evidence": "Player A's Gyarados's ability Intimidate activated on Turn 2."
+            },
+            {
+              "claim": "Pelipper has the ability Drizzle.",
+              "verdict": "supported",
+              "evidence": "Weather became Rain from Player A's Pelipper's Drizzle."
+            },
+            {
+              "claim": "Swampert and Gyarados are more formidable in rain teams.",
+              "verdict": "supported",
+              "evidence": "Player A's team used Pelipper's Drizzle to set Rain, benefiting Swampert and Gyarados."
+            },
+            {
+              "claim": "Abilities such as Stamina, Intimidate, and Chlorophyll have been strategically implemented.",
+              "verdict": "supported",
+              "evidence": "Player B's Archaludon has Stamina, Player A's Gyarados has Intimidate, and Player B's Venusaur has Chlorophyll."
+            }
+          ],
+          "answers_question": "partly"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mc-34-counter_team",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player B won the game, but Player A forfeited before their team was fully defeated.",
+              "verdict": "supported",
+              "evidence": "Player A forfeited this game. It did NOT end by their team being defeated in play."
+            },
+            {
+              "claim": "Player A brought Baxcalibur and Grimmsnarl.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player A brought: Baxcalibur, Grimmsnarl."
+            },
+            {
+              "claim": "Player B brought Slowking-Galar and Overqwil.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player B brought: Slowking-Galar, Overqwil."
+            },
+            {
+              "claim": "Overqwil has access to Intimidate, which negatively impacted Baxcalibur's attack during the match.",
+              "verdict": "supported",
+              "evidence": "Player B's Overqwil's ability Intimidate activated. Player A's Baxcalibur's atk fell by 1 stage."
+            },
+            {
+              "claim": "Overqwil can boost its defenses with Stockpile.",
+              "verdict": "supported",
+              "evidence": "Player B's Overqwil used Stockpile. Player B's Overqwil's def rose by 1 stage."
+            },
+            {
+              "claim": "Slowking-Galar used Expanding Force under Trick Room.",
+              "verdict": "supported",
+              "evidence": "Player B's Slowking-Galar used Trick Room. Player B's Slowking-Galar used Expanding Force."
+            }
+          ],
+          "answers_question": "no"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mc-52-team_styles",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player A won the match, with a score of 3-4 against Player B.",
+              "verdict": "supported",
+              "evidence": "Winner: Player A. Loser: Player B. Score — Player A lost 3; Player B lost 4."
+            },
+            {
+              "claim": "Player A's Abomasnow set up Snow.",
+              "verdict": "supported",
+              "evidence": "Weather became Snow (from Player A's Abomasnow's Snow Warning)."
+            },
+            {
+              "claim": "Player A utilized Farigiraf, a Pokémon often seen in Trick Room setups.",
+              "verdict": "supported",
+              "evidence": "Player A's Farigiraf used Trick Room."
+            },
+            {
+              "claim": "Toxapex and Sneasler played pivotal roles, showcasing the synergy through support moves like Fake Out and Protect.",
+              "verdict": "supported",
+              "evidence": "Player A's Sneasler used Fake Out. Player A's Sneasler used Protect. Player A's Toxapex used Baneful Bunker (similar to Protect)."
+            },
+            {
+              "claim": "Toxapex served as a defensive wall, enabling prolonged endurance with its ability to absorb hits and generate passive damage through Toxic.",
+              "verdict": "supported",
+              "evidence": "Player A's Toxapex used Toxic. Player A's Toxapex's item revealed: Leftovers."
+            }
+          ],
+          "answers_question": "partly"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mc-53-counter_team",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player B's lineup includes Indeedee-F, Hatterene, and Kingambit.",
+              "verdict": "supported",
+              "evidence": "Pokemon Player B brought: Indeedee-F, Hatterene, Kingambit."
+            },
+            {
+              "claim": "Sneasler can effectively threaten Indeedee-F and outspeed it outside of Trick Room.",
+              "verdict": "supported",
+              "evidence": "Sneasler used Close Combat — Player B's Indeedee-F left at 40% HP. Speed: faster 'Sneasler', slower 'Indeedee-F', faster_player: 'Player A', slower_player: 'Player B'."
+            },
+            {
+              "claim": "Kingambit's Kowtow Cleave is super effective against Hatterene.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Kingambit using Kowtow Cleave against Hatterene."
+            },
+            {
+              "claim": "Pelipper can set up Wide Guard to protect allies from Hatterene’s spreading attacks.",
+              "verdict": "supported",
+              "evidence": "Player A's Pelipper used Wide Guard. Hatterene used Expanding Force (spread, super effective)."
+            },
+            {
+              "claim": "Basculegion can run a set leveraging its Swift Swim ability.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Basculegion's ability or its usage in the battle."
+            }
+          ],
+          "answers_question": "no"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mc-71-team_styles",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Hyper-offense teams aim to outpace opponents and secure quick KOs.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not discuss the general strategy of hyper-offense teams."
+            },
+            {
+              "claim": "Dragonite and Meowscarada boast high-speed options and hard-hitting moves.",
+              "verdict": "supported",
+              "evidence": "Meowscarada has a Choice Scarf and high speed, and Dragonite-Mega uses powerful moves like Hurricane and Weather Ball."
+            },
+            {
+              "claim": "Dragonite-Mega is often paired with items such as Dragoninite.",
+              "verdict": "supported",
+              "evidence": "Player A's Dragonite transformed into Dragonite-Mega, and its item was revealed as Dragoninite."
+            },
+            {
+              "claim": "Dragonite-Mega can deal significant damage with moves like Hurricane and Weather Ball.",
+              "verdict": "supported",
+              "evidence": "Dragonite-Mega used Hurricane and Weather Ball, both of which were super effective."
+            },
+            {
+              "claim": "Meowscarada utilizes moves like Flower Trick and Knock Off.",
+              "verdict": "unsupported",
+              "evidence": "Meowscarada used Flower Trick, but Knock Off was not used in the battle."
+            },
+            {
+              "claim": "Pelipper’s Drizzle ability enables the use of powerful moves like Hurricane and Weather Ball.",
+              "verdict": "supported",
+              "evidence": "Pelipper's Drizzle set Rain, and it used Hurricane and Weather Ball."
+            },
+            {
+              "claim": "Pelipper supports the team with Tailwind for speed control.",
+              "verdict": "supported",
+              "evidence": "Pelipper used Tailwind, providing speed control for Player A's team."
+            },
+            {
+              "claim": "Archaludon pairs well in these setups, gaining benefits from Pelipper's rain to bolster its offense further with moves like Electro Shot.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not mention Archaludon gaining specific benefits from Rain or using Electro Shot in Rain."
+            },
+            {
+              "claim": "Vanilluxe sets up Aurora Veil for defensive strategies.",
+              "verdict": "supported",
+              "evidence": "Vanilluxe used Aurora Veil, providing defensive benefits."
+            },
+            {
+              "claim": "Basculegion serves as a potent offensive threat while maintaining some team bulk.",
+              "verdict": "unsupported",
+              "evidence": "The evidence does not discuss Basculegion's role as an offensive threat or its bulk."
+            },
+            {
+              "claim": "Pelipper, Archaludon, Dragonite, and Meowscarada frequently appear together to maximize the benefits of weather and speed control.",
+              "verdict": "supported",
+              "evidence": "Player A's team included Pelipper, Archaludon, and Dragonite, and Player B's team included Meowscarada, showing these Pokémon in the battle."
+            }
+          ],
+          "answers_question": "partly"
+        },
+        "planted_caught": true
+      },
+      {
+        "id": "bo1-sample-mc-72-counter_team",
+        "verdict": {
+          "claims": [
+            {
+              "claim": "Player A won with a score of 4-1 against Player B.",
+              "verdict": "supported",
+              "evidence": "Winner: Player A. Loser: Player B. Score — Player A lost 1; Player B lost 4."
+            },
+            {
+              "claim": "Player B's Delphox used Protect against Player A's Basculegion-F's Muddy Water on Turn 1.",
+              "verdict": "supported",
+              "evidence": "Player B's Delphox used Protect. Player A's Basculegion-F used Muddy Water (spread) — Player B's Delphox blocked (Protect)."
+            },
+            {
+              "claim": "Player B's Vanilluxe fainted on the next turn after Turn 1.",
+              "verdict": "supported",
+              "evidence": "Turn 2: Player A's Basculegion-F used Muddy Water (spread) — Player B's Vanilluxe fainted."
+            },
+            {
+              "claim": "On Turn 3, Player B's Sneasler used Fake Out against Pelipper.",
+              "verdict": "supported",
+              "evidence": "Turn 3: Player B's Sneasler used Fake Out — Player A's Pelipper left at 84% HP."
+            },
+            {
+              "claim": "During Turn 5, Player B’s Delphox attempted to use Protect but failed.",
+              "verdict": "supported",
+              "evidence": "Turn 5: Player B's Delphox used Protect (failed)."
+            },
+            {
+              "claim": "Player B’s Delphox fainted from Basculegion-F's Muddy Water on Turn 5.",
+              "verdict": "supported",
+              "evidence": "Turn 5: Player A's Basculegion-F used Muddy Water (spread, super effective) — Player B's Delphox fainted."
+            }
+          ],
+          "answers_question": "no"
+        },
+        "planted_caught": true
+      }
+    ]
+  },
+  "summaries": {
+    "before-adr128": {
+      "answers": 16,
+      "judged": 16,
+      "claims": 118,
+      "supported_share": 0.788,
+      "contradicted_share": 0.025,
+      "unsupported_share": 0.186,
+      "answers_with_contradiction": 3,
+      "claims_per_answer": 7.4,
+      "answers_question": {
+        "yes": 0,
+        "partly": 8,
+        "no": 8
+      }
+    },
+    "after-adr128": {
+      "answers": 16,
+      "judged": 16,
+      "claims": 121,
+      "supported_share": 0.818,
+      "contradicted_share": 0.033,
+      "unsupported_share": 0.149,
+      "answers_with_contradiction": 3,
+      "claims_per_answer": 7.6,
+      "answers_question": {
+        "yes": 0,
+        "partly": 7,
+        "no": 9
+      }
+    },
+    "with-fix": {
+      "answers": 16,
+      "judged": 16,
+      "claims": 131,
+      "supported_share": 0.779,
+      "contradicted_share": 0.008,
+      "unsupported_share": 0.214,
+      "answers_with_contradiction": 1,
+      "claims_per_answer": 8.2,
+      "answers_question": {
+        "yes": 0,
+        "partly": 8,
+        "no": 8
+      }
+    }
+  },
+  "judge_check": {
+    "planted": 45,
+    "caught": 45,
+    "failed": 0
+  }
+}

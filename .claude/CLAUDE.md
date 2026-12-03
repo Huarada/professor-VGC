@@ -134,8 +134,11 @@ These are hard invariants. Do not regress them.
    same one (ADR-093). BO3 inference uses participant + roster slot.
    Only free text asks the model for a selection: reviews and lookups get a deterministic
    plan of every cross-side matchup, because their output does not depend on it (ADR-128).
-   Free text gets the turn checks its question needs (`turns_for_question`), and JSON sent
-   to a model is compact. Measure such changes with `scripts/orchestrator_report.py`.
+   Free text gets full checks for the turns its question needs (`turns_for_question`) and every
+   other move as `summary_only` (never dropped: the model invented dropped moves, ADR-130); JSON
+   sent to a model is compact. Measure such changes with `scripts/orchestrator_report.py` and
+   `scripts/free_text_judge.py`. Web workers reuse one container per thread and record job
+   timing (ADR-129); measure with `scripts/web_job_timing.py`.
 6. **Metagame context covers all in-play Pokémon** (both sides), not just the
    leads or the selection focus.
 7. **Chaos rating tiers.** Use the **highest** rating cutoff (e.g. `-1760`) as the
