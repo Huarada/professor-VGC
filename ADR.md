@@ -8872,6 +8872,12 @@ verdicts that changed with the order). Nobody who plays the game had judged the 
 - After the report is read, this set is development data, like reference version 1.
 - A rater must be invited by e-mail as an editor or contributor to write to the store. Otherwise they send the copied
   text.
+- Follow-up, asked by the user: each case on the page links to its original replay on Pokemon Showdown, so raters can
+  watch the game.
+  - The links are rebuilt by anonymizing each downloaded replay again and matching it with its case (16 of 16).
+  - They are written to the git-ignored `links.json` and published only with the private page. The rule that the
+    repository keeps no link or replay number still holds.
+  - A replay shows the real player names. That does not reveal which answer used the model.
 
 ### Files touched
 `scripts/player_review/{__init__,build,answers,page,report}.py`, `docs/validation/player-review/`,

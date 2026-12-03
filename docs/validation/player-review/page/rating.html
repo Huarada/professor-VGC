@@ -112,7 +112,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
 (() => {
   const CRITERIA = [["useful", "Useful"], ["feasible", "Feasible"], ["justified", "Justified"]];
   const DRAFT = "pvgc-review-draft";
-  let cases = [], current = 0, store = null, docRef = null;
+  let cases = [], current = 0, store = null, docRef = null, links = {};
   let state = { profile: {}, cases: {} };
 
   const $ = (id) => document.getElementById(id);
@@ -222,6 +222,12 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
       el("h2", { textContent: `Case ${current + 1} of ${cases.length}` }),
       el("span", { className: "muted", textContent: `${c.format} · question type: ${c.question_key.replace("_", " ")}` })),
       el("p", { className: "question", textContent: c.question }));
+    const url = links[c.id];
+    if (typeof url === "string" && url.startsWith("https://replay.pokemonshowdown.com/")) {
+      main.append(el("p", {}, el("a", { href: url, target: "_blank", rel: "noopener noreferrer",
+        textContent: "Watch this game on Pokémon Showdown ↗" }),
+        el("span", { className: "muted", textContent: " — the replay shows the real player names; the log below is the same game." })));
+    }
 
     const log = el("section", { className: "panel log" });
     log.setAttribute("aria-label", "Game log");
@@ -284,6 +290,10 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
   });
 
   loadDraft();
+  fetch("links.json").then((r) => (r.ok ? r.json() : {})).then((found) => {
+    links = found && typeof found === "object" ? found : {};
+    if (cases.length) renderCase();
+  }).catch(() => {});
   fetch("cases.json").then((r) => r.json()).then((rows) => {
     cases = rows; fillProfile(); renderChips(); renderCase();
   }).catch(() => { $("case").replaceChildren(el("p", { className: "status bad", textContent: "The cases could not be loaded. Reload the page to try again." })); });
