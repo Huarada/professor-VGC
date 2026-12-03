@@ -23,6 +23,8 @@ class ReviewFact(BaseModel):
     reason: str
     game: int = 0
     """In a series summary, the game the fact comes from; 0 for a single game or the whole series (ADR-114)."""
+    effect: str = ""
+    """For advice on one action: what it would have changed on that turn, or why the app cannot tell (ADR-136)."""
 
 
 class ReviewCatalog(BaseModel):

@@ -184,8 +184,8 @@ class _Game:
         return f"{self.names.get(player, player)}'s {species}"
 
     @staticmethod
-    def _fact(section: FactSection, player: str, turn: int, text: str, reason: str) -> ReviewFact:
-        return ReviewFact(id="", section=section, player=player, turn=turn, text=text, reason=reason)
+    def _fact(section: FactSection, player: str, turn: int, text: str, reason: str, effect: str = "") -> ReviewFact:
+        return ReviewFact(id="", section=section, player=player, turn=turn, text=text, reason=reason, effect=effect)
 
     # -- what happened -------------------------------------------------------- #
 
@@ -429,7 +429,8 @@ class _Game:
         left = f" The target had {hp:g}% HP." if hp is not None else ""
         reason = (f"The engine projected {option.min_percent:g}-{option.max_percent:g}% damage.{left} With the set it assumed, "
                   "every damage roll was a knockout if the move hit. The move used knocked out no opponent.")
-        return self._fact("changes", event.actor_player, event.turn, text, reason)
+        effect = f"It would have knocked out {self._label(option.target_player, option.target)} this turn, if the move hit."
+        return self._fact("changes", event.actor_player, event.turn, text, reason, effect)
 
     def _option(
         self, index: int, event: BattleEvent, check: TurnCheck, option: DecisionOption,
@@ -438,9 +439,12 @@ class _Game:
         if option.kind == DecisionKind.SPEED_CONTROL:
             if event.turn == self.outcome.turns or (event.turn, *self._key(event.actor_player, event.actor)) in self._fainted or self._restricted(index, event):
                 return None
+            rival = next(player for player in self.names if player != event.actor_player)
             return 1, self._fact("changes", event.actor_player, event.turn,
                                  f"Speed control option for {actor}: {option.summary}",
-                                 f"By the engine's numbers, {option.against} moved first and could knock out {event.actor}.")
+                                 f"By the engine's numbers, {option.against} moved first and could knock out {event.actor}.",
+                                 "Not evaluated for this turn: the new order applies from the next turn, and "
+                                 f"{self._label(rival, option.against)} could still knock out {actor} first.")
         if option.kind == DecisionKind.SWITCH and (not option.max_percent_taken or self._may_be_trapped(index, event)):
             return None  # 0% only means that no move able to hit the switch-in has been shown
         killer = self._knocked_out_by(index, event)
@@ -456,7 +460,8 @@ class _Game:
                     or self._just_protected(index, event)):
                 return None
         return 3, self._fact("changes", event.actor_player, event.turn,
-                             f"Option for {actor}, which used {event.move}: {option.summary}", lost)
+                             f"Option for {actor}, which used {event.move}: {option.summary}", lost,
+                             f"It would have avoided this knockout this turn, but {actor} would not have used {event.move}.")
 
     def _knocked_out_by(self, index: int, event: BattleEvent) -> BattleEvent | None:
         """The opponent's move that knocked out this Pokemon after it acted, on the same turn."""
@@ -509,7 +514,9 @@ class _Game:
         taken = f"{option.max_percent_taken or 0:g}%"
         reason = (f"On turn 1, {event.actor} was in KO range from full HP. The strongest confirmed hit from either opposing lead "
                   f"would have done at most {taken} to {option.switch_to}.")
-        return self._fact("changes", event.actor_player, event.turn, text, reason)
+        effect = (f"{self._label(event.actor_player, event.actor)} would have stayed out of turn 1's KO range, but the "
+                  "opposing leads could have chosen other moves.")
+        return self._fact("changes", event.actor_player, event.turn, text, reason, effect)
 
     def lead_note(self, has_option: bool) -> str:
         shown = "; ".join(f"{self.names[player]} led {' and '.join(sorted(leads))}"

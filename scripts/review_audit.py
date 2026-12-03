@@ -97,13 +97,32 @@ class _Auditor:
     # -- facts ------------------------------------------------------------------------- #
 
     def audit_fact(self, fact: dict[str, Any]) -> None:
-        text, reason, turn = fact["text"], fact["reason"], fact["turn"]
-        self.fact = f"T{turn} {text} | {reason}"
+        text, reason, turn, effect = fact["text"], fact["reason"], fact["turn"], fact.get("effect", "")
+        self.fact = f"T{turn} {text} | {reason} | {effect}"
         for pattern, check in self._formats(fact["section"]):
             if match := re.fullmatch(pattern, text):
                 check(match, reason, turn)
+                self.expect("advice effect", effect == self._effect(match, check), effect)
                 return
         self.out.unread.append(self.fact)
+
+    def _effect(self, match: re.Match[str], check: Callable[[re.Match[str], str, int], None]) -> str:
+        """What an advice fact must say it would change on its turn, rebuilt from the text (ADR-136)."""
+        if check == self._better_move:
+            return f"It would have knocked out {match[5]}'s {match[6]} this turn, if the move hit."
+        if check == self._better_target:
+            return f"It would have knocked out {match[4]}'s {match[5]} this turn, if the move hit."
+        if check == self._option:
+            return (f"It would have avoided this knockout this turn, but {match[1]}'s {match[2]} would not have used "
+                    f"{match[3]}.")
+        if check == self._speed:
+            rival = next(name for name in self.sides if name != match[1])
+            return (f"Not evaluated for this turn: the new order applies from the next turn, and {rival}'s {match[4]} "
+                    f"could still knock out {match[1]}'s {match[2]} first.")
+        if check == self._lead:
+            return (f"{match[1]}'s {match[3]} would have stayed out of turn 1's KO range, but the opposing leads could "
+                    "have chosen other moves.")
+        return ""
 
     def _formats(self, section: str) -> Iterable[tuple[str, Callable[[re.Match[str], str, int], None]]]:
         if section == "lost_actions":

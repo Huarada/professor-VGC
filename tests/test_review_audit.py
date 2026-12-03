@@ -33,13 +33,15 @@ _LOG = "\n".join([
 _RESULT = ("Player B won. At the end, Player A had lost 3 and Player B had lost 0 Pokemon. The game lasted 4 turns.")
 
 
-def _audit(*facts: tuple[str, int, str, str], **printed: str) -> Any:
+def _audit(*facts: tuple[str, ...], **printed: str) -> Any:
+    """Facts are (section, turn, text, reason) with an optional effect (ADR-136)."""
     catalog: dict[str, Any] = {"result": _RESULT, "turning_point": "", "lead_note": "", **printed, "facts": [
-        {"section": section, "turn": turn, "text": text, "reason": reason} for section, turn, text, reason in facts]}
+        {"section": section, "turn": turn, "text": text, "reason": reason, "effect": effect[0] if effect else ""}
+        for section, turn, text, reason, *effect in facts]}
     return audit_review(_LOG, catalog)
 
 
-_FACTS: dict[str, tuple[str, int, str, str]] = {
+_FACTS: dict[str, tuple[Any, ...]] = {
     "hit": ("key_plays", 1, "Player A's Garchomp used Earthquake: Player A's Sableye (its own partner) lost 30% HP; "
             "Player B's Torkoal lost 80% HP.", "One action took 80% of an opponent's HP."),
     "knockout": ("key_plays", 2, "Player B's Torkoal used Heat Wave: Player A's Sableye was knocked out from 70% HP.",
@@ -55,10 +57,12 @@ _FACTS: dict[str, tuple[str, int, str, str]] = {
     "blocked": ("lost_actions", 2, "Player A's Sableye used Foul Play into Player B's Pelipper.", "It was blocked by Protect."),
     "better": ("changes", 2, "Instead of Dragon Claw, Player A's Garchomp could have used Earthquake into Player B's Torkoal.",
                "The engine projected 60-72% damage. The target had 20% HP. With the set it assumed, every damage roll was a "
-               "knockout if the move hit. The move used knocked out no opponent."),
+               "knockout if the move hit. The move used knocked out no opponent.",
+               "It would have knocked out Player B's Torkoal this turn, if the move hit."),
     "option": ("changes", 2, "Option for Player A's Sableye, which used Foul Play: Protect (confirmed in Sableye's moveset "
                "this game) would have blocked Torkoal's Heat Wave (70%-90%, enough to KO from 70% HP).",
-               "Player B's Torkoal knocked it out with Heat Wave later that turn."),
+               "Player B's Torkoal knocked it out with Heat Wave later that turn.",
+               "It would have avoided this knockout this turn, but Player A's Sableye would not have used Foul Play."),
     "threat": ("changes", 0, "Plan for Player B's Torkoal next time.",
                "It made 3 of the 3 knockouts against Player A (Heat Wave on turn 2, Heat Wave on turn 3, Heat Wave on turn 4)."),
 }
@@ -99,14 +103,17 @@ def test_a_true_fact_passes_and_is_really_checked(name: str) -> None:
     ("option", "Protect", "Protect", "option move shown"),  # Sableye never showed Protect
     ("option", "from 70% HP", "from 100% HP", "option HP"),
     ("option", "Torkoal knocked it out", "Pelipper knocked it out", "option knockout"),
+    ("better", "this turn, if the move hit", "and win the game", "advice effect"),  # ADR-136: never a win claim
+    ("option", "would not have used Foul Play", "would still have used Foul Play", "advice effect"),
     ("threat", "It made 3 of", "It made 2 of", "threat knockouts"),
     ("threat", "of the 3", "of the 4", "threat total"),
     ("threat", "Heat Wave on turn 3", "Heat Wave on turn 1", "threat moves"),
 ])
 def test_each_kind_of_wrong_fact_is_caught(name: str, old: str, new: str, kind: str | None) -> None:
-    section, turn, text, reason = _FACTS[name]
-    assert old in text or old in reason
-    audit = _audit((section, turn, text.replace(old, new), reason.replace(old, new)))
+    section, turn, text, reason, *effect = _FACTS[name]
+    assert old in text or old in reason or old in "".join(effect)
+    audit = _audit((section, turn, text.replace(old, new), reason.replace(old, new),
+                    *(part.replace(old, new) for part in effect)))
     if kind is None:
         assert audit.problems == []
     else:
