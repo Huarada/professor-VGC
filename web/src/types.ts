@@ -34,6 +34,7 @@ export type BattleReplay = {
 export type GameResult = {
   number: number
   answer: string
+  warnings?: string[]
   battle_result: string
   regulation: Record<string, unknown> | null
   replay: BattleReplay
@@ -50,6 +51,7 @@ export type PokemonFinding = {
   declared_native_bounds: Partial<Record<Stat, Range>>
   constrained_native_bounds: Partial<Record<Stat, Range>>
   range_reductions: Partial<Record<Stat, { baseline: Range; current: Range; reduction_percent: number }>>
+  bound_evidence?: Partial<Record<Stat, string>>
   forms: { form: string; unboosted_attributes: Partial<Record<Stat, Range>> }[]
 }
 export type Checkpoint = {

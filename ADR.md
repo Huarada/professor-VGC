@@ -8383,3 +8383,43 @@ still 37% below the cost before ADR-128. Median time stayed 1.8 s, and quality w
 `scripts/free_text_judge.py`, `src/services/explanation.py`, `src/adapters/llm/prompts/explanation_system.txt`,
 `docs/validation/free-text-judge/`, `docs/validation/orchestrators/2026-12-02-sample-summary-only.md`,
 `tests/test_free_text_judge.py`, `tests/test_llm_telemetry.py`, README (speed and cost), CLAUDE.md, `docs/validation-evidence.md`.
+
+## ADR-131 — The React app is the product; P0/P1/P2 parity fixes
+
+Status: accepted (2026-12-03). User decision: the React app (`web/` with `src/api`) is the version we always prioritize,
+because it carries the visual identity we want. The Streamlit UI (`src/ui`) is deprecated.
+
+### Decision (a guardrail to follow to the letter)
+- Every user-visible change must reach the React app: the API projection (`src/api/projection.py`) carries it, `web/src`
+  renders it, `npm --prefix web run build` passes, and someone has seen it in a browser on `scripts/run_web_local.py`
+  (port 8503). Only then is it done.
+- Do not launch Streamlit to test or demo. It gets no new features, only fixes that keep it running.
+- Screenshots and documentation show the React app.
+- Recorded in `.claude/CLAUDE.md` (top rule, the layers table and §25), the `professorvgc-architect` skill (hard
+  constraint 5 and the review checklist), `CONTRIBUTING.md` and the README.
+
+### Validation: does every P0/P1/P2 change reach React?
+Most changes live in the shared services, so both UIs get them through the answer text: mirror identity (P0-1),
+code-written BO1 and BO3 answers, lookups and fact checks (P0-2), the custom-rules notice in BO3 series limitations
+(ADR-116), the free-text context (ADR-128/130), telemetry (ADR-127) and job timing (ADR-129). Three gaps showed only in
+React:
+1. **BO1 warnings were not shown.** `regulation_warnings` never reached the API. That list holds the custom-rules and
+   regulation notices (ADR-116) and the sentences removed for contradicting the log (ADR-095), so a React user never saw
+   them. Now `game_view` sends `warnings`, and React shows them above each game's answer.
+2. **Narrowed bounds had no evidence.** React listed baseline → current only. ADR-123's label (direct observation or
+   joint inference) and the hits behind each bound, with turn and HP lost, were Streamlit-only. Now `checkpoint_view`
+   adds `bound_evidence` per stat, computed by the same `bound_evidence` and `describe_hit`, and React prints it under
+   each narrowed interval.
+3. **Team-tray icons (ADR-126):** no gap. The React viewer already falls back to the gen5 sprites.
+
+Checked in a browser with Playwright and OpenAI: a BO1 review of an anonymized corpus game, and a BO3 series
+(`series-mb-07`) with 27 evidence lines under its narrowed bounds. Not covered there: no on-screen warning was triggered,
+because that game has none. The warning path is covered by a test.
+
+### README
+New screenshots from the React app: landing, a BO1 review, and the BO3 stat-point inference with bound evidence. All
+use anonymized games. "Run locally" now starts the React app.
+
+### Files touched
+`src/api/projection.py`, `web/src/{App.tsx,types.ts,style.css}`, `tests/test_web_api.py`, `docs/images/`, README,
+`CONTRIBUTING.md`, `.claude/CLAUDE.md`, `.claude/skills/professorvgc-architect/SKILL.md`.

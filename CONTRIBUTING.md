@@ -18,7 +18,7 @@ cd node_calc && npm install && cd ..
 cp .env.example .env          # bring your own provider key (never commit .env)
 pytest -q                     # no network or API keys needed
 mypy src                      # strict
-streamlit run src/ui/app.py
+python scripts/run_web_local.py   # the React app (ADR-131): build web/ first with npm ci && npm run build
 ```
 
 Python 3.10+ and Node 20+. CI runs `pytest` on Python 3.10 and 3.12, the

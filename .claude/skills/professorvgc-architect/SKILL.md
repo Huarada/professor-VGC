@@ -37,6 +37,12 @@ covers the area you're touching, read that ADR section before changing it
    when the user talks to you in Portuguese. Reply to the user in their language.
 4. **Green before done:** `pytest -q` and `mypy src` (strict) must pass. CI
    runs both on Python 3.10 and 3.12.
+5. **React first (ADR-131), a guardrail to follow to the letter.** The React app
+   (`web/` + `src/api`) is the product; Streamlit (`src/ui`) is deprecated. A
+   user-visible change is not done until the API projection carries it, the React
+   app renders it, `npm --prefix web run build` passes and it was seen in a browser
+   on `scripts/run_web_local.py` (port 8503). Never launch Streamlit to test or
+   demo. Screenshots and docs show the React app.
 
 ---
 
@@ -83,7 +89,7 @@ ui ──► services (application) ──► domain ◄── adapters (infrast
 | `src/domain` | stdlib, pydantic | anything else in `src`, any SDK/framework |
 | `src/services` | `src.domain`, other services | concrete adapters, SDKs (`openai`, `google.*`, `langchain*`) at module level |
 | `src/adapters` | `src.domain`, SDKs, `src.config` | `src.services`, `src.ui` |
-| `src/ui` | `src.services.container`, `src.domain` models (DTOs) | adapters directly, SDKs |
+| `src/ui` (deprecated, ADR-131) | `src.services.container`, `src.domain` models (DTOs) | adapters directly, SDKs |
 | `src/api` (beta, ADR-076) | services, domain, FastAPI; its own job store and task queue SDKs | `src.adapters`, `src.ui`, battle rules |
 | `services/container.py` | everything | — (it is the only place that knows concrete classes) |
 
@@ -226,6 +232,7 @@ Keep it that way; remaining debt is listed in `references/architecture-debt.md`.
 - [ ] Approximations are surfaced, not silent.
 - [ ] Value objects immutable; invariants enforced at construction.
 - [ ] Tests with fakes added; `pytest -q` + `mypy src` green.
+- [ ] User-visible change reaches the React app (API projection + `web/src`), `npm --prefix web run build` passes, and it was seen in a browser on port 8503 (ADR-131). Streamlit was not used to verify it.
 - [ ] ADR / CLAUDE.md updated when a decision or invariant changed; new ADRs include
       Alternatives considered and Files touched; BO1 coaching bugs are added to ADR-089.
 - [ ] Claims in ADRs and PRs ("every", "all", "verified") match what was actually checked.

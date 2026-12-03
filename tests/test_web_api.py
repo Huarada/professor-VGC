@@ -72,7 +72,8 @@ class _Container:
             def analyze(self, request: Any) -> AnalysisResult:
                 return AnalysisResult(session_id=request.session_id, question=request.question,
                                       answer="Verified BO1 explanation", selection=SelectionPlan(),
-                                      meta_context=MetaContext())
+                                      meta_context=MetaContext(),
+                                      regulation_warnings=["This game used 1 custom rule: + past."])
         return Pipeline()
 
     def build_bo3_pipeline(self, provider: str, orchestrator: str, regulation: str, **kwargs: Any) -> Any:
@@ -143,6 +144,7 @@ def test_bo1_http_result_idempotency_and_job_ownership(tmp_path: Path) -> None:
         result = client.get(f"/api/v1/analyses/{job_id}/result")
         assert result.status_code == 200
         assert result.json()["answer"] == "Verified BO1 explanation"
+        assert result.json()["game"]["warnings"] == ["This game used 1 custom rule: + past."]  # shown above the answer
         assert result.json()["game"]["replay"]["snapshots"][0]["active"]["p1"] == ["Gengar"]
         again = client.post("/api/v1/analyses", json=_body(), headers={"Idempotency-Key": "one-click-001"})
         assert again.json()["id"] == job_id
@@ -169,6 +171,8 @@ def test_bo3_preview_survives_provider_failure(tmp_path: Path) -> None:
         finding = preview["inference"]["checkpoints"][0]["pokemon"][0]
         assert finding["constrained_native_bounds"]["atk"] == {"minimum": 30, "maximum": 32}
         assert finding["range_reductions"]["atk"]["reduction_percent"] == 90.9
+        assert finding["bound_evidence"]["atk"].startswith("Joint inference")  # ADR-123 label and hits, as in Streamlit
+        assert "Dragon Claw" in finding["bound_evidence"]["atk"]
         assert preview["inference"]["damage_citations"][0]["move"] == "Dragon Claw"
         assert client.get(f"/api/v1/analyses/{job_id}/result").status_code == 202
 
