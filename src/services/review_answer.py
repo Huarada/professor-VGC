@@ -15,8 +15,9 @@ _CORRECTION = ('CORRECTION: return exactly one JSON object {"fact_ids": ["ID", .
                "and nothing else.")
 NOTHING_FITS = ("None of the facts the app checked for this game answers this question, so no plays are shown. "
                 "The app only lists facts it can check against the log and the damage engine.")
-_LIMITS = ("*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action: "
-           "it does not predict what the opponent would have done next.*")
+_LIMITS = ("*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action, "
+           "and its effect is only for that turn: the app does not predict what the opponent would have done next, or "
+           "whether the game would have been won.*")
 
 
 def json_object(text: str) -> str:
@@ -122,6 +123,7 @@ def render_review(catalog: ReviewCatalog, chosen: tuple[ReviewFact, ...], *, not
             picked = available[:1]
         if picked:
             lines = [f"- **{_when(fact, catalog.series)}:** {fact.text} **Why:** {fact.reason}"
+                     + (f" **Effect:** {fact.effect}" if fact.effect else "")
                      for fact in sorted(picked, key=lambda fact: (fact.game, fact.turn))]
             parts.append(f"### {title}\n" + "\n".join(lines))
         elif section == "changes":

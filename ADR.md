@@ -8650,3 +8650,57 @@ decisions question on an anonymized game showed key plays of both players.
 
 ### Files touched
 `src/services/review_answer.py`, `tests/test_review_facts.py`, `.claude/CLAUDE.md`.
+
+## ADR-136 — Each piece of advice says what it would change on its turn, or that it cannot be evaluated
+
+Status: accepted (2026-12-03). Asked by the user as item P5: advice such as "should have protected, attacked or
+switched" must be checked against the state at that moment, tell "would avoid a knockout" apart from "would raise the
+chance of winning" (the second needs an extra strategic reason), point to its turn and evidence, and state when the
+alternative cannot be evaluated instead of recommending it with certainty.
+
+### Context
+The code-written advice (ADR-097) already used the state at that move: the confirmed moves and the bench, the target,
+the target's HP, the projected damage, and the speed order from the engine. The "Why" gave the evidence. Two things
+were missing:
+- what the alternative would change, and what it would cost;
+- for speed control, that the effect cannot be judged on the turn it is used.
+
+The answer's footer said only that an option "does not predict what the opponent would have done next". No fact
+claimed a better chance of winning, but no fact said so either.
+
+### Decision
+`ReviewFact.effect` (new, empty by default) holds what the advice would change on its turn. It is written by code and
+printed as **Effect:** after the **Why:**.
+
+| Advice | Effect |
+|---|---|
+| A sure knockout with another move or target | It would have knocked out X this turn, if the move hit. |
+| Protect, or a switch, before a knockout | It would have avoided this knockout this turn, but X would not have used its move. |
+| Speed control | Not evaluated for this turn: the new order applies from the next turn, and the threat could still knock X out first. |
+| Lead option | X would have stayed out of turn 1's KO range, but the opposing leads could have chosen other moves. |
+| Plan for the main threat | none: a strategic point whose reason gives the knockouts and their turns |
+
+No effect claims a better chance of winning. The footer now says that an option's effect is only for its turn, and
+that the app does not predict what the opponent would have done next or whether the game would have been won.
+
+`scripts/review_audit.py` rebuilds each effect from the fact's own text, without importing `src`. A missing or changed
+effect is a problem. New wrong versions that the tests must catch:
+- "and win the game" in place of "this turn, if the move hit";
+- "would still have used" in place of "would not have used".
+
+### Result (no model calls)
+- 197 stored games with the test engine: 17,915 checks, 0 problems, 0 unread.
+- The 30 BO1 reference games (development data) with the real engine and Firestore: 3,621 checks, 0 problems. Advice
+  kinds found: 18 better moves, 6 Protect, 7 switches, 3 speed control, 2 leads and 42 plans, each with the effect in
+  the table above.
+- In the React app, a coaching question showed the switch option with its effect and the new footer.
+
+### Consequences
+- Speed control advice still appears, labelled as not evaluated for its turn. Dropping it would hide a real option; the
+  label keeps it from reading as a sure fix.
+- The effect does not weigh what is lost beyond the move not used, such as a Swords Dance boost later in the game.
+- A paid run was not needed: the model still only picks fact ids.
+
+### Files touched
+`src/domain/review_facts.py`, `src/services/{review_facts,review_answer}.py`, `scripts/review_audit.py`,
+`tests/test_review_audit.py`, `.claude/CLAUDE.md`.
