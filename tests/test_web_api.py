@@ -318,3 +318,46 @@ def test_cloud_worker_rejects_unauthenticated_and_foreign_tokens(monkeypatch: An
 
 class _Store:
     pass
+
+
+def test_warm_up_runs_a_lookup_keeps_the_container_and_forgets_the_turn(tmp_path: Path) -> None:
+    """ADR-134: a new process pays its first-job costs before any visitor waits for them."""
+    from src.api.runner import AnalysisRunner
+    from src.services.lookup_questions import parse_lookup
+    from src.adapters.parsers.showdown_parser import ShowdownReplayParser
+    from src.domain.lookups import LookupKind
+
+    seen: list[Any] = []
+    cleared: list[str] = []
+
+    class _Warm:
+        closed = False
+
+        def build_pipeline(self, provider: str) -> Any:
+            class Pipeline:
+                def analyze(self, request: Any) -> None:
+                    seen.append(request)
+            return Pipeline()
+
+        def memory(self) -> Any:
+            return type("Memory", (), {"clear": lambda _, session: cleared.append(session)})()
+
+        def shutdown(self) -> None:
+            self.closed = True
+
+    runner = AnalysisRunner(SqliteJobStore(tmp_path / "jobs.sqlite3"), _Warm)  # type: ignore[arg-type]
+    runner.warm_up()
+    (request,) = seen
+    assert cleared == [request.session_id] and not runner._containers[0].closed
+    state = ShowdownReplayParser().parse(request.replay_raw_text)
+    lookup = parse_lookup(request.question, state, [], [])
+    assert lookup is not None and lookup.kind is LookupKind.TEAM_CHANGE  # no model call
+    assert "Player A" in request.replay_raw_text  # the stored game is anonymized
+
+    class _Broken(_Warm):
+        def build_pipeline(self, provider: str) -> Any:
+            raise RuntimeError("Firestore unreachable")
+
+    broken = AnalysisRunner(SqliteJobStore(tmp_path / "jobs2.sqlite3"), _Broken)  # type: ignore[arg-type]
+    broken.warm_up()  # never raises: the first job just starts cold
+    assert broken._containers == []

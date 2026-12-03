@@ -8547,3 +8547,62 @@ table scrolls sideways inside the card.
 `src/domain/{lookups,models,interfaces}.py`, `src/config.py`, `src/adapters/chaos/chaos_adapter.py`,
 `src/services/{team_change,lookup_questions,lookup_answers,review_facts,ground_truth,container,damage_wording}.py`,
 `scripts/lookup_audit.py`, `tests/test_team_change.py`, README, `.claude/CLAUDE.md`.
+
+## ADR-134 — Warm up a new web process before its first visitor
+
+Status: accepted (2026-12-03). Asked by the user: fix the open item "cold start, about 24 s for the first job of each
+new process" left by ADR-129.
+
+### Context
+A profile of a cold BO1 lookup, outside the server, split the cost in two:
+- About 13 s of imports while building the pipeline: ADK and LiteLLM (about 6 s), the OpenAI SDK for the embedding
+  provider (about 4 s), and the Firestore client (about 4.5 s).
+- About 12 s in the first analysis: opening the Firestore gRPC channel and the first Chaos reads (about 7 s), starting
+  the Node calculator and dex workers, and the first Smogon read.
+
+The second analysis of the same game took 1 s. Everything slow is paid once per process, or once per container.
+
+### Decision
+When the local server starts, one job thread runs a warm-up: a code-written team-change lookup on a stored anonymized
+game (`src/api/warm_up_replay.json`, testbench game sample-mc-72). It makes no model call, and it keeps that thread's
+container (ADR-129). The turn it writes to the conversation memory is cleared. The warm-up session id cannot match a
+visitor's, because owner cookies are random 43-character tokens. A failed warm-up is logged, and its container is
+discarded, so the first job only starts cold, as before.
+
+Only one thread warms up. `ThreadPoolExecutor` starts its second thread only when the first is busy, so:
+- a job sent during the warm-up runs at once on the second thread;
+- an idle server's first job lands on the warm thread.
+
+The first measurement warmed both threads. A job sent at startup then waited 22.7 s in the queue and took 30 s in all,
+so that version was dropped.
+
+The cloud worker runs Cloud Tasks requests on server threads, so it warms up in its own thread and then discards the
+container. Only the process-wide imports carry over. The cloud API role runs no jobs and does not warm up. Tests never
+start the warm-up: it is attached to the server's startup event, and the tests' clients do not run it.
+
+### Result
+Method: a fresh server process on a spare port, and one BO1 team-change lookup (OpenAI, ADK) on a game other than the
+warm-up's. The time is the job's total from the API. Master is compared with this change, on 2026-12-03, one run each.
+
+| First job | master | warm-up |
+|---|---|---|
+| 60 s after start, game sample-mb-15 | 20.1 s | 6.6 s |
+| 60 s after start, game sample-mc-23 | 16.0 s | 4.0 s |
+| Sent as soon as the server answers, sample-mb-15 | 20.1 s (above) | 22.8 s |
+
+The 4-7 s left are reads of the species that are new to this process: every new game pays them, warm or not. A job sent
+at startup pays about 3 s more, because the warm-up's imports compete for the CPU.
+
+The first attempt reported a 0.8 s first job. A server from an earlier run was still answering on the port, because
+`terminate()` on Windows stops only the launcher. The measurement now ends the whole process tree, and those runs were
+discarded.
+
+### Consequences
+- A server that has been up for a minute answers its first BO1 lookup in seconds. That is the usual case locally.
+- Cloud Run throttles the CPU outside requests unless CPU is always allocated, so the cloud worker's warm-up may not
+  finish before its first task. This was not measured. Cloud Tasks, Firestore and Storage were not measured either.
+- One run per case on one machine with real Firestore latency, so differences of 1-2 s are noise.
+
+### Files touched
+`src/api/{app,runner}.py`, `src/api/warm_up_replay.json`, `tests/test_web_api.py`,
+`docs/validation/web-jobs/README.md`, README, `.claude/CLAUDE.md`.
