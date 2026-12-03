@@ -8606,3 +8606,47 @@ discarded.
 ### Files touched
 `src/api/{app,runner}.py`, `src/api/warm_up_replay.json`, `tests/test_web_api.py`,
 `docs/validation/web-jobs/README.md`, README, `.claude/CLAUDE.md`.
+
+## ADR-135 — A review about both players covers each one in every section the model chose
+
+Status: accepted (2026-12-03). Asked by the user as item P4 of a new priority list: questions about both players'
+decisions must cover each player when pertinent facts exist, and nothing unsupported may be added to fill a section.
+
+### Context
+In the registered final measurement (ADR-119), "decisions" questions ("Which decisions by each player were the best and
+the worst, and why?") met 27 of 33 needs. In all six misses, the model chose key plays or lost actions, but only for
+one player: 4 misses in key plays and 2 in lost actions, while the catalog had facts for the other player too. The limit
+rule of ADR-110 only kept a player's fact the model had chosen. It could not add one the model left out.
+
+### Decision
+When the answer is for both players (`catalog.advised` has two names), a section the model chose for one player also
+gets the other player's most important fact in that section, if the catalog has one (`_missing_players` in
+`review_answer.py`). The ADR-110 limit rule then keeps one fact per player.
+
+- A section the model did not choose stays out, so code never adds a section to fill the answer.
+- Added facts come from the same verified catalog (`scripts/review_audit.py` checks every one), so nothing unsupported
+  is added.
+- Questions about one player are unchanged.
+
+The ADR-110 test that asserted the old behaviour (three plays by p1 only, for a question about both players) now
+expects p2's play.
+
+### Result (no model calls)
+The 30 frozen BO1 cases were rebuilt with the same evidence stage, and the model's stored replies were used instead of
+new calls. The old rule reproduced the stored "shown" facts in 30 of 30 cases.
+
+| Needs met in the answer | before | after |
+|---|---|---|
+| decisions (10 cases) | 27/33 | 33/33 |
+| turning + coach_loser (20 cases) | 49/49 | 49/49 |
+
+Reference version 1 is development data since ADR-119, so this is not a new final measurement. In the React app, a
+decisions question on an anonymized game showed key plays of both players.
+
+### Consequences
+- An answer about both players can now show a fact the model did not choose. It is the other player's most important
+  fact in a section the model judged relevant, not a judgement that it is that player's best or worst decision.
+- The section limits are unchanged, so another fact of the first player can be dropped to make room.
+
+### Files touched
+`src/services/review_answer.py`, `tests/test_review_facts.py`, `.claude/CLAUDE.md`.

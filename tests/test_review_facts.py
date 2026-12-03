@@ -351,7 +351,27 @@ def test_the_limit_never_hides_every_chosen_play_of_one_player() -> None:
     catalog = ReviewCatalog(result="Ana won.", turning_turn=1, advised=("Ana", "Bob"), facts=plays)
     answer = render_review(catalog, plays)
     assert [n for n in range(1, 6) if f"Play {n}." in answer] == [1, 2, 5]  # the turning turn's play stays
-    assert [n for n in range(1, 6) if f"Play {n}." in render_review(catalog, plays[:4])] == [1, 2, 3]
+    # ADR-135: the model chose only p1's plays, so code adds p2's most important one; asked about one player, it does not
+    assert [n for n in range(1, 6) if f"Play {n}." in render_review(catalog, plays[:4])] == [1, 2, 5]
+    one = catalog.model_copy(update={"advised": ("Ana",)})
+    assert [n for n in range(1, 6) if f"Play {n}." in render_review(one, plays[:4])] == [1, 2, 3]
+
+
+def test_a_question_about_both_players_covers_each_one_in_every_chosen_section() -> None:
+    """Frozen measurement: in 6 of 33 needs of a question about each player's decisions, the model chose key plays or
+    lost actions of only one player (ADR-119). A section the model did not choose stays out: nothing is added to fill it."""
+    def fact(key: str, section: str, player: str, turn: int) -> ReviewFact:
+        return ReviewFact(id=key, section=section, player=player, turn=turn, text=f"{key} text.", reason="r")  # type: ignore[arg-type]
+
+    facts = (fact("P1", "key_plays", "p2", 1), fact("P2", "key_plays", "p2", 2), fact("P3", "key_plays", "p1", 3),
+             fact("L1", "lost_actions", "p1", 2), fact("L2", "lost_actions", "p2", 4))
+    catalog = ReviewCatalog(result="Bob won.", advised=("Ana", "Bob"), facts=facts)
+    answer = render_review(catalog, (facts[0], facts[1]))
+    assert "P3 text." in answer and "### Lost actions" not in answer
+    answer = render_review(catalog, (facts[0], facts[3]))
+    assert all(f"{key} text." in answer for key in ("P1", "P3", "L1", "L2"))
+    only_p2 = catalog.model_copy(update={"facts": facts[:2] + facts[4:]})
+    assert render_review(only_p2, (facts[0],)).count("- **Turn") == 1  # p1 has no key play: nothing to add
 
 
 def test_over_the_limit_the_models_order_decides_what_stays() -> None:
