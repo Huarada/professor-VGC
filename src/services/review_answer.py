@@ -79,6 +79,14 @@ def _each_player_kept(picked: list[ReviewFact], limit: int) -> list[ReviewFact]:
     return kept
 
 
+def _missing_players(picked: list[ReviewFact], available: list[ReviewFact]) -> list[ReviewFact]:
+    """Asked about both players, a section the model chose for one also gets the other's most important fact, when the
+    catalog has one: in the frozen measurement the model covered one player in 6 of 33 such needs (ADR-135)."""
+    players = dict.fromkeys(fact.player for fact in available)
+    return [next(fact for fact in available if fact.player == player)
+            for player in players if all(fact.player != player for fact in picked)]
+
+
 def _when(fact: ReviewFact, series: bool) -> str:
     """Where the fact happened: its turn, and its game in a series summary."""
     if fact.game:
@@ -107,6 +115,8 @@ def render_review(catalog: ReviewCatalog, chosen: tuple[ReviewFact, ...], *, not
         if section == "key_plays" and catalog.turning_turn:
             decider = [fact for fact in available if fact.turn == catalog.turning_turn][:1]
             picked = decider + [fact for fact in picked if fact not in decider]
+        if picked and len(catalog.advised) > 1:
+            picked += _missing_players(picked, available)
         picked = _each_player_kept(picked, _SECTION_LIMITS[section])
         if section == "changes" and not picked:
             picked = available[:1]

@@ -837,7 +837,8 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   alternatives are computed in shared code, so they also apply to BO3 reviews (ADR-083/085/086).
 - **Code-written reviews (BO1, ADR-097):** for a question about the game (the default,
   `reviews_this_game`), `build_review_catalog` writes every fact and reason. The model returns only
-  `{"fact_ids": [...]}` and `review_answer` renders the rest. Never print its text or add a free comment:
+  `{"fact_ids": [...]}` and `review_answer` renders the rest. Asked about both players, a section the model chose for one also shows the other's top fact
+  (ADR-135). Never print its text or add a free comment:
   comments were wrong or empty in both prototypes. Advice needs a rule that says why it was better, and
   nothing that makes it unplayable, visible only in hindsight or dependent on another move order. When in
   doubt, leave it out. Check rule changes by reading real advice, not only counts. Answers are in English.
