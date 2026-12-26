@@ -24,10 +24,12 @@ from src.domain.models import (
 )
 from src.domain.names import to_id
 from src.domain.regulation import calc_generation
+from src.services.battle_context import told_events
 from src.services.battle_moment import Combatant, MoveMoment
+from src.services.game_log_answers import actions_answer, faint_answer, luck_answer, team_species, totals_answer, turn_answer
 from src.services.matchup_evaluator import MatchupEvaluator
 from src.services.review_facts import PRIORITY_MOVES, UNRELIABLE_MOVES
-from src.services.side_labels import side_names
+from src.services.side_labels import label_text, side_names
 from src.services.turn_simulator import TurnReplaySimulator
 
 _COMMON_MOVE = 0.2  # share of sets
@@ -93,6 +95,12 @@ class LookupAnswers:
 
     def answer(self, lookup: Lookup, game_state: GameState, meta: MetaContext) -> str:
         names = side_names(game_state)
+        if lookup.kind is LookupKind.TURN:
+            return turn_answer(lookup.turn, game_state)
+        if lookup.kind is LookupKind.LUCK:
+            return luck_answer(game_state)
+        if lookup.kind is LookupKind.ACTIONS and not lookup.pokemon:
+            return totals_answer(game_state)
         pokemon = []
         for player, species in lookup.pokemon:
             owners = [side.player for side in game_state.sides if any(mon.species == species for mon in side.team)]
@@ -104,6 +112,13 @@ class LookupAnswers:
             pokemon.append((player or (owners[0] if len(owners) == 1 else ""), species))
         if lookup.kind is LookupKind.ITEM:
             return self._item(pokemon[0], lookup.item, game_state, meta, names)
+        if lookup.kind in (LookupKind.FAINT, LookupKind.ACTIONS, LookupKind.SHOWN):
+            who = pokemon[0]
+            if not who[0]:
+                return f"{who[1]} is not on either team in this game."
+            if lookup.kind is LookupKind.SHOWN:
+                return self._shown(who, game_state, meta, names)
+            return (faint_answer if lookup.kind is LookupKind.FAINT else actions_answer)(who, game_state)
         if lookup.kind is LookupKind.MATCHUP:
             return self._matchup(pokemon[0], pokemon[1], game_state, meta, names)
         return self._usage(pokemon[0], game_state, meta, names)
@@ -158,13 +173,36 @@ class LookupAnswers:
                     parts.append(f"**{self._label((side.player, species), names)} in this game:** {'; '.join(known)}.")
         return "\n\n".join([*parts, "*" + " ".join(notes) + "*"])
 
+    def _shown(self, who: Combatant, game_state: GameState, meta: MetaContext, names: dict[str, str]) -> str:
+        """What the log shows of one set; the usage data next to it is labelled as what is common, never as this set."""
+        gen, label = self._gen(game_state.format_id), self._label(who, names)
+        side = next(side for side in game_state.sides if side.player == who[0])
+        mon = next(mon for mon in side.team if mon.species == who[1])
+        events = [event for event in told_events(game_state.outcome.events if game_state.outcome else [])
+                  if event.kind == "item" and event.actor_player == who[0] and team_species(game_state, who[0], event.actor) == who[1]]
+        parts = [f"### What the log shows about {label}"]
+        if game_state.outcome is not None and who[1] not in side.brought():
+            parts.append("It was not brought into this game.")
+        parts.append("\n".join([
+            f"- Item: {mon.item or 'not shown'}", f"- Ability: {mon.ability or 'not shown'}",
+            f"- Moves: {', '.join(mon.moves) or 'none shown'}" + (" (a set has four)" if 0 < len(mon.moves) < 4 else ""),
+            f"- Nature and stat points: {f'{mon.nature} nature' if mon.nature else 'not shown'}"
+            + ("" if mon.nature else ". A battle log never shows them."),
+            *(f"- Turn {event.turn}: {label_text(event.text, names)}" for event in events)]))
+        summary = meta.pokemon_stats.get(who[1])
+        if summary is not None and not summary.is_empty():
+            parts.append(f"**{who[1]}: Highest rating tier with data** ({summary.source})\n" + self._usage_lines(summary, gen))
+            parts.append("*The second list is what is common on other teams, not what this player had.*")
+        return "\n\n".join(parts)
+
     def _usage_lines(self, summary: PokemonMetaSummary, gen: int) -> str:
         items, abilities = self._names(gen, "items"), self._names(gen, "abilities")
         rows = [("Items", {items.get(to_id(k), k): v for k, v in summary.top_items.items()}),
                 ("Abilities", {abilities.get(to_id(k), k): v for k, v in summary.top_abilities.items()}),
                 ("Moves", {self._move_name(gen, k): v for k, v in summary.top_moves.items()})]
-        return "\n".join(f"- {title}: " + ", ".join(f"{name} {share * 100:.1f}%" for name, share in values.items() if share >= 0.001)
-                         for title, values in rows if values)
+        spreads = [f"- Most common spreads: {'; '.join(summary.top_spreads)}"] if summary.top_spreads else []
+        return "\n".join([*(f"- {title}: " + ", ".join(f"{name} {share * 100:.1f}%" for name, share in values.items() if share >= 0.001)
+                         for title, values in rows if values), *spreads])
 
     # -- one on one ---------------------------------------------------------------- #
 

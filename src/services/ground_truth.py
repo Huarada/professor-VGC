@@ -67,6 +67,7 @@ from src.services.explanation import (
     explain_champions_only,
     explanation_mode,
 )
+from src.services.game_log_answers import named_facts
 from src.services.lookup_answers import LookupAnswers
 from src.services.lookup_questions import parse_lookup
 from src.services.matchup_evaluator import MatchupEvaluator, collect_strategies
@@ -235,6 +236,7 @@ class GroundTruthAssembler:
                 request.question, game_state, turn_checks, turning_point=turning_point, wasted=wasted_actions,
                 synergies=ally_synergies, reads=protect_reads,
             ) if mode in REVIEW_MODES else None,
+            review_focus=named_facts(request.question, game_state) if mode is ExplanationMode.BO1_REVIEW else "",
             lookup_answer=self._lookup_answer(lookup, game_state, meta_context, turn_checks, wasted_actions,
                                               data_format, roster)
             if self._lookups and lookup and mode is ExplanationMode.BO1_LOOKUP else None,
@@ -261,6 +263,8 @@ class GroundTruthAssembler:
         wasted: Sequence[WastedAction], data_format: str, roster: RegulationRoster,
     ) -> str:
         assert self._lookups is not None
+        if lookup.kind is LookupKind.COUNTERS:
+            return self._counters_answer(lookup, game_state, meta, data_format, roster)
         if lookup.kind is not LookupKind.TEAM_CHANGE:
             return self._lookups.answer(lookup, game_state, meta)
         player = lookup.pokemon[0][0]
@@ -269,16 +273,35 @@ class GroundTruthAssembler:
                             if threat is not None and self._counters is not None else ([], ""))
         team = [mon.species for side in game_state.sides if side.player == player for mon in side.team]
         options = pick_options(counters, threat.species, team, roster.allows) if threat is not None else []
-        extra = [name for name in (*(c.species for c in options), *([threat.species] if threat else []))
-                 if name not in meta.pokemon_stats]
-        if extra:  # the options are not in this game, so their usual sets come from the usage data too
-            more = self._load_meta(extra, data_format, game_state.rating, roster)
-            meta = meta.model_copy(update={"pokemon_stats": {**meta.pokemon_stats, **more.pokemon_stats}})
+        meta = self._with_usage([*(c.species for c in options), *([threat.species] if threat else [])],
+                                meta, data_format, game_state, roster)
         # Only the option's own analysis: the threat's analysis names other Pokemon mostly as its teammates.
         pairs = [(c.species, threat.species) for c in options] if threat else []
         excerpts = smogon_excerpts(self._analyses, self._reference_formats, pairs)
         return TeamChangeAnswer(self._lookups, self._lookups.calc_gen).render(
             player, game_state, meta, wasted, threat, options, source, excerpts)
+
+    def _counters_answer(
+        self, lookup: Lookup, game_state: GameState, meta: MetaContext, data_format: str, roster: RegulationRoster,
+    ) -> str:
+        assert self._lookups is not None
+        player, species = lookup.pokemon[0]
+        owners = [side.player for side in game_state.sides if any(mon.species == species for mon in side.team)]
+        who = (player if player in owners else owners[0] if len(owners) == 1 else "", species)
+        found, source = self._counters.get_counters(species, metagame=data_format) if self._counters is not None else ([], "")
+        options = pick_options(found, species, [], roster.allows)
+        meta = self._with_usage([species, *(option.species for option in options)], meta, data_format, game_state, roster)
+        return TeamChangeAnswer(self._lookups, self._lookups.calc_gen).counters(who, game_state, meta, options, source)
+
+    def _with_usage(
+        self, species: Sequence[str], meta: MetaContext, data_format: str, game_state: GameState, roster: RegulationRoster,
+    ) -> MetaContext:
+        """``meta`` with the usual sets of Pokemon that are not in this game."""
+        extra = [name for name in species if name not in meta.pokemon_stats]
+        if not extra:
+            return meta
+        more = self._load_meta(extra, data_format, game_state.rating, roster)
+        return meta.model_copy(update={"pokemon_stats": {**meta.pokemon_stats, **more.pokemon_stats}})
 
     def _lookup(self, question: str, game_state: GameState) -> Lookup | None:
         """The question as a lookup. None when there is no match, a Pokemon is not legal or the engine is unavailable."""
@@ -331,6 +354,8 @@ class GroundTruthAssembler:
     ) -> tuple[str, list[str]]:
         if evidence.review_catalog is not None:  # the model's text is never printed (ADR-097, ADR-112)
             answer = review_answer(explain, evidence.review_catalog)
+            if evidence.review_focus:
+                answer = f"{evidence.review_focus}\n\n{answer}"
             plan = evidence.bo3_claim_plan
             return (answer if plan is None else answer + "\n\n" + render_claim_plan(plan, plan.required_claim_ids)), []
         if evidence.lookup_answer is not None:

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+import json
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -12,6 +13,15 @@ REPLAY_MAX_CHARS = 2_000_000
 
 class PublicInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _storable_text(cls, value: Any) -> Any:
+        try:  # half of a surrogate pair is valid JSON but cannot be hashed or stored
+            json.dumps(value, ensure_ascii=False, default=str).encode()
+        except UnicodeEncodeError as exc:
+            raise ValueError("The text has characters that are not valid Unicode.") from exc
+        return value
 
 
 class ImportInput(PublicInput):

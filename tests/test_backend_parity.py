@@ -79,7 +79,7 @@ def test_all_backends_produce_identical_evidence(sample_chaos_path):
     for other in (_langchain(sample_chaos_path, request), _adk(sample_chaos_path, request)):
         for name in _EVIDENCE_FIELDS:
             assert getattr(other, name) == getattr(native, name), name
-        assert other.answer == native.answer and native.answer.startswith("### Result")
+        assert other.answer == native.answer and native.answer.startswith("### Turn 3")
 
 
 def test_all_backends_render_the_same_verified_bo3_claims(sample_chaos_path):

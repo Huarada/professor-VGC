@@ -242,6 +242,17 @@ def test_invalid_input_does_not_consume_quota(tmp_path: Path) -> None:
         assert _Container.quota.claims == 0
 
 
+def test_a_refused_input_is_explained_without_sending_it_back(tmp_path: Path) -> None:
+    with TestClient(_app(tmp_path)) as client:
+        headers = {"Idempotency-Key": "invalid-002", "Content-Type": "application/json"}
+        long = client.post("/api/v1/analyses", json=_body() | {"question": "z" * 4001}, headers=headers)
+        assert long.status_code == 422 and "zzz" not in long.text and "4000" in long.json()["detail"][0]["msg"]
+        empty = client.post("/api/v1/analyses", json=_body() | {"replay": " "}, headers=headers)
+        assert empty.json()["detail"][0]["msg"].startswith("BO1 requires one replay")
+        broken = client.post("/api/v1/analyses", content=json.dumps(_body() | {"question": "why \ud800"}), headers=headers)
+        assert broken.status_code == 422 and "not valid Unicode" in broken.json()["detail"][0]["msg"]
+
+
 def test_bo3_import_is_free_and_returns_ordered_games(tmp_path: Path) -> None:
     app = _app(tmp_path)
     with TestClient(app) as client:

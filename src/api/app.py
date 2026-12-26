@@ -13,6 +13,8 @@ from pathlib import Path
 from typing import Any, cast
 
 from fastapi import FastAPI, Header, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from src.api.cloud_jobs import CloudJobStore
@@ -111,6 +113,14 @@ def create_app(*, store: JobStore | None = None,
     runner = AnalysisRunner(store, container_factory)
     executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="pvgc-web") if background and backend == "local" else None
     app = FastAPI(title="ProfessorVGC API", version="1.0.0")
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_input(_request: Request, exc: RequestValidationError) -> JSONResponse:
+        """The default answer sends the whole input back, which can be megabytes of replay."""
+        return JSONResponse(status_code=422, content={"detail": [
+            {"type": error["type"], "loc": list(error["loc"]), "msg": error["msg"].removeprefix("Value error, ")}
+            for error in exc.errors()]})
+
     app.add_middleware(BodyLimit, max_bytes=_MAX_BODY_BYTES)
     app.router.on_shutdown.append(runner.shutdown)  # the worker threads' reused containers (ADR-129)
     app.state.runner = runner

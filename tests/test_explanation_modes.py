@@ -35,9 +35,12 @@ def test_the_request_decides_the_mode_and_the_evidence_carries_it(sample_chaos_p
     evidence = build_evidence(sample_chaos_path, dex=FakeDex()).assemble(
         request=request, game_state=state, selection=SelectionPlan(), history=[])
     assert evidence.mode is mode and (evidence.lookup_answer is not None) == (mode is _LOOKUP)
-    lookup = Lookup(kind=LookupKind.USAGE, pokemon=(("", "Garchomp"),))
-    # A lookup never replaces a review of this game or a BO3 review.
-    assert explanation_mode(request, state, lookup) is (_LOOKUP if mode is _FREE else mode)
+    # A team change is found by keyword, so it never replaces a review; the other lookups understood the whole question
+    # (ADR-145). Neither replaces a BO3 review.
+    by_keyword = Lookup(kind=LookupKind.TEAM_CHANGE, pokemon=(("p1", ""),))
+    assert explanation_mode(request, state, by_keyword) is (_LOOKUP if mode is _FREE else mode)
+    understood = Lookup(kind=LookupKind.USAGE, pokemon=(("", "Garchomp"),))
+    assert explanation_mode(request, state, understood) is (_BO3 if mode is _BO3 else _LOOKUP)
 
 
 def test_a_team_without_a_log_has_no_game_to_review() -> None:

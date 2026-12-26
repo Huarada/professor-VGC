@@ -249,6 +249,7 @@ professor-VGC/
 │   │   ├── wasted_actions.py, side_labels.py # BO1 lost actions / partner synergies; owner names
 │   │   ├── explanation.py                    # explanation modes: choice, prompt, input, validation (ADR-098)
 │   │   ├── lookup_questions.py, lookup_answers.py # BO1 answers with no explanation call (ADR-105)
+│   │   ├── game_log_answers.py               # one turn, faint, set, luck from the log (ADR-145)
 │   │   ├── review_facts.py, review_answer.py # BO1 code-written reviews (ADR-097)
 │   │   ├── answer_checks.py                  # BO1 narration checks entry point + the correction note (ADR-090)
 │   │   ├── {side_attribution,faint_timing,action_claims,turning_claim,damage_wording,advice_claims,advice_scope}.py  # BO1 answer checks
@@ -873,6 +874,11 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   the faster one surely knocks out the other before it acts; longer exchanges never have a winner. Usage shows what is
   common, not best. `scripts/lookup_audit.py` must never import `src`. It cannot judge a conclusion, so read every
   named winner after a rule change. The free-text notice is added in `build_result`, so it never enters the memory.
+- **Questions about the log (BO1, ADR-145):** `services/game_log_answers.py` answers one turn, one faint, what a Pokemon did
+  or showed, and luck, from the log only. A lookup wins over a review, except a team change; a question that asks for a
+  judgement is never a lookup. A review that names one or two turns or one Pokemon starts with `named_facts`. Never remove
+  or add timeline events to change what is shown: stored BO3 evidence uses their positions; use `told_events`. A new
+  format needs its check in `audit_game_log` and a wrong version the tests catch.
 - **Free-text answer checks (BO1):** these cover questions beyond the game. `narration_issues` covers sides, faints, actions, damage
   wording and the turning turn. `advice_issues` covers KO claims, switches, presence, the other side's Pokemon
   and moves the log never shows for that Pokemon (ADR-096).

@@ -89,7 +89,10 @@ _GENERAL = re.compile(
     r"|^\s*(?:is|are|who is|which (?:one )?is)\b.*\b(?:faster|slower)\b|^\s*what (?:does|do)\b.*\b(?:do|mean)\W*$|\bgood partners?\b"
     r"|^\s*(?:is|are)\b.*\b(?:good|bad|viable|worth|strong|weak|legal|banned)\b"
     r"|^\s*how (?:to|(?:do|can|should|would) (?:i|you|we|my team)(?! have\b))\b.*\b(?:beat|counter|handle|stop|play (?:against|around)|deal with)\b"
-    r"|^\s*should\b(?!.*\bhave\b).*\b(?:run|use|hold|carry)\b", re.I)
+    r"|^\s*should\b(?!.*\bhave\b).*\b(?:run|use|hold|carry)\b"
+    r"|^\s*how (?:do|does)\b.*\bwork\W*$|^\s*how common\b|\bin (?:this|the) (?:format|regulation)\b"
+    r"|^\s*what(?:['’]s| is| are) (?!(?:my|the|your|their|this|that|wrong|going|happening|good|best)\b)[\w'-]+(?: [\w'-]+)?\W*$"
+    r"|\b(?:rate|fix|check|analy[sz]e) (?:my|this|the) team\W*$|\bteam weak (?:to|against)\b", re.I)
 # Naming a moment of the battle keeps any of those a review: "Is Protect good on turn 3?" asks about the play.
 _IN_GAME = re.compile(r"\bturn \d|\b(?:this|that|the|my|last) (?:game|match|battle|turn|play|lead|leads)\b|\bhere\b", re.I)
 # Changing the team itself is team building, not a review of the plays (ADR-132); code answers it (ADR-133).

@@ -9034,3 +9034,45 @@ ranges as raw data without saying so.
 `src/services/{decision_review,review_facts,review_answer}.py`, `src/domain/models.py`,
 `src/adapters/llm/prompts/explanation_system.txt`, `web/src/{App,DamageEstimates}.tsx`, `web/src/{types.ts,style.css}`,
 `tests/test_decision_review.py`.
+
+## ADR-145 — Questions about one turn, Pokemon or lucky event are answered from the log
+
+Status: accepted (2026-12-26).
+
+**Context.** An offline sweep sent about 190 realistic questions through the real parser, engine and usage data, with the
+model replaced. None crashed, but many got the wrong kind of answer. "What happened on turn 1?" and "Why did Pelipper
+faint?" both got the general review, which did not mention turn 1 or Pelipper. Every question the router does not know
+becomes a review, the review's facts cover the whole game, and the model only chooses among them, so no prompt could fix
+it. Common wordings ("A vs B", "best item for A", "what counters B", "is B scarfed") also missed the existing lookups or
+went to a review because of one keyword ("should ... have").
+
+**Decision.**
+- New lookups, written by `services/game_log_answers.py` with no model call: one turn (`TURN`), how a Pokemon fainted
+  (`FAINT`), what one or every Pokemon did (`ACTIONS`), what a set showed (`SHOWN`) and critical hits and misses (`LUCK`).
+  `COUNTERS` lists the Checks and Counters options for one Pokemon, and how the other player's Pokemon do against it.
+- A lookup now wins over a review, because `parse_lookup` understands the whole question. A team change does not: it is
+  found by keyword. A judgement ("was turn 2 a mistake?") is never a lookup.
+- A BO1 review whose question names one or two turns, or one Pokemon, starts with the log's facts about them
+  (`named_facts`, `AnalysisEvidence.review_focus`). This covers the wordings no pattern lists.
+- Usage answers also show the most common spreads, in Champions stat points (0-32). The text said "256 Atk", the engine's
+  internal scale; free text read the same wrong figure.
+- "What should I replace X with?" is about the player who has X, not always the loser.
+- Parser: an eaten Berry is no longer held again when the log prints its healing, which gave Knock Off and Acrobatics the
+  wrong power (3 of 4,169 stored hits). The event stays in the timeline, because stored BO3 evidence names hits by their
+  position; `told_events` hides it from answers and prompts. Flame Orb and Toxic Orb are recorded from their status line.
+- API: a 422 answer no longer sends the input back, and text that is not valid Unicode gets a 422 instead of a 500. A
+  replay with a byte order mark is read, and a failed download no longer shows the network library's error.
+
+**Alternatives considered.** More patterns alone: in a batch of 28 wordings written after the second round of patterns, 18
+of the 24 that asked for a fact still fell to a review or free text. Letting the model answer from the timeline: it could then invent, and it costs a
+call. Filtering the review to the named turn: many turns have no fact, and the review would be empty.
+
+**Consequences.** `scripts/lookup_audit.audit_game_log` and `audit_counters` re-read every figure and never import `src`.
+All 197 supported stored BO1 games pass, one answer per turn and per Pokemon. The sweep's questions were written by us,
+not collected from users. BO3 questions still always get the series review. What the model picks for a review was not
+measured again. Luck leaves out flinches, sleep turns, full paralysis and damage rolls, and the answer says so.
+
+**Files touched.** `src/domain/{lookups,models}.py`, `src/services/{game_log_answers,lookup_questions,lookup_answers,
+team_change,explanation,review_facts,ground_truth,battle_context}.py`, `src/adapters/parsers/showdown_parser.py`,
+`src/adapters/parsers/showdown_log/{combatants,handlers/conditions}.py`, `src/adapters/{replay_url_fetcher,
+chaos/chaos_adapter}.py`, `src/api/{app,contracts}.py`, `scripts/{lookup_audit,battle_log}.py`, tests.
