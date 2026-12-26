@@ -236,8 +236,8 @@ tbody th small { display: block; color: #98a9c3; font-size: .72rem; font-weight:
 .turn-log { max-height: 190px; overflow: auto; border-top: 1px solid #32325b; margin-top: 18px; padding-top: 12px; color: #b7c6de; font-size: .8rem; }
 .turn-log strong { display: block; color: #d8e9f8; margin-bottom: 8px; }
 .turn-log p { margin: 4px 0; }
-.raw-evidence { max-height: 300px; overflow: auto; background: #0a0a24; border-radius: 8px; padding: 10px; }
-.raw-evidence pre { font-size: .7rem; white-space: pre-wrap; }
+.damage-estimates { margin-top: 12px; }
+.damage-estimates th, .damage-estimates td { white-space: normal; }
 .privacy { margin-top: 18px; max-width: 74ch; line-height: 1.6; }
 .privacy summary { cursor: pointer; color: var(--volt); font-weight: 700; }
 .privacy p, .privacy ul { margin: 12px 0 0; color: var(--muted); }

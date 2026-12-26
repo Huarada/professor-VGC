@@ -582,9 +582,11 @@ cd node_calc && npm run smoke
   a baseline; the log's observed damage is what happened. Correctness claims
   about the AI must come from `run_log_grounded.py`, not the projection-based
   `run.py` (circular).
-- **Switch options** are kept only when the strongest confirmed hit of either
-  opponent leaves the switch-in more than half the HP it came in with (ADR-085).
-  Both opponents hitting it in the same turn is not modelled.
+- **Switch options** are kept only when the strongest confirmed hits of both
+  opponents, added up, leave the switch-in more than half the HP it came in with
+  (ADR-085, ADR-144).
+- **Projected damage is an estimate** (the log hides sets): say so wherever it is
+  shown, and never present it as what happened (ADR-144).
 - **Empty meta/strategy sections** = missing Chaos data in Firestore (tier or
   previous regulation), not a code bug — load it with the scripts in DATA.md.
 - The tier files shipped under `data/chaos/` are **samples** to demonstrate the

@@ -15,7 +15,8 @@ _CORRECTION = ('CORRECTION: return exactly one JSON object {"fact_ids": ["ID", .
                "and nothing else.")
 NOTHING_FITS = ("None of the facts the app checked for this game answers this question, so no plays are shown. "
                 "The app only lists facts it can check against the log and the damage engine.")
-_LIMITS = ("*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action, "
+_LIMITS = ("*Projected damage is an estimate: it uses the sets the log reveals and the most common set for the rest, so the real "
+           "damage can fall outside the range. Each option changes one action, "
            "and its effect is only for that turn: the app does not predict what the opponent would have done next, or "
            "whether the game would have been won.*")
 

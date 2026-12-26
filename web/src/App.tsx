@@ -3,6 +3,7 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { getPreview, getResult, getStatus, importBo3, resetConversation, submit } from './api'
 import ReplayViewer from './ReplayViewer'
+import { DamageEstimates } from './DamageEstimates'
 import { Privacy } from './Privacy'
 import type { AnalysisInput } from './api'
 import type { FinalResult, GameResult, ImportResult, JobStatus, Mode, Orchestrator, Preview, Provider, Range, Stat } from './types'
@@ -72,7 +73,7 @@ function Inference({ preview }: { preview: Preview }) {
 }
 
 function GameReview({ game }: { game: GameResult }) {
-  return <div className="review-grid"><ReplayViewer key={game.number} replay={game.replay}/><section className="card answer-card"><p className="eyebrow">Game {game.number} · AI explanation</p>{game.warnings?.map((warning, n) => <p className="alert warning" role="note" key={n}>{warning}</p>)}<div className="markdown"><Markdown remarkPlugins={[remarkGfm]}>{game.answer}</Markdown></div>{game.turn_checks.length > 0 && <details><summary>Turn-by-turn damage checks ({game.turn_checks.length})</summary><div className="raw-evidence"><pre>{JSON.stringify(game.turn_checks, null, 2)}</pre></div></details>}</section></div>
+  return <div className="review-grid"><ReplayViewer key={game.number} replay={game.replay}/><section className="card answer-card"><p className="eyebrow">Game {game.number} · AI explanation</p>{game.warnings?.map((warning, n) => <p className="alert warning" role="note" key={n}>{warning}</p>)}<div className="markdown"><Markdown remarkPlugins={[remarkGfm]}>{game.answer}</Markdown></div><DamageEstimates checks={game.turn_checks}/></section></div>
 }
 
 export default function App() {
@@ -175,7 +176,7 @@ export default function App() {
         {mode === 'bo1' ? <label className="field-label">Showdown replay URL, JSON or raw log<textarea value={replay} onChange={event => setReplay(event.target.value)} rows={6} placeholder="https://replay.pokemonshowdown.com/gen9championsvgc2026regmc-..."/></label> : <><label className="field-label">Import a BO3 room or replay links<textarea value={importSource} onChange={event => setImportSource(event.target.value)} rows={2} placeholder="Paste the BO3 room URL or up to three replay links"/></label><button className="secondary-button" type="button" onClick={() => void runImport()} disabled={importing || !importSource.trim()}>{importing ? 'Importing…' : 'Import BO3'}</button><p className="hint">Import reads public logs. It does not use an analysis slot or call a model. A 2–0 series needs only two games.</p>{imported && <div className="import-receipt"><strong>{imported.games.length} game(s) imported</strong>{imported.games.map(game => <a key={game.number} href={game.url} target="_blank" rel="noreferrer">Game {game.number} replay ↗</a>)}{imported.warnings.map((warning, n) => <p key={n}>{warning}</p>)}</div>}
           <details className="game-inputs" open={!imported}><summary>Review or paste individual games</summary>{games.map((game, index) => <label className="field-label" key={index}>Game {index + 1}<textarea value={game} onChange={event => setGames(previous => previous.map((entry, n) => n === index ? event.target.value : entry))} rows={2} placeholder={`Game ${index + 1} replay URL, JSON or log`}/></label>)}</details>
           <details className="game-inputs"><summary>Teamsheet and stat-point inference</summary><p className="hint">IVs are fixed at 31. Hidden stat points remain unknown unless battle evidence narrows them.</p><label className="field-label">Teamsheet JSON (optional)<textarea value={teamsheet} onChange={event => setTeamsheet(event.target.value)} rows={4}/></label></details></>}
-        <label className="field-label">What would you like to know?<input value={question} onChange={event => setQuestion(event.target.value)} placeholder="What was the winning decision? Which stat-point ranges can the damage support?"/></label><p className="hint">Questions work in English only for now.</p>
+        <label className="field-label">What would you like to know?<input value={question} onChange={event => setQuestion(event.target.value)} placeholder="What was the winning decision? Which stat-point ranges can the damage support?"/></label><p className="hint">Questions work in English only for now. Damage figures are estimates: the log does not show full sets.</p>
         <button className="primary-button" type="button" onClick={() => void analyze()} disabled={status?.state === 'running' || status?.state === 'queued' || (mode === 'bo1' ? !replay.trim() : !games.some(Boolean))}>Analyze {mode === 'bo1' ? 'one game' : 'the series'}</button>
       </section>
       {error && <div className="alert error" role="alert">{error}</div>}

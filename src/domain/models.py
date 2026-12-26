@@ -713,7 +713,7 @@ class DecisionOption(BaseModel):
     switch_to: str = ""
     against: str = ""  # the threat this option answers
     max_percent_taken: float | None = None
-    """For a switch: the worst confirmed hit the switch-in would have taken."""
+    """For a switch: what every opponent's strongest confirmed hit would have done to the switch-in, added up."""
 
 
 class TurnCheck(BaseModel):

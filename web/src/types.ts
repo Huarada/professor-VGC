@@ -31,6 +31,19 @@ export type BattleReplay = {
   winner_player: string | null
   snapshots: ReplaySnapshot[]
 }
+export type TurnCheck = {
+  turn: number
+  actor: string
+  move: string
+  damage_checks: {
+    target: string
+    projected_min_percent: number
+    projected_max_percent: number
+    actual_result: string
+    actual_damage_percent: number | null
+    actual_hp_remaining_percent: number | null
+  }[]
+}
 export type GameResult = {
   number: number
   answer: string
@@ -39,7 +52,7 @@ export type GameResult = {
   regulation: Record<string, unknown> | null
   replay: BattleReplay
   verdicts: Record<string, unknown>[]
-  turn_checks: Record<string, unknown>[]
+  turn_checks: TurnCheck[]
   protect_reads: Record<string, unknown>[]
 }
 export type PokemonFinding = {

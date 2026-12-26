@@ -523,8 +523,8 @@ class _Game:
         player = self.names[event.actor_player]
         text = f"Lead option for {player}: {option.switch_to} in place of {event.actor}, against the same opposing leads."
         taken = f"{option.max_percent_taken or 0:g}%"
-        reason = (f"On turn 1, {event.actor} was in KO range from full HP. The strongest confirmed hit from either opposing lead "
-                  f"would have done at most {taken} to {option.switch_to}.")
+        reason = (f"On turn 1, {event.actor} was in KO range from full HP. The strongest confirmed hits of the opposing "
+                  f"leads would have done at most {taken} in all to {option.switch_to}.")
         effect = (f"{self._label(event.actor_player, event.actor)} would have stayed out of turn 1's KO range, but the "
                   "opposing leads could have chosen other moves.")
         return self._fact("changes", event.actor_player, event.turn, text, reason, effect)

@@ -9009,3 +9009,28 @@ questions about another game.
 `src/services/{review_facts,lookup_questions,question_language,container}.py`, `src/domain/exceptions.py`,
 `src/api/{jobs,runner}.py`, `src/adapters/memory/*.py`, `web/src/App.tsx`, `tests/{test_question_language,test_lookups,
 test_review_facts,test_memory,test_web_api}.py`.
+
+## ADR-144 — A switch-in must survive both opponents, and projected damage is called an estimate
+
+Status: accepted (2026-12-26); changes ADR-085.
+
+### Context
+A switch was suggested when the strongest hit of either opponent left the switch-in more than half its HP. In doubles
+both can aim at it on the same turn, so "would have taken at most 20%" could be false. Separately, the real damage was
+inside the projected range in 59.7% of hits without a knockout, because the log hides sets, and the page showed those
+ranges as raw data without saying so.
+
+### Decision
+- The strongest confirmed hits of both opponents are added up, and the total must stay under half of the switch-in's HP.
+  The advice names both moves and prints the total. An opponent behind its own Protect still counts for nothing.
+- Reviews say that projected damage is an estimate. The page shows a table of estimated and real damage instead of JSON.
+
+### Consequences
+- Fewer switches are suggested. How many fewer was not measured.
+- Only moves shown in the game count, so an unseen stronger move can still do more.
+- This makes the advice safer, not better: strategic quality still needs the players' ratings of ADR-139.
+
+### Files touched
+`src/services/{decision_review,review_facts,review_answer}.py`, `src/domain/models.py`,
+`src/adapters/llm/prompts/explanation_system.txt`, `web/src/{App,DamageEstimates}.tsx`, `web/src/{types.ts,style.css}`,
+`tests/test_decision_review.py`.
