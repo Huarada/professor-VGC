@@ -59,8 +59,13 @@ def parse_lookup(
             rf"(?:an? |the )?(?P<item>{any_item})(?: instead)?")
         if asked is not None:
             return Lookup(kind=LookupKind.ITEM, pokemon=(found_mon(asked, ""),), item=by_item[to_id(asked["item"])])
-    asked = match(rf"(?:does|do|can|could|would|will) {mon('')} (?:beat|defeat|win against) {mon('2')}"
-                  r"(?: (?:in )?(?:a )?(?:one[- ]on[- ]one|1v1))?")
+    # The one-on-one answer also gives each side's damage and who moves first, so it answers those questions too.
+    asked = match(
+        rf"(?:does|do|can|could|would|will) {mon('')} (?:beat|defeat|win against) {mon('2')}"
+        r"(?: (?:in )?(?:a )?(?:one[- ]on[- ]one|1v1))?",
+        rf"(?:does|do|can|could|would|will) {mon('')} (?:outspeed|move before) {mon('2')}",
+        rf"(?:is|are) {mon('')} (?:faster|slower) than {mon('2')}",
+        rf"how much (?:damage )?(?:does|do|can|could|would|will) {mon('')} (?:do|deal) (?:to|against|into) {mon('2')}")
     if asked is not None:
         return Lookup(kind=LookupKind.MATCHUP, pokemon=(found_mon(asked, ""), found_mon(asked, "2")))
     asked = match(

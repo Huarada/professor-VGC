@@ -21,17 +21,24 @@ from src.api.contracts import AnalysisInput, ImportInput
 from src.api.jobs import (
     ActiveAnalysisConflict,
     IdempotencyConflict,
+    JobBusy,
     JobStore,
     SqliteJobStore,
     job_timing,
 )
+from src.api.limits import BodyLimit, RateLimiter
 from src.api.runner import AnalysisRunner
+from src.config import load_settings
 from src.domain.exceptions import ProfessorVGCError, UsageLimitExceededError
 from src.domain.interfaces import ConversationMemory
 from src.services.container import Container
+from src.services.usage_quota import visitor_network
 
 _ROOT = Path(__file__).resolve().parents[2]
 _COOKIE = "pvgc_session"
+_MAX_BODY_BYTES = 12_000_000  # three games at their own limit (contracts.py), with room for JSON escapes
+_CALLS_PER_MINUTE = 20  # imports and submissions of one visitor: both fetch and parse replays before any quota
+_CONCURRENT_IMPORTS = 4  # an import can hold a server thread for a minute while it reads Showdown
 
 
 def _owner(request: Request, response: Response) -> str:
@@ -75,16 +82,19 @@ def create_app(*, store: JobStore | None = None,
         raise RuntimeError("Invalid PROFESSORVGC_WEB_BACKEND or PROFESSORVGC_WEB_ROLE.")
     if os.getenv("K_SERVICE") and backend != "cloud":
         raise RuntimeError("Cloud Run requires PROFESSORVGC_WEB_BACKEND=cloud.")
+    if backend == "cloud" and role == "api" and (missing := load_settings().unset_spending_limits):
+        raise RuntimeError(f"The public API spends the operator's model keys, so it needs {', '.join(missing)}.")
     dispatcher: CloudTaskDispatcher | None = None
     memory: ConversationMemory
     if backend == "cloud":
+        database = load_settings().firestore_database_id  # the one the usage data and the quota already use
         project = os.getenv("PROFESSORVGC_FIRESTORE_PROJECT_ID", "")
         bucket = os.getenv("PROFESSORVGC_WEB_ARTIFACT_BUCKET", "")
         if not project or not bucket:
             raise RuntimeError("Cloud web jobs require a Firestore project and private artifact bucket.")
-        store = store or CloudJobStore(project, bucket,
+        store = store or CloudJobStore(project, bucket, database,
                                       quota_collection=os.getenv("PROFESSORVGC_USAGE_QUOTA_COLLECTION", "usage_quota"))
-        memory = Container.firestore_memory(project)
+        memory = Container.firestore_memory(project, database)
         if role == "api" and background:
             dispatcher = CloudTaskDispatcher(
                 project=project, location=os.getenv("PROFESSORVGC_WEB_TASK_LOCATION", ""),
@@ -101,6 +111,7 @@ def create_app(*, store: JobStore | None = None,
     runner = AnalysisRunner(store, container_factory)
     executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="pvgc-web") if background and backend == "local" else None
     app = FastAPI(title="ProfessorVGC API", version="1.0.0")
+    app.add_middleware(BodyLimit, max_bytes=_MAX_BODY_BYTES)
     app.router.on_shutdown.append(runner.shutdown)  # the worker threads' reused containers (ADR-129)
     app.state.runner = runner
     app.state.store = store
@@ -108,9 +119,6 @@ def create_app(*, store: JobStore | None = None,
         # One thread warms up; the pool only starts the second when the first is busy, so an early job never queues
         # behind the warm-up, and an idle server's first job lands on the warm thread (ADR-134).
         app.router.on_startup.append(lambda: executor.submit(runner.warm_up))
-    elif role == "worker":  # Cloud Tasks requests run on server threads, so only the process-wide imports carry over
-        app.router.on_startup.append(lambda: threading.Thread(target=runner.warm_up, kwargs={"keep": False},
-                                                              daemon=True, name="pvgc-warm-up").start())
     if executor is not None and isinstance(store, SqliteJobStore):
         for pending_id in store.recover_after_restart():
             executor.submit(runner.run, pending_id)
@@ -126,29 +134,55 @@ def create_app(*, store: JobStore | None = None,
             raise RuntimeError("The cloud worker requires PROFESSORVGC_WEB_WORKER_URL and "
                                "PROFESSORVGC_WEB_TASK_SERVICE_ACCOUNT to verify Cloud Tasks tokens.")
 
+        # Each thread keeps its own Node processes, and the server retires its threads without closing them, so jobs
+        # run on this fixed pool. One job already uses four table workers and three parallel reviews (ADR-141).
+        jobs = ThreadPoolExecutor(max_workers=int(os.getenv("PROFESSORVGC_WEB_WORKER_JOBS", "1")),
+                                  thread_name_prefix="pvgc-job")
+        app.router.on_startup.append(lambda: jobs.submit(runner.warm_up))
+
         @app.post("/internal/run/{job_id}", status_code=204)
         def execute_task(job_id: str, request: Request) -> None:
             # Defense in depth: Cloud Run IAM should already keep this service private.
             if backend == "cloud" and not verify_task_token(
                     request.headers.get("authorization", ""), audience=audience, service_account_email=task_account):
                 raise HTTPException(status_code=403, detail="Forbidden.")
-            runner.run(job_id)
+            try:
+                jobs.submit(runner.run, job_id).result()
+            except JobBusy as exc:  # an error status keeps the task, so Cloud Tasks delivers it again after the lease
+                raise HTTPException(status_code=503, detail="Another worker holds this job.") from exc
 
         return app
 
+    calls = RateLimiter(_CALLS_PER_MINUTE)
+    importing = threading.BoundedSemaphore(_CONCURRENT_IMPORTS)
+
+    def check_rate(request: Request, owner: str) -> None:
+        if not calls.allow(visitor_network(_quota_visitor(request, owner))):
+            raise HTTPException(status_code=429, detail="Too many requests. Wait a minute and try again.")
+
     @app.delete("/api/v1/conversation", status_code=204)
     def clear_conversation(request: Request, response: Response) -> None:
-        memory.clear(_owner(request, response))
+        owner = _owner(request, response)
+        store.delete_owner(owner)
+        memory.clear(owner)
         response.set_cookie(_COOKIE, secrets.token_urlsafe(32), httponly=True,
                             secure=bool(os.getenv("K_SERVICE")) or request.url.scheme == "https",
                             samesite="lax", max_age=86400)
 
     @app.post("/api/v1/bo3/import")
     def import_bo3(body: ImportInput, request: Request, response: Response) -> dict[str, Any]:
-        _owner(request, response)
+        check_rate(request, _owner(request, response))
+        if not importing.acquire(blocking=False):
+            raise HTTPException(status_code=503, detail="Too many imports are running. Try again in a moment.")
+        try:
+            return run_import(body.source)
+        finally:
+            importing.release()
+
+    def run_import(source: str) -> dict[str, Any]:
         container = container_factory()
         try:
-            imported = container.import_bo3_replays(body.source)
+            imported = container.import_bo3_replays(source)
             return {"schema_version": 1, "series_id": imported.series_id,
                     "games": [{"number": game.number, "payload": game.payload,
                                "url": game.source_url or game.location.url,
@@ -164,6 +198,7 @@ def create_app(*, store: JobStore | None = None,
     def submit(body: AnalysisInput, request: Request, response: Response,
                idempotency_key: str = Header(alias="Idempotency-Key", min_length=8, max_length=120)) -> dict[str, Any]:
         owner = _owner(request, response)
+        check_rate(request, owner)
         request_hash = hashlib.sha256(body.model_dump_json().encode()).hexdigest()
         existing = store.by_key(owner, idempotency_key)
         if existing:
@@ -199,12 +234,9 @@ def create_app(*, store: JobStore | None = None,
                         hp_mode=body.inference.hp_mode)), body.regulation)
             try:
                 if isinstance(store, CloudJobStore):
-                    quota = container.usage_quota()
-                    limit = quota.limit(body.provider)
                     job, created = store.create_with_quota(
                         owner, idempotency_key, request_hash, validated.model_dump(mode="json"),
-                        quota_bucket=quota.bucket(body.provider, _quota_visitor(request, owner)) if limit else None,
-                        quota_limit=limit)
+                        claims=container.usage_quota().claims(body.provider, _quota_visitor(request, owner)))
                 else:
                     job, created = store.create(owner, idempotency_key, request_hash,
                                                 validated.model_dump(mode="json"))

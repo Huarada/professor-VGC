@@ -8882,3 +8882,130 @@ verdicts that changed with the order). Nobody who plays the game had judged the 
 ### Files touched
 `scripts/player_review/{__init__,build,answers,page,report}.py`, `docs/validation/player-review/`,
 `tests/test_player_review.py`, `.gitignore`.
+
+## ADR-140 — The quota covers both providers, the whole site and IPv6 networks
+
+Status: accepted (2026-12-26); changes ADR-036.
+
+### Context
+ADR-036 capped only OpenAI, because Gemini was cheap and Streamlit was the app. Gemini is now the React app's default
+provider, so the default path had no limit at all. The one-analysis-at-a-time rule depends on a cookie, which a script
+can drop. Two addresses of one IPv6 /64 counted as two visitors, although one host controls the whole network.
+
+### Decision
+- `PROFESSORVGC_GEMINI_DAILY_ANALYSIS_LIMIT` works like the OpenAI one. `PROFESSORVGC_TOTAL_DAILY_ANALYSIS_LIMIT` covers
+  all visitors and both providers.
+- An IPv6 visitor is counted by its /64, in the service, so both UIs follow it.
+- A visitor's own limit is checked before the site's, so a visitor over their limit cannot use up everyone else's.
+- One counter document per bucket, raised in a transaction, replaces one document per slot: a site limit of 100 would
+  have needed up to 100 reads per analysis. In cloud mode every counter and the job are written in one transaction.
+- The public cloud API does not start without the three limits and the secret. Local use stays unlimited by default.
+
+### Alternatives considered
+- A default limit instead of refusing to start: rejected, the right figure depends on the operator's budget.
+- A CAPTCHA or accounts: later, if the limits prove too weak.
+
+### Consequences
+- When the site's limit is reached, everybody waits until 00:00 UTC. Someone with many addresses can cause that, but
+  cannot raise the bill above it.
+- Analyses are counted, not money. The provider's own spending limit is an operator step (`docs/web-deployment.md`).
+- Counts of the day of the upgrade restart, because the document format changed.
+
+### Files touched
+`src/services/{usage_quota,container}.py`, `src/adapters/usage/firestore_usage_quota.py`, `src/config.py`,
+`src/api/{app,cloud_jobs}.py`, `src/domain/interfaces.py`, `.env.example`, `tests/{test_usage_quota,test_web_api}.py`.
+
+## ADR-141 — Every cloud job ends, expires and can be deleted; one script deploys the web app
+
+Status: accepted (2026-12-26); completes ADR-076.
+
+### Context
+Reproduced with an in-memory Firestore: when a worker died during a job, the next delivery found the lease active, did
+nothing and answered 204. Cloud Tasks then dropped the task, the job stayed "running" for ever, and its visitor could
+not start another one. `CloudJobStore` had no tests. It also always opened the `(default)` Firestore database, while the
+project's data is in a named one. Replays, which contain player names, had no expiry.
+
+### Decision
+- **A held job is an error.** `claim` raises `JobBusy`, the worker answers 503, and Cloud Tasks delivers again for up to
+  an hour, longer than the 20-minute lease. Progress renews the lease.
+- **Nothing stays open.** An unreadable payload fails the job. A job whose lease ended 10 minutes ago, or that waited an
+  hour in the queue, reads as failed and no longer blocks its visitor, even if no delivery returns.
+- **Fixed worker threads.** Jobs run on a pool of `PROFESSORVGC_WEB_WORKER_JOBS` threads (default 1). Each thread keeps
+  its own Node processes (ADR-129), and the web server retires its threads without closing them.
+- **Retention is one day,** the life of the cookie that owns a job. After that the API denies it. Firestore TTL and a
+  bucket rule delete the data. "Reset and delete my data" deletes it at once. A refused submission keeps no replay.
+- **Both stores use `PROFESSORVGC_FIRESTORE_DATABASE_ID`.**
+- `scripts/deploy_web.sh` creates both services, the queue, the bucket and the retention rules. The footer has a privacy
+  notice with the operator's contact, which the script requires.
+
+### Alternatives considered
+- Renaming `Dockerfile.web` to `Dockerfile`: rejected. A build trigger that deploys Streamlit from `Dockerfile` would
+  start publishing the React image to that service. Its header now points to the script.
+- Retrying a paid call after a crash: rejected, as in ADR-076.
+
+### Consequences
+- Tested with in-memory Firestore and Storage, both roles together, and a dry run of the script. **Not tested on Google
+  Cloud**; `docs/web-deployment.md` has the checklist to finish first.
+- A visitor whose worker died waits up to 30 minutes before the job reads as failed.
+- The local SQLite store has no automatic expiry; the same button deletes its data.
+
+### Files touched
+`src/api/{app,cloud_jobs,jobs,runner}.py`, `src/adapters/memory/firestore_conversation_memory.py`,
+`src/services/container.py`, `scripts/{deploy_web.sh,cloudbuild.web.yaml,web_storage_lifecycle.json}`, `Dockerfile`,
+`Dockerfile.web`, `.gitattributes`, `web/src/{App,Privacy}.tsx`, `docs/web-deployment.md`,
+`tests/{fake_firestore,test_cloud_jobs,test_web_api}.py`.
+
+## ADR-142 — Limits on public input before any quota applies
+
+Status: accepted (2026-12-26).
+
+### Context
+A BO1 replay was limited to 2 million characters, but a BO3 game was not: 30 million were accepted. `/bo3/import` had no
+limit on calls and can hold a server thread for a minute while it reads Showdown.
+
+### Decision
+- Each BO3 game has the BO1 limit. `BodyLimit` refuses a body over 12 MB while it arrives, also without a declared length.
+- One visitor may import or submit 20 times a minute, by the quota's address rule, not by cookie.
+- At most four imports run at once in one process; the next one gets 503.
+
+### Consequences
+The counts are per process, so the real limit is multiplied by the number of API instances (two in the deploy script).
+They protect the server; the quota protects the bill.
+
+### Files touched
+`src/api/{limits,app,contracts}.py`, `tests/test_web_api.py`.
+
+## ADR-143 — Questions beyond the game, English only, and one conversation per replay
+
+Status: accepted (2026-12-26); extends ADR-105.
+
+### Context
+Of 24 legitimate questions we tried, 12 got a review of the game although they asked something else, such as "How much
+damage would Moonblast do to Incineroar?" or "Is Protect good?". The rules that choose the answer read English, so
+Portuguese questions were routed by chance. BO1 follow-ups shared one conversation per browser, so an answer could see
+questions about another game.
+
+### Decision
+- `_GENERAL` recognizes present-tense and "would" questions about the rules, a pair of Pokemon or future games. Naming
+  a moment of the battle ("on turn 3", "this game") keeps the review. Anything still unknown stays a review, whose facts
+  code writes.
+- "Is A faster than B?", "Does A outspeed B?" and "How much does A do to B?" get the existing one-on-one lookup, which
+  already gives both sides' damage and the speed order. They need no model.
+- A question that is not in English is refused before the quota, with a message that says so. The check counts common
+  words, so names alone are always accepted. The user asked for English only for now, so the older Portuguese patterns
+  stay but the app no longer reaches them.
+- A BO1 conversation belongs to one visitor and one replay, identified by its log. Clearing a visitor clears them all.
+
+### Alternatives considered
+- Free text for every unknown question: rejected. A review cannot state a false claim about the game; free text can.
+- Asking a model to choose the kind of question: rejected for now; it adds a call and cannot be tested offline.
+
+### Consequences
+- More questions reach free text, the only answer a model writes. Lookups take some of them away again. The checks on
+  free text did not change, and the last measurement (1 contradicted claim in 131, ADR-130) is from only 16 answers.
+- A short question in another language with no common word can still pass.
+
+### Files touched
+`src/services/{review_facts,lookup_questions,question_language,container}.py`, `src/domain/exceptions.py`,
+`src/api/{jobs,runner}.py`, `src/adapters/memory/*.py`, `web/src/App.tsx`, `tests/{test_question_language,test_lookups,
+test_review_facts,test_memory,test_web_api}.py`.

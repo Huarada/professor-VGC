@@ -5,6 +5,7 @@ Production multi-instance deployment requires a shared store and external queue.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 import time
@@ -20,6 +21,10 @@ class IdempotencyConflict(Exception):
 
 class ActiveAnalysisConflict(Exception):
     """An owner already has a running analysis."""
+
+
+class JobBusy(Exception):
+    """Another worker still holds this job, so its delivery must be tried again later."""
 
 
 _TIMES = ("created_at", "started_at", "preview_at", "finished_at")
@@ -41,12 +46,25 @@ def job_timing(job: dict[str, Any]) -> dict[str, float | None]:
             "run_seconds": span("started_at", "finished_at"), "total_seconds": span("created_at", "finished_at")}
 
 
+def conversation_id(owner: str, replay: str) -> str:
+    """The memory one visitor's questions about one replay share (ADR-143).
+
+    Only the log identifies a replay: the rest of Showdown's JSON, such as its view count, changes between fetches."""
+    try:
+        document = json.loads(replay)
+    except ValueError:
+        document = None
+    log = document.get("log") if isinstance(document, dict) else None
+    text = log if isinstance(log, str) else replay
+    return f"{owner}:{hashlib.sha256(' '.join(text.split()).encode()).hexdigest()[:16]}"
+
+
 class JobStore(Protocol):
     def by_key(self, owner: str, key: str) -> dict[str, Any] | None: ...
     def create(self, owner: str, key: str, request_hash: str,
                payload: dict[str, Any]) -> tuple[dict[str, Any], bool]: ...
     def get(self, job_id: str, owner: str | None = None) -> dict[str, Any] | None: ...
-    def claim(self, job_id: str) -> bool: ...
+    def claim(self, job_id: str) -> bool: ...  # raises JobBusy while another worker holds the job
     def update(self, job_id: str, *, stage: str | None = None, detail: str | None = None,
                preview: dict[str, Any] | None = None, result: dict[str, Any] | None = None,
                state: str | None = None, error: str | None = None,
@@ -54,6 +72,7 @@ class JobStore(Protocol):
     def read_payload(self, job_id: str) -> dict[str, Any]: ...
     def read_preview(self, job_id: str) -> dict[str, Any] | None: ...
     def read_result(self, job_id: str) -> dict[str, Any] | None: ...
+    def delete_owner(self, owner: str) -> None: ...
 
 
 class SqliteJobStore:
@@ -135,6 +154,10 @@ class SqliteJobStore:
                 detail='Preparing verified battle evidence',revision=revision+1,started_at=?
                 WHERE id=? AND state='queued' AND quota_claimed=1""", (time.time(), job_id)).rowcount
         return bool(changed)
+
+    def delete_owner(self, owner: str) -> None:
+        with self._connect() as db:
+            db.execute("DELETE FROM analysis_jobs WHERE owner=?", (owner,))
 
     def mark_quota_claimed(self, job_id: str) -> None:
         with self._connect() as db:

@@ -83,6 +83,15 @@ _BEYOND_GAME = re.compile(
     r"\bwhat if\b|\bhypothetical|\be se\b|\b(?:items?|nature|evs?|ivs?|spreads?|movesets?|teammates?|usage|meta|metagame|"
     r"tiers?|builds?|natureza|equipe)\b|\bsets?\b(?!\s+up)|\b(?:team (?:building|changes?)|improve (?:my|the|this) team)\b"
     r"|^\s*(?:does|do|can|will|would)\b.*\b(?:beat|survive|live|outspeed|outspeeds|[1-4o]hko|ko)\b", re.I)
+# Present-tense and "would" questions about the rules, a pair of Pokemon or future games (ADR-143).
+_GENERAL = re.compile(
+    r"^\s*how (?:much|many)\b.*\b(?:does|would|could|can|will)\b.*\b(?:do|deal|take)\b"
+    r"|^\s*(?:is|are|who is|which (?:one )?is)\b.*\b(?:faster|slower)\b|^\s*what (?:does|do)\b.*\b(?:do|mean)\W*$|\bgood partners?\b"
+    r"|^\s*(?:is|are)\b.*\b(?:good|bad|viable|worth|strong|weak|legal|banned)\b"
+    r"|^\s*how (?:to|(?:do|can|should|would) (?:i|you|we|my team)(?! have\b))\b.*\b(?:beat|counter|handle|stop|play (?:against|around)|deal with)\b"
+    r"|^\s*should\b(?!.*\bhave\b).*\b(?:run|use|hold|carry)\b", re.I)
+# Naming a moment of the battle keeps any of those a review: "Is Protect good on turn 3?" asks about the play.
+_IN_GAME = re.compile(r"\bturn \d|\b(?:this|that|the|my|last) (?:game|match|battle|turn|play|lead|leads)\b|\bhere\b", re.I)
 # Changing the team itself is team building, not a review of the plays (ADR-132); code answers it (ADR-133).
 _TEAM_CHANGE = re.compile(
     r"\b(?:replace|swap(?:ped)? out|substitut\w*|beforehand|before the (?:game|match)|trocar no time|mudar o time)\b"
@@ -92,9 +101,11 @@ _ASKS_LEADS = re.compile(r"\bleads?\b|\bleading\b|\babertura", re.I)
 
 
 def reviews_this_game(question: str) -> bool:
-    """False only for a question clearly about something else: a hypothetical, a matchup, sets or the metagame."""
-    return bool(asks_turning_point(question) or _REVIEWS_GAME.search(question)
-                or not (_BEYOND_GAME.search(question) or asks_team_change(question)))
+    """False only for a question clearly about something else: a hypothetical, a matchup, sets, the rules or the metagame."""
+    if asks_turning_point(question) or _REVIEWS_GAME.search(question):
+        return True
+    general = _GENERAL.search(question) and not _IN_GAME.search(question)
+    return not (general or _BEYOND_GAME.search(question) or asks_team_change(question))
 
 
 def asks_team_change(question: str) -> bool:

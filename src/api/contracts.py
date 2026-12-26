@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+REPLAY_MAX_CHARS = 2_000_000
 
 
 class PublicInput(BaseModel):
@@ -27,8 +30,8 @@ class AnalysisInput(PublicInput):
     orchestrator: Literal["adk", "langchain", "native"] = "adk"
     regulation: str = Field(default="auto", max_length=100)
     question: str = Field(default="", max_length=4_000)
-    replay: str = Field(default="", max_length=2_000_000)
-    games: list[str] = Field(default_factory=list, max_length=3)
+    replay: str = Field(default="", max_length=REPLAY_MAX_CHARS)
+    games: list[Annotated[str, Field(max_length=REPLAY_MAX_CHARS)]] = Field(default_factory=list, max_length=3)
     teamsheet: str | None = Field(default=None, max_length=200_000)
     inference: InferenceInput = Field(default_factory=InferenceInput)
     thinking_level: Literal["low", "medium"] = "low"

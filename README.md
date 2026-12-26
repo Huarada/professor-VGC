@@ -45,7 +45,9 @@ flowchart LR
     facts --> audit["Independent audits re-read the raw log"]
 ```
 
-The model never writes a number or a claim. Independent auditors, which do not import the product's code, re-read every
+In reviews and lookups the model never writes a number or a claim. Other questions get a free-text answer that a model
+writes; the app checks only some of its claims and says so below the answer. Questions work in English only for now
+([ADR-143](ADR.md)). Independent auditors, which do not import the product's code, re-read every
 printed fact against the raw log in the tests and the testbench.
 
 | Measured | Result |
@@ -81,7 +83,7 @@ python scripts/run_web_local.py                           # http://127.0.0.1:850
 ```
 
 Usage data comes from Firestore; see [DATA.md](DATA.md). On Linux or macOS use `python3 -m venv .venv` and
-`.venv/bin/python`. More in the [web setup](docs/react-migration.md). The older Streamlit UI (`scripts/run_local.py`)
+`.venv/bin/python`. More in the [web setup](docs/react-migration.md); to publish the site, see [web deployment](docs/web-deployment.md). The older Streamlit UI (`scripts/run_local.py`)
 is deprecated ([ADR-131](ADR.md)).
 
 ## Tests

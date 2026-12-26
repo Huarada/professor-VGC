@@ -231,7 +231,7 @@ professor-VGC/
 │   │   ├── llm/{adk_tools,langchain_tools}.py  # thin per-framework wrappers of evidence_tools
 │   │   ├── llm/prompts/{*.txt,__init__.py}   # prompt artifacts + FilePromptRepository
 │   │   ├── memory/conversation_memory.py
-│   │   ├── usage/firestore_usage_quota.py     # per-visitor daily quota slots (ADR-036)
+│   │   ├── usage/firestore_usage_quota.py     # daily quota counters (ADR-036/140)
 │   │   ├── firestore_client.py                # shared Firestore client factory
 │   │   └── node_ipc.py                        # generic Node IPC client
 │   ├── services/
@@ -254,7 +254,7 @@ professor-VGC/
 │   │   ├── {side_attribution,faint_timing,action_claims,turning_claim,damage_wording,advice_claims,advice_scope}.py  # BO1 answer checks
 │   │   ├── concept_tracking.py               # recurring-topic signal from memory
 │   │   ├── suggestion_service.py             # improvement intent + sets/stats
-│   │   ├── usage_quota.py                    # per-visitor daily provider quota (ADR-036)
+│   │   ├── usage_quota.py                    # daily quota per visitor and site (ADR-036/140)
 │   │   └── container.py                      # composition root (DI) — the only service that imports adapters
 │   ├── api/                                  # FastAPI beta: jobs, projections, worker (ADR-076)
 │   ├── ui/app.py                             # Streamlit entry point (+ theme, landing, loading, battle_panel, results, audio, icons)
@@ -289,7 +289,8 @@ Read by `src/config.py` (`Settings`, pydantic-settings; `.env` supported).
 | `PROFESSORVGC_REG_FALLBACK_DEPTH` | `3` | Max previous regulations to search (auto mode only; pinned = 0). |
 | `PROFESSORVGC_CHAOS_TOP_N` | `3` | Top-N kept per category. |
 | `PROFESSORVGC_FIRESTORE_PROJECT_ID` / `..._DATABASE_ID` / `..._CHAOS_COLLECTION` / `..._CREDENTIALS_PATH` | — / `(default)` / `chaos_tiers` / — | Firestore is the app's ONLY Chaos data source — no local-file fallback, no config knob to select one (a project requirement, not a preference; see DATA.md). Credentials path empty = Application Default Credentials. |
-| `PROFESSORVGC_OPENAI_DAILY_ANALYSIS_LIMIT` / `..._USAGE_QUOTA_SECRET` / `..._USAGE_QUOTA_COLLECTION` | `0` / — / `usage_quota` | Per-visitor (client IP, HMAC'd) OpenAI analyses per UTC day, counted in Firestore; `0` = unlimited. Over the limit the analysis is refused. The secret is required when a limit is set (ADR-036). |
+| `PROFESSORVGC_GEMINI_DAILY_ANALYSIS_LIMIT` / `..._OPENAI_DAILY_ANALYSIS_LIMIT` / `..._TOTAL_DAILY_ANALYSIS_LIMIT` | `0` | Analyses per UTC day, counted in Firestore: per visitor (client IP or IPv6 /64, HMAC'd) for each provider, and in total for the site. `0` = unlimited, which the public cloud API refuses (ADR-036, ADR-140). |
+| `PROFESSORVGC_USAGE_QUOTA_SECRET` / `..._USAGE_QUOTA_COLLECTION` | — / `usage_quota` | The secret keys the visitor HMAC and is required when a limit is set. |
 | `PROFESSORVGC_USE_SMOGON_DEX` | `false` | Enable official `@pkmn/smogon` analyses/sets/stats. |
 | `PROFESSORVGC_SMOGON_DEX_TIMEOUT_SECONDS` | `30` | Timeout for the dex worker. |
 | `PROFESSORVGC_USE_SEMANTIC_STRATEGY` | `false` | Rank Smogon analysis passages against the question via embeddings (needs `USE_SMOGON_DEX=true`); see ADR-027. |
@@ -600,7 +601,9 @@ Human contributors and AI assistants follow the same flow
 origin master` again before opening the PR, one concern per PR, squash-merge
 only after CI (pytest on 3.10/3.12, Node tests, `mypy --strict`) is green.
 Never force-push `master`, never bypass checks. Security reports go through
-`SECURITY.md`. Deployment is the `Dockerfile` (Cloud Run); there are no
+`SECURITY.md`. The web app is published with `scripts/deploy_web.sh` from
+`Dockerfile.web` (`docs/web-deployment.md`); `Dockerfile` is only the deprecated
+Streamlit app. There are no
 patch/bundle handoff scripts any more.
 
 
@@ -822,6 +825,15 @@ the job and its quota slot are created in one transaction. `/internal/run/{job_i
 verifies the Cloud Tasks OIDC token. The quota visitor comes from our proxy's
 X-Forwarded-For entry (`PROFESSORVGC_TRUSTED_PROXY_HOPS`, default 1), never from a
 client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.example`.
+
+- **Jobs (ADR-141):** every job must end. A delivery that finds a live lease raises `JobBusy` (503), so Cloud Tasks
+  retries; never answer 204 for work that is not finished. Jobs, results and conversations live one day, and
+  `delete_owner` removes a visitor's data. A new stored field or place needs an expiry, deletion there and a line in
+  `web/src/Privacy.tsx`. Test cloud code with `tests/fake_firestore.py`.
+- **Public input (ADR-142):** every new public field needs a size limit, and every endpoint that fetches or parses
+  before the quota needs `check_rate`.
+- **Language (ADR-143):** English only. `require_english` refuses other languages before the quota.
+- **Memory (ADR-143):** a BO1 conversation is `conversation_id(owner, replay)`; `clear(owner)` also clears `owner:...`.
 
 
 ## 26. BO1 coaching evidence, checks and validation (ADR-078 to ADR-105)

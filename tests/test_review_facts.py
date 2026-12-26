@@ -284,7 +284,10 @@ def test_a_game_that_stopped_early_or_before_the_first_move_says_so() -> None:
     "", "q", "What was the turning point of this game and what should the loser have done differently?",
     "Coach the losing player: what should they change in their leads, their moves and their use of Protect?",
     "Which decisions by each player were the best and the worst, and why?", "Was setting up Tailwind on turn 2 good?",
-    "Should I have used a different item on the turn I lost?"])
+    "Should I have used a different item on the turn I lost?", "How did the players adapt?", "How much did Rock Slide do?",
+    "Was Ceruledge's Protect a good read?", "Should Talonflame have protected on turn 3?", "Is Protect good on turn 3?",
+    "Should Garchomp use Protect on turn 2?", "How could I have stopped their Tailwind?", "What are the best plays here?",
+    "Is there a good play I missed in this game?", "What did Tailwind do on turn 1?", "What does the loser do wrong?", "tell me a joke"])
 def test_questions_about_the_game_get_the_code_written_review(question: str) -> None:
     assert reviews_this_game(question)
 
@@ -292,7 +295,10 @@ def test_questions_about_the_game_get_the_code_written_review(question: str) -> 
 @pytest.mark.parametrize("question", [
     "What if Garchomp had Life Orb?", "Does my Garchomp OHKO their Sinistcha?", "Which item is most used on Rotom?",
     "Suggest a better moveset", "What is the usage of Kingambit?", "Which sets does Sneasler run?",
-    "E se o Garchomp tivesse Life Orb?"])
+    "E se o Garchomp tivesse Life Orb?", "How much damage would Moonblast do to Incineroar?", "What does Tailwind do?",
+    "How much does Garchomp do to Pelipper?", "Is Garchomp faster than Pelipper?", "Is Protect good?",
+    "What are good partners for my team?", "How do I beat Trick Room teams?", "How to counter Trick Room?",
+    "Should I run Focus Sash?"])
 def test_questions_beyond_the_game_keep_the_free_answer(question: str) -> None:
     assert not reviews_this_game(question)
 

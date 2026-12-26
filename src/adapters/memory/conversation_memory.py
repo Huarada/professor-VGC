@@ -24,4 +24,5 @@ class InMemoryConversationMemory:
 
     def clear(self, session_id: str) -> None:
         with self._lock:
-            self._store.pop(session_id, None)
+            for key in [key for key in self._store if key == session_id or key.startswith(f"{session_id}:")]:
+                del self._store[key]

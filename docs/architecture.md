@@ -301,7 +301,8 @@ npm run dev
 
 Open `http://127.0.0.1:5173`. For one served build, run `npm run build` in
 `web` before starting Uvicorn, then open `http://127.0.0.1:8503`.
-`Dockerfile.web` builds the beta image; the original `Dockerfile` builds Streamlit.
+`Dockerfile.web` builds the web image, published with `scripts/deploy_web.sh`
+([web deployment](web-deployment.md)); the original `Dockerfile` builds Streamlit.
 
 BO1 and BO3 have separate entry points and result models. `Container` injects
 infrastructure adapters through domain-owned ports (Clean Architecture). These

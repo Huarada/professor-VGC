@@ -238,6 +238,10 @@ tbody th small { display: block; color: #98a9c3; font-size: .72rem; font-weight:
 .turn-log p { margin: 4px 0; }
 .raw-evidence { max-height: 300px; overflow: auto; background: #0a0a24; border-radius: 8px; padding: 10px; }
 .raw-evidence pre { font-size: .7rem; white-space: pre-wrap; }
+.privacy { margin-top: 18px; max-width: 74ch; line-height: 1.6; }
+.privacy summary { cursor: pointer; color: var(--volt); font-weight: 700; }
+.privacy p, .privacy ul { margin: 12px 0 0; color: var(--muted); }
+.privacy ul { padding-left: 20px; }
 footer { padding-top: 54px; padding-bottom: 36px; color: #8087b8; font-size: .8rem; }
 
 @media (max-width: 900px) { .intro { grid-template-columns: 1fr; padding: 44px 0 20px; } .hero-ball { order: -1; justify-self: start; width: 150px; height: 150px; } .ball-core { width: 76px; height: 76px; } .ball-shadow { width: 64px; bottom: 16px; } .ring-a { inset: 12px; } .review-grid { grid-template-columns: 1fr; } .settings-grid { grid-template-columns: 1fr 1fr; } }

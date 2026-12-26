@@ -68,6 +68,7 @@ from src.services.ground_truth import GroundTruthAssembler, parse_replay
 from src.services.langchain_orchestrator import LangChainAnalysisOrchestrator
 from src.services.regulation_guard import RegulationGuard
 from src.services.selection_service import LLMSelectionService
+from src.services.question_language import require_english
 from src.services.series_analysis import Bo3AnalysisService, prepare_series
 from src.services.series_import import SeriesReplayImporter
 from src.services.usage_quota import UsageQuotaService
@@ -95,6 +96,7 @@ class Container:
         # One retriever per provider used, keeping its per-species embedding cache.
         self._semantic_retrievers: dict[str, SemanticStrategyRetriever] = {}
         self._usage_quota: UsageQuotaService | None = None
+        self._quota_store: FirestoreUsageQuotaStore | None = None
 
     @property
     def settings(self) -> Settings:
@@ -118,11 +120,11 @@ class Container:
         return self._memory
 
     @staticmethod
-    def firestore_memory(project: str) -> ConversationMemory:
+    def firestore_memory(project: str, database: str) -> ConversationMemory:
         """Conversation memory shared by the cloud web instances."""
         from src.adapters.memory.firestore_conversation_memory import FirestoreConversationMemory
 
-        return FirestoreConversationMemory(project)
+        return FirestoreConversationMemory(project, database)
 
     @staticmethod
     def sqlite_memory(path: Path) -> ConversationMemory:
@@ -386,6 +388,7 @@ class Container:
 
     def validate_series(self, request: Bo3AnalysisRequest, regulation: str | None = None) -> Bo3Evidence:
         """Validate the entire ordered series before consuming quota or calling an LLM."""
+        require_english(request.question)
         evidence, games = prepare_series(ShowdownReplayParser(), request, self.regulation(regulation))
         if request.inference_options.enabled:
             self.bo3_inference().validate(request, evidence, games)
@@ -426,17 +429,18 @@ class Container:
         )
 
     def usage_quota(self) -> UsageQuotaService:
-        """The per-visitor daily quota (ADR-036); a no-op without a limit.
+        """The daily quota per visitor and for the site (ADR-036, ADR-140); a no-op without a limit.
 
         Raises:
             ConfigurationError: A limit is set without a usage_quota_secret,
                 or the Firestore client cannot be built.
         """
         if self._usage_quota is None:
-            limits = {"openai": self._settings.openai_daily_analysis_limit}
-            store: FirestoreUsageQuotaStore | None = None
+            limits = {"gemini": self._settings.gemini_daily_analysis_limit,
+                      "openai": self._settings.openai_daily_analysis_limit}
+            total = self._settings.total_daily_analysis_limit
             secret = self._settings.usage_quota_secret or ""
-            if any(limits.values()):
+            if total or any(limits.values()):
                 if not secret:
                     raise ConfigurationError(
                         "PROFESSORVGC_USAGE_QUOTA_SECRET is required when a daily "
@@ -448,10 +452,10 @@ class Container:
                     self._settings.firestore_credentials_path,
                     self._settings.firestore_grpc_ca_bundle_path,
                 )
-                store = FirestoreUsageQuotaStore(
+                self._quota_store = FirestoreUsageQuotaStore(
                     client, collection=self._settings.usage_quota_collection
                 )
-            self._usage_quota = UsageQuotaService(store, limits, secret=secret)
+            self._usage_quota = UsageQuotaService(self._quota_store, limits, secret=secret, total_limit=total)
         return self._usage_quota
 
     def data_warnings(self) -> list[str]:
@@ -488,9 +492,11 @@ class Container:
         quota is spent, so an unusable input never costs an analysis.
 
         Raises:
+            UnsupportedLanguageError: The question is not in English.
             LogParsingError: The replay cannot be read.
             RegulationMismatchError: Pinned regulation and replay disagree.
         """
+        require_english(request.question)
         game_state = parse_replay(ShowdownReplayParser(), request)
         require_champions_format(game_state.format_id)
         if forbidden_references(request.question):
@@ -519,3 +525,7 @@ class Container:
         if self._chaos_repo is not None:
             self._chaos_repo.close()
             self._chaos_repo = None
+        if self._quota_store is not None:
+            self._quota_store.close()
+            self._quota_store = None
+            self._usage_quota = None

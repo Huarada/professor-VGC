@@ -84,6 +84,9 @@ def _item(item: str, *turns: str, who: tuple[str, str] = ("p1", "Garchomp"), **k
     ("What would have happened if my Pelipper had a Choice Band?", (LookupKind.ITEM, (("", "Pelipper"),), "Choice Band")),
     ("Does Garchomp beat Bob's Pelipper one on one?", (LookupKind.MATCHUP, (("", "Garchomp"), ("p2", "Pelipper")), "")),
     ("Can Garchomp win against Rotom-Wash?", (LookupKind.MATCHUP, (("", "Garchomp"), ("", "Rotom-Wash")), "")),
+    ("Does Garchomp outspeed Pelipper?", (LookupKind.MATCHUP, (("", "Garchomp"), ("", "Pelipper")), "")),
+    ("Is Ana's Garchomp faster than Pelipper?", (LookupKind.MATCHUP, (("p1", "Garchomp"), ("", "Pelipper")), "")),
+    ("How much damage does Garchomp do to Pelipper?", (LookupKind.MATCHUP, (("", "Garchomp"), ("", "Pelipper")), "")),
     ("Which items does Rotom-Wash usually run in this metagame?", (LookupKind.USAGE, (("", "Rotom-Wash"),), "")),
     ("Which item and moveset would help Ana's Garchomp most?", (LookupKind.USAGE, (("p1", "Garchomp"),), "")),
     ("What are the most common moves for Garchomp?", (LookupKind.USAGE, (("", "Garchomp"),), "")),
@@ -96,7 +99,8 @@ def test_a_fully_understood_question_is_a_lookup(question: str, expected: tuple[
 
 @pytest.mark.parametrize("question", [
     "Does Garchomp beat Pelipper with Tailwind up?", "Does Garchomp with Life Orb beat Pelipper?",
-    "Does Garchomp beat Pelipper and Sableye?", "Does Garchomp outspeed Pelipper?",
+    "Does Garchomp beat Pelipper and Sableye?", "Does Garchomp outspeed Pelipper in Trick Room?",
+    "How much damage would Rock Slide do to Pelipper?", "How much damage did Garchomp do to Pelipper?",
     "What if Garchomp had held a Focus Sash and used Protect?", "What if they held other items?",
     "What if Garchomp had used Protect?", "What if Garchomp had held a Leek Sword?",
     "Which items does Garchomp usually run against rain?", "Which teammates does Garchomp usually have?",

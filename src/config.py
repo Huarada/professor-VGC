@@ -52,9 +52,12 @@ class Settings(BaseSettings):
     # Extra CA roots for gRPC on TLS-intercepting networks (DATA.md).
     firestore_grpc_ca_bundle_path: str | None = None
 
-    # --- Per-visitor daily quota for paid providers (ADR-036) ------------ #
-    # 0 = unlimited. A limit requires the secret that keys the visitor HMAC.
+    # --- Daily quota for paid providers (ADR-036, ADR-140) --------------- #
+    # 0 = unlimited, which the cloud API refuses. A limit requires the secret that keys the visitor HMAC.
+    gemini_daily_analysis_limit: int = Field(default=0, ge=0)
     openai_daily_analysis_limit: int = Field(default=0, ge=0)
+    # All visitors and providers together: the ceiling on a day's model bill.
+    total_daily_analysis_limit: int = Field(default=0, ge=0)
     usage_quota_collection: str = "usage_quota"
     usage_quota_secret: str | None = None
 
@@ -132,6 +135,14 @@ class Settings(BaseSettings):
 
     # --- Chaos extraction tunables ------------------------------------- #
     chaos_top_n: int = 3
+
+    @property
+    def unset_spending_limits(self) -> list[str]:
+        """The variables a public deployment still needs before it may spend the operator's keys (ADR-140)."""
+        limits = {name: getattr(self, name) for name in
+                  ("gemini_daily_analysis_limit", "openai_daily_analysis_limit", "total_daily_analysis_limit",
+                   "usage_quota_secret")}
+        return [f"PROFESSORVGC_{name.upper()}" for name, value in limits.items() if not value]
 
     @property
     def calc_server_script(self) -> Path:

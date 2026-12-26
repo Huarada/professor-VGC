@@ -11,8 +11,8 @@ from src.domain.models import ChatMessage
 
 
 class FirestoreConversationMemory:
-    def __init__(self, project: str, collection: str = "web_conversations") -> None:
-        self.db: Any = firestore.Client(project=project)
+    def __init__(self, project: str, database: str, collection: str = "web_conversations", *, db: Any = None) -> None:
+        self.db: Any = db or firestore.Client(project=project, database=database)
         self.collection = self.db.collection(collection)
 
     def load(self, session_id: str) -> list[ChatMessage]:
@@ -32,15 +32,22 @@ class FirestoreConversationMemory:
             snapshot: Any = root.get(transaction=tx)
             data = (snapshot.to_dict() or {}) if snapshot.exists else {}
             number = int(data.get("next", 0)) + 1
-            tx.set(root, {"next": number}, merge=True)
+            expires = datetime.now(timezone.utc) + timedelta(days=1)
+            tx.set(root, {"next": number, "expires_at": expires}, merge=True)
             tx.create(root.collection("messages").document(f"{number:012d}"),
                       {"role": message.role, "content": message.content,
-                       "expires_at": datetime.now(timezone.utc) + timedelta(days=1)})
+                       "expires_at": expires})
 
         insert(transaction)
 
     def clear(self, session_id: str) -> None:
-        root = self.collection.document(session_id)
+        nested = self.collection.where(
+            filter=firestore.FieldFilter("__name__", ">=", self.collection.document(f"{session_id}:"))).where(
+            filter=firestore.FieldFilter("__name__", "<", self.collection.document(f"{session_id};")))  # ";" follows ":"
+        for root in [self.collection.document(session_id), *(found.reference for found in nested.stream())]:
+            self._delete(root)
+
+    def _delete(self, root: Any) -> None:
         while True:
             records = list(root.collection("messages").limit(400).stream())
             if not records:
