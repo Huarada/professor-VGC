@@ -50,7 +50,9 @@ from src.domain.models import (
     WastedAction,
 )
 from src.domain.regulation import RegulationRoster, RegulationScope, custom_rules_notice
+from src.domain.review_facts import ReviewCatalog
 from src.domain.telemetry import current_calls, llm_stage
+from src.services.asked_facts import named_facts, narrowed_catalog, unplayed_note
 from src.services.battle_context import (
     candidate_species,
     context_species,
@@ -67,7 +69,7 @@ from src.services.explanation import (
     explain_champions_only,
     explanation_mode,
 )
-from src.services.game_log_answers import named_facts
+from src.services.follow_ups import completed_question
 from src.services.lookup_answers import LookupAnswers
 from src.services.lookup_questions import parse_lookup
 from src.services.matchup_evaluator import MatchupEvaluator, collect_strategies
@@ -232,17 +234,22 @@ class GroundTruthAssembler:
             wasted_actions=wasted_actions,
             ally_synergies=ally_synergies,
             side_names=side_names(game_state) if single_game else {},
-            review_catalog=build_review_catalog(
+            review_catalog=self._review_catalog(request.question, game_state, mode, build_review_catalog(
                 request.question, game_state, turn_checks, turning_point=turning_point, wasted=wasted_actions,
                 synergies=ally_synergies, reads=protect_reads,
-            ) if mode in REVIEW_MODES else None,
-            review_focus=named_facts(request.question, game_state) if mode is ExplanationMode.BO1_REVIEW else "",
+            )) if mode in REVIEW_MODES else None,
+            review_focus="\n\n".join(filter(None, (unplayed_note(request.question), named_facts(request.question, game_state)))) if mode is ExplanationMode.BO1_REVIEW else "",
             lookup_answer=self._lookup_answer(lookup, game_state, meta_context, turn_checks, wasted_actions,
                                               data_format, roster)
             if self._lookups and lookup and mode is ExplanationMode.BO1_LOOKUP else None,
         )
         evidence_ready(evidence)
         return evidence
+
+    @staticmethod
+    def _review_catalog(question: str, game_state: GameState, mode: ExplanationMode, catalog: ReviewCatalog) -> ReviewCatalog:
+        """A series review needs every fact; one game's review keeps those on what the question names (ADR-146)."""
+        return narrowed_catalog(question, game_state, catalog) if mode is ExplanationMode.BO1_REVIEW else catalog
 
     def selection_without_model(self, request: AnalysisRequest, game_state: GameState) -> SelectionPlan | None:
         """A deterministic matchup plan when the answer cannot use the model's choice, else None.
@@ -455,6 +462,16 @@ def parse_replay(parser: LogParser, request: AnalysisRequest) -> GameState:
     return parser.parse(source)
 
 
+def in_context(request: AnalysisRequest, history: Sequence[ChatMessage], game_state: GameState) -> AnalysisRequest:
+    """The request with a follow-up question completed from the user's earlier ones (ADR-147). A series keeps its own
+    question: it has no conversation of its own."""
+    if request.series_context is not None:
+        return request
+    earlier = [message.content for message in history if message.role == "user"]
+    question = completed_question(request.question, earlier, game_state)
+    return request if question == request.question else request.model_copy(update={"question": question})
+
+
 def remember_turn(memory: ConversationMemory, request: AnalysisRequest, answer: str) -> None:
     """Append this question/answer pair to the session's conversation memory."""
     memory.append(request.session_id, ChatMessage(role="user", content=request.question))
@@ -474,8 +491,12 @@ def build_result(
     provider: str,
     agent_tool_calls: Sequence[AgentToolInvocation] = (),
     regulation_warnings: Sequence[str] = (),
+    understood: str = "",
 ) -> AnalysisResult:
-    """The UI DTO for one completed analysis turn. The free-text notice is added only here, so it never enters memory."""
+    """The UI DTO for one completed analysis turn. The free-text notice and how a follow-up was ``understood`` are added
+    only here, so they never enter memory."""
+    if understood and understood != request.question:
+        answer = f"*Understood from the conversation as: {understood}*\n\n{answer}"
     if evidence.mode is ExplanationMode.BO1_FREE_TEXT:
         answer += f"\n\n{FREE_TEXT_NOTICE}"
     return AnalysisResult(

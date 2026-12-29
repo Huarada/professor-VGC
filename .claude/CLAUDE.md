@@ -250,6 +250,8 @@ professor-VGC/
 │   │   ├── explanation.py                    # explanation modes: choice, prompt, input, validation (ADR-098)
 │   │   ├── lookup_questions.py, lookup_answers.py # BO1 answers with no explanation call (ADR-105)
 │   │   ├── game_log_answers.py               # one turn, faint, set, luck from the log (ADR-145)
+│   │   ├── question_topics.py, topic_answers.py, asked_facts.py # what a question asks for, and its facts (ADR-146)
+│   │   ├── follow_ups.py            # completes a follow-up from the earlier questions (ADR-147)
 │   │   ├── review_facts.py, review_answer.py # BO1 code-written reviews (ADR-097)
 │   │   ├── answer_checks.py                  # BO1 narration checks entry point + the correction note (ADR-090)
 │   │   ├── {side_attribution,faint_timing,action_claims,turning_claim,damage_wording,advice_claims,advice_scope}.py  # BO1 answer checks
@@ -879,6 +881,15 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   judgement is never a lookup. A review that names one or two turns or one Pokemon starts with `named_facts`. Never remove
   or add timeline events to change what is shown: stored BO3 evidence uses their positions; use `told_events`. A new
   format needs its check in `audit_game_log` and a wrong version the tests catch.
+- **Follow-ups (ADR-147):** `ground_truth.in_context` completes a question from the user's earlier ones, never from the answers, before
+  selection, evidence and explanation. All three backends call it; memory and the result keep the words typed. A present-tense
+  question with no word that ties it to the game is free text, not a review.
+- **Answer what was asked (ADR-146):** `services/question_topics.py` finds a question's topics by keyword. A plain question gets
+  only `services/topic_answers.py`; a judgement gets those facts, then a review whose catalog `narrowed_catalog` has cut to the
+  turn, topic, move or Pokemon named. Never fill an empty one with other facts: it says the app gives no verdict. A question
+  about nothing here gets `HELP` with no model call. A BO3 answer starts with `series_facts`. A new topic needs its check in
+  `scripts/topic_audit.py` (never imports `src`) and a wrong version the tests catch. Measure new wordings on questions
+  written before the change.
 - **Free-text answer checks (BO1):** these cover questions beyond the game. `narration_issues` covers sides, faints, actions, damage
   wording and the turning turn. `advice_issues` covers KO claims, switches, presence, the other side's Pokemon
   and moves the log never shows for that Pokemon (ADR-096).

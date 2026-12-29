@@ -30,6 +30,7 @@ from src.services.explanation import build_explanation_input, expects_json, expl
 from src.services.ground_truth import (
     GroundTruthAssembler,
     build_result,
+    in_context,
     load_champions_history,
     remember_turn,
 )
@@ -63,18 +64,19 @@ class AnalysisService:
     def _analyze(self, request: AnalysisRequest) -> AnalysisResult:
         history = load_champions_history(self._memory, request.session_id)
         game_state = self._evidence.prepare(self._parser, request)
-        with prefetch_during_selection(self._evidence, request, game_state) as pending:
+        asked = in_context(request, history, game_state)
+        with prefetch_during_selection(self._evidence, asked, game_state) as pending:
             with llm_stage("selection"):
-                selection = self._evidence.selection_without_model(request, game_state) or self._selector.select(
-                    request=request, game_state=game_state, history=history
+                selection = self._evidence.selection_without_model(asked, game_state) or self._selector.select(
+                    request=asked, game_state=game_state, history=history
                 )
             prefetched = pending.result() if pending is not None else None
             evidence = self._evidence.assemble(
-                request=request, game_state=game_state, selection=selection,
+                request=asked, game_state=game_state, selection=selection,
                 history=history, prefetched=prefetched,
             )
         answer, warnings = self._evidence.explain_within_regulation(
-            lambda correction: self._explain(request, history, evidence, correction),
+            lambda correction: self._explain(asked, history, evidence, correction),
             evidence, game_state,
         )
         remember_turn(self._memory, request, answer)
@@ -84,6 +86,7 @@ class AnalysisService:
             answer=answer,
             provider=getattr(self._llm, "name", request.provider),
             regulation_warnings=warnings,
+            understood=asked.question,
         )
 
     def _explain(

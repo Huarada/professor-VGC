@@ -9,11 +9,14 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Iterable, Sequence
 
-from src.domain.lookups import Lookup, LookupKind
+from src.domain.lookups import GameTopic, Lookup, LookupKind
 from src.domain.models import GameState
 from src.domain.names import to_id
-from src.services.review_facts import asks_team_change
+from src.services.asked_facts import named_turns
+from src.services.question_topics import asks_judgement, asks_shown_sets, doubts_the_answer, game_topics, is_off_topic
+from src.services.review_facts import asks_team_change, reviews_this_game
 from src.services.side_labels import side_names
+from src.services.topic_answers import moves_in
 
 _TOPIC = r"(?:items?|moves?|movesets?|abilit(?:y|ies)|sets?|builds?)"
 _TOPICS = rf"{_TOPIC}(?:(?:,| and|, and) {_TOPIC})*"
@@ -34,8 +37,8 @@ _LUCK = (
     r"how many (?:crits?|critical hits?|misses)(?: (?:were there|did (?:i|we|they) (?:get|have)))?")
 _TOTALS = (
     r"(?:who|(?:which|what) pok[eé]mon) (?:did|dealt) the (?:most|least) damage", r"(?:who|which pok[eé]mon) (?:had|got|made|has) (?:the )?(?:most|more) (?:kos|knockouts)",
-    r"how many (?:kos|knockouts) did each (?:pok[eé]mon|player|side) (?:get|make|have)")
-_POLITE = re.compile(r"^(?:(?:hey|hi|hello|ok|please|(?:can|could|would) you(?: please)?|do you know|i want to know)[, ]+)+|[, ]+(?:please|thanks)$", re.I)
+    r"how many (?:kos|knockouts) did each pok[eé]mon (?:get|make|have)")
+_POLITE = re.compile(r"^(?:(?:hey|hi|hello|ok|please|(?:can|could|would) you(?: please)?(?! (?:use|run|have|bring|play|switch|protect|lead|stack|get)\b)|do you know|i want to know)[, ]+)+|[, ]+(?:please|thanks)$", re.I)
 _WHERE = r"(?: in (?:this|the) (?:metagame|meta|regulation|format))?"
 
 
@@ -66,8 +69,10 @@ def parse_lookup(
         player = next((player for player, name in names.items() if name.casefold() == owner), "")
         return player, species[result[f"mon{tag}"].casefold()]
 
+    if doubts_the_answer(text):
+        return Lookup(kind=LookupKind.CERTAINTY, pokemon=())
     if asks_team_change(question):
-        replaced = re.search(rf"\b(?:replace|swap out|substitute) {mon('')}(?![\w-])", text, re.I)
+        replaced = re.search(rf"\b(?:replace|swap out|substitute|replacements? for|better than) {mon('')}(?![\w-])", text, re.I)
         player = _team_change_player(question, game_state, names)
         if replaced is not None:
             named, target = found_mon(replaced, "")
@@ -89,11 +94,15 @@ def parse_lookup(
     if asked is not None:
         return Lookup(kind=LookupKind.ACTIONS, pokemon=(found_mon(asked, ""),))
     asked = match(
+        rf"(?:which|what) moves? did {mon('')} use{_HERE}", rf"(?:show me |tell me |list )?(?:every|all|each|the) (?:moves?|attacks?) (?:that )?{mon('')} (?:used|made|did){_HERE}")
+    if asked is not None:
+        return Lookup(kind=LookupKind.ACTIONS, pokemon=(found_mon(asked, ""),))
+    asked = match(
         rf"(?:which|what) {_FACT} did {mon('')} (?:have|hold|carry|use|run|reveal|show){_HERE}",
         rf"(?:which|what) {_FACT} was {mon('')} (?:holding|carrying|using|running){_HERE}",
         rf"what was {mon('')} (?:holding|carrying|running){_HERE}", rf"(?:which|what) item (?:is|does|did) {mon('')}(?: holding| hold| have)?{_HERE}",
         rf"what (?:is|was) the {_FACT} (?:on|of) {mon('')}{_HERE}", rf"(?:is|was) {mon('')} scarfed{_HERE}",
-        rf"what(?:['’]s| is| are| was| were) {mon('')}['’]s? {_FACT}{_HERE}")
+        rf"what(?:['’]s| is| are| was| were) {mon('')}['’]s? {_FACT}{_HERE}", rf"{mon('')}['’]s? {_FACT}")
     if asked is not None:
         return Lookup(kind=LookupKind.SHOWN, pokemon=(found_mon(asked, ""),))
     asked = match(
@@ -140,7 +149,77 @@ def parse_lookup(
         rf"(?:which|what) {_TOPICS} (?:would|could|can) (?:best )?(?:help|improve|suit|fit) {mon('')}(?: (?:the )?(?:most|best))?",
         rf"(?:which|what) {_TOPICS} (?:is|are) {_POPULAR} (?:for|on) {mon('')}{_WHERE}",
         rf"what(?:['’]s| is| are) {_POPULAR} {_TOPICS} (?:for|on) {mon('')}{_WHERE}")
-    return Lookup(kind=LookupKind.USAGE, pokemon=(found_mon(asked, ""),)) if asked is not None else None
+    if asked is not None:
+        return Lookup(kind=LookupKind.USAGE, pokemon=(found_mon(asked, ""),))
+    asked_about = list(dict.fromkeys(found_mon(result, "") for result in re.finditer(rf"(?<![\w-]){mon('')}(?![\w-])", text, re.I)))
+    if text and not asked_about and is_off_topic(text) and not moves_in(text, game_state) and not re.search(rf"(?<!\w)(?:{owners})(?!\w)", text, re.I):
+        return Lookup(kind=LookupKind.HELP, pokemon=())
+    return _by_topic(text, asked_about, game_state) or _by_words(text, asked_about)
+
+
+_CONDITION = re.compile(r"\b(?:if|(?<!deal )(?<!trouble )(?<!problem )(?<!problems )(?<!struggle )(?<!struggles )(?<!struggling )with|without|after|before|when|under|unless|instead|and then)\b|\bin (?:trick room|tailwind|the)\b", re.I)
+_IN_PAST = re.compile(r"\b(?:did|was|were|had|have|has|got|been)\b|\bthis (?:game|match|battle)\b", re.I)
+_SET_PART = re.compile(rf"\b{_FACT}\b", re.I)
+_SHOWN = re.compile(rf"\b(?:was|were|did|had|have|reveal\w*|know|knew|show\w*|see|seen|{_NICKNAMES})\b", re.I)
+_DIED = re.compile(r"\b(?:faint(?:ed|s)?|die[ds]?|dead|death|ko['’]?e?d|knocked out|killed|finished off|took out|taken out|take down|took down|go(?:es)? down|went down|lost|lose)\b", re.I)
+_DID = re.compile(r"\b(?:perform\w*|contribut\w*|moves? did|did\b.*\buse|used|do|done|any good|good game|useful|useless|work|knock out|ko|kos|kill|damage)\b", re.I)
+_RECOMMEND = re.compile(
+    r"\b(?:good|best|better|standard|recommend\w*|usual\w*|common\w*|popular|typical\w*|optimal|ideal|people|players|normal\w*|should|needs?|suggest\w*)\b", re.I)
+_IN_BATTLE = re.compile(r"\b(?:damage|hit|hurt|faster|slower|outspeed|first|beat|ko|kill|knock|attack\w*|target\w*|how much|do to)\b", re.I)
+_VERSUS = re.compile(
+    r"\b(?:vs\.?|versus|matchup|beats?|wins?|loses?|faster|slower|outspeeds?|speed|knock\w* out|[1-4o]hko|ko|kill|one[- ]shot|hits?|hurts?|damage|"
+    r"surviv\w+|live|take|tank|do(?:es)? .*against|fare|matche?s? up|threaten\w*|checks?|counters?|handle|better|stronger|good against)\b", re.I)
+
+
+def _by_topic(text: str, named: Sequence[tuple[str, str]], game_state: GameState) -> Lookup | None:
+    """A plain question about the recorded game: which part of the log it wants (ADR-146). A judgement stays a review."""
+    if game_state.outcome is None or not game_state.outcome.events:
+        return None
+    if not named and asks_shown_sets(text):
+        return Lookup(kind=LookupKind.TOPICS, pokemon=(), topics=(GameTopic.SETS,))
+    if not reviews_this_game(text) or asks_team_change(text):
+        return None
+    topics = game_topics(text)
+    if asks_judgement(text, topics):
+        return None
+    turns = named_turns(text, game_state)
+    if turns:
+        return Lookup(kind=LookupKind.TURN, pokemon=(), turn=turns[0], other_turn=turns[1] if len(turns) > 1 else 0)
+    if topics:
+        return Lookup(kind=LookupKind.TOPICS, pokemon=(), topics=topics)
+    moves = moves_in(text, game_state)
+    return Lookup(kind=LookupKind.MOVE, pokemon=(), move=moves[0]) if len(moves) == 1 and not named else None
+
+
+def _by_words(text: str, named: Sequence[tuple[str, str]]) -> Lookup | None:
+    """A question about one or two named Pokemon in words the exact patterns do not have, without a condition."""
+    if len(named) == 1 and re.search(r"\bhow much (?:hp|health)\b.*\b(?:left|finish\w*|end\w*)\b", text, re.I):
+        return Lookup(kind=LookupKind.ACTIONS, pokemon=tuple(named))
+    if not named or len(named) > 2 or _CONDITION.search(text):
+        return None
+    past = bool(_IN_PAST.search(text))
+    if len(named) == 2:
+        versus = not past and _VERSUS.search(text) and not _SET_PART.search(text)
+        if versus:
+            return Lookup(kind=LookupKind.MATCHUP, pokemon=tuple(named))
+        return Lookup(kind=LookupKind.BETWEEN, pokemon=tuple(named)) if past and _IN_BATTLE.search(text) and not asks_judgement(
+            re.sub(r"\bbeat\b", "", text, flags=re.I)) else None
+    who = tuple(named)
+    ends = re.search(rf"\b(?:against|beats?|counters?|deal with|handle|stop|losing to|lose to|answers? (?:to|for)|counters? (?:to|for)|checks?|weak to|(?:struggl\w+|trouble|problems?) (?:with|against)) (?:\w+['’]s |my |their |a |the )?{re.escape(named[0][1])}\b"
+                     rf"|\b{re.escape(named[0][1])} (?:is )?weak (?:to|against)$", text, re.I)
+    if ends and not past and not _SET_PART.search(text) and re.match(r"(?:what|which|who|how|i|any|my|name|give|list|suggest|best)\b", text, re.I):
+        return Lookup(kind=LookupKind.COUNTERS, pokemon=who)
+    advice = re.search(r"\b(?:should|could|would)\b.*\bhave\b", text, re.I)
+    if (_SET_PART.search(text) or re.search(rf"\b(?:run|hold(?:ing)?|{_NICKNAMES})\b", text, re.I)) and not advice:
+        if _RECOMMEND.search(text) and not re.search(r"\bagainst\b|\bto (?:beat|survive|live|ko)\b", text, re.I):
+            return Lookup(kind=LookupKind.USAGE, pokemon=who)
+        if _SHOWN.search(text) and not re.search(r"\bteammates?\b|\bmoves? did\b|\bagainst\b", text, re.I) and not _RECOMMEND.search(text):
+            return Lookup(kind=LookupKind.SHOWN, pokemon=who)
+    if re.search(r"\b(?:should|could|would|why did (?:i|we)|mistake|worth|and why|too (?:early|late|soon)|sacrific\w*|g[ai]ve up|(?:right|good|bad) call)\b", text, re.I):
+        return None
+    if _DIED.search(text) and not re.search(r"\bhow many\b", text, re.I):
+        return Lookup(kind=LookupKind.FAINT, pokemon=who)
+    return Lookup(kind=LookupKind.ACTIONS, pokemon=who) if past and (_DID.search(text) or (reviews_this_game(text) and not asks_judgement(text))) or re.search(r"\bperformance\b", text, re.I) else None
 
 
 def _short_names(game_state: GameState) -> dict[str, str]:

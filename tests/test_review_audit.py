@@ -172,3 +172,18 @@ def test_the_audit_never_imports_the_product() -> None:
     for name in ("battle_log.py", "review_audit.py", "review_selection.py", "lookup_audit.py"):
         source = (scripts / name).read_text(encoding="utf-8")
         assert "from src" not in source and "import src" not in source
+
+
+def test_a_critical_hit_must_be_in_the_log_and_must_be_told() -> None:
+    """ADR-147: damage above the projection was blamed on the assumed set when the log showed a critical hit."""
+    text = "Player A's Garchomp used Earthquake: Player B's Torkoal lost 80% HP."
+    above = "The engine projected 40-50% for Torkoal: 80% is more than projected for the assumed sets."
+    told = f"{above} The hit on Player B's Torkoal was critical, which the projection leaves out."
+    hit = "|-damage|p2b: Torkoal|20/100"
+    assert hit in _LOG
+    for log, reason, right in ((_LOG, above, True), (_LOG, told, False),
+                               (_LOG.replace(hit, f"|-crit|p2b: Torkoal\n{hit}", 1), told, True),
+                               (_LOG.replace(hit, f"|-crit|p2b: Torkoal\n{hit}", 1), above, False)):
+        audit = audit_review(log, {"result": _RESULT, "turning_point": "", "lead_note": "", "facts": [
+            {"section": "key_plays", "turn": 1, "text": text, "reason": reason, "effect": ""}]})
+        assert (audit.problems == []) is right and audit.unread == [], (reason, audit.problems)

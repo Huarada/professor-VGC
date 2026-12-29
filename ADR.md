@@ -9076,3 +9076,87 @@ measured again. Luck leaves out flinches, sleep turns, full paralysis and damage
 team_change,explanation,review_facts,ground_truth,battle_context}.py`, `src/adapters/parsers/showdown_parser.py`,
 `src/adapters/parsers/showdown_log/{combatants,handlers/conditions}.py`, `src/adapters/{replay_url_fetcher,
 chaos/chaos_adapter}.py`, `src/api/{app,contracts}.py`, `scripts/{lookup_audit,battle_log}.py`, tests.
+
+## ADR-146 — A question gets the part of the game it asks about
+
+Status: accepted (2026-12-26).
+
+**Context.** After ADR-145, different questions still got the same answer. On 108 questions tagged with the answer they
+should get, one identical review came back 56 times and 32 answers were right. "Who won?", "What were the leads?", "Who
+had Tailwind up?" and "hello" all got the general review. There were two causes. Every question no exact pattern knew
+became a review, and a review's facts cover the whole game, so "Should I have switched on turn 2?" listed plays of turns
+11 and 14.
+
+**Decision.**
+- `question_topics.py` finds what a question names, by keyword: result, knockouts, leads, Pokemon brought, speed control,
+  weather, terrain, screens, Mega, Protect, switches, status, shown sets, luck, totals. A keyword is enough because each topic's
+  answer (`topic_answers.py`) lists everything the log has on it; exact patterns are still needed where a condition would
+  change a computed result.
+- A plain question gets only that. A judgement ("should", "good", "worth") gets those facts and then the review.
+- `narrowed_catalog` leaves the model only the facts on the turn, topic, move or Pokemon named. With none left, the answer
+  says the app's rules found nothing to point out and gives no verdict, with no model call. Questions about the whole
+  game keep the full catalog.
+- A question with no word about a game, a play or Pokemon gets a text on what the app can answer, with no model call. A
+  review given to a question the app did not recognize says that it is a general one.
+- Looser wordings for one or two named Pokemon (`_by_words`). Two Pokemon in the past tense get what they did to each other.
+- A BO3 answer starts with the same facts, from the game named or from every game. Naming a game keeps only its facts.
+- A Berry that the log removes in two lines is told once.
+
+**Alternatives considered.** Only more exact patterns: ADR-145 showed that they miss most new wordings. Asking the model
+for the topic: it would cover more wordings, but it costs a call and could not be measured without paid calls. It is
+the next step if real questions often miss. ADR-145 rejected filtering a review to its turn because it could be empty; with the turn's log
+printed first, an honest "no verdict" is better than unrelated plays.
+
+**Consequences.** `scripts/topic_audit.py` re-reads every topic from the raw log for all 197 supported stored BO1 games.
+Writing it found that a Ditto copying a Mega counted as a Mega Evolution, that Meowstic's Mega was left out, and that
+Ally Switch broke the switch list. On 68 questions written before the last wording changes and run once on two games, 114
+of 136 answers were right, against 24 for the code before this ADR; the most repeated answer fell from 39 times to 7. We
+wrote these questions, so they do not measure real users. The model was replaced, so its choice of facts and its free text
+were not measured. Keywords can misfire: "What's the weather in London?" gets the game's weather.
+
+**Files touched.** `src/domain/{lookups,review_facts}.py`, `src/services/{question_topics,topic_answers,asked_facts,
+game_log_answers,lookup_questions,lookup_answers,review_facts,review_answer,ground_truth,series_analysis,battle_context}.py`,
+`scripts/{topic_audit,lookup_audit}.py`, `tests/{test_question_topics,test_game_log_answers,test_lookups}.py`.
+
+## ADR-147 — A follow-up is about the conversation, and a rules question is not about the game
+
+Status: accepted (2026-12-26).
+
+**Context.** We collected what VGC players ask: the review checklists of vgcguide.com and Victory Road, the Smogon After
+Action Report and 66 questions of its "simple questions" thread. From these we wrote 103 questions and 22 two-step
+conversations, with the expected answer tagged before any run. The code before this ADR answered 1 of the 22
+conversations and 62 of 100 answers on the first half of the questions. There were two causes:
+- The rules that choose an answer read only the last question, although the memory held the conversation. "Why did it
+  faint?" and "was that a mistake?" reviewed the whole game, and "and the back?" was not recognized.
+- Every question the rules did not know was taken to be about the game, so "What is the difference between open and
+  closed team sheets?" got a review.
+
+**Decision.**
+- `follow_ups.completed_question` completes a question from the user's earlier ones before anything reads it: a new Pokemon or
+  turn replaces the old one, a pronoun becomes the Pokemon, a question with no subject gets the last one. It reads only the
+  user's messages, because an answer names many Pokemon and turns. Small talk does not become the subject.
+- `ground_truth.in_context` is the one shared step, called by all three backends. The memory and the result keep the words the
+  user typed, and the answer starts with how a follow-up was understood, so a wrong reading can be seen.
+- A present-tense question is about the recorded game only when a word ties it to that game ("I", "did", "this game").
+  Otherwise it goes to free text.
+- "Are you sure?" gets a fixed text on what comes from the log and what is an estimate, with no model call.
+- "Would I have won if...?" first says that the app does not replay a game with a different play.
+- A turn's answer also counts the Pokemon each side has lost by then.
+- A key play whose damage was above the projection now names the critical hit. The engine projects a normal hit, so the reason
+  used to blame the assumed set.
+
+**Alternatives considered.** Letting the model rewrite the follow-up: it may cover more wordings, but it costs a call on
+every question and could not be measured without paid calls. Using the last answer as context: it names too many
+things to choose from. Only adding words to the patterns: on reserved questions that got 70 of 102 answers right and left the rules
+questions wrong, so the default was changed instead.
+
+**Consequences.** Measured once on questions and conversations written before the last rules, new code against the code of
+ADR-145: 70 of 80 answers against 40, and 18 of 20 conversations against 5. The misses were then fixed, so later runs on these
+sets are not evidence. We adapted the questions from public pages, and the model was replaced, so neither real users
+nor free text were measured. More questions now reach free text, which costs a call and is checked less than a review. A BO3
+series still has no conversation memory. Asking "why?" after a whole-game review gives the same review again.
+
+**Files touched.** `src/domain/lookups.py`, `src/services/{follow_ups,ground_truth,analysis_service,adk_orchestrator,
+langchain_orchestrator,question_topics,lookup_questions,lookup_answers,asked_facts,review_facts,game_log_answers,turning_point}.py`,
+`scripts/{lookup_audit,review_audit}.py`, `tests/{test_follow_ups,test_backend_parity,test_question_topics,test_review_facts,
+test_review_audit}.py`.

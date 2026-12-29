@@ -26,10 +26,12 @@ from src.domain.names import to_id
 from src.domain.regulation import calc_generation
 from src.services.battle_context import told_events
 from src.services.battle_moment import Combatant, MoveMoment
-from src.services.game_log_answers import actions_answer, faint_answer, luck_answer, team_species, totals_answer, turn_answer
+from src.services.game_log_answers import FROM_LOG, actions_answer, faint_answer, luck_answer, team_species, totals_answer, turn_answer
 from src.services.matchup_evaluator import MatchupEvaluator
+from src.services.question_topics import CERTAINTY, HELP
 from src.services.review_facts import PRIORITY_MOVES, UNRELIABLE_MOVES
 from src.services.side_labels import label_text, side_names
+from src.services.topic_answers import between_answer, move_answer, topics_answer
 from src.services.turn_simulator import TurnReplaySimulator
 
 _COMMON_MOVE = 0.2  # share of sets
@@ -95,8 +97,18 @@ class LookupAnswers:
 
     def answer(self, lookup: Lookup, game_state: GameState, meta: MetaContext) -> str:
         names = side_names(game_state)
+        if lookup.kind is LookupKind.HELP:
+            return HELP
+        if lookup.kind is LookupKind.CERTAINTY:
+            return CERTAINTY
         if lookup.kind is LookupKind.TURN:
-            return turn_answer(lookup.turn, game_state)
+            first = turn_answer(lookup.turn, game_state)
+            return (first if not lookup.other_turn else
+                    first.removesuffix(FROM_LOG) + turn_answer(lookup.other_turn, game_state))
+        if lookup.kind is LookupKind.TOPICS:
+            return topics_answer(lookup.topics, game_state)
+        if lookup.kind is LookupKind.MOVE:
+            return f"{move_answer(lookup.move, game_state)}\n\n{FROM_LOG}"
         if lookup.kind is LookupKind.LUCK:
             return luck_answer(game_state)
         if lookup.kind is LookupKind.ACTIONS and not lookup.pokemon:
@@ -119,6 +131,10 @@ class LookupAnswers:
             if lookup.kind is LookupKind.SHOWN:
                 return self._shown(who, game_state, meta, names)
             return (faint_answer if lookup.kind is LookupKind.FAINT else actions_answer)(who, game_state)
+        if lookup.kind is LookupKind.BETWEEN:
+            missing = next((species for player, species in pokemon if not player), "")
+            return (f"{missing} is not on either team in this game." if missing else
+                    f"{between_answer(pokemon[0], pokemon[1], game_state)}\n\n{FROM_LOG}")
         if lookup.kind is LookupKind.MATCHUP:
             return self._matchup(pokemon[0], pokemon[1], game_state, meta, names)
         return self._usage(pokemon[0], game_state, meta, names)

@@ -100,7 +100,7 @@ def test_a_fully_understood_question_is_a_lookup(question: str, expected: tuple[
 @pytest.mark.parametrize("question", [
     "Does Garchomp beat Pelipper with Tailwind up?", "Does Garchomp with Life Orb beat Pelipper?",
     "Does Garchomp beat Pelipper and Sableye?", "Does Garchomp outspeed Pelipper in Trick Room?",
-    "How much damage would Rock Slide do to Pelipper?", "How much damage did Garchomp do to Pelipper?",
+    "How much damage would Rock Slide do to Pelipper?",
     "What if Garchomp had held a Focus Sash and used Protect?", "What if they held other items?",
     "What if Garchomp had used Protect?", "What if Garchomp had held a Leek Sword?",
     "Which items does Garchomp usually run against rain?", "Which teammates does Garchomp usually have?",

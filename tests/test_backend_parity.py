@@ -33,16 +33,16 @@ _EVIDENCE_FIELDS = (
 )
 
 
-def _native(chaos_path, request: AnalysisRequest, explanation=_REVIEW) -> AnalysisResult:
+def _native(chaos_path, request: AnalysisRequest, explanation=_REVIEW, memory=None) -> AnalysisResult:
     llm = FakeLLM(selection_json=_SELECTION, explanation=explanation)
     return AnalysisService(
         parser=ShowdownReplayParser(), selector=LLMSelectionService(llm, prompts=PROMPTS),
-        evidence=build_evidence(chaos_path), llm=llm, memory=InMemoryConversationMemory(),
+        evidence=build_evidence(chaos_path), llm=llm, memory=memory or InMemoryConversationMemory(),
         prompts=PROMPTS,
     ).analyze(request)
 
 
-def _langchain(chaos_path, request: AnalysisRequest, explanation=_REVIEW) -> AnalysisResult:
+def _langchain(chaos_path, request: AnalysisRequest, explanation=_REVIEW, memory=None) -> AnalysisResult:
     pytest.importorskip("langchain_core")
     from src.adapters.llm.langchain_tools import build_langchain_tools
     from src.services.langchain_orchestrator import LangChainAnalysisOrchestrator
@@ -50,12 +50,12 @@ def _langchain(chaos_path, request: AnalysisRequest, explanation=_REVIEW) -> Ana
 
     return LangChainAnalysisOrchestrator(
         parser=ShowdownReplayParser(), chat_model=_fake_model(_SELECTION, explanation),
-        evidence=build_evidence(chaos_path), memory=InMemoryConversationMemory(),
+        evidence=build_evidence(chaos_path), memory=memory or InMemoryConversationMemory(),
         prompts=PROMPTS, tools=build_langchain_tools(build_tools(chaos_path)),
     ).analyze(request)
 
 
-def _adk(chaos_path, request: AnalysisRequest, explanation=_REVIEW) -> AnalysisResult:
+def _adk(chaos_path, request: AnalysisRequest, explanation=_REVIEW, memory=None) -> AnalysisResult:
     pytest.importorskip("google.adk")
     from src.adapters.llm.adk_tools import build_adk_tools
     from src.services.adk_orchestrator import AdkAnalysisOrchestrator
@@ -63,7 +63,7 @@ def _adk(chaos_path, request: AnalysisRequest, explanation=_REVIEW) -> AnalysisR
 
     return AdkAnalysisOrchestrator(
         parser=ShowdownReplayParser(), model=_FakeAdkModel([_SELECTION, explanation]),
-        evidence=build_evidence(chaos_path), memory=InMemoryConversationMemory(),
+        evidence=build_evidence(chaos_path), memory=memory or InMemoryConversationMemory(),
         prompts=PROMPTS, tools=build_adk_tools(build_tools(chaos_path)),
     ).analyze(request)
 
@@ -80,6 +80,21 @@ def test_all_backends_produce_identical_evidence(sample_chaos_path):
         for name in _EVIDENCE_FIELDS:
             assert getattr(other, name) == getattr(native, name), name
         assert other.answer == native.answer and native.answer.startswith("### Turn 3")
+
+
+def test_all_backends_complete_a_follow_up_and_remember_the_words_typed(sample_chaos_path):
+    """The rules used to read only the last question, so "was that a mistake?" reviewed the whole game (ADR-147)."""
+    answers = []
+    for factory in (_native, _langchain, _adk):
+        memory = InMemoryConversationMemory()
+        for question in ("What happened on turn 3?", "was that a mistake?"):
+            result = factory(sample_chaos_path, AnalysisRequest(session_id="talk", replay_raw_text=_LOG_ATTACKED, question=question), memory=memory)
+        answers.append(result.answer)
+        assert result.question == "was that a mistake?"
+        assert [m.content for m in memory.load("talk") if m.role == "user"] == ["What happened on turn 3?", "was that a mistake?"]
+        assert "Understood from" not in memory.load("talk")[-1].content
+    assert answers[0].startswith("*Understood from the conversation as: was that a mistake on turn 3?*\n\n### Turn 3")
+    assert answers[1] == answers[0] == answers[2]
 
 
 def test_all_backends_render_the_same_verified_bo3_claims(sample_chaos_path):

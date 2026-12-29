@@ -110,6 +110,10 @@ def render_review(catalog: ReviewCatalog, chosen: tuple[ReviewFact, ...], *, not
         parts.append(f"### Turning point\n{catalog.turning_point}")
     if catalog.lead_note:
         parts.append(f"### Leads\n{catalog.lead_note}")
+    if catalog.about and not catalog.facts:
+        return "\n\n".join([*parts, f"### What the app can say about {catalog.about}\nThe app's rules found no play, lost action "
+                            "or change to point out here, so it gives no verdict. That does not mean every choice was the best "
+                            "one."])
     if nothing_fits:
         return "\n\n".join([*parts, NOTHING_FITS])
     for section, title in titles.items():
@@ -130,6 +134,6 @@ def render_review(catalog: ReviewCatalog, chosen: tuple[ReviewFact, ...], *, not
                      for fact in sorted(picked, key=lambda fact: (fact.game, fact.turn))]
             parts.append(f"### {title}\n" + "\n".join(lines))
         elif section == "changes":
-            parts.append(f"### {title}\nNo change passed the engine's rules for this game. "
+            parts.append(f"### {title}\nNo change passed the engine's rules for {catalog.about or 'this game'}. "
                          "That does not mean every play was the best one.")
     return "\n\n".join([*parts, _LIMITS])

@@ -245,6 +245,19 @@ def test_a_big_hit_reason_compares_it_with_the_engine() -> None:
     assert fact.reason == "The engine projected 40-48% for Pelipper: 49% is within the projection."
 
 
+@pytest.mark.parametrize(("result", "hp", "low", "critical"), [
+    ("->30%", "30/100", 40.0, True), ("fainted (KO)", "0 fnt", 70.0, True), ("fainted (KO)", "0 fnt", 100.0, False)])
+def test_a_critical_hit_explains_damage_above_the_projection(result: str, hp: str, low: float, critical: bool) -> None:
+    """The engine projects a normal hit, so "more than projected for the assumed sets" alone blamed the set (ADR-147).
+    A knockout that every roll makes did not need the critical hit."""
+    hits = {"damage_checks": [_damage(actual_result=result, target_hp_before_percent=100.0, actual_damage_percent=70.0,
+                                      projected_min_percent=low, projected_max_percent=low + 8)]}
+    state = _state("|turn|1", "|move|p1a: Garchomp|Dragon Claw|p2a: Pelipper", "|-crit|p2a: Pelipper", f"|-damage|p2a: Pelipper|{hp}",
+                   *(["|faint|p2a: Pelipper"] if "fnt" in hp else []), "|turn|2")
+    (fact,) = [fact for fact in _catalog(state, Dragon_Claw=hits).facts if fact.section == "key_plays"]
+    assert ("The hit on Bob's Pelipper was critical, which the projection leaves out." in fact.reason) is critical
+
+
 def test_a_blocked_knockout_says_how_much_hp_the_blocker_had() -> None:
     """"44.1-51.6% damage (guaranteed OHKO)" reads as a mistake without the HP it started from (ADR-101)."""
     state = _state("|turn|1", *_HIT, "|turn|2")

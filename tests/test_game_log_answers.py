@@ -15,8 +15,9 @@ from src.adapters.parsers.showdown_parser import ShowdownReplayParser
 from src.domain.lookups import Lookup, LookupKind
 from src.domain.models import AnalysisRequest, CounterStat, ExplanationMode, MetaContext, PokemonMetaSummary, SelectionPlan
 from src.services.battle_context import told_events
+from src.services.asked_facts import named_facts
 from src.services.explanation import explanation_mode
-from src.services.game_log_answers import actions_answer, faint_answer, luck_answer, named_facts, totals_answer, turn_answer
+from src.services.game_log_answers import actions_answer, faint_answer, luck_answer, totals_answer, turn_answer
 from src.services.lookup_answers import LookupAnswers
 from src.services.lookup_questions import parse_lookup
 from src.services.review_facts import reviews_this_game
@@ -94,7 +95,7 @@ def test_common_wordings_reach_the_answer_code_can_write(question: str, kind: Lo
 @pytest.mark.parametrize("question", [
     "What should I have done on turn 2?", "Was turn 2 a mistake?", "Could Garchomp have survived?",
     "Why did Garchomp faint and what should I have done?", "What item should Garchomp have held?",
-    "Why did I lose?", "Was Garchomp useful?", "What happened on turn 2 and why did I lose?", "Did Garchomp have a good game?",
+    "Why did I lose?", "What happened on turn 2 and why did I lose?",
 ])
 def test_a_question_that_asks_for_judgement_still_gets_the_review(question: str) -> None:
     state = _state(*_KO)
@@ -174,15 +175,17 @@ def test_counters_are_ranked_and_never_called_sure() -> None:
     ("Was turns 1 and 2 bad for me?", ["### Turn 1", "### Turn 2"], []),
     ("Which move took out Garchomp?", ["### What Ana's Garchomp did", "### Why Ana's Garchomp fainted"], ["Pelipper did"]),
     ("Was Pelipper useful?", ["### What Bob's Pelipper did"], ["Garchomp did", "fainted\n"]),
+    ("Should Garchomp have hit Pelipper?", ["### Ana's Garchomp and Bob's Pelipper in this game", "Hurricane"], ["### What"]),
+    ("Was Sableye good?", ["### What Ana's Sableye did", "### What Bob's Sableye did"], ["Garchomp did"]),
 ])
 def test_a_review_starts_with_the_log_of_the_turn_or_pokemon_it_was_asked_about(question: str, shown: list[str], hidden: list[str]) -> None:
     facts = named_facts(question, _state(*_KO))
     assert all(text in facts for text in shown) and not any(text in facts for text in hidden)
 
 
-@pytest.mark.parametrize("question", ["Why did I lose?", "Was turn 40 a mistake?", "Should Garchomp have hit Pelipper?", "Was Sableye good?"])
+@pytest.mark.parametrize("question", ["Why did I lose?", "Was turn 40 a mistake?"])
 def test_a_review_that_names_nothing_single_starts_as_before(question: str) -> None:
-    assert named_facts(question, _state(*_KO)) == ""  # Sableye is on both teams
+    assert named_facts(question, _state(*_KO)) == ""
 
 
 def test_the_review_a_user_reads_starts_with_those_facts(sample_chaos_path: Path) -> None:
@@ -218,11 +221,11 @@ def test_the_game_log_audit_can_fail() -> None:
     totals = totals_answer(state)
     for right in (turn, faint, luck, did, shown, totals):
         assert audit_game_log(battle, right).problems == []
-    for right, old, new in ((turn, "Garchomp 28%", "Garchomp 82%"), (turn, "Hurricane", "Surf"), (turn, "Turn 1", "Turn 2"),
+    for right, old, new in ((turn, "Garchomp 28%", "Garchomp 82%"), (turn, "Hurricane", "Surf"), (turn, "Ana: 0", "Ana: 1"), (turn, "Turn 1", "Turn 2"),
                             (faint, "turn 2:", "turn 1:"), (faint, "Foul Play", "Surf"), (faint, "from 28% HP", "from 90% HP"),
                             (faint, "from 100%", "from 50%"), (luck, "Hurricane", "Surf"), (luck, "Turn 1: Bob", "Turn 2: Bob"),
                             (totals, "| 1 | 72% |", "| 2 | 72% |"), (totals, "Bob's Pelipper", "Ana's Pelipper"),
-                            (did, "72%", "27%"), (did, "Hurricane", "Surf"), (did, "0 knockouts", "1 knockout"),
+                            (did, "72%", "27%"), (did, "turn 1: 100%", "turn 1: 50%"), (did, "Hurricane", "Surf"), (did, "0 knockouts", "1 knockout"),
                             (shown, "Hurricane", "Surf"), (shown, "Item: not shown", "Item: Leftovers"),
                             (luck, "missed Bob's Pelipper", "missed Bob's Sableye")):
         assert old in right
@@ -255,6 +258,11 @@ def test_an_eaten_berry_is_not_held_again_when_the_log_prints_its_healing() -> N
     (hit,) = [event for event in state.outcome.events if event.move == "Knock Off"]
     assert hit.state is not None and hit.state.mon("p1", "Garchomp").item == ""
     assert next(mon for mon in state.sides[0].team if mon.species == "Garchomp").item == "Sitrus Berry"
+
+
+def test_a_berry_that_the_log_removes_in_two_lines_is_lost_once() -> None:
+    state = _state("|-enditem|p1a: Garchomp|Shuca Berry|[eat]", "|-enditem|p1a: Garchomp|Shuca Berry|[weaken]")
+    assert turn_answer(1, state).count("lost its Shuca Berry") == 1
 
 
 def test_an_orb_that_only_shows_itself_through_its_status_is_recorded() -> None:

@@ -51,6 +51,7 @@ from src.services.bo3_inference.coordinator import Bo3InferenceCoordinator
 from src.services.bo3_review_telemetry import ReviewProfiler, active_review
 from src.domain.telemetry import LLMCall, llm_stage, recording
 from src.services.explanation import review_input
+from src.services.asked_facts import narrowed_series, series_facts
 from src.services.review_answer import review_answer
 from src.services.series_facts import build_series_catalog
 from src.services.ground_truth import build_result, parse_replay
@@ -345,7 +346,8 @@ class Bo3AnalysisService:
         inferred: Bo3InferenceEvidence | None, games: list[AnalysisResult],
     ) -> tuple[str, NarrativeClaimPlan | None]:
         """Code writes the summary from the series' facts; the model only chooses their ids (ADR-114)."""
-        catalog = build_series_catalog(evidence, states, [game.review_catalog for game in games])
+        catalog = narrowed_series(request.question, build_series_catalog(
+            evidence, states, [game.review_catalog for game in games]), len(states))
         final = next((entry for entry in reversed(inferred.checkpoints) if entry.phase == "after_game"), None) if inferred else None
         plan = build_claim_plan(final, request.question, inferred.damage_citations) if final is not None and inferred else None
 
@@ -358,7 +360,8 @@ class Bo3AnalysisService:
             except LLMProviderError as exc:
                 raise LLMProviderError(f"BO3 series summary: {exc}") from exc
 
-        parts = [review_answer(explain, catalog)]
+        facts = series_facts(request.question, states)
+        parts = [*([facts] if facts else []), review_answer(explain, catalog)]
         if plan is not None:
             parts.append(render_claim_plan(plan, plan.required_claim_ids))
         parts += evidence.limitations

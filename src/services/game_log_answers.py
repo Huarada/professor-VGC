@@ -5,7 +5,6 @@ The review is about the whole game, so it never answered "What happened on turn 
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterator
 
 from src.domain.models import BattleEvent, GameState
@@ -14,7 +13,7 @@ from src.services.damage_wording import logged_percent
 from src.services.side_labels import event_line, label_text, side_names
 
 Combatant = tuple[str, str]
-_FROM_LOG = ("*This comes from the battle log. It says what happened, not whether the plays were good. For that, ask what "
+FROM_LOG = ("*This comes from the battle log. It says what happened, not whether the plays were good. For that, ask what "
              "a player should have done.*")
 
 
@@ -61,7 +60,9 @@ def turn_answer(turn: int, game_state: GameState) -> str:
         parts.append("**HP at the end of the turn:** " + "; ".join(
             f"{names.get(player, player)}'s {species} {f'{left:g}%' if left else 'fainted'}"
             for key, left in hp.items() for player, _, species in [key.partition(":")]) + ".")
-    return "\n\n".join([*parts, _FROM_LOG])
+    lost = {player: sum(ko.player == player and ko.turn <= turn for ko in outcome.kos) for player in names}
+    parts.append("**Pokemon lost by the end of the turn:** " + "; ".join(f"{names[player]}: {count}" for player, count in lost.items()) + ".")
+    return "\n\n".join([*parts, FROM_LOG])
 
 
 def _hits_on(who: Combatant, game_state: GameState) -> Iterator[tuple[BattleEvent, float | None, float | None]]:
@@ -104,7 +105,7 @@ def faint_answer(who: Combatant, game_state: GameState) -> str:
             f"- Turn {event.turn}: {names.get(event.actor_player, event.actor_player)}'s {event.actor}'s {event.move} took it "
             f"from {f'{before:g}%' if before is not None else 'unknown'} to {after:g}% HP{_critical(event, who, game_state)}."
             for event, before, after in earlier))
-    return "\n\n".join([*parts, _FROM_LOG])
+    return "\n\n".join([*parts, FROM_LOG])
 
 
 def actions_answer(who: Combatant, game_state: GameState) -> str:
@@ -119,8 +120,12 @@ def actions_answer(who: Combatant, game_state: GameState) -> str:
     dealt, knockouts, used = dealt_by(game_state, *who)
     total = (f"It used {used} {'move' if used == 1 else 'moves'}, dealt {dealt:g}% damage to opponents in total (100% is one "
              f"full HP bar) and made {knockouts} {'knockout' if knockouts == 1 else 'knockouts'}.")
+    key = next((key for hp in game_state.outcome.hp_by_turn.values() for key in hp
+                if key.startswith(f"{who[0]}:") and team_species(game_state, who[0], key.partition(":")[2]) == who[1]), "")
+    hp = [f"turn {turn}: {left[key]:g}%" for turn, left in sorted(game_state.outcome.hp_by_turn.items()) if turn and key in left]
     return "\n\n".join([f"### What {label} did", total if lines else "It used no move in this game.",
                         *(["**Its moves, in order:**\n" + "\n".join(lines)] if lines else []),
+                        *([f"**Its HP at the end of each turn:** {'; '.join(hp)}."] if hp else []),
                         "*This comes from the battle log. Damage does not measure support, such as Tailwind, Protect or "
                         "drawing attacks, so it does not say how useful the Pokemon was.*"])
 
@@ -175,27 +180,3 @@ def luck_answer(game_state: GameState) -> str:
     return "\n\n".join([*parts, "*These are the critical hits and misses in the battle log. The list leaves out other chance "
                         "effects, such as flinches, sleep turns, full paralysis and damage rolls. It does not say who would "
                         "have won without them. Some moves always land a critical hit, which is not luck.*"])
-
-
-_TURNS = re.compile(r"\bturns?\s+(\d{1,3})(?:\s*(?:,|&|and|or|to|-)\s*(?:turn\s+)?(\d{1,3}))?", re.I)
-
-
-def named_facts(question: str, game_state: GameState) -> str:
-    """What the log shows about the one or two turns, else the one Pokemon, a review question names; "" otherwise.
-
-    The review's facts cover the whole game, so without this a question about turn 2 could get no word about turn 2."""
-    outcome = game_state.outcome
-    if outcome is None or not outcome.events:
-        return ""
-    turns = dict.fromkeys(int(number) for found in _TURNS.findall(question) for number in found if number)
-    known = [turn for turn in turns if 1 <= turn <= outcome.turns]
-    if known:
-        return "\n\n".join(turn_answer(turn, game_state).removesuffix(f"\n\n{_FROM_LOG}") for turn in known[:2])
-    named = [(side.player, species) for side in game_state.sides for species in side.brought()
-             if re.search(rf"(?<![\w-]){re.escape(species)}(?![\w-])", question, re.I)
-             or re.search(rf"(?<![\w-]){re.escape(species.split('-')[0])}(?![\w-])", question, re.I)]
-    if len(named) != 1:
-        return ""
-    fainted = any(ko.player == named[0][0] and team_species(game_state, ko.player, ko.fainted) == named[0][1] for ko in outcome.kos)
-    parts = [actions_answer(named[0], game_state)] + ([faint_answer(named[0], game_state)] if fainted else [])
-    return "\n\n".join(part.removesuffix(f"\n\n{_FROM_LOG}") for part in parts)

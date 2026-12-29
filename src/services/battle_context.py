@@ -54,13 +54,13 @@ def context_species(game_state: GameState, focus: list[str] | None = None) -> li
 
 
 def told_events(events: Sequence[BattleEvent]) -> list[BattleEvent]:
-    """The timeline without the "item revealed" that follows the loss of that same item (a Berry's healing line)."""
+    """The timeline without a second line on an item already lost (a Berry's healing or damage-reduction line)."""
     lost: dict[tuple[str, str], str] = {}
     kept = []
     for event in events:
         if event.kind == "item":
             who, (item, change) = (event.actor_player, event.actor), event.effects
-            if change == "revealed" and lost.get(who) == item:
+            if change in ("revealed", "lost") and lost.get(who) == item:
                 continue
             lost[who] = item if change == "lost" else ""
         kept.append(event)

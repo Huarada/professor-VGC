@@ -191,6 +191,9 @@ def _turn(audit: Audit, battle: Battle, answer: str, turn: int, sides: dict[str,
     _expect(audit, "turn moves in order", len(told) == len(actions) and all(
         action.mon.player == side and action.mon.called(mon) and action.move == move
         for (side, mon, move), action in zip(told, actions)), f"{told} | {[(a.mon.name, a.move) for a in actions]}")
+    lost = re.search(r"\*\*Pokemon lost by the end of the turn:\*\* (.+)\.", answer)
+    told_lost = {sides.get(owner): int(count) for owner, _, count in (entry.rpartition(": ") for entry in lost[1].split("; "))} if lost else {}
+    _expect(audit, "turn Pokemon lost", told_lost == {side: battle.lost(side, turn) for side in battle.names}, f"{told_lost}")
     line = re.search(r"\*\*HP at the end of the turn:\*\* (.+)", answer)
     left = battle.end_hp.get(turn, {mon: mon.hp for mon in battle.mons})  # the log can stop in the middle of a turn
     if line is None:
@@ -233,6 +236,14 @@ def _totals(audit: Audit, battle: Battle, answer: str, sides: dict[str, str]) ->
 def _did(audit: Audit, battle: Battle, answer: str, side: str | None, species: str) -> None:
     told = [(int(turn), move) for turn, _, _, move in _USED.findall(answer) if turn]
     mine = [action for action in battle.actions if action.mon.player == side and action.mon.called(species)]
+    listed = re.search(r"\*\*Its HP at the end of each turn:\*\* (.+)\.$", answer, re.M)
+    shown = {int(turn): float(hp) for turn, hp in re.findall(r"turn (\d+): ([\d.]+)%", listed[1])} if listed else {}
+    left = {turn: hp for turn, mons in battle.end_hp.items() for mon, hp in mons.items()
+            if turn and mon.player == side and mon.called(species)}
+    if battle.turns not in battle.end_hp and battle.turns in shown:  # the log can stop in the middle of a turn
+        left[battle.turns] = shown[battle.turns]
+    _expect(audit, "did HP", shown.keys() == left.keys() and all(abs(shown[turn] - hp) <= 1 for turn, hp in left.items()),
+            f"{shown} | {left}")
     _expect(audit, "did moves", told == [(action.turn, action.move) for action in mine], f"{told}")
     total = re.search(r"It used (\d+) moves?, dealt ([\d.]+)% damage .* made (\d+) knockouts?\.", answer)
     if total is None:

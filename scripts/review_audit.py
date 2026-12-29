@@ -193,16 +193,18 @@ class _Auditor:
                 self.expect("play knockout", ok, f"the log shows {seen}")
                 if not partner:
                     knocked[target] = next((start for start, end in seen if end == 0), -1.0)
-        self._play_reason(reason, turn, owner, knocked, hit_hp, biggest)
+        crits = {name for a in used for mon in a.hits if mon.player != self.sides[owner]
+                 for name in (*knocked, *hit_hp) if mon.called(name) and any(re.match(rf"\|-crit\|{mon.player}[a-d]: ", line) for line in a.lines)}
+        self._play_reason(reason, turn, owner, knocked, hit_hp, biggest, crits)
 
     def _play_reason(self, reason: str, turn: int, owner: str, knocked: dict[str, float], hit_hp: dict[str, float],
-                     biggest: float) -> None:
+                     biggest: float, crits: set[str]) -> None:
         """ADR-132: a knockout says how sure the engine was and what it changed; a big hit, whether it matched the
         engine. Engine ranges are only checked for consistency with the log's HP."""
         side = self.sides[owner]
         rival = next(s for s in self.battle.names if s != side)
         rival_name = self.battle.names[rival]
-        for sentence in re.split(r"(?<=\.) (?=The engine|It |Player [AB] had|One action)", reason):  # not "Mr. Rime"
+        for sentence in re.split(r"(?<=\.) (?=The engine|The hit on|It |Player [AB] had|One action)", reason):  # not "Mr. Rime"
             ko = re.fullmatch(rf"The engine projected {_RANGE}(?: on (.+?))? against ([\d.]+)% HP: "
                               r"(every roll knocks it out|only some rolls knock it out|"
                               r"it took more damage than projected for the assumed sets)\.", sentence)
@@ -214,6 +216,12 @@ class _Auditor:
                         "only some rolls knock it out": low < hp <= high}.get(verdict, high < hp)
                 self.expect("play knockout roll", fits, f"{low}-{high} vs {hp}")
                 continue
+            critical = re.fullmatch(rf"The hit on {_OWNED} was critical, which the projection leaves out\.", sentence)
+            if critical:
+                self.expect("play critical hit", critical[1] == rival_name and critical[2] in crits, f"the log shows {crits}")
+                continue
+            if "more " in sentence and "than projected" in sentence and crits and len(knocked or hit_hp) == 1:
+                self.expect("play critical hit told", "was critical" in reason, f"the log shows {crits}")
             if knocked and re.fullmatch(r"The engine had no projection for the knockout(?: on .+?)?\.", sentence):
                 continue
             ahead = re.fullmatch(r"It put (Player [AB]) ahead on knockouts, (\d+)-(\d+)\.", sentence)

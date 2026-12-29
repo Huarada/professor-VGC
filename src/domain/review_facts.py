@@ -43,6 +43,8 @@ class ReviewCatalog(BaseModel):
     facts: tuple[ReviewFact, ...]
     lead_note: str = ""
     """Printed when the question asks about leads: what the leads were, and whether a change passed the rules."""
+    about: str = ""
+    """What the question names, such as "turn 2", when ``facts`` only holds the facts on that (ADR-146)."""
     series: bool = False
     """A BO3 series summary: facts carry their game, and a fact about every game is labelled "Whole series"."""
 
