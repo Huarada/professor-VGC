@@ -252,6 +252,7 @@ professor-VGC/
 │   │   ├── game_log_answers.py               # one turn, faint, set, luck from the log (ADR-145)
 │   │   ├── question_topics.py, topic_answers.py, asked_facts.py # what a question asks for, and its facts (ADR-146)
 │   │   ├── follow_ups.py            # completes a follow-up from the earlier questions (ADR-147)
+│   │   ├── judgement_questions.py, direct_answers.py # which judgement is asked for, and its short answer (ADR-148)
 │   │   ├── review_facts.py, review_answer.py # BO1 code-written reviews (ADR-097)
 │   │   ├── answer_checks.py                  # BO1 narration checks entry point + the correction note (ADR-090)
 │   │   ├── {side_attribution,faint_timing,action_claims,turning_claim,damage_wording,advice_claims,advice_scope}.py  # BO1 answer checks
@@ -884,6 +885,9 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
 - **Follow-ups (ADR-147):** `ground_truth.in_context` completes a question from the user's earlier ones, never from the answers, before
   selection, evidence and explanation. All three backends call it; memory and the result keep the words typed. A present-tense
   question with no word that ties it to the game is free text, not a review.
+- **Short answers (ADR-148):** a judgement question starts with a verdict, its reasons and how far to trust it, all written by code.
+  Compare a new signal with the results of stored games before using it, and state its strength in the answer. Never judge a support
+  Pokemon by damage or one-on-ones. A new sentence needs its check in `scripts/verdict_audit.py` (never imports `src`).
 - **Answer what was asked (ADR-146):** `services/question_topics.py` finds a question's topics by keyword. A plain question gets
   only `services/topic_answers.py`; a judgement gets those facts, then a review whose catalog `narrowed_catalog` has cut to the
   turn, topic, move or Pokemon named. Never fill an empty one with other facts: it says the app gives no verdict. A question

@@ -9160,3 +9160,45 @@ series still has no conversation memory. Asking "why?" after a whole-game review
 langchain_orchestrator,question_topics,lookup_questions,lookup_answers,asked_facts,review_facts,game_log_answers,turning_point}.py`,
 `scripts/{lookup_audit,review_audit}.py`, `tests/{test_follow_ups,test_backend_parity,test_question_topics,test_review_facts,
 test_review_audit}.py`.
+
+## ADR-148 — A judgement question starts with a verdict, its reasons and how far to trust it
+
+Status: accepted (2026-12-29).
+
+**Context.** After ADR-146 and ADR-147 the answer was about the right subject, but it often did not judge. On 160 stored
+games, "Was my lead good?" ended in "gives no verdict" in 149, "Which four should I have brought?" in all 160, and "What could
+I change?" only named the main threat, with no plan, in 103. We also read 56 pieces of concrete advice by hand. Most
+were defensible, and four kinds were not: Protect for a Pokemon with 1-6% HP, "every roll knocks it out" from full HP without
+mentioning a Focus Sash, Zap Cannon as speed control, and a speed order that changed by 91 against 89.
+
+**Decision.**
+- `judgement_questions` finds the judgement asked for: the lead, guessing the opposing lead, the four, Protect, when to
+  protect, luck, an early loss, the least useful Pokemon, or team against plays. A plain fact or a general question gets none.
+- `direct_answers` writes a verdict, its reasons and "How far to trust this". Code writes all of it; the model is not asked.
+- A signal was compared with the results of the stored games before it was used, and the answer states its strength:
+  - Used: the side ahead after turn 3 won 57 of 84; one-on-ones named the right side of 68% of 616 knockouts.
+  - Used as weak: Pokemon that usually run Fake Out or Tailwind led about 42% of the time, against 33% for any Pokemon.
+  - Not used: one-on-ones between the leads matched the winner in 35 of 74 games, and being ahead after turn 1 in 48 of 102.
+    A critical hit or miss that changed a knockout favoured the winner in 22 games and the loser in 19, so luck is listed, never blamed.
+- One-on-ones and damage do not measure support, so a Pokemon with a support move is not called a bad pick or a wasted loss.
+- "When should I have protected?" only counts a knockout by a move the opponent had already shown, so it is not hindsight.
+- The plan for the main threat says who of the six beats it one on one, or to attack it with two Pokemon.
+- The four bad kinds of advice are gone: no Protect or switch at 25% HP or less, or for the last Pokemon; a Focus Sash caveat;
+  no inaccurate speed control; a speed order must change by more than 10%.
+- A review starts with the section asked for: "What could I change?" with the changes, "What was the turning point?" with it.
+- A judgement with a rule is never "not recognized" and never goes to free text.
+
+**Alternatives considered.** Letting the model write the verdict: it can cover more, but its claims could not be checked, and
+measuring it needs paid calls. Judging a lead by one-on-ones: the data did not support it. A win probability: 160 games are too
+few to fit one. Leaving "no verdict": honest, but it did not answer the question.
+
+**Consequences.** `scripts/verdict_audit.py` re-reads the figures of nine questions on 160 games from the raw log: no wrong
+figure and no unread line. Finding the right judgement was measured on four sets, each written before its run and run once
+before the rules were fixed for it: 80 of 90, 31 of 50, 26 of 40 and 31 of 40. In the last set all 13 plain questions were left alone, and
+the misses were new wordings of a judgement, which still get the related facts. The rules match words, so other wordings will be missed.
+The strengths come from the same stored games the rules were checked on. No strong player has reviewed the advice. Questions on
+switching, Mega timing and Trick Room still get facts without a verdict. A BO3 series gets no short answer.
+
+**Files touched.** `src/domain/{models,review_facts}.py`, `src/services/{direct_answers,judgement_questions,decision_review,
+explanation,ground_truth,review_answer,review_facts,team_change,turning_point}.py`, `scripts/{verdict_audit,review_audit}.py`,
+`tests/{test_direct_answers,test_review_audit}.py`.

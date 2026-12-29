@@ -39,7 +39,7 @@ class _Choice(BaseModel):
 
 def prompt_catalog(catalog: ReviewCatalog) -> dict[str, Any]:
     """What the model reads: the facts to choose from, and what the answer already prints."""
-    return catalog.model_dump(mode="json", exclude={"facts": {"__all__": {"player"}}})
+    return catalog.model_dump(mode="json", exclude={"facts": {"__all__": {"player"}}, "answered": True, "first": True})
 
 
 def review_answer(explain: Callable[[str], str], catalog: ReviewCatalog) -> str:
@@ -105,17 +105,24 @@ def render_review(catalog: ReviewCatalog, chosen: tuple[ReviewFact, ...], *, not
     who = " and ".join(catalog.advised)
     titles: dict[FactSection, str] = {
         "key_plays": "Key plays", "lost_actions": "Lost actions", "changes": f"What {who} could change"}
+    asked = {"": "### Result\n", "turning_point": "### Turning point\n", "changes": f"### {titles['changes']}\n"}[catalog.first]
+
+    def joined(sections: list[str]) -> str:
+        return "\n\n".join(sorted(sections, key=lambda section: not section.startswith(asked)))  # stable: the rest keep their order
+
     parts = [f"### Result\n{catalog.result}"]
     if catalog.turning_point:
         parts.append(f"### Turning point\n{catalog.turning_point}")
     if catalog.lead_note:
         parts.append(f"### Leads\n{catalog.lead_note}")
+    if catalog.answered and not catalog.facts:
+        return joined(parts)
     if catalog.about and not catalog.facts:
-        return "\n\n".join([*parts, f"### What the app can say about {catalog.about}\nThe app's rules found no play, lost action "
+        return joined([*parts, f"### What the app can say about {catalog.about}\nThe app's rules found no play, lost action "
                             "or change to point out here, so it gives no verdict. That does not mean every choice was the best "
                             "one."])
     if nothing_fits:
-        return "\n\n".join([*parts, NOTHING_FITS])
+        return joined([*parts, NOTHING_FITS])
     for section, title in titles.items():
         available = [fact for fact in catalog.facts if fact.section == section]
         # Over the limit, the model's order decides what stays: the catalog's order cut speed facts it put first.
@@ -136,4 +143,4 @@ def render_review(catalog: ReviewCatalog, chosen: tuple[ReviewFact, ...], *, not
         elif section == "changes":
             parts.append(f"### {title}\nNo change passed the engine's rules for {catalog.about or 'this game'}. "
                          "That does not mean every play was the best one.")
-    return "\n\n".join([*parts, _LIMITS])
+    return joined([*parts, _LIMITS])

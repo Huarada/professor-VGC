@@ -210,6 +210,15 @@ class TeamChangeAnswer:
             "game with other rules and Pokemon; they are context, quoted as written and not checked.*")
         return "\n\n".join(parts)
 
+    def compare(self, first: tuple[str, str], second: tuple[str, str], game_state: GameState, meta: MetaContext) -> int:
+        """1 when the first surely wins one on one, -1 when it surely loses, 0 when neither is sure (ADR-148)."""
+        gen = self._gen(game_state.format_id)
+        evaluator = MatchupEvaluator(self._answers.calc, gen)
+        sets = evaluator.index_sets(game_state)
+        mine, theirs = (evaluator.enrich_set(sets.get(who) or PokemonSet(species=who[1]), meta) for who in (first, second))
+        duel = self._duel(mine, theirs, meta, gen)
+        return 1 if _beats(duel) else -1 if _loses(duel) else 0
+
     def counters(
         self, who: tuple[str, str], game_state: GameState, meta: MetaContext, options: Sequence[CounterStat], source: str,
     ) -> str:

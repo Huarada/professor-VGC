@@ -35,6 +35,7 @@ _SPEED_REASONS = {
     "Trick Room": "The log shows the turns it was up. Under Trick Room, slower Pokemon move first within the same priority.",
 }
 _ROOM_ENDED = "Using Trick Room while it is up ends it, so the usual speed order came back."
+WORTH_SAVING = 25.0  # below this HP, avoiding one knockout gains a turn and rarely the Pokemon (ADR-148)
 _SURE_KO = "guaranteed OHKO"  # exactly: "... after sandstorm damage" needs more than the hit
 
 # Moves that need a condition the log does not prove (first turn out, the target's choice, a charge turn...).
@@ -66,10 +67,10 @@ _HITS_PARTNER = frozenset(map(to_id, (
     "Boomburst", "Brutal Swing", "Bulldoze", "Discharge", "Earthquake", "Lava Plume", "Magnitude", "Mind Blown",
     "Parabolic Charge", "Petal Blizzard", "Searing Shot", "Sludge Wave", "Surf", "Synchronoise")))
 _REDIRECTION = frozenset(map(to_id, ("Follow Me", "Rage Powder", "Spotlight")))
-_SIDE_GUARDS = frozenset(map(to_id, ("Wide Guard", "Quick Guard", "Mat Block", "Crafty Shield")))
-STALLING = _SIDE_GUARDS | frozenset(map(to_id, (
+SIDE_GUARDS = frozenset(map(to_id, ("Wide Guard", "Quick Guard", "Mat Block", "Crafty Shield")))
+STALLING = SIDE_GUARDS | frozenset(map(to_id, (
     "Protect", "Detect", "Endure", "Spiky Shield", "Baneful Bunker", "King's Shield", "Silk Trap", "Burning Bulwark", "Obstruct")))
-_BYPASS_PROTECT = frozenset(map(to_id, ("Feint", "Phantom Force", "Shadow Force", "Hyperspace Hole", "Hyperspace Fury")))
+BYPASS_PROTECT = frozenset(map(to_id, ("Feint", "Phantom Force", "Shadow Force", "Hyperspace Hole", "Hyperspace Fury")))
 _TRAPPING_MOVES = frozenset(map(to_id, (
     "Mean Look", "Block", "Spider Web", "Fairy Lock", "Whirlpool", "Infestation", "Fire Spin", "Sand Tomb", "Magma Storm",
     "Bind", "Wrap", "Clamp", "Snap Trap", "Thunder Cage", "Jaw Lock", "Anchor Shot", "Spirit Shackle", "Octolock",
@@ -187,6 +188,11 @@ def build_review_catalog(
     )
 
 
+def advised_players(question: str, game_state: GameState) -> tuple[str, ...]:
+    """The players a recorded battle's review advises for this question."""
+    return _advised_players(question, _Game(game_state))
+
+
 def _first_of_each(changes: Sequence[tuple[int, ReviewFact]]) -> list[tuple[int, ReviewFact]]:
     """Drop repeats of the same advice on later turns, whatever move it would have replaced."""
     return list({(fact.player, re.sub(r"^Instead of [^,]+, ", "", fact.text)): (priority, fact) for priority, fact in reversed(changes)}.values())[::-1]
@@ -245,7 +251,8 @@ class _Game:
         return f"{ending} At the end, {self._losses()} Pokemon. The game lasted {self.outcome.turns} turns."
 
     def turning_point(self, point: TurningPoint) -> str:
-        return (f"**Turn {point.turn}.** {point.summary} This compares the HP and Pokemon left on each side. "
+        last = " The game was still open going into its last turn." if point.turn == self.outcome.turns else ""
+        return (f"**Turn {point.turn}.** {point.summary}{last} This compares the HP and Pokemon left on each side. "
                 "It does not prove why the game was won.")
 
     def play(self, event: BattleEvent, check: TurnCheck) -> tuple[float, ReviewFact] | None:
@@ -449,7 +456,7 @@ class _Game:
         has_partner = event.state is None or len(event.state.active.get(event.actor_player, [])) > 1
         turn_moves = {to_id(e.move) for e in self.outcome.events
                       if e.turn == event.turn and e.kind == "move" and e.actor_player != event.actor_player}
-        if turn_moves & (_REDIRECTION | _SIDE_GUARDS):
+        if turn_moves & (_REDIRECTION | SIDE_GUARDS):
             return None
         used = {(to_id(event.move), damage.target_player, damage.target) for damage in rivals}
         item = to_id(event.state.mon(event.actor_player, event.actor).item) if event.state else ""
@@ -477,7 +484,9 @@ class _Game:
         left = f" The target had {hp:g}% HP." if hp is not None else ""
         reason = (f"The engine projected {option.min_percent:g}-{option.max_percent:g}% damage.{left} With the set it assumed, "
                   "every damage roll was a knockout if the move hit. The move used knocked out no opponent.")
-        effect = f"It would have knocked out {self._label(option.target_player, option.target)} this turn, if the move hit."
+        item = event.state.mon(option.target_player, option.target).item if event.state else ""
+        saved = " and it held no Focus Sash" if hp == 100.0 and not item else ""  # the log had not shown its item (ADR-148)
+        effect = f"It would have knocked out {self._label(option.target_player, option.target)} this turn, if the move hit{saved}."
         return self._fact("changes", event.actor_player, event.turn, text, reason, effect)
 
     def _option(
@@ -487,6 +496,8 @@ class _Game:
         if option.kind == DecisionKind.SPEED_CONTROL:
             if event.turn == self.outcome.turns or (event.turn, *self._key(event.actor_player, event.actor)) in self._fainted or self._restricted(index, event):
                 return None
+            if to_id(option.move) in _INACCURATE:
+                return None  # Zap Cannon hits half the time: no plan for speed control
             rival = next(player for player in self.names if player != event.actor_player)
             return 1, self._fact("changes", event.actor_player, event.turn,
                                  f"Speed control option for {actor}: {option.summary}",
@@ -498,13 +509,15 @@ class _Game:
         killer = self._knocked_out_by(index, event)
         if option.kind == DecisionKind.SWITCH and event.turn == 1 and self._both_leads_on_field(event, check):
             return 3 if killer else 2, self._lead_option(event, option)
-        if killer is None:
+        if killer is None or (check.actor_hp_percent or 100.0) <= WORTH_SAVING:
             return None
         lost = f"{self._label(killer.actor_player, killer.actor)} knocked it out with {killer.move} later that turn."
         if option.kind == DecisionKind.PROTECT:
+            if self._last_standing(event):
+                return None  # with no partner and no bench, a block only delays the end (ADR-148)
             # the block must answer the very hit that knocked it out, and not follow another Protect
             if (killer.actor != option.against or f"'s {killer.move} (" not in option.summary
-                    or to_id(killer.move) in _BYPASS_PROTECT or self._restricted(index, event)
+                    or to_id(killer.move) in BYPASS_PROTECT or self._restricted(index, event)
                     or self._just_protected(index, event)):
                 return None
         return 3, self._fact("changes", event.actor_player, event.turn,
@@ -521,6 +534,10 @@ class _Game:
                     hit.hp_after == 0.0 and self._key(hit.player, hit.species) == me for hit in later.hits):
                 return later
         return None
+
+    def _last_standing(self, event: BattleEvent) -> bool:
+        brought = next(side.brought() for side in self.state.sides if side.player == event.actor_player)
+        return len(brought) - sum(ko.player == event.actor_player and ko.turn < event.turn for ko in self.outcome.kos) <= 1
 
     def _just_protected(self, index: int, event: BattleEvent) -> bool:
         me = self._key(event.actor_player, event.actor)

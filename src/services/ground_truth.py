@@ -43,6 +43,7 @@ from src.domain.models import (
     GameState,
     MetaContext,
     PokemonMetaSummary,
+    ProtectRead,
     RegulationInfo,
     SelectionPlan,
     SmogonStrategy,
@@ -63,6 +64,7 @@ from src.services.bo3_claim_plan import render_claim_plan
 from src.services.selection_logic import cross_side_matchups
 from src.services.bo3_evidence_publication import evidence_ready
 from src.services.concept_tracking import recurring_concepts
+from src.services.direct_answers import Material, direct_answer, with_threat_plan
 from src.services.evidence_prefetch import PrefetchedReviewContext
 from src.services.explanation import (
     FREE_TEXT_NOTICE,
@@ -77,8 +79,9 @@ from src.services.regulation_guard import RegulationGuard
 from src.services.answer_checks import advice_issues, correction_note, narration_issues, without_flagged
 from src.services.side_labels import side_names
 from src.services.team_change import TeamChangeAnswer, find_threat, pick_options, smogon_excerpts
+from src.services.judgement_questions import asked_section, asks_directly
 from src.services.review_answer import review_answer
-from src.services.review_facts import build_review_catalog
+from src.services.review_facts import build_review_catalog, has_recorded_battle
 from src.services.turning_point import find_turning_point
 from src.services.wasted_actions import find_ally_synergies, find_wasted_actions
 from src.services.suggestion_service import build_improvement_context, wants_suggestions
@@ -211,6 +214,14 @@ class GroundTruthAssembler:
         turning_point = find_turning_point(game_state)
         wasted_actions = find_wasted_actions(game_state)
         ally_synergies = find_ally_synergies(game_state)
+        short_answer = ""
+        catalog = self._review_catalog(request.question, game_state, mode, build_review_catalog(
+            request.question, game_state, turn_checks, turning_point=turning_point, wasted=wasted_actions,
+            synergies=ally_synergies, reads=protect_reads,
+        )) if mode in REVIEW_MODES else None
+        if self._lookups is not None and mode in (ExplanationMode.BO1_REVIEW, ExplanationMode.BO1_LOOKUP):
+            short_answer, catalog = self._judge(request.question, game_state, turn_checks, protect_reads, wasted_actions,
+                                                catalog, meta_context, data_format, roster)
         evidence = AnalysisEvidence(
             mode=mode,
             selection=selection.model_copy(update={
@@ -234,10 +245,8 @@ class GroundTruthAssembler:
             wasted_actions=wasted_actions,
             ally_synergies=ally_synergies,
             side_names=side_names(game_state) if single_game else {},
-            review_catalog=self._review_catalog(request.question, game_state, mode, build_review_catalog(
-                request.question, game_state, turn_checks, turning_point=turning_point, wasted=wasted_actions,
-                synergies=ally_synergies, reads=protect_reads,
-            )) if mode in REVIEW_MODES else None,
+            review_catalog=catalog,
+            short_answer=short_answer,
             review_focus="\n\n".join(filter(None, (unplayed_note(request.question), named_facts(request.question, game_state)))) if mode is ExplanationMode.BO1_REVIEW else "",
             lookup_answer=self._lookup_answer(lookup, game_state, meta_context, turn_checks, wasted_actions,
                                               data_format, roster)
@@ -250,6 +259,34 @@ class GroundTruthAssembler:
     def _review_catalog(question: str, game_state: GameState, mode: ExplanationMode, catalog: ReviewCatalog) -> ReviewCatalog:
         """A series review needs every fact; one game's review keeps those on what the question names (ADR-146)."""
         return narrowed_catalog(question, game_state, catalog) if mode is ExplanationMode.BO1_REVIEW else catalog
+
+    def _judge(
+        self, question: str, game_state: GameState, checks: Sequence[TurnCheck], reads: Sequence[ProtectRead],
+        wasted: Sequence[WastedAction], catalog: ReviewCatalog | None, meta: MetaContext, data_format: str, roster: RegulationRoster,
+    ) -> tuple[str, ReviewCatalog | None]:
+        """The short answer to a judgement question, and the catalog with a plan for the main threat (ADR-148)."""
+        assert self._lookups is not None
+        if not has_recorded_battle(game_state) or (catalog is None and asks_directly(question) is None):
+            return "", catalog
+        team = TeamChangeAnswer(self._lookups, self._lookups.calc_gen)
+        known: dict[tuple[tuple[str, str], tuple[str, str]], int] = {}
+
+        def duel(first: tuple[str, str], second: tuple[str, str]) -> int:
+            if (first, second) not in known:
+                full = self._with_usage([first[1], second[1]], meta, data_format, game_state, roster)
+                try:
+                    known[first, second] = team.compare(first, second, game_state, full)
+                except CalcEngineError:
+                    known[first, second] = 0
+            return known[first, second]
+
+        everything = build_review_catalog(question, game_state, checks, turning_point=None, wasted=wasted, synergies=(), reads=reads)
+        answer = direct_answer(question, Material(
+            state=game_state, checks=checks, reads=reads, wasted=wasted, catalog=everything, duel=duel,
+            usage=lambda names: self._with_usage(names, meta, data_format, game_state, roster).pokemon_stats))
+        if catalog is None:
+            return answer, None
+        return answer, with_threat_plan(catalog, game_state, duel).model_copy(update={"answered": bool(answer), "first": asked_section(question)})
 
     def selection_without_model(self, request: AnalysisRequest, game_state: GameState) -> SelectionPlan | None:
         """A deterministic matchup plan when the answer cannot use the model's choice, else None.
@@ -361,12 +398,11 @@ class GroundTruthAssembler:
     ) -> tuple[str, list[str]]:
         if evidence.review_catalog is not None:  # the model's text is never printed (ADR-097, ADR-112)
             answer = review_answer(explain, evidence.review_catalog)
-            if evidence.review_focus:
-                answer = f"{evidence.review_focus}\n\n{answer}"
+            answer = "\n\n".join(filter(None, (evidence.short_answer, evidence.review_focus, answer)))
             plan = evidence.bo3_claim_plan
             return (answer if plan is None else answer + "\n\n" + render_claim_plan(plan, plan.required_claim_ids)), []
         if evidence.lookup_answer is not None:
-            return evidence.lookup_answer, []  # no explanation call (ADR-105)
+            return "\n\n".join(filter(None, (evidence.short_answer, evidence.lookup_answer))), []  # no explanation call (ADR-105)
         return self._checked_free_text(explain, evidence, game_state)
 
     def _checked_free_text(

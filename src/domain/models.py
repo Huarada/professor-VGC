@@ -915,6 +915,8 @@ class AnalysisEvidence(BaseModel):
     """BO1 only: player id -> display name; every side field in the explanation context is rendered with these."""
     review_catalog: ReviewCatalog | None = None
     """BO1 reviews and BO3 games: the only facts the answer may print (ADR-097, ADR-112)."""
+    short_answer: str = ""
+    """BO1 only: the verdict a judgement question asks for, with its reasons; printed first (ADR-148)."""
     review_focus: str = ""
     """What the log shows about the turn or Pokemon a BO1 review question names; printed before the review (ADR-145)."""
     lookup_answer: str | None = None

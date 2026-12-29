@@ -45,6 +45,10 @@ class ReviewCatalog(BaseModel):
     """Printed when the question asks about leads: what the leads were, and whether a change passed the rules."""
     about: str = ""
     """What the question names, such as "turn 2", when ``facts`` only holds the facts on that (ADR-146)."""
+    answered: bool = False
+    """A short answer is printed first, so an empty catalog no longer says that the app gives no verdict (ADR-148)."""
+    first: Literal["", "turning_point", "changes"] = ""
+    """The section the question asks for, printed before the others (ADR-148)."""
     series: bool = False
     """A BO3 series summary: facts carry their game, and a fact about every game is labelled "Whole series"."""
 

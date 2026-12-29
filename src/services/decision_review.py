@@ -24,6 +24,7 @@ from src.domain.models import (
 from src.services.battle_moment import Combatant, MoveMoment
 
 _MAX_SWITCH_OPTIONS = 2
+_CLEAR_SPEED = 1.1  # the EVs are assumed, so 91 against 89 Speed proves no order (ADR-148)
 _SAFE_SWITCH_SHARE = 0.5  # a switch-in must keep more than half the HP it came in with (ADR-085)
 
 
@@ -227,7 +228,7 @@ class DecisionReviewer:
                     threat_speed_drop=info.speed_drop_stages if info.speed_control == "speed_drop" else 0,
                     threat_paralyzed=info.speed_control == "paralysis",
                 )
-                if speed is None or self._threat_moves_first(speed) is not False:
+                if speed is None or self._threat_moves_first(speed) is not False or speed.faster_speed < _CLEAR_SPEED * speed.slower_speed:
                     continue
                 options.append(
                     DecisionOption(

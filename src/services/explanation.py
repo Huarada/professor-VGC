@@ -24,6 +24,7 @@ from src.domain.models import (
     TurnCheck,
 )
 from src.domain.review_facts import ReviewCatalog
+from src.services.judgement_questions import asks_directly
 from src.services.review_answer import prompt_catalog
 from src.services.review_facts import has_recorded_battle, reviews_this_game
 from src.services.side_labels import label_sides
@@ -45,9 +46,12 @@ def explanation_mode(
 ) -> ExplanationMode:
     """BO3 if the request belongs to a series; else the lookup, if the caller found one; else a review if the question is
     about a recorded game. ``parse_lookup`` understands the whole question, so its match wins over the review's keywords
-    (ADR-145), except for a team change, which it finds by keyword too."""
+    (ADR-145), except for a team change, which it finds by keyword too. A judgement that has a rule is always a review,
+    never "not recognized" or free text (ADR-148)."""
     if request.series_context is not None:
         return ExplanationMode.BO3_REVIEW
+    if (lookup is None or lookup.kind is LookupKind.HELP) and asks_directly(request.question) and has_recorded_battle(game_state):
+        return ExplanationMode.BO1_REVIEW
     if lookup is not None and lookup.kind is not LookupKind.TEAM_CHANGE:
         return ExplanationMode.BO1_LOOKUP
     if reviews_this_game(request.question) and has_recorded_battle(game_state):
