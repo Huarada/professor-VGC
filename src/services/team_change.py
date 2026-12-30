@@ -32,7 +32,7 @@ from src.domain.models import (
 )
 from src.services.damage_wording import logged_percent
 from src.services.game_log_answers import dealt_by, team_species
-from src.services.lookup_answers import LookupAnswers
+from src.services.lookup_answers import LookupAnswers, weather_together
 from src.services.matchup_evaluator import MatchupEvaluator
 from src.services.side_labels import side_names
 
@@ -165,7 +165,8 @@ class TeamChangeAnswer:
         rows, duels = [], {}
         for species in brought:
             mine = evaluator.enrich_set(sets.get((player, species)) or PokemonSet(species=species), meta)
-            duels[species] = duel = self._duel(mine, threat_set, meta, gen)
+            duels[species] = duel = self._duel(
+                mine, threat_set, meta, gen, weather_together(game_state, (player, species), (threat.player, threat.species)))
             dealt, kos, used = dealt_by(game_state, player, species)
             no_effect = sum(action.actor_player == player and team_species(game_state, player, action.actor) == species
                             for action in wasted)
@@ -205,7 +206,8 @@ class TeamChangeAnswer:
         parts.append(
             "*Checks and Counters counts the encounters where one of the two was knocked out or forced to switch; it "
             "ignores the rest of each team. Engine figures use the sets the log reveals and the most common set for the "
-            "rest, at full HP with no field effects. A replacement also gives up what the replaced Pokemon did for the "
+            "rest, at full HP with no field effects except the weather that one of the two brings with its ability (when "
+            "they bring different ones, the one that was up at the last move with both on the field, or none). A replacement also gives up what the replaced Pokemon did for the "
             "team, which the app does not judge. Smogon quotes come from older Scarlet/Violet VGC formats, a different "
             "game with other rules and Pokemon; they are context, quoted as written and not checked.*")
         return "\n\n".join(parts)
@@ -216,7 +218,7 @@ class TeamChangeAnswer:
         evaluator = MatchupEvaluator(self._answers.calc, gen)
         sets = evaluator.index_sets(game_state)
         mine, theirs = (evaluator.enrich_set(sets.get(who) or PokemonSet(species=who[1]), meta) for who in (first, second))
-        duel = self._duel(mine, theirs, meta, gen)
+        duel = self._duel(mine, theirs, meta, gen, weather_together(game_state, first, second))
         return 1 if _beats(duel) else -1 if _loses(duel) else 0
 
     def counters(
@@ -242,7 +244,7 @@ class TeamChangeAnswer:
         if rival and mine:
             found: dict[str, list[str]] = {"ahead of it": [], "behind it": [], "neither": []}
             for mon in mine:
-                duel = self._duel(mon, target, meta, gen)
+                duel = self._duel(mon, target, meta, gen, weather_together(game_state, (rival, mon.species), who))
                 found["behind it" if _loses(duel) else "ahead of it" if _beats(duel) else "neither"].append(mon.species)
             said = "; ".join(f"{verdict}: {', '.join(group)}" for verdict, group in found.items() if group)
             lines.append(f"\n**What {names[rival]} brought, one on one with it** (engine, by hits needed and speed): {said}.")
@@ -250,7 +252,8 @@ class TeamChangeAnswer:
         return "\n\n".join([title, "\n".join(lines), (
             "*Checks and Counters counts the encounters where one of the two was knocked out or forced to switch; it ignores "
             f"the rest of each team. In the engine figures, {known}, with the most common choices for the rest, at full HP with "
-            "no field effects.*")])
+            "no field effects except the weather that one of the two brings with its ability (when they bring different ones, "
+            "the one that was up at the last move with both on the field, or none).*")])
 
     def _options(
         self, threat: Threat, threat_set: PokemonSet, options: Sequence[CounterStat], source: str, meta: MetaContext,
@@ -295,10 +298,12 @@ class TeamChangeAnswer:
         return tuple(move for move, info in infos.items()
                      if (info.category == "Status" and not info.is_protect) or info.speed_control)
 
-    def _duel(self, mine: PokemonSet, threat: PokemonSet, meta: MetaContext, gen: int) -> _Duel:
-        into = self._answers.best_move(mine, threat, meta, gen)
-        back = self._answers.best_move(threat, mine, meta, gen)
-        faster = self._answers.moves_first(mine, threat, gen)
+    def _duel(
+        self, mine: PokemonSet, threat: PokemonSet, meta: MetaContext, gen: int, together: Sequence[str] = (),
+    ) -> _Duel:
+        into = self._answers.best_move(mine, threat, meta, gen, together)
+        back = self._answers.best_move(threat, mine, meta, gen, together)
+        faster = self._answers.moves_first(mine, threat, gen, together)
         return _Duel(into=into[1] if into else None, back=back[1] if back else None, faster=faster, mine=mine.species)
 
     def _duel_text(self, species: str, threat: str, duel: _Duel) -> str:

@@ -9202,3 +9202,67 @@ switching, Mega timing and Trick Room still get facts without a verdict. A BO3 s
 **Files touched.** `src/domain/{models,review_facts}.py`, `src/services/{direct_answers,judgement_questions,decision_review,
 explanation,ground_truth,review_answer,review_facts,team_change,turning_point}.py`, `scripts/{verdict_audit,review_audit}.py`,
 `tests/{test_direct_answers,test_review_audit}.py`.
+
+## ADR-149 — The advice is compared with Smogon's analyses, and silence is not an error
+
+Status: accepted (2026-12-29).
+
+**Context.** The figures in an answer are checked against the log, but no outside source checked the advice. Reading every
+answer by hand does not scale. Smogon publishes VGC analyses for Champions (69 Pokemon, 63% of the team slots in the 160 stored
+games). ADR-133 said there were none; that is no longer true.
+
+**Decision.**
+- `scripts/smogon_alignment.py` reads "Y threatens X" from "Checks and Weaknesses" and keeps the sentence and its conditions
+  (rain, Trick Room, Choice Scarf). It reads the one-on-ones from the answer the user sees, and never imports `src`.
+- Each one-on-one is aligned, contradicts, or "Smogon does not say". Only a stated threat is evidence.
+- The result is compared with a base rate: the same Y against analysed Pokemon that do not name it.
+- `scripts/smogon_testbench.py` runs the app on the stored games and fails when agreement with Smogon drops by more than 2
+  points against `baseline.json`, or when a contradiction marked `app_fixed` is back.
+- A contradiction is decided once in `reviews.json`: `app_wrong`, `app_fixed`, `effect`, `condition` or `misread`. The key holds
+  the sentences, so it opens again when Smogon changes its text.
+- Smogon's text is downloaded to `.cache/`, not committed.
+
+**Alternatives considered.** Two classes, aligned or not: Smogon is silent on 93% of the one-on-ones, so silence would count as
+error. A model as the judge: paid, and its reading could not be checked. A fixed target such as 90% agreement: Smogon describes
+doubles and the app computes one-on-ones, so full agreement is not expected.
+
+**Consequences.** On 120 hand-labelled mentions the reader made no false threat and missed one. First run: 9,755 one-on-ones, 542
+aligned, 160 contradict. When Smogon names Y as a threat to X (205 pairs) the app has Y winning 55% and losing 22%, against 35%
+and 35% for the same Y elsewhere. There are 51 distinct contradictions; 24 are decided and 27 are open. The decisions were made by
+reading the sentences, not by a strong player. One was an app error: a one-on-one ignored the weather a Pokemon
+brings with its own ability (fixed in ADR-150). Only one-on-ones are compared; leads,
+turns and luck are not, because the analyses rarely cover them. If the app starts to quote these analyses, some must be kept for
+testing only, or the check is circular.
+
+**Files touched.** `scripts/{smogon_alignment,smogon_testbench}.py`, `tests/test_smogon_alignment.py`,
+`tests/fixtures/smogon_alignment/{reviews,baseline}.json`.
+
+## ADR-150 — A one-on-one has the weather its own Pokemon bring
+
+Status: accepted (2026-12-29).
+
+**Context.** The comparison with Smogon (ADR-149) found that the app had Pelipper losing to Incineroar. The engine supports weather,
+and damage at a real moment of the game uses the weather in the log. A one-on-one is not a moment of the game, so it sent no
+field at all: Weather Ball was a 50 BP Normal move (12-14%) instead of a 100 BP Water move in rain (103-123%).
+
+**Decision.**
+- `lookup_answers._own_weather` finds the weather from both abilities: Drizzle, Drought, Orichalcum Pulse, Sand Stream or Snow
+  Warning. Both damages and the speed use it, so every answer with a one-on-one gets it from one place.
+- When the two bring different weather, the log settles it: the one of the two that was up at the last move used with both on
+  the field (`weather_together`). If there was no such move, or the Pokemon is a replacement that was not in the game, no weather is
+  used and the answer says so. Cloud Nine and Air Lock also mean none.
+- The answer names the weather and says that it is assumed to stay. A weather that was calculated no longer leaves a sure
+  knockout unsettled.
+
+**Alternatives considered.** The weather that was up in the game: it can come from a third Pokemon and change between turns.
+Letting the slower Pokemon's weather win, as when both enter together: in a game they often enter at different times.
+
+**Consequences.** On the same 160 games, one-on-ones that contradict Smogon fell from 160 to 140 and aligned ones rose from 542 to
+561. The share of the 205 threat pairs that agree went from 55% to 56%. In the stored single games, 35 pairs bring different weather; 16 were on the
+field together, and the log settled all 16. Three pairs became new contradictions; one needs Tailwind or
+Trick Room and two are open. Weather lasts five turns in a game, and damage from sand each turn is not counted. Terrain is still left
+out: no Pokemon above 0.5% usage in this regulation brings one. A Mega whose log only shows its earlier ability gets no weather.
+The neutral baseline of the selected matchups in the evidence is unchanged.
+
+**Files touched.** `src/services/{lookup_answers,team_change}.py`, `scripts/{battle_log,lookup_audit}.py`,
+`tests/{test_lookups,test_team_change}.py`, `tests/fixtures/smogon_alignment/reviews.json`.

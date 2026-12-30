@@ -18,6 +18,8 @@ from scripts.review_audit import Audit
 from scripts.review_selection import Asked, sash_reference
 
 _ONCE = re.compile(r"Berry|Gem|Multiscale|Shadow Shield")
+_BRINGS = {"Drizzle": "rain", "Drought": "sun", "Orichalcum Pulse": "sun", "Sand Stream": "sand", "Snow Warning": "snow"}
+_SHOWDOWN = {"RainDance": "rain", "SunnyDay": "sun", "Sandstorm": "sand", "Snow": "snow", "Snowscape": "snow"}
 _RESULT = re.compile(r"\*\*Result:\*\* (.+)")
 
 
@@ -37,7 +39,7 @@ def audit_lookup(asked: Asked, battle: Battle, answer: str, usage_dir: Path, for
     if asked.question.key == "what_if":
         _sash(audit, asked, battle, answer)
     elif asked.question.key == "matchup":
-        _matchup(audit, answer)
+        _matchup(audit, answer, battle)
     else:
         _usage(audit, answer, usage_dir, format_id)
     return audit
@@ -106,7 +108,7 @@ def _usage(audit: Audit, answer: str, usage_dir: Path, format_id: str) -> None:
                         f"{species} {name} {figure}% ({metagame}-{cutoff}: {actual})")
 
 
-def _matchup(audit: Audit, answer: str) -> None:
+def _matchup(audit: Audit, answer: str, battle: Battle) -> None:
     if "Ask again with the player's name" in answer:
         audit.checked["matchup asks for the player"] += 1
         return
@@ -128,6 +130,17 @@ def _matchup(audit: Audit, answer: str) -> None:
             hits = f"{most} {'hit' if most == 1 else 'hits'}" if fewest == most else f"{fewest} to {most} hits"
             expected, counts[user] = f"It needs {hits}.", (fewest, most)
         _expect(audit, "matchup hits", told.startswith(expected), f"{user}: {told}")
+    told = re.search(r"at full HP, in (\w+) from ([A-Z][\w ]+?) that is assumed to stay", answer)
+    used = {weather.lower() for weather in re.findall(r"Calculation: .+? in (Rain|Sun|Sand|Snow)\b", answer)}
+    _expect(audit, "matchup weather", _BRINGS.get(told[2]) == told[1] and used <= {told[1]} if told else not used, f"{told and told[0]}, used {used}")
+    if "brings a different" in answer:  # the log has to show the weather named, or that there was none to name
+        sides = {name: side for side, name in battle.names.items()}
+        pair = [next((mon for mon in battle.mons if sides.get(owner) == mon.player and mon.called(species)), None)
+                for owner, species in (label.split("'s ", 1) for label in title.groups())]
+        seen = [_SHOWDOWN.get(action.weather, "") for action in battle.actions if all(mon in action.active for mon in pair)]
+        own = {_SHOWDOWN.get(name, "") for mon, brought in battle.weathers.items() if mon in pair for name in brought}
+        last = next((name for name in reversed(seen) if name in own | ({told[1]} if told else set())), "")
+        _expect(audit, "matchup last weather", last == (told[1] if told else ""), f"{told and told[0]}, the log shows {seen}")
     # When the slower Pokemon of a pair moves first, the engine applied something (Trick Room), and none is set here.
     if speed is not None:
         _expect(audit, "matchup speed", int(speed[2]) > int(speed[3]), speed[0])

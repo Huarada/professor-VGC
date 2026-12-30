@@ -15,13 +15,14 @@ from src.adapters.chaos.chaos_adapter import ChaosAdapter
 from src.adapters.parsers.showdown_parser import ShowdownReplayParser
 from src.domain.exceptions import StrategyKnowledgeError
 from src.domain.lookups import LookupKind
-from src.domain.models import AnalysisRequest, CounterStat, SelectionPlan
+from src.domain.models import AnalysisRequest, CalcRequest, CounterStat, DamageResult, MetaContext, PokemonMetaSummary, SelectionPlan
 from src.services.damage_wording import logged_percent
+from src.services.lookup_answers import LookupAnswers
 from src.services.lookup_questions import parse_lookup
 from src.services.review_facts import reviews_this_game
 from src.services.side_labels import side_names
-from src.services.team_change import pick_options, smogon_excerpts
-from tests.conftest import FakeDex, build_evidence
+from src.services.team_change import TeamChangeAnswer, pick_options, smogon_excerpts
+from tests.conftest import FakeCalcEngine, FakeDex, build_evidence
 
 _GAMES = [case for case in load_cases() if case["group"] != "series" and "refused" not in case["situations"]]
 _QUESTION = "which pokemon the loser team should change beforehand, to increase their chances of winning in the match?"
@@ -187,3 +188,25 @@ def test_support_roles_and_the_rest_of_the_team_are_shown_and_wrong_versions_cau
     }
     for kind, text in wrong.items():
         assert any(problem.startswith(kind) for problem in audit_team_change(battle, text, tmp_path).problems), kind
+
+
+class _WeatherBall(FakeCalcEngine):
+    """Weather Ball knocks out in one hit in rain and does little without it, as the real engine says."""
+
+    def calculate(self, request: CalcRequest) -> DamageResult:
+        low = 110.0 if request.attacker.species == "Pelipper" and request.field.weather == "Rain" else 12.0
+        return super().calculate(request).model_copy(update={"min_percent": low, "max_percent": low + 5})
+
+
+def test_the_plan_and_the_replacements_count_the_weather_a_pokemon_brings() -> None:
+    log = "\n".join(["|gametype|doubles", "|player|p1|Ana|", "|player|p2|Bob|", "|start", "|switch|p1a: Pelipper|Pelipper, L50|100/100",
+                     "|-weather|RainDance|[from] ability: Drizzle|[of] p1a: Pelipper", "|switch|p2a: Incineroar|Incineroar, L50|100/100",
+                     "|turn|1", "|move|p1a: Pelipper|Weather Ball|p2a: Incineroar", "|-damage|p2a: Incineroar|50/100",
+                     "|move|p2a: Incineroar|Flare Blitz|p1a: Pelipper", "|-damage|p1a: Pelipper|60/100", "|win|Ana"])
+    state = ShowdownReplayParser().parse({"formatid": "gen9championsvgc2026regmb", "log": log})
+    change = TeamChangeAnswer(LookupAnswers(_WeatherBall(), FakeDex(), 0), lambda _: 0)
+    assert change.compare(("p1", "Pelipper"), ("p2", "Incineroar"), state, MetaContext()) == 1
+    sand = MetaContext(pokemon_stats={"Incineroar": PokemonMetaSummary(top_abilities={"sandstream": 0.9})})
+    assert change.compare(("p1", "Pelipper"), ("p2", "Incineroar"), state, sand) == 1  # the log shows rain with both on the field
+    assert "ahead of it: Pelipper" in change.counters(("p2", "Incineroar"), state, sand, [], "")
+    assert "no field effects except the weather" in change.counters(("p2", "Incineroar"), state, MetaContext(), [], "")
