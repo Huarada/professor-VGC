@@ -9202,3 +9202,37 @@ switching, Mega timing and Trick Room still get facts without a verdict. A BO3 s
 **Files touched.** `src/domain/{models,review_facts}.py`, `src/services/{direct_answers,judgement_questions,decision_review,
 explanation,ground_truth,review_answer,review_facts,team_change,turning_point}.py`, `scripts/{verdict_audit,review_audit}.py`,
 `tests/{test_direct_answers,test_review_audit}.py`.
+
+## ADR-149 — The advice is compared with Smogon's analyses, and silence is not an error
+
+Status: accepted (2026-12-29).
+
+**Context.** The figures in an answer are checked against the log, but no outside source checked the advice. Reading every
+answer by hand does not scale. Smogon publishes VGC analyses for Champions (69 Pokemon, 63% of the team slots in the 160 stored
+games). ADR-133 said there were none; that is no longer true.
+
+**Decision.**
+- `scripts/smogon_alignment.py` reads "Y threatens X" from "Checks and Weaknesses" and keeps the sentence and its conditions
+  (rain, Trick Room, Choice Scarf). It reads the one-on-ones from the answer the user sees, and never imports `src`.
+- Each one-on-one is aligned, contradicts, or "Smogon does not say". Only a stated threat is evidence.
+- The result is compared with a base rate: the same Y against analysed Pokemon that do not name it.
+- `scripts/smogon_testbench.py` runs the app on the stored games and fails when agreement with Smogon drops by more than 2
+  points against `baseline.json`, or when a contradiction marked `app_fixed` is back.
+- A contradiction is decided once in `reviews.json`: `app_wrong`, `app_fixed`, `effect`, `condition` or `misread`. The key holds
+  the sentences, so it opens again when Smogon changes its text.
+- Smogon's text is downloaded to `.cache/`, not committed.
+
+**Alternatives considered.** Two classes, aligned or not: Smogon is silent on 93% of the one-on-ones, so silence would count as
+error. A model as the judge: paid, and its reading could not be checked. A fixed target such as 90% agreement: Smogon describes
+doubles and the app computes one-on-ones, so full agreement is not expected.
+
+**Consequences.** On 120 hand-labelled mentions the reader made no false threat and missed one. First run: 9,755 one-on-ones, 542
+aligned, 160 contradict. When Smogon names Y as a threat to X (205 pairs) the app has Y winning 55% and losing 22%, against 35%
+and 35% for the same Y elsewhere. There are 51 distinct contradictions; 24 are decided and 27 are open. The decisions were made by
+reading the sentences, not by a strong player. One is an app error, not fixed here: a one-on-one ignores the weather a Pokemon
+brings with its own ability (Pelipper's Weather Ball). Only one-on-ones are compared; leads,
+turns and luck are not, because the analyses rarely cover them. If the app starts to quote these analyses, some must be kept for
+testing only, or the check is circular.
+
+**Files touched.** `scripts/{smogon_alignment,smogon_testbench}.py`, `tests/test_smogon_alignment.py`,
+`tests/fixtures/smogon_alignment/{reviews,baseline}.json`.

@@ -552,6 +552,7 @@ streamlit run src/ui/app.py
 python -m scripts.faithfulness_benchmark.replay_corpus --count 40          # public replays -> data/replays/cache
 python -m scripts.faithfulness_benchmark.run_engine_calibration --chaos local   # projections vs real damage, no LLM
 python -m scripts.faithfulness_benchmark.run_log_grounded --provider openai     # AI claims vs real damage (API calls)
+python -m scripts.smogon_testbench                                       # one-on-ones vs Smogon's analyses, no LLM (ADR-149)
 # Node engine smoke test:
 cd node_calc && npm run smoke
 ```
@@ -888,6 +889,10 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
 - **Short answers (ADR-148):** a judgement question starts with a verdict, its reasons and how far to trust it, all written by code.
   Compare a new signal with the results of stored games before using it, and state its strength in the answer. Never judge a support
   Pokemon by damage or one-on-ones. A new sentence needs its check in `scripts/verdict_audit.py` (never imports `src`).
+- **Advice against Smogon (ADR-149):** `scripts/smogon_testbench.py` compares the one-on-ones in the answers with Smogon's Champions
+  analyses. "Smogon does not say" is never an error, and the result is read against its base rate. Run it after changing
+  one-on-ones, and record each contradiction you decide in `tests/fixtures/smogon_alignment/reviews.json`. Never save a new
+  baseline to hide a drop. If the app quotes these analyses, keep some for testing only.
 - **Answer what was asked (ADR-146):** `services/question_topics.py` finds a question's topics by keyword. A plain question gets
   only `services/topic_answers.py`; a judgement gets those facts, then a review whose catalog `narrowed_catalog` has cut to the
   turn, topic, move or Pokemon named. Never fill an empty one with other facts: it says the app gives no verdict. A question
