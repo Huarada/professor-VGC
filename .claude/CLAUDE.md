@@ -893,6 +893,8 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   analyses. "Smogon does not say" is never an error, and the result is read against its base rate. Run it after changing
   one-on-ones, and record each contradiction you decide in `tests/fixtures/smogon_alignment/reviews.json`. Never save a new
   baseline to hide a drop. If the app quotes these analyses, keep some for testing only.
+- **Weather in a one-on-one (ADR-150):** it comes from the two Pokemon's own abilities. When they bring different ones, the log
+  settles it (the last move with both on the field), or there is none. The answer always says which weather it used.
 - **Answer what was asked (ADR-146):** `services/question_topics.py` finds a question's topics by keyword. A plain question gets
   only `services/topic_answers.py`; a judgement gets those facts, then a review whose catalog `narrowed_catalog` has cut to the
   turn, topic, move or Pokemon named. Never fill an empty one with other facts: it says the app gives no verdict. A question

@@ -8,13 +8,14 @@ engine or the usage data. When those cannot settle the question, the answer says
 from __future__ import annotations
 
 import math
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from typing import Literal
 
 from src.domain.exceptions import CalcEngineError
 from src.domain.interfaces import CalcEngineAdapter, DexCatalog
 from src.domain.lookups import Lookup, LookupKind
 from src.domain.models import (
+    CalcField,
     CalcRequest,
     DamageResult,
     GameState,
@@ -43,6 +44,8 @@ _EXTRA_LIFE_ABILITIES = frozenset({"sturdy", "disguise", "multiscale", "shadowsh
 _ON_ENTRY = frozenset(map(to_id, (
     "Intimidate", "Trace", "Imposter", "Costar", "Slow Start", "Drizzle", "Drought", "Sand Stream", "Snow Warning",
     "Electric Surge", "Grassy Surge", "Misty Surge", "Psychic Surge", "Orichalcum Pulse", "Hadron Engine")))
+_WEATHER = {"drizzle": ("Rain", "Drizzle"), "drought": ("Sun", "Drought"), "orichalcumpulse": ("Sun", "Orichalcum Pulse"),
+            "sandstream": ("Sand", "Sand Stream"), "snowwarning": ("Snow", "Snow Warning")}
 _PRIORITY_ABILITIES = frozenset(map(to_id, ("Gale Wings", "Triage", "Prankster")))
 _WEAKER_AFTER_USE = frozenset(map(to_id, (
     "Knock Off", "Draco Meteor", "Overheat", "Leaf Storm", "Fleur Cannon", "Make It Rain", "Psycho Boost", "Superpower", "Hyper Beam",
@@ -55,6 +58,22 @@ _REPEATS = ("Each hit count assumes that every hit lands and does the same damag
 
 def _used_up(item: str) -> bool:
     return item.endswith((" Berry", " Herb", " Seed", " Gem")) or item in ("Air Balloon", "Eject Button", "Red Card", "Focus Band")
+
+
+def weather_together(game_state: GameState, first: Combatant, second: Combatant) -> tuple[str, ...]:
+    """The weather at each move used while both were on the field, the last one first."""
+    states = [event.state for event in reversed(game_state.outcome.events if game_state.outcome else []) if event.state]
+    return tuple(state.weather for state in states if all(who[1] in state.active.get(who[0], []) for who in (first, second)))
+
+
+def _own_weather(first: PokemonSet, second: PokemonSet, together: Sequence[str] = ()) -> tuple[str, str]:
+    """(weather, ability) that the two bring. When they differ, ``together`` settles it, or there is none (ADR-150)."""
+    abilities = {to_id(mon.ability) for mon in (first, second)}
+    brought = dict(sorted((_WEATHER[ability] for ability in abilities & _WEATHER.keys()), reverse=True))
+    if not brought or abilities & {"cloudnine", "airlock"}:
+        return "", ""
+    weather = next(iter(brought)) if len(brought) == 1 else next((name for name in together if name in brought), "")
+    return weather, brought.get(weather, "")
 
 
 def _range(result: DamageResult) -> str:
@@ -74,13 +93,16 @@ class LookupAnswers:
     def calc_gen(self, format_id: str) -> int:
         return self._gen(format_id)
 
-    def best_move(self, attacker: PokemonSet, defender: PokemonSet, meta: MetaContext, gen: int) -> tuple[str, DamageResult] | None:
+    def best_move(
+        self, attacker: PokemonSet, defender: PokemonSet, meta: MetaContext, gen: int, together: Sequence[str] = (),
+    ) -> tuple[str, DamageResult] | None:
         """The reliable move with the highest minimum damage (see ``_best_move``), for other code-written answers."""
-        return self._best_move(attacker, defender, meta, gen)
+        return self._best_move(attacker, defender, meta, gen, _own_weather(attacker, defender, together)[0])
 
-    def moves_first(self, first: PokemonSet, second: PokemonSet, gen: int) -> str:
+    def moves_first(self, first: PokemonSet, second: PokemonSet, gen: int, together: Sequence[str] = ()) -> str:
         """The species that moves first with same-priority moves; "" when the engine cannot say or they tie."""
-        found = self._faster(("1", first.species), ("2", second.species), {("1", first.species): first, ("2", second.species): second}, gen)
+        found = self._faster(("1", first.species), ("2", second.species), {("1", first.species): first, ("2", second.species): second}, gen,
+                             _own_weather(first, second, together)[0])
         return found[0][1] if found else ""
 
     @staticmethod
@@ -231,10 +253,11 @@ class LookupAnswers:
         full = {who: evaluator.enrich_set(sets.get(who) or PokemonSet(species=who[1]), meta) for who in (first, second)}
         one, two = self._label(first, names), self._label(second, names)
         parts = [f"### {one} against {two}, one on one"]
+        weather, ability = _own_weather(full[first], full[second], weather_together(game_state, first, second))
         best: dict[Combatant, DamageResult | None] = {}
         lines = []
         for attacker, defender in ((first, second), (second, first)):
-            found = self._best_move(full[attacker], full[defender], meta, gen)
+            found = self._best_move(full[attacker], full[defender], meta, gen, weather)
             best[attacker] = found[1] if found else None
             label = f"**{self._label(attacker, names)} into {self._label(defender, names)}:**"
             if found is None:
@@ -244,15 +267,21 @@ class LookupAnswers:
             lines.append(f"- {label} {self._move_name(gen, result.move)} ({origin}) does {_range(result)}. "
                          f"{self._hits(result)} Calculation: {result.description}")
         parts.append("\n".join(lines))
-        faster = self._faster(first, second, full, gen)
+        faster = self._faster(first, second, full, gen, weather)
         if faster is None:
             parts.append("**Speed:** the engine could not say which one moves first, or they tie.")
         else:
             who, high, low = faster
             parts.append(f"**Speed:** {self._label(who, names)} moves first with moves of the same priority ({high} against {low}).")
-        parts.append("**Result:** " + self._verdict(first, second, full, best, faster, meta, names))
+        parts.append("**Result:** " + self._verdict(first, second, full, best, faster, meta, names, weather))
+        kinds = {_WEATHER[to_id(mon.ability)][0] for mon in full.values() if to_id(mon.ability) in _WEATHER}
+        field = (f", in {weather.lower()} from {ability} that is assumed to stay"
+                 + (" (each one brings a different weather, and this is the one that was up at the last move with both on the field)"
+                    if len(kinds) > 1 else "") + ", with no terrain" if weather else
+                 " with no weather" + (" (each one brings a different one, and neither was up at a move with both on the field)"
+                                       if len(kinds) > 1 else "") + ", terrain")
         parts.append(
-            "*Both start at full HP with no weather, terrain, screens or other field effects. These are the strongest reliable "
+            f"*Both start at full HP{field}, screens or other field effects. These are the strongest reliable "
             "moves that each one showed in this game, or that are among its most common moves and on at least 20% of its sets. "
             "They leave out priority and delayed moves, moves the engine cannot calculate here, and moves that need a condition, "
             "lock the user in, have low accuracy or get weaker after use. Other moves could do more damage. Each one uses the "
@@ -261,7 +290,7 @@ class LookupAnswers:
         return "\n\n".join(parts)
 
     def _best_move(
-        self, attacker: PokemonSet, defender: PokemonSet, meta: MetaContext, gen: int,
+        self, attacker: PokemonSet, defender: PokemonSet, meta: MetaContext, gen: int, weather: str,
     ) -> tuple[str, DamageResult] | None:
         """The reliable move with the highest minimum damage, and why it is a candidate."""
         found: list[tuple[str, DamageResult]] = []
@@ -271,7 +300,8 @@ class LookupAnswers:
             try:
                 if self._calc.move_info(gen, move).is_damaging:
                     found.append((origin, self._calc.calculate(CalcRequest(
-                        gen=gen, attacker=attacker, defender=defender, move=self._move_name(gen, move), spread_hit=False))))
+                        gen=gen, attacker=attacker, defender=defender, move=self._move_name(gen, move), spread_hit=False,
+                        field=CalcField(weather=weather)))))
             except CalcEngineError:
                 continue
         useful = [entry for entry in found if entry[1].max_percent > 0]
@@ -308,10 +338,12 @@ class LookupAnswers:
         return f"It needs {fewest} to {most} hits."
 
     def _faster(
-        self, first: Combatant, second: Combatant, full: dict[Combatant, PokemonSet], gen: int,
+        self, first: Combatant, second: Combatant, full: dict[Combatant, PokemonSet], gen: int, weather: str,
     ) -> tuple[Combatant, int, int] | None:
         try:
-            speed = self._calc.compare_speed(CalcRequest(gen=gen, attacker=full[first], defender=full[second], move="Tackle"))
+            speed = self._calc.compare_speed(CalcRequest(
+                gen=gen, attacker=full[first], defender=full[second], move="Tackle",
+                field=CalcField(weather=weather)))
         except CalcEngineError:
             return None
         if speed.attacker_first is None or speed.is_tie:
@@ -320,19 +352,20 @@ class LookupAnswers:
 
     def _verdict(
         self, first: Combatant, second: Combatant, full: dict[Combatant, PokemonSet], best: dict[Combatant, DamageResult | None],
-        faster: tuple[Combatant, int, int] | None, meta: MetaContext, names: dict[str, str],
+        faster: tuple[Combatant, int, int] | None, meta: MetaContext, names: dict[str, str], weather: str,
     ) -> str:
         """A winner only when the faster one surely knocks out the other before it acts.
 
         Longer exchanges are never called: stat drops, priority, healing and other effects change later hits."""
         unsettled = "These numbers do not settle who would win."
+        applied = _WEATHER.keys() if weather else frozenset[str]()
         for who, other in ((first, second), (second, first)):
             acts_first = faster is not None and faster[0] == who
             needs, allowed = self._hit_count(best[who])[1], self._hit_count(best[other])[0]
             if needs == 1 and acts_first:
                 item, ability = to_id(full[other].item), to_id(full[other].ability)
                 if (item in _EXTRA_LIFE_ITEMS or item.endswith("berry") or ability in _EXTRA_LIFE_ABILITIES | _PRIORITY_ABILITIES
-                        or any(to_id(mon.ability) in _ON_ENTRY for mon in full.values())
+                        or any(to_id(mon.ability) in _ON_ENTRY - applied for mon in full.values())
                         or any(to_id(move) in PRIORITY_MOVES for move in self._candidates(full[other], meta))):
                     return (f"{self._label(who, names)} moves first, and every damage roll is a knockout, but an item, ability or "
                             f"priority move here can change that. {unsettled}")

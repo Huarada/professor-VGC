@@ -63,6 +63,7 @@ class _Engine(FakeCalcEngine):
                             description=f"{request.move} vs. {request.defender.item or ''}")
 
     def compare_speed(self, request: CalcRequest) -> SpeedComparison:
+        self.requests.append(request)
         first = request.attacker.species == self.first or request.attacker.item == "Choice Scarf"
         return SpeedComparison(faster="", slower="", faster_speed=120, slower_speed=60, attacker_first=first)
 
@@ -225,6 +226,54 @@ def test_anything_that_can_stop_the_knockout_means_no_winner(stats: PokemonMetaS
     assert "wins" not in answer and "can change that. These numbers do not settle" in answer
 
 
+def _abilities(garchomp: str, pelipper: str) -> MetaContext:
+    return MetaContext(pokemon_stats={"Garchomp": PokemonMetaSummary(top_abilities={garchomp: 0.9}),
+                                      "Pelipper": PokemonMetaSummary(top_abilities={pelipper: 0.9})})
+
+
+@pytest.mark.parametrize("garchomp, pelipper, weather", [
+    ("roughskin", "drizzle", "Rain"), ("drought", "keeneye", "Sun"), ("sandstream", "keeneye", "Sand"), ("roughskin", "snowwarning", "Snow"),
+    ("drizzle", "drizzle", "Rain"), ("roughskin", "keeneye", ""),
+    ("drought", "drizzle", ""),  # the log shows neither weather while both were on the field
+    ("cloudnine", "drizzle", ""), ("roughskin", "sandspit", "")])
+def test_a_one_on_one_has_the_weather_its_own_pokemon_bring(garchomp: str, pelipper: str, weather: str) -> None:
+    """Without it, Pelipper's Weather Ball was a 50 BP Normal move and it "lost" to Incineroar (ADR-150)."""
+    engine = _Engine(_HITS)
+    _matchup(engine, _abilities(garchomp, pelipper), *_HYDRO)
+    assert {request.attacker.species for request in engine.requests} == {"Garchomp", "Pelipper"}
+    assert {request.field.weather for request in engine.requests} == {weather}  # both damages and the speed
+
+
+def test_the_answer_says_which_weather_it_used() -> None:
+    assert "at full HP, in rain from Drizzle that is assumed to stay, with no terrain" in _matchup(_Engine(_HITS), _abilities("roughskin", "drizzle"))
+    assert "at full HP with no weather, terrain" in _matchup(_Engine(_HITS), _abilities("roughskin", "keeneye"))
+    assert "at full HP with no weather (each one brings a different one, and neither was up at a move with both on the field), terrain" in _matchup(_Engine(_HITS), _abilities("drought", "drizzle"))
+
+
+_SUN, _RAIN = "|-weather|SunnyDay|[from] ability: Drought|[of] p1a: Garchomp", "|-weather|RainDance|[from] ability: Drizzle|[of] p2a: Pelipper"
+_ENDED = "|-weather|none"
+_LEAVES = "|switch|p1a: Ditto|Ditto, L50|100/100"
+
+
+@pytest.mark.parametrize("turns, weather", [
+    ([_SUN, *_HYDRO, _RAIN, *_HYDRO], "Rain"), ([_RAIN, *_HYDRO, _SUN, *_HYDRO], "Sun"),
+    ([_SUN, *_HYDRO, _ENDED, *_HYDRO], "Sun"),  # it ended, and nothing replaced it
+    ([_SUN, *_HYDRO, "|-weather|Sandstorm", *_HYDRO], "Sun"),  # weather that neither of the two brings
+    ([_SUN, *_HYDRO, _LEAVES, _RAIN, "|move|p2a: Pelipper|Hydro Pump|p1a: Ditto"], "Sun")])  # rain came after they were apart
+def test_two_different_weathers_are_settled_by_the_last_one_the_log_shows(turns: list[str], weather: str) -> None:
+    engine = _Engine(_HITS)
+    answer = _matchup(engine, _abilities("drought", "drizzle"), *turns)
+    assert {request.field.weather for request in engine.requests} == {weather}
+    ability = {"Rain": "Drizzle", "Sun": "Drought"}[weather]
+    assert (f"in {weather.lower()} from {ability} that is assumed to stay (each one brings a different weather, and this is the one "
+            "that was up at the last move with both on the field), with no terrain") in answer
+
+
+def test_a_weather_that_was_calculated_does_not_leave_the_winner_open() -> None:
+    assert _WINS in _matchup(_Engine(_ONE_HIT), _abilities("roughskin", "drizzle"), *_HYDRO)
+    assert "wins" not in _matchup(_Engine(_ONE_HIT), _abilities("drought", "drizzle"), *_HYDRO)
+
+
 def test_no_move_to_compare_does_not_mean_no_damage() -> None:
     answer = _matchup(_Engine(_HITS))  # Pelipper only showed Hurricane, which is below 80% accuracy
     assert "That does not mean it cannot do damage" in answer
@@ -351,3 +400,15 @@ def test_the_lookup_audit_can_fail(tmp_path: Path) -> None:
         wrong_matchup = audit_lookup(matchup, battle, good.replace(old, new), tmp_path)
         assert wrong_matchup.problems or wrong_matchup.unread, new
     assert audit_lookup(matchup, battle, "Garchomp wins.", tmp_path).unread
+    rain = _matchup(_Engine(_HITS), _abilities("roughskin", "drizzle"), *_HYDRO).replace("Hydro Pump vs. ", "Hydro Pump vs. Garchomp in Rain")
+    assert audit_lookup(matchup, battle, rain, tmp_path).problems == []
+    for wrong in ("in sun from Drizzle", "in sun from Drought"):
+        assert audit_lookup(matchup, battle, rain.replace("in rain from Drizzle", wrong), tmp_path).problems, wrong
+    log = _log(*_EARTHQUAKE, *_HIT_BY, _SUN, *_HYDRO, _RAIN, *_HYDRO)
+    last = _matchup(_Engine(_HITS), _abilities("drought", "drizzle"), _SUN, *_HYDRO, _RAIN, *_HYDRO)
+    assert audit_lookup(matchup, read_battle(log), last, tmp_path).problems == []
+    assert audit_lookup(matchup, read_battle(log), last.replace("in rain from Drizzle", "in sun from Drought"), tmp_path).problems
+    unmet = _matchup(_Engine(_HITS), _abilities("drought", "drizzle"))
+    assert audit_lookup(matchup, battle, unmet, tmp_path).problems == []
+    assert audit_lookup(matchup, read_battle(log), unmet, tmp_path).problems
+    assert audit_lookup(matchup, battle, good.replace("Hydro Pump vs. ", "Hydro Pump vs. Garchomp in Rain"), tmp_path).problems

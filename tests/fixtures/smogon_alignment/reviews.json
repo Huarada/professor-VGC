@@ -1,5 +1,5 @@
 [
- {"winner": "Incineroar", "loser": "Pelipper", "sentences": "87d27068d80d", "decision": "app_wrong", "note": "Pelipper brings rain with Drizzle, but the one-on-one computes Weather Ball as a 50 BP Normal move."},
+ {"winner": "Incineroar", "loser": "Pelipper", "sentences": "87d27068d80d", "decision": "app_fixed", "note": "The one-on-one ignored the rain Pelipper brings with Drizzle, so Weather Ball was a 50 BP Normal move (ADR-150)."},
  {"winner": "Basculegion", "loser": "Garchomp", "sentences": "d491e2a36aab", "decision": "condition", "note": "Garchomp outspeeds only with Choice Scarf."},
  {"winner": "Excadrill", "loser": "Farigiraf", "sentences": "88aa16bd5173", "decision": "condition", "note": "Under Trick Room."},
  {"winner": "Garchomp", "loser": "Farigiraf", "sentences": "88837c6b3e38", "decision": "condition", "note": "Under Trick Room."},
@@ -22,5 +22,6 @@
  {"winner": "Garchomp", "loser": "Scovillain", "sentences": "598269ff4f1c", "decision": "effect", "note": "Redirection and burn."},
  {"winner": "Corviknight", "loser": "Sneasler", "sentences": "86cab92396e1", "decision": "effect", "note": "Two attackers on one target."},
  {"winner": "Sneasler", "loser": "Charizard", "sentences": "31c9d41301f7", "decision": "effect", "note": "Only once Toxapex has trapped Sneasler."},
- {"winner": "Incineroar", "loser": "Raichu", "sentences": "65d46cdb35dd", "decision": "effect", "note": "Fake Out comes first."}
+ {"winner": "Incineroar", "loser": "Raichu", "sentences": "65d46cdb35dd", "decision": "effect", "note": "Fake Out comes first."},
+ {"winner": "Froslass", "loser": "Basculegion", "sentences": "4d4d98143507", "decision": "condition", "note": "Basculegion needs Tailwind or Trick Room to act first."}
 ]
