@@ -79,12 +79,13 @@ class ChaosAdapter:
             return None
         return nature, values
 
-    def _convert_ev_divider(self, spread_str: str) -> str:
+    def _spread_text(self, spread_str: str) -> str:
+        """Champions stat points (0-32), as players write them; only the engine's input is in the EV scale (ADR-041)."""
         parsed = self._parse_spread(spread_str)
         if parsed is None:
             return spread_str
         nature, values = parsed
-        body = " / ".join(f"{v} {label}" for v, label in zip(values, _STAT_LABELS))
+        body = " / ".join(f"{v // _EV_MULTIPLIER} {label}" for v, label in zip(values, _STAT_LABELS))
         return f"{nature} ({body})"
 
     def _structured_top_spread(
@@ -136,7 +137,7 @@ class ChaosAdapter:
             top_abilities=self._top_items(abilities, count, self._category_weight(abilities)),
             top_items=self._top_items(items, count, self._category_weight(items)),
             top_moves={k: round(float(v) / move_weight, 3) for k, v in moves if k},
-            top_spreads=[self._convert_ev_divider(sp) for sp, _ in spreads],
+            top_spreads=[self._spread_text(sp) for sp, _ in spreads],
             top_spread_nature=top_spread_nature,
             top_spread_evs=top_spread_evs,
             threats_winrate={n: round(float(p.get("p", 0.0)), 2) for n, p in counters},

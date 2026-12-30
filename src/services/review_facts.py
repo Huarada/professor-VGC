@@ -35,6 +35,7 @@ _SPEED_REASONS = {
     "Trick Room": "The log shows the turns it was up. Under Trick Room, slower Pokemon move first within the same priority.",
 }
 _ROOM_ENDED = "Using Trick Room while it is up ends it, so the usual speed order came back."
+WORTH_SAVING = 25.0  # below this HP, avoiding one knockout gains a turn and rarely the Pokemon (ADR-148)
 _SURE_KO = "guaranteed OHKO"  # exactly: "... after sandstorm damage" needs more than the hit
 
 # Moves that need a condition the log does not prove (first turn out, the target's choice, a charge turn...).
@@ -66,10 +67,10 @@ _HITS_PARTNER = frozenset(map(to_id, (
     "Boomburst", "Brutal Swing", "Bulldoze", "Discharge", "Earthquake", "Lava Plume", "Magnitude", "Mind Blown",
     "Parabolic Charge", "Petal Blizzard", "Searing Shot", "Sludge Wave", "Surf", "Synchronoise")))
 _REDIRECTION = frozenset(map(to_id, ("Follow Me", "Rage Powder", "Spotlight")))
-_SIDE_GUARDS = frozenset(map(to_id, ("Wide Guard", "Quick Guard", "Mat Block", "Crafty Shield")))
-_STALLING = _SIDE_GUARDS | frozenset(map(to_id, (
+SIDE_GUARDS = frozenset(map(to_id, ("Wide Guard", "Quick Guard", "Mat Block", "Crafty Shield")))
+STALLING = SIDE_GUARDS | frozenset(map(to_id, (
     "Protect", "Detect", "Endure", "Spiky Shield", "Baneful Bunker", "King's Shield", "Silk Trap", "Burning Bulwark", "Obstruct")))
-_BYPASS_PROTECT = frozenset(map(to_id, ("Feint", "Phantom Force", "Shadow Force", "Hyperspace Hole", "Hyperspace Fury")))
+BYPASS_PROTECT = frozenset(map(to_id, ("Feint", "Phantom Force", "Shadow Force", "Hyperspace Hole", "Hyperspace Fury")))
 _TRAPPING_MOVES = frozenset(map(to_id, (
     "Mean Look", "Block", "Spider Web", "Fairy Lock", "Whirlpool", "Infestation", "Fire Spin", "Sand Tomb", "Magma Storm",
     "Bind", "Wrap", "Clamp", "Snap Trap", "Thunder Cage", "Jaw Lock", "Anchor Shot", "Spirit Shackle", "Octolock",
@@ -83,28 +84,67 @@ _BEYOND_GAME = re.compile(
     r"\bwhat if\b|\bhypothetical|\be se\b|\b(?:items?|nature|evs?|ivs?|spreads?|movesets?|teammates?|usage|meta|metagame|"
     r"tiers?|builds?|natureza|equipe)\b|\bsets?\b(?!\s+up)|\b(?:team (?:building|changes?)|improve (?:my|the|this) team)\b"
     r"|^\s*(?:does|do|can|will|would)\b.*\b(?:beat|survive|live|outspeed|outspeeds|[1-4o]hko|ko)\b", re.I)
+# Present-tense and "would" questions about the rules, a pair of Pokemon or future games (ADR-143).
+_GENERAL = re.compile(
+    r"^\s*how (?:much|many)\b.*\b(?:does|would|could|can|will)\b.*\b(?:do|deal|take)\b"
+    r"|^\s*(?:is|are|who is|which (?:one )?is)\b.*\b(?:faster|slower)\b|^\s*what (?:does|do)\b.*\b(?:do|mean)\W*$|\bgood partners?\b"
+    r"|^\s*(?:is|are)\b.*\b(?:good|bad|viable|worth|strong|weak|legal|banned)\b"
+    r"|^\s*how (?:to|(?:do|can|should|would) (?:i|you|we|my team)(?! have\b))\b.*\b(?:beat|counter|handle|stop|play (?:against|around)|deal with)\b"
+    r"|^\s*should\b(?!.*\bhave\b).*\b(?:run|use|hold|carry)\b"
+    r"|^\s*(?:how|when) (?:do|does|should|can|to)\b(?!.*\b(?:improve|better|avoid|this|that|differently|win|lose)\b)(?!.*\bhave\b)"
+    r"|^\s*(?:do|does|can|will)\b.*\b(?:work|affect|activate|trigger|stack|bypass|ignore|block)\b"
+    r"|^\s*how (?:do|does)\b.*\bwork\W*$|^\s*how common\b|\bin (?:this|the) (?:format|regulation)\b"
+    r"|^\s*what(?:['’]s| is| are) (?!(?:my|the|your|their|this|that|wrong|going|happening|good|best)\b)[\w'-]+(?: [\w'-]+)?\W*$"
+    r"|^\s*explain (?!(?:the|this|that|my|why|how|what|turn|it|me|more|to|your|their|our|in|a|an)\b)[\w'-]+(?: [\w'-]+)?\W*$"
+    r"|\b(?:rate|fix|check|analy[sz]e) (?:my|this|the) team\W*$|\bteam weak (?:to|against)\b", re.I)
+# Naming a moment of the battle keeps any of those a review: "Is Protect good on turn 3?" asks about the play.
+_IN_GAME = re.compile(r"\bturn \d|\b(?:this|that|the|my|last) (?:game|match|battle|turn|play|lead|leads)\b|\bhere\b", re.I)
 # Changing the team itself is team building, not a review of the plays (ADR-132); code answers it (ADR-133).
 _TEAM_CHANGE = re.compile(
     r"\b(?:replace|swap(?:ped)? out|substitut\w*|beforehand|before the (?:game|match)|trocar no time|mudar o time)\b"
-    r"|\b(?:which|what) pok[eé]mon\b.{0,60}\b(?:change|replace|swap|bring)\b|\bbring\b.{0,40}\binstead\b", re.I)
+    r"|\b(?:which|what) pok[eé]mon\b.{0,60}\b(?:change|replace|swap|bring)\b|\bbring\b.{0,40}\binstead\b|\bchange\b.{0,20}\b(?:in|on|about|to) (?:my|the|this|their) team\b"
+    r"|\b(?:drop|cut|remove|take off|bench)\b.{0,30}\bteam\b|\bweakest (?:link|member)\b|\bteam member\b.*\b(?:weakest|worst)\b|\breplacements?\b|\bfits? better\b.*\bteam\b|\bbetter fit\b", re.I)
+# Planning a later game or getting better in general, although the words "play" and "should" also name a review (ADR-146).
+_LATER = re.compile(
+    r"\bmatchup\b.*\bnext time\b|\bnext time\b.*\bmatchup\b|\bget better at\b|\bpractice\b|\bpairs? (?:up )?(?:well |best )?with\b|\bgo(?:es)? (?:well|best) with\b|\b(?:good|best|strong) (?:[\w-]+ ){0,2}teams?\b(?!.*\bgame\b)|\bwhat (?:are|is) (?:my|the|their) win conditions?\b"
+    r"|\bhow (?:do|should|can|would|to) (?:(?:i|you|we) )?play (?:against|around|into)\b", re.I)
+# A present-tense question is about the recorded game only when a word ties it to that game; else every rules question
+# the patterns above do not know would get a review (ADR-147).
+_PRESENT = re.compile(r"^\W*(?:(?:so|and|ok|but)[, ]+)?(?:what|which|who|how|why|when|where|is|are|does|do|can|should)(?:['’]s|\b)", re.I)
+_TIED_TO_GAME = re.compile(
+    r"\b(?:i|my|me|mine|we|our|us|he|she|his|her|they|their|them|opponent\w*|enem\w+|rival\w*|(?:both|each|either|which) players?|(?:did|was|were|had|have|has)(?:n['’]t)?|been|happened|won|lost|went|"
+    r"(?<!a )(?<!vgc )(?<!every )(?<!each )(?:game|match|battle)|replay|turns?|here|this|that|mistakes?|misplays?|decisive|turning point|moments?|(?:best|worst|better|key) plays?)\b"
+    r"|^\W*(?:who|what|which pok[eé]mon)(?: mega)? (?:\w+ed|got|made|took|gave|hit|led|set|used)\b|\bthe (?:leads?|score|result|winner|loser|outcome|weather|terrain|luck|knockouts?|kos?|back|bench|mvp|plays?|summary)\b", re.I)
+_WAS_BROUGHT = re.compile(r"\bdid\b(?!.*\binstead\b).*\bbring\b", re.I)
 _BOTH_PLAYERS = re.compile(r"\bboth\b|\beach player\b|\bambos\b|\bcada jogador", re.I)
-_ASKS_LEADS = re.compile(r"\bleads?\b|\bleading\b|\babertura", re.I)
+_ASKS_LEADS = re.compile(r"\bleads?\b|\bleading\b|\bled\b|\babertura", re.I)
 
 
 def reviews_this_game(question: str) -> bool:
-    """False only for a question clearly about something else: a hypothetical, a matchup, sets or the metagame."""
-    return bool(asks_turning_point(question) or _REVIEWS_GAME.search(question)
-                or not (_BEYOND_GAME.search(question) or asks_team_change(question)))
+    """False only for a question clearly about something else: a hypothetical, a matchup, sets, the rules or the metagame."""
+    if _LATER.search(question) and not re.search(r"\bturn \d|\bcoach|\bthis game\b", question, re.I):
+        return False
+    if asks_turning_point(question) or _REVIEWS_GAME.search(question):
+        return True
+    general = _GENERAL.search(question) and not _IN_GAME.search(question)
+    if len(question.split()) > 2 and _PRESENT.search(question) and not _TIED_TO_GAME.search(question):
+        return False
+    return not (general or _BEYOND_GAME.search(question) or asks_team_change(question))
 
 
 def asks_team_change(question: str) -> bool:
     """A question about which Pokemon to put on the team instead (ADR-133)."""
-    return bool(_TEAM_CHANGE.search(question))
+    return bool(_TEAM_CHANGE.search(question)) and not _WAS_BROUGHT.search(question)
 
 
 def has_recorded_battle(game_state: GameState) -> bool:
     """False for a team without a log: there is no game to review."""
     return game_state.outcome is not None and bool(game_state.outcome.events) and len(game_state.sides) == 2
+
+
+def game_result(game_state: GameState) -> str:
+    """Who won, how it ended, the Pokemon each side lost and the number of turns, for a recorded battle."""
+    return _Game(game_state).result()
 
 
 def build_review_catalog(
@@ -146,6 +186,11 @@ def build_review_catalog(
         lead_note=game.lead_note(any(fact.text.startswith("Lead option") for fact in numbered))
         if _ASKS_LEADS.search(question) else "",
     )
+
+
+def advised_players(question: str, game_state: GameState) -> tuple[str, ...]:
+    """The players a recorded battle's review advises for this question."""
+    return _advised_players(question, _Game(game_state))
 
 
 def _first_of_each(changes: Sequence[tuple[int, ReviewFact]]) -> list[tuple[int, ReviewFact]]:
@@ -206,7 +251,8 @@ class _Game:
         return f"{ending} At the end, {self._losses()} Pokemon. The game lasted {self.outcome.turns} turns."
 
     def turning_point(self, point: TurningPoint) -> str:
-        return (f"**Turn {point.turn}.** {point.summary} This compares the HP and Pokemon left on each side. "
+        last = " The game was still open going into its last turn." if point.turn == self.outcome.turns else ""
+        return (f"**Turn {point.turn}.** {point.summary}{last} This compares the HP and Pokemon left on each side. "
                 "It does not prove why the game was won.")
 
     def play(self, event: BattleEvent, check: TurnCheck) -> tuple[float, ReviewFact] | None:
@@ -222,11 +268,20 @@ class _Game:
         if kos:  # what the fact does not already say: how sure the knockout was, and what it changed (ADR-132)
             named = len(kos) > 1
             reason = " ".join(filter(None, [*(self._ko_roll(damage, named) for damage in kos),
+                                            *(self._critical(damage, event) for damage in kos),
                                             self._position(event.turn, event.actor_player)]))
         else:
             main = max(against, key=lambda damage: damage.actual_damage_percent or 0.0)
-            reason = self._hit_roll(main) or f"One action took {biggest:g}% of an opponent's HP."
+            reason = " ".join(filter(None, [self._hit_roll(main) or f"One action took {biggest:g}% of an opponent's HP.",
+                                            self._critical(main, event)]))
         return 1000.0 * len(kos) + biggest, self._fact("key_plays", event.actor_player, event.turn, text, reason)
+
+    def _critical(self, damage: TurnDamageCheck, event: BattleEvent) -> str:
+        """The engine projects a normal hit, so a critical one explains damage above its range (ADR-147)."""
+        needless = damage.actual_result.startswith("fainted") and damage.projected_min_percent >= (damage.target_hp_before_percent or 100.0)
+        if f"{damage.target_player}:{damage.target}" not in event.critical_targets or not damage.projected_max_percent or needless:
+            return ""
+        return f"The hit on {self._label(damage.target_player, damage.target)} was critical, which the projection leaves out."
 
     @staticmethod
     def _ko_roll(damage: TurnDamageCheck, named: bool) -> str:
@@ -401,7 +456,7 @@ class _Game:
         has_partner = event.state is None or len(event.state.active.get(event.actor_player, [])) > 1
         turn_moves = {to_id(e.move) for e in self.outcome.events
                       if e.turn == event.turn and e.kind == "move" and e.actor_player != event.actor_player}
-        if turn_moves & (_REDIRECTION | _SIDE_GUARDS):
+        if turn_moves & (_REDIRECTION | SIDE_GUARDS):
             return None
         used = {(to_id(event.move), damage.target_player, damage.target) for damage in rivals}
         item = to_id(event.state.mon(event.actor_player, event.actor).item) if event.state else ""
@@ -429,7 +484,9 @@ class _Game:
         left = f" The target had {hp:g}% HP." if hp is not None else ""
         reason = (f"The engine projected {option.min_percent:g}-{option.max_percent:g}% damage.{left} With the set it assumed, "
                   "every damage roll was a knockout if the move hit. The move used knocked out no opponent.")
-        effect = f"It would have knocked out {self._label(option.target_player, option.target)} this turn, if the move hit."
+        item = event.state.mon(option.target_player, option.target).item if event.state else ""
+        saved = " and it held no Focus Sash" if hp == 100.0 and not item else ""  # the log had not shown its item (ADR-148)
+        effect = f"It would have knocked out {self._label(option.target_player, option.target)} this turn, if the move hit{saved}."
         return self._fact("changes", event.actor_player, event.turn, text, reason, effect)
 
     def _option(
@@ -439,6 +496,8 @@ class _Game:
         if option.kind == DecisionKind.SPEED_CONTROL:
             if event.turn == self.outcome.turns or (event.turn, *self._key(event.actor_player, event.actor)) in self._fainted or self._restricted(index, event):
                 return None
+            if to_id(option.move) in _INACCURATE:
+                return None  # Zap Cannon hits half the time: no plan for speed control
             rival = next(player for player in self.names if player != event.actor_player)
             return 1, self._fact("changes", event.actor_player, event.turn,
                                  f"Speed control option for {actor}: {option.summary}",
@@ -450,13 +509,15 @@ class _Game:
         killer = self._knocked_out_by(index, event)
         if option.kind == DecisionKind.SWITCH and event.turn == 1 and self._both_leads_on_field(event, check):
             return 3 if killer else 2, self._lead_option(event, option)
-        if killer is None:
+        if killer is None or (check.actor_hp_percent or 100.0) <= WORTH_SAVING:
             return None
         lost = f"{self._label(killer.actor_player, killer.actor)} knocked it out with {killer.move} later that turn."
         if option.kind == DecisionKind.PROTECT:
+            if self._last_standing(event):
+                return None  # with no partner and no bench, a block only delays the end (ADR-148)
             # the block must answer the very hit that knocked it out, and not follow another Protect
             if (killer.actor != option.against or f"'s {killer.move} (" not in option.summary
-                    or to_id(killer.move) in _BYPASS_PROTECT or self._restricted(index, event)
+                    or to_id(killer.move) in BYPASS_PROTECT or self._restricted(index, event)
                     or self._just_protected(index, event)):
                 return None
         return 3, self._fact("changes", event.actor_player, event.turn,
@@ -474,10 +535,14 @@ class _Game:
                 return later
         return None
 
+    def _last_standing(self, event: BattleEvent) -> bool:
+        brought = next(side.brought() for side in self.state.sides if side.player == event.actor_player)
+        return len(brought) - sum(ko.player == event.actor_player and ko.turn < event.turn for ko in self.outcome.kos) <= 1
+
     def _just_protected(self, index: int, event: BattleEvent) -> bool:
         me = self._key(event.actor_player, event.actor)
         return any(e.kind == "move" and e.turn == event.turn - 1 and self._key(e.actor_player, e.actor) == me
-                   and to_id(e.move) in _STALLING for e in self.outcome.events[:index])
+                   and to_id(e.move) in STALLING for e in self.outcome.events[:index])
 
     def _may_be_trapped(self, index: int, event: BattleEvent) -> bool:
         if event.state is None or any(e.kind == "move" and to_id(e.move) in _TRAPPING_MOVES
@@ -512,8 +577,8 @@ class _Game:
         player = self.names[event.actor_player]
         text = f"Lead option for {player}: {option.switch_to} in place of {event.actor}, against the same opposing leads."
         taken = f"{option.max_percent_taken or 0:g}%"
-        reason = (f"On turn 1, {event.actor} was in KO range from full HP. The strongest confirmed hit from either opposing lead "
-                  f"would have done at most {taken} to {option.switch_to}.")
+        reason = (f"On turn 1, {event.actor} was in KO range from full HP. The strongest confirmed hits of the opposing "
+                  f"leads would have done at most {taken} in all to {option.switch_to}.")
         effect = (f"{self._label(event.actor_player, event.actor)} would have stayed out of turn 1's KO range, but the "
                   "opposing leads could have chosen other moves.")
         return self._fact("changes", event.actor_player, event.turn, text, reason, effect)

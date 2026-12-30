@@ -94,7 +94,7 @@ def test_fetch_wraps_a_network_exception_never_leaks_it_raw():
     with patch("requests.get", side_effect=requests.ConnectionError("boom")):
         with pytest.raises(ReplayFetchError) as excinfo:
             fetch_replay_json(_REPLAY_JSON_URL)
-    assert "boom" in str(excinfo.value)
+    assert "boom" not in str(excinfo.value) and "paste the replay's log" in str(excinfo.value)
     assert isinstance(excinfo.value.__cause__, requests.ConnectionError)
 
 

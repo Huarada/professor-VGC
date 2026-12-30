@@ -1,19 +1,18 @@
 """Firestore-backed :class:`UsageQuotaStore`.
 
-Each slot is its own document, ``{collection}/{bucket}_{n}``, claimed with
-``create()`` — a server-side "only if it does not exist yet" write. That makes
-a claim atomic without a transaction: two concurrent analyses racing for the
-last slot both try to create the same document id and exactly one wins.
+Each bucket is one counter document, ``{collection}/{bucket}``, raised in a
+transaction, so two concurrent analyses racing for the last slot cannot both
+get it. One read per claim, whatever the limit is (ADR-140).
 
-Every document carries ``expires_at`` (two days after the claim), so a
-Firestore TTL policy on that field can delete old slots automatically; the
+Every document carries ``expires_at`` (two days after the last claim), so a
+Firestore TTL policy on that field can delete old counters automatically; the
 quota itself never reads old days, so cleanup is housekeeping only.
 """
 
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-from typing import Any
+from typing import Any, cast
 
 from src.domain.exceptions import UsageQuotaError
 
@@ -26,29 +25,30 @@ class FirestoreUsageQuotaStore:
         self._collection = collection
 
     def claim(self, bucket: str, slots: int) -> int | None:
-        from google.api_core.exceptions import AlreadyExists
+        from google.cloud import firestore
 
-        now = datetime.now(timezone.utc)
-        for slot in range(1, slots + 1):
-            ref = self._client.collection(self._collection).document(f"{bucket}_{slot}")
-            try:
-                ref.create({"claimed_at": now, "expires_at": now + timedelta(days=2)})
-            except AlreadyExists:
-                continue
-            except Exception as exc:  # noqa: BLE001 - many concrete gRPC/auth exception types
-                raise UsageQuotaError(f"Unable to record usage in Firestore: {exc}") from exc
-            return slot
-        return None
+        try:
+            ref = self._client.collection(self._collection).document(bucket)
+
+            @firestore.transactional
+            def take(tx: Any) -> int | None:
+                count = int((ref.get(transaction=tx).to_dict() or {}).get("count", 0))
+                if count >= slots:
+                    return None
+                tx.set(ref, {"count": count + 1, "expires_at": datetime.now(timezone.utc) + timedelta(days=2)})
+                return count + 1
+
+            return cast("int | None", take(self._client.transaction()))
+        except Exception as exc:  # noqa: BLE001 - many concrete gRPC/auth exception types
+            raise UsageQuotaError(f"Unable to record usage in Firestore: {exc}") from exc
 
     def claimed(self, bucket: str, slots: int) -> int:
         try:
-            return sum(
-                1
-                for slot in range(1, slots + 1)
-                if self._client.collection(self._collection)
-                .document(f"{bucket}_{slot}")
-                .get()
-                .exists
-            )
+            snapshot = self._client.collection(self._collection).document(bucket).get()
+            return min(slots, int((snapshot.to_dict() or {}).get("count", 0)))
         except Exception as exc:  # noqa: BLE001 - many concrete gRPC/auth exception types
             raise UsageQuotaError(f"Unable to read usage from Firestore: {exc}") from exc
+
+    def close(self) -> None:
+        """Release the underlying gRPC channel."""
+        self._client.close()

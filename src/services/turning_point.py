@@ -14,7 +14,7 @@ from src.domain.models import BattleOutcome, BattleSnapshot, GameState, TurningP
 
 _MARGIN = 0.5  # half a Pokemon's worth of HP: smaller leads flip with one roll or a chip tick
 _ASKS_DECIDER = re.compile(
-    r"turning|decided|decisive|deciding|swung|swing|won or lost|lost or won|\bwhy\b.*\b(?:won|lost|win|lose)\b"
+    r"turning|decided|decisive|deciding|swung|swing|won or lost|lost or won|\b(?:go|going|went|goes) (?:so )?(?:badly|wrong|downhill)\b|\bwhy\b.*\b(?:won|lost|win|lose)\b"
     r"|general|overall|full review|whole game|virada|virou|decidiu|decisiv|por\s*que\b.*\b(?:perd|ganh|venc)"
     r"|an[aá]lise geral", re.I)
 
@@ -24,7 +24,7 @@ def asks_turning_point(question: str) -> bool:
     return not question.strip() or bool(_ASKS_DECIDER.search(question))
 
 
-def _material_by_turn(
+def material_by_turn(
     outcome: BattleOutcome, game_state: GameState,
 ) -> list[tuple[int, dict[tuple[str, str], float], list[str]]]:
     """HP of every Pokemon each side brought, and the faints, at the end of each turn. One not seen yet has full HP."""
@@ -47,7 +47,7 @@ def find_turning_point(game_state: GameState) -> TurningPoint | None:
     names = {side.player: side.player_name or side.player for side in game_state.sides}
     rows: list[TurnMaterial] = []
     previous_lead = 0.0
-    for turn, hp, faints in _material_by_turn(outcome, game_state):
+    for turn, hp, faints in material_by_turn(outcome, game_state):
         mine = [v for (player, _), v in hp.items() if player == winner]
         theirs = [v for (player, _), v in hp.items() if player != winner]
         lead = (sum(mine) - sum(theirs)) / 100

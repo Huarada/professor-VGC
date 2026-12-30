@@ -8882,3 +8882,323 @@ verdicts that changed with the order). Nobody who plays the game had judged the 
 ### Files touched
 `scripts/player_review/{__init__,build,answers,page,report}.py`, `docs/validation/player-review/`,
 `tests/test_player_review.py`, `.gitignore`.
+
+## ADR-140 — The quota covers both providers, the whole site and IPv6 networks
+
+Status: accepted (2026-12-26); changes ADR-036.
+
+### Context
+ADR-036 capped only OpenAI, because Gemini was cheap and Streamlit was the app. Gemini is now the React app's default
+provider, so the default path had no limit at all. The one-analysis-at-a-time rule depends on a cookie, which a script
+can drop. Two addresses of one IPv6 /64 counted as two visitors, although one host controls the whole network.
+
+### Decision
+- `PROFESSORVGC_GEMINI_DAILY_ANALYSIS_LIMIT` works like the OpenAI one. `PROFESSORVGC_TOTAL_DAILY_ANALYSIS_LIMIT` covers
+  all visitors and both providers.
+- An IPv6 visitor is counted by its /64, in the service, so both UIs follow it.
+- A visitor's own limit is checked before the site's, so a visitor over their limit cannot use up everyone else's.
+- One counter document per bucket, raised in a transaction, replaces one document per slot: a site limit of 100 would
+  have needed up to 100 reads per analysis. In cloud mode every counter and the job are written in one transaction.
+- The public cloud API does not start without the three limits and the secret. Local use stays unlimited by default.
+
+### Alternatives considered
+- A default limit instead of refusing to start: rejected, the right figure depends on the operator's budget.
+- A CAPTCHA or accounts: later, if the limits prove too weak.
+
+### Consequences
+- When the site's limit is reached, everybody waits until 00:00 UTC. Someone with many addresses can cause that, but
+  cannot raise the bill above it.
+- Analyses are counted, not money. The provider's own spending limit is an operator step (`docs/web-deployment.md`).
+- Counts of the day of the upgrade restart, because the document format changed.
+
+### Files touched
+`src/services/{usage_quota,container}.py`, `src/adapters/usage/firestore_usage_quota.py`, `src/config.py`,
+`src/api/{app,cloud_jobs}.py`, `src/domain/interfaces.py`, `.env.example`, `tests/{test_usage_quota,test_web_api}.py`.
+
+## ADR-141 — Every cloud job ends, expires and can be deleted; one script deploys the web app
+
+Status: accepted (2026-12-26); completes ADR-076.
+
+### Context
+Reproduced with an in-memory Firestore: when a worker died during a job, the next delivery found the lease active, did
+nothing and answered 204. Cloud Tasks then dropped the task, the job stayed "running" for ever, and its visitor could
+not start another one. `CloudJobStore` had no tests. It also always opened the `(default)` Firestore database, while the
+project's data is in a named one. Replays, which contain player names, had no expiry.
+
+### Decision
+- **A held job is an error.** `claim` raises `JobBusy`, the worker answers 503, and Cloud Tasks delivers again for up to
+  an hour, longer than the 20-minute lease. Progress renews the lease.
+- **Nothing stays open.** An unreadable payload fails the job. A job whose lease ended 10 minutes ago, or that waited an
+  hour in the queue, reads as failed and no longer blocks its visitor, even if no delivery returns.
+- **Fixed worker threads.** Jobs run on a pool of `PROFESSORVGC_WEB_WORKER_JOBS` threads (default 1). Each thread keeps
+  its own Node processes (ADR-129), and the web server retires its threads without closing them.
+- **Retention is one day,** the life of the cookie that owns a job. After that the API denies it. Firestore TTL and a
+  bucket rule delete the data. "Reset and delete my data" deletes it at once. A refused submission keeps no replay.
+- **Both stores use `PROFESSORVGC_FIRESTORE_DATABASE_ID`.**
+- `scripts/deploy_web.sh` creates both services, the queue, the bucket and the retention rules. The footer has a privacy
+  notice with the operator's contact, which the script requires.
+
+### Alternatives considered
+- Renaming `Dockerfile.web` to `Dockerfile`: rejected. A build trigger that deploys Streamlit from `Dockerfile` would
+  start publishing the React image to that service. Its header now points to the script.
+- Retrying a paid call after a crash: rejected, as in ADR-076.
+
+### Consequences
+- Tested with in-memory Firestore and Storage, both roles together, and a dry run of the script. **Not tested on Google
+  Cloud**; `docs/web-deployment.md` has the checklist to finish first.
+- A visitor whose worker died waits up to 30 minutes before the job reads as failed.
+- The local SQLite store has no automatic expiry; the same button deletes its data.
+
+### Files touched
+`src/api/{app,cloud_jobs,jobs,runner}.py`, `src/adapters/memory/firestore_conversation_memory.py`,
+`src/services/container.py`, `scripts/{deploy_web.sh,cloudbuild.web.yaml,web_storage_lifecycle.json}`, `Dockerfile`,
+`Dockerfile.web`, `.gitattributes`, `web/src/{App,Privacy}.tsx`, `docs/web-deployment.md`,
+`tests/{fake_firestore,test_cloud_jobs,test_web_api}.py`.
+
+## ADR-142 — Limits on public input before any quota applies
+
+Status: accepted (2026-12-26).
+
+### Context
+A BO1 replay was limited to 2 million characters, but a BO3 game was not: 30 million were accepted. `/bo3/import` had no
+limit on calls and can hold a server thread for a minute while it reads Showdown.
+
+### Decision
+- Each BO3 game has the BO1 limit. `BodyLimit` refuses a body over 12 MB while it arrives, also without a declared length.
+- One visitor may import or submit 20 times a minute, by the quota's address rule, not by cookie.
+- At most four imports run at once in one process; the next one gets 503.
+
+### Consequences
+The counts are per process, so the real limit is multiplied by the number of API instances (two in the deploy script).
+They protect the server; the quota protects the bill.
+
+### Files touched
+`src/api/{limits,app,contracts}.py`, `tests/test_web_api.py`.
+
+## ADR-143 — Questions beyond the game, English only, and one conversation per replay
+
+Status: accepted (2026-12-26); extends ADR-105.
+
+### Context
+Of 24 legitimate questions we tried, 12 got a review of the game although they asked something else, such as "How much
+damage would Moonblast do to Incineroar?" or "Is Protect good?". The rules that choose the answer read English, so
+Portuguese questions were routed by chance. BO1 follow-ups shared one conversation per browser, so an answer could see
+questions about another game.
+
+### Decision
+- `_GENERAL` recognizes present-tense and "would" questions about the rules, a pair of Pokemon or future games. Naming
+  a moment of the battle ("on turn 3", "this game") keeps the review. Anything still unknown stays a review, whose facts
+  code writes.
+- "Is A faster than B?", "Does A outspeed B?" and "How much does A do to B?" get the existing one-on-one lookup, which
+  already gives both sides' damage and the speed order. They need no model.
+- A question that is not in English is refused before the quota, with a message that says so. The check counts common
+  words, so names alone are always accepted. The user asked for English only for now, so the older Portuguese patterns
+  stay but the app no longer reaches them.
+- A BO1 conversation belongs to one visitor and one replay, identified by its log. Clearing a visitor clears them all.
+
+### Alternatives considered
+- Free text for every unknown question: rejected. A review cannot state a false claim about the game; free text can.
+- Asking a model to choose the kind of question: rejected for now; it adds a call and cannot be tested offline.
+
+### Consequences
+- More questions reach free text, the only answer a model writes. Lookups take some of them away again. The checks on
+  free text did not change, and the last measurement (1 contradicted claim in 131, ADR-130) is from only 16 answers.
+- A short question in another language with no common word can still pass.
+
+### Files touched
+`src/services/{review_facts,lookup_questions,question_language,container}.py`, `src/domain/exceptions.py`,
+`src/api/{jobs,runner}.py`, `src/adapters/memory/*.py`, `web/src/App.tsx`, `tests/{test_question_language,test_lookups,
+test_review_facts,test_memory,test_web_api}.py`.
+
+## ADR-144 — A switch-in must survive both opponents, and projected damage is called an estimate
+
+Status: accepted (2026-12-26); changes ADR-085.
+
+### Context
+A switch was suggested when the strongest hit of either opponent left the switch-in more than half its HP. In doubles
+both can aim at it on the same turn, so "would have taken at most 20%" could be false. Separately, the real damage was
+inside the projected range in 59.7% of hits without a knockout, because the log hides sets, and the page showed those
+ranges as raw data without saying so.
+
+### Decision
+- The strongest confirmed hits of both opponents are added up, and the total must stay under half of the switch-in's HP.
+  The advice names both moves and prints the total. An opponent behind its own Protect still counts for nothing.
+- Reviews say that projected damage is an estimate. The page shows a table of estimated and real damage instead of JSON.
+
+### Consequences
+- Fewer switches are suggested. How many fewer was not measured.
+- Only moves shown in the game count, so an unseen stronger move can still do more.
+- This makes the advice safer, not better: strategic quality still needs the players' ratings of ADR-139.
+
+### Files touched
+`src/services/{decision_review,review_facts,review_answer}.py`, `src/domain/models.py`,
+`src/adapters/llm/prompts/explanation_system.txt`, `web/src/{App,DamageEstimates}.tsx`, `web/src/{types.ts,style.css}`,
+`tests/test_decision_review.py`.
+
+## ADR-145 — Questions about one turn, Pokemon or lucky event are answered from the log
+
+Status: accepted (2026-12-26).
+
+**Context.** An offline sweep sent about 190 realistic questions through the real parser, engine and usage data, with the
+model replaced. None crashed, but many got the wrong kind of answer. "What happened on turn 1?" and "Why did Pelipper
+faint?" both got the general review, which did not mention turn 1 or Pelipper. Every question the router does not know
+becomes a review, the review's facts cover the whole game, and the model only chooses among them, so no prompt could fix
+it. Common wordings ("A vs B", "best item for A", "what counters B", "is B scarfed") also missed the existing lookups or
+went to a review because of one keyword ("should ... have").
+
+**Decision.**
+- New lookups, written by `services/game_log_answers.py` with no model call: one turn (`TURN`), how a Pokemon fainted
+  (`FAINT`), what one or every Pokemon did (`ACTIONS`), what a set showed (`SHOWN`) and critical hits and misses (`LUCK`).
+  `COUNTERS` lists the Checks and Counters options for one Pokemon, and how the other player's Pokemon do against it.
+- A lookup now wins over a review, because `parse_lookup` understands the whole question. A team change does not: it is
+  found by keyword. A judgement ("was turn 2 a mistake?") is never a lookup.
+- A BO1 review whose question names one or two turns, or one Pokemon, starts with the log's facts about them
+  (`named_facts`, `AnalysisEvidence.review_focus`). This covers the wordings no pattern lists.
+- Usage answers also show the most common spreads, in Champions stat points (0-32). The text said "256 Atk", the engine's
+  internal scale; free text read the same wrong figure.
+- "What should I replace X with?" is about the player who has X, not always the loser.
+- Parser: an eaten Berry is no longer held again when the log prints its healing, which gave Knock Off and Acrobatics the
+  wrong power (3 of 4,169 stored hits). The event stays in the timeline, because stored BO3 evidence names hits by their
+  position; `told_events` hides it from answers and prompts. Flame Orb and Toxic Orb are recorded from their status line.
+- API: a 422 answer no longer sends the input back, and text that is not valid Unicode gets a 422 instead of a 500. A
+  replay with a byte order mark is read, and a failed download no longer shows the network library's error.
+
+**Alternatives considered.** More patterns alone: in a batch of 28 wordings written after the second round of patterns, 18
+of the 24 that asked for a fact still fell to a review or free text. Letting the model answer from the timeline: it could then invent, and it costs a
+call. Filtering the review to the named turn: many turns have no fact, and the review would be empty.
+
+**Consequences.** `scripts/lookup_audit.audit_game_log` and `audit_counters` re-read every figure and never import `src`.
+All 197 supported stored BO1 games pass, one answer per turn and per Pokemon. The sweep's questions were written by us,
+not collected from users. BO3 questions still always get the series review. What the model picks for a review was not
+measured again. Luck leaves out flinches, sleep turns, full paralysis and damage rolls, and the answer says so.
+
+**Files touched.** `src/domain/{lookups,models}.py`, `src/services/{game_log_answers,lookup_questions,lookup_answers,
+team_change,explanation,review_facts,ground_truth,battle_context}.py`, `src/adapters/parsers/showdown_parser.py`,
+`src/adapters/parsers/showdown_log/{combatants,handlers/conditions}.py`, `src/adapters/{replay_url_fetcher,
+chaos/chaos_adapter}.py`, `src/api/{app,contracts}.py`, `scripts/{lookup_audit,battle_log}.py`, tests.
+
+## ADR-146 — A question gets the part of the game it asks about
+
+Status: accepted (2026-12-26).
+
+**Context.** After ADR-145, different questions still got the same answer. On 108 questions tagged with the answer they
+should get, one identical review came back 56 times and 32 answers were right. "Who won?", "What were the leads?", "Who
+had Tailwind up?" and "hello" all got the general review. There were two causes. Every question no exact pattern knew
+became a review, and a review's facts cover the whole game, so "Should I have switched on turn 2?" listed plays of turns
+11 and 14.
+
+**Decision.**
+- `question_topics.py` finds what a question names, by keyword: result, knockouts, leads, Pokemon brought, speed control,
+  weather, terrain, screens, Mega, Protect, switches, status, shown sets, luck, totals. A keyword is enough because each topic's
+  answer (`topic_answers.py`) lists everything the log has on it; exact patterns are still needed where a condition would
+  change a computed result.
+- A plain question gets only that. A judgement ("should", "good", "worth") gets those facts and then the review.
+- `narrowed_catalog` leaves the model only the facts on the turn, topic, move or Pokemon named. With none left, the answer
+  says the app's rules found nothing to point out and gives no verdict, with no model call. Questions about the whole
+  game keep the full catalog.
+- A question with no word about a game, a play or Pokemon gets a text on what the app can answer, with no model call. A
+  review given to a question the app did not recognize says that it is a general one.
+- Looser wordings for one or two named Pokemon (`_by_words`). Two Pokemon in the past tense get what they did to each other.
+- A BO3 answer starts with the same facts, from the game named or from every game. Naming a game keeps only its facts.
+- A Berry that the log removes in two lines is told once.
+
+**Alternatives considered.** Only more exact patterns: ADR-145 showed that they miss most new wordings. Asking the model
+for the topic: it would cover more wordings, but it costs a call and could not be measured without paid calls. It is
+the next step if real questions often miss. ADR-145 rejected filtering a review to its turn because it could be empty; with the turn's log
+printed first, an honest "no verdict" is better than unrelated plays.
+
+**Consequences.** `scripts/topic_audit.py` re-reads every topic from the raw log for all 197 supported stored BO1 games.
+Writing it found that a Ditto copying a Mega counted as a Mega Evolution, that Meowstic's Mega was left out, and that
+Ally Switch broke the switch list. On 68 questions written before the last wording changes and run once on two games, 114
+of 136 answers were right, against 24 for the code before this ADR; the most repeated answer fell from 39 times to 7. We
+wrote these questions, so they do not measure real users. The model was replaced, so its choice of facts and its free text
+were not measured. Keywords can misfire: "What's the weather in London?" gets the game's weather.
+
+**Files touched.** `src/domain/{lookups,review_facts}.py`, `src/services/{question_topics,topic_answers,asked_facts,
+game_log_answers,lookup_questions,lookup_answers,review_facts,review_answer,ground_truth,series_analysis,battle_context}.py`,
+`scripts/{topic_audit,lookup_audit}.py`, `tests/{test_question_topics,test_game_log_answers,test_lookups}.py`.
+
+## ADR-147 — A follow-up is about the conversation, and a rules question is not about the game
+
+Status: accepted (2026-12-26).
+
+**Context.** We collected what VGC players ask: the review checklists of vgcguide.com and Victory Road, the Smogon After
+Action Report and 66 questions of its "simple questions" thread. From these we wrote 103 questions and 22 two-step
+conversations, with the expected answer tagged before any run. The code before this ADR answered 1 of the 22
+conversations and 62 of 100 answers on the first half of the questions. There were two causes:
+- The rules that choose an answer read only the last question, although the memory held the conversation. "Why did it
+  faint?" and "was that a mistake?" reviewed the whole game, and "and the back?" was not recognized.
+- Every question the rules did not know was taken to be about the game, so "What is the difference between open and
+  closed team sheets?" got a review.
+
+**Decision.**
+- `follow_ups.completed_question` completes a question from the user's earlier ones before anything reads it: a new Pokemon or
+  turn replaces the old one, a pronoun becomes the Pokemon, a question with no subject gets the last one. It reads only the
+  user's messages, because an answer names many Pokemon and turns. Small talk does not become the subject.
+- `ground_truth.in_context` is the one shared step, called by all three backends. The memory and the result keep the words the
+  user typed, and the answer starts with how a follow-up was understood, so a wrong reading can be seen.
+- A present-tense question is about the recorded game only when a word ties it to that game ("I", "did", "this game").
+  Otherwise it goes to free text.
+- "Are you sure?" gets a fixed text on what comes from the log and what is an estimate, with no model call.
+- "Would I have won if...?" first says that the app does not replay a game with a different play.
+- A turn's answer also counts the Pokemon each side has lost by then.
+- A key play whose damage was above the projection now names the critical hit. The engine projects a normal hit, so the reason
+  used to blame the assumed set.
+
+**Alternatives considered.** Letting the model rewrite the follow-up: it may cover more wordings, but it costs a call on
+every question and could not be measured without paid calls. Using the last answer as context: it names too many
+things to choose from. Only adding words to the patterns: on reserved questions that got 70 of 102 answers right and left the rules
+questions wrong, so the default was changed instead.
+
+**Consequences.** Measured once on questions and conversations written before the last rules, new code against the code of
+ADR-145: 70 of 80 answers against 40, and 18 of 20 conversations against 5. The misses were then fixed, so later runs on these
+sets are not evidence. We adapted the questions from public pages, and the model was replaced, so neither real users
+nor free text were measured. More questions now reach free text, which costs a call and is checked less than a review. A BO3
+series still has no conversation memory. Asking "why?" after a whole-game review gives the same review again.
+
+**Files touched.** `src/domain/lookups.py`, `src/services/{follow_ups,ground_truth,analysis_service,adk_orchestrator,
+langchain_orchestrator,question_topics,lookup_questions,lookup_answers,asked_facts,review_facts,game_log_answers,turning_point}.py`,
+`scripts/{lookup_audit,review_audit}.py`, `tests/{test_follow_ups,test_backend_parity,test_question_topics,test_review_facts,
+test_review_audit}.py`.
+
+## ADR-148 — A judgement question starts with a verdict, its reasons and how far to trust it
+
+Status: accepted (2026-12-29).
+
+**Context.** After ADR-146 and ADR-147 the answer was about the right subject, but it often did not judge. On 160 stored
+games, "Was my lead good?" ended in "gives no verdict" in 149, "Which four should I have brought?" in all 160, and "What could
+I change?" only named the main threat, with no plan, in 103. We also read 56 pieces of concrete advice by hand. Most
+were defensible, and four kinds were not: Protect for a Pokemon with 1-6% HP, "every roll knocks it out" from full HP without
+mentioning a Focus Sash, Zap Cannon as speed control, and a speed order that changed by 91 against 89.
+
+**Decision.**
+- `judgement_questions` finds the judgement asked for: the lead, guessing the opposing lead, the four, Protect, when to
+  protect, luck, an early loss, the least useful Pokemon, or team against plays. A plain fact or a general question gets none.
+- `direct_answers` writes a verdict, its reasons and "How far to trust this". Code writes all of it; the model is not asked.
+- A signal was compared with the results of the stored games before it was used, and the answer states its strength:
+  - Used: the side ahead after turn 3 won 57 of 84; one-on-ones named the right side of 68% of 616 knockouts.
+  - Used as weak: Pokemon that usually run Fake Out or Tailwind led about 42% of the time, against 33% for any Pokemon.
+  - Not used: one-on-ones between the leads matched the winner in 35 of 74 games, and being ahead after turn 1 in 48 of 102.
+    A critical hit or miss that changed a knockout favoured the winner in 22 games and the loser in 19, so luck is listed, never blamed.
+- One-on-ones and damage do not measure support, so a Pokemon with a support move is not called a bad pick or a wasted loss.
+- "When should I have protected?" only counts a knockout by a move the opponent had already shown, so it is not hindsight.
+- The plan for the main threat says who of the six beats it one on one, or to attack it with two Pokemon.
+- The four bad kinds of advice are gone: no Protect or switch at 25% HP or less, or for the last Pokemon; a Focus Sash caveat;
+  no inaccurate speed control; a speed order must change by more than 10%.
+- A review starts with the section asked for: "What could I change?" with the changes, "What was the turning point?" with it.
+- A judgement with a rule is never "not recognized" and never goes to free text.
+
+**Alternatives considered.** Letting the model write the verdict: it can cover more, but its claims could not be checked, and
+measuring it needs paid calls. Judging a lead by one-on-ones: the data did not support it. A win probability: 160 games are too
+few to fit one. Leaving "no verdict": honest, but it did not answer the question.
+
+**Consequences.** `scripts/verdict_audit.py` re-reads the figures of nine questions on 160 games from the raw log: no wrong
+figure and no unread line. Finding the right judgement was measured on four sets, each written before its run and run once
+before the rules were fixed for it: 80 of 90, 31 of 50, 26 of 40 and 31 of 40. In the last set all 13 plain questions were left alone, and
+the misses were new wordings of a judgement, which still get the related facts. The rules match words, so other wordings will be missed.
+The strengths come from the same stored games the rules were checked on. No strong player has reviewed the advice. Questions on
+switching, Mega timing and Trick Room still get facts without a verdict. A BO3 series gets no short answer.
+
+**Files touched.** `src/domain/{models,review_facts}.py`, `src/services/{direct_answers,judgement_questions,decision_review,
+explanation,ground_truth,review_answer,review_facts,team_change,turning_point}.py`, `scripts/{verdict_audit,review_audit}.py`,
+`tests/{test_direct_answers,test_review_audit}.py`.

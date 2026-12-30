@@ -311,7 +311,7 @@ class ConversationMemory(Protocol):
         ...
 
     def clear(self, session_id: str) -> None:
-        """Drop all history for a session."""
+        """Drop all history for a session and for those nested under it (``{session_id}:...``)."""
         ...
 
 
@@ -427,11 +427,11 @@ class AttributeProjectionPort(Protocol):
 
 @runtime_checkable
 class UsageQuotaStore(Protocol):
-    """Atomic slot counter behind the usage quota; a bucket is one visitor,
-    provider and day."""
+    """Atomic counter behind the usage quota; a bucket is one day's count of
+    one visitor and provider, or of the whole site."""
 
     def claim(self, bucket: str, slots: int) -> int | None:
-        """Atomically claim the lowest free slot ``1..slots``; ``None`` if full."""
+        """Atomically take the next slot and return its number, ``1..slots``; ``None`` if full."""
         ...
 
     def claimed(self, bucket: str, slots: int) -> int:

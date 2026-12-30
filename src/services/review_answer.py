@@ -15,7 +15,8 @@ _CORRECTION = ('CORRECTION: return exactly one JSON object {"fact_ids": ["ID", .
                "and nothing else.")
 NOTHING_FITS = ("None of the facts the app checked for this game answers this question, so no plays are shown. "
                 "The app only lists facts it can check against the log and the damage engine.")
-_LIMITS = ("*Projections use the sets the log reveals and the most common set for the rest. Each option changes one action, "
+_LIMITS = ("*Projected damage is an estimate: it uses the sets the log reveals and the most common set for the rest, so the real "
+           "damage can fall outside the range. Each option changes one action, "
            "and its effect is only for that turn: the app does not predict what the opponent would have done next, or "
            "whether the game would have been won.*")
 
@@ -38,7 +39,7 @@ class _Choice(BaseModel):
 
 def prompt_catalog(catalog: ReviewCatalog) -> dict[str, Any]:
     """What the model reads: the facts to choose from, and what the answer already prints."""
-    return catalog.model_dump(mode="json", exclude={"facts": {"__all__": {"player"}}})
+    return catalog.model_dump(mode="json", exclude={"facts": {"__all__": {"player"}}, "answered": True, "first": True})
 
 
 def review_answer(explain: Callable[[str], str], catalog: ReviewCatalog) -> str:
@@ -104,13 +105,24 @@ def render_review(catalog: ReviewCatalog, chosen: tuple[ReviewFact, ...], *, not
     who = " and ".join(catalog.advised)
     titles: dict[FactSection, str] = {
         "key_plays": "Key plays", "lost_actions": "Lost actions", "changes": f"What {who} could change"}
+    asked = {"": "### Result\n", "turning_point": "### Turning point\n", "changes": f"### {titles['changes']}\n"}[catalog.first]
+
+    def joined(sections: list[str]) -> str:
+        return "\n\n".join(sorted(sections, key=lambda section: not section.startswith(asked)))  # stable: the rest keep their order
+
     parts = [f"### Result\n{catalog.result}"]
     if catalog.turning_point:
         parts.append(f"### Turning point\n{catalog.turning_point}")
     if catalog.lead_note:
         parts.append(f"### Leads\n{catalog.lead_note}")
+    if catalog.answered and not catalog.facts:
+        return joined(parts)
+    if catalog.about and not catalog.facts:
+        return joined([*parts, f"### What the app can say about {catalog.about}\nThe app's rules found no play, lost action "
+                            "or change to point out here, so it gives no verdict. That does not mean every choice was the best "
+                            "one."])
     if nothing_fits:
-        return "\n\n".join([*parts, NOTHING_FITS])
+        return joined([*parts, NOTHING_FITS])
     for section, title in titles.items():
         available = [fact for fact in catalog.facts if fact.section == section]
         # Over the limit, the model's order decides what stays: the catalog's order cut speed facts it put first.
@@ -129,6 +141,6 @@ def render_review(catalog: ReviewCatalog, chosen: tuple[ReviewFact, ...], *, not
                      for fact in sorted(picked, key=lambda fact: (fact.game, fact.turn))]
             parts.append(f"### {title}\n" + "\n".join(lines))
         elif section == "changes":
-            parts.append(f"### {title}\nNo change passed the engine's rules for this game. "
+            parts.append(f"### {title}\nNo change passed the engine's rules for {catalog.about or 'this game'}. "
                          "That does not mean every play was the best one.")
-    return "\n\n".join([*parts, _LIMITS])
+    return joined([*parts, _LIMITS])

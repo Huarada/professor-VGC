@@ -29,7 +29,8 @@ Cloud mode uses `PROFESSORVGC_WEB_BACKEND=cloud`. Deploy the same
 Cloud Tasks location/queue, worker URL and task service account through the
 `PROFESSORVGC_WEB_*` variables in `.env.example`. Grant the task identity
 permission to invoke the worker and the API identity permission to enqueue.
-Set worker request and Cloud Tasks dispatch deadlines above measured BO3
+`scripts/deploy_web.sh` does all of this ([web deployment](web-deployment.md)).
+It must set worker request and Cloud Tasks dispatch deadlines above measured BO3
 latency, bound worker concurrency, enable TTL on conversation/quota documents,
 and configure a Storage lifecycle for `web-jobs/`. Cloud cross-service
 deployment has not been exercised in this workspace.

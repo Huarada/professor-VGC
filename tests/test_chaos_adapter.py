@@ -24,7 +24,7 @@ def test_summary_extracts_top_n(sample_chaos_path):
 
 def test_spread_ev_divider_conversion(sample_chaos_path):
     summary = ChaosAdapter(sample_chaos_path).get_pokemon_summary("Garchomp")
-    assert any("256 Spe" in s and "256 Atk" in s for s in summary.top_spreads)
+    assert any("32 Spe" in s and "32 Atk" in s for s in summary.top_spreads)
 
 
 def test_checks_and_counters_sorted_by_p(sample_chaos_path):

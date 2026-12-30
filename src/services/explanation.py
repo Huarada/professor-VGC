@@ -13,7 +13,7 @@ from typing import Any, Callable, Sequence
 from src.domain.champions import forbidden_references
 from src.domain.exceptions import UnsupportedRulesError
 from src.domain.interfaces import PromptRepository
-from src.domain.lookups import Lookup
+from src.domain.lookups import Lookup, LookupKind
 from src.domain.models import (
     REVIEW_MODES,
     AllySynergy,
@@ -24,6 +24,7 @@ from src.domain.models import (
     TurnCheck,
 )
 from src.domain.review_facts import ReviewCatalog
+from src.services.judgement_questions import asks_directly
 from src.services.review_answer import prompt_catalog
 from src.services.review_facts import has_recorded_battle, reviews_this_game
 from src.services.side_labels import label_sides
@@ -43,10 +44,16 @@ FREE_TEXT_NOTICE = ("*An AI model wrote this answer. The app checks only some of
 def explanation_mode(
     request: AnalysisRequest, game_state: GameState, lookup: Lookup | None = None,
 ) -> ExplanationMode:
-    """BO3 if the request belongs to a series; else a review if the question is about a recorded game; else the lookup
-    that code can answer, if the caller found one."""
+    """BO3 if the request belongs to a series; else the lookup, if the caller found one; else a review if the question is
+    about a recorded game. ``parse_lookup`` understands the whole question, so its match wins over the review's keywords
+    (ADR-145), except for a team change, which it finds by keyword too. A judgement that has a rule is always a review,
+    never "not recognized" or free text (ADR-148)."""
     if request.series_context is not None:
         return ExplanationMode.BO3_REVIEW
+    if (lookup is None or lookup.kind is LookupKind.HELP) and asks_directly(request.question) and has_recorded_battle(game_state):
+        return ExplanationMode.BO1_REVIEW
+    if lookup is not None and lookup.kind is not LookupKind.TEAM_CHANGE:
+        return ExplanationMode.BO1_LOOKUP
     if reviews_this_game(request.question) and has_recorded_battle(game_state):
         return ExplanationMode.BO1_REVIEW
     return ExplanationMode.BO1_FREE_TEXT if lookup is None else ExplanationMode.BO1_LOOKUP

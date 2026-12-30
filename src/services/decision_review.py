@@ -24,6 +24,7 @@ from src.domain.models import (
 from src.services.battle_moment import Combatant, MoveMoment
 
 _MAX_SWITCH_OPTIONS = 2
+_CLEAR_SPEED = 1.1  # the EVs are assumed, so 91 against 89 Speed proves no order (ADR-148)
 _SAFE_SWITCH_SHARE = 0.5  # a switch-in must keep more than half the HP it came in with (ADR-085)
 
 
@@ -169,38 +170,43 @@ class DecisionReviewer:
     def _switch_options(
         self, moment: MoveMoment, threats: list[ThreatCheck]
     ) -> list[DecisionOption]:
-        """Bench Pokemon that would keep more than half their HP against the strongest confirmed hit of EITHER
-        opponent on the field (the switch-in faces both, not only the one that threatened the actor)."""
+        """Bench Pokemon that would keep more than half their HP even if BOTH opponents aimed their strongest
+        confirmed hit at them that turn (ADR-144)."""
         player = moment.actor[0]
-        candidates: list[tuple[float, str, ThreatCheck, str]] = []
+        candidates: list[tuple[float, str, list[tuple[ThreatCheck, str]]]] = []
         for name in moment.bench(player):
             switch_in: Combatant = (player, name)
-            worst: tuple[float, ThreatCheck, str] | None = None
+            taken = 0.0
+            hits: list[tuple[ThreatCheck, str]] = []
             for threat in threats:
                 best = self._best_hit(moment, (threat.attacker_player, threat.attacker), switch_in)
                 if best is None:
                     continue
-                if worst is None or best[1].max_percent > worst[0]:
-                    worst = (best[1].max_percent, threat, best[0])
-            if worst is None:
+                taken += best[1].max_percent
+                hits.append((threat, best[0]))
+            if not hits:
                 continue
             hp = moment.hp(switch_in)
-            if worst[0] < (hp if hp is not None else 100.0) * _SAFE_SWITCH_SHARE:
-                candidates.append((worst[0], name, worst[1], worst[2]))
+            if taken < (hp if hp is not None else 100.0) * _SAFE_SWITCH_SHARE:
+                candidates.append((round(taken, 1), name, hits))
         candidates.sort(key=lambda c: c[0])
+        def named(hits: list[tuple[ThreatCheck, str]]) -> str:
+            return " and ".join(f"{threat.attacker}'s {move}" for threat, move in hits)
+
         return [
             DecisionOption(
                 kind=DecisionKind.SWITCH,
                 switch_to=name,
-                against=threat.attacker,
+                against=hits[0][0].attacker,
                 max_percent_taken=taken,
                 summary=(
                     f"Switching {moment.actor[1]} out to {name} would have taken at most "
-                    f"{_pct(taken)} (the strongest confirmed hit of either opponent: {threat.attacker}'s {move}), "
+                    f"{_pct(taken)} from the opponents' strongest confirmed hits "
+                    f"({named(hits)}), "
                     f"keeping more than half of its HP, instead of risking a KO on {moment.actor[1]}."
                 ),
             )
-            for taken, name, threat, move in candidates[:_MAX_SWITCH_OPTIONS]
+            for taken, name, hits in candidates[:_MAX_SWITCH_OPTIONS]
         ]
 
     def _speed_control_options(
@@ -222,7 +228,7 @@ class DecisionReviewer:
                     threat_speed_drop=info.speed_drop_stages if info.speed_control == "speed_drop" else 0,
                     threat_paralyzed=info.speed_control == "paralysis",
                 )
-                if speed is None or self._threat_moves_first(speed) is not False:
+                if speed is None or self._threat_moves_first(speed) is not False or speed.faster_speed < _CLEAR_SPEED * speed.slower_speed:
                     continue
                 options.append(
                     DecisionOption(

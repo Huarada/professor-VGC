@@ -31,6 +31,7 @@ from src.domain.models import (
     WastedAction,
 )
 from src.services.damage_wording import logged_percent
+from src.services.game_log_answers import dealt_by, team_species
 from src.services.lookup_answers import LookupAnswers
 from src.services.matchup_evaluator import MatchupEvaluator
 from src.services.side_labels import side_names
@@ -50,16 +51,6 @@ class Threat:
 
 def opponent_of(game_state: GameState, player: str) -> str | None:
     return next((side.player for side in game_state.sides if side.player != player), None)
-
-
-def team_species(game_state: GameState, player: str, name: str) -> str:
-    """The team entry a name in the log belongs to: a Mega forme maps to its base Pokemon."""
-    for side in game_state.sides:
-        if side.player == player:
-            for mon in side.team:
-                if name == mon.species or name in mon.battle_formes or name.startswith(f"{mon.species}-"):
-                    return mon.species
-    return name
 
 
 def find_threat(game_state: GameState, player: str) -> Threat | None:
@@ -175,7 +166,7 @@ class TeamChangeAnswer:
         for species in brought:
             mine = evaluator.enrich_set(sets.get((player, species)) or PokemonSet(species=species), meta)
             duels[species] = duel = self._duel(mine, threat_set, meta, gen)
-            dealt, kos, used = _dealt(game_state, player, species)
+            dealt, kos, used = dealt_by(game_state, player, species)
             no_effect = sum(action.actor_player == player and team_species(game_state, player, action.actor) == species
                             for action in wasted)
             rows.append(_Row(species, used, dealt, kos, no_effect, self._support(game_state, player, species, gen)))
@@ -218,6 +209,48 @@ class TeamChangeAnswer:
             "team, which the app does not judge. Smogon quotes come from older Scarlet/Violet VGC formats, a different "
             "game with other rules and Pokemon; they are context, quoted as written and not checked.*")
         return "\n\n".join(parts)
+
+    def compare(self, first: tuple[str, str], second: tuple[str, str], game_state: GameState, meta: MetaContext) -> int:
+        """1 when the first surely wins one on one, -1 when it surely loses, 0 when neither is sure (ADR-148)."""
+        gen = self._gen(game_state.format_id)
+        evaluator = MatchupEvaluator(self._answers.calc, gen)
+        sets = evaluator.index_sets(game_state)
+        mine, theirs = (evaluator.enrich_set(sets.get(who) or PokemonSet(species=who[1]), meta) for who in (first, second))
+        duel = self._duel(mine, theirs, meta, gen)
+        return 1 if _beats(duel) else -1 if _loses(duel) else 0
+
+    def counters(
+        self, who: tuple[str, str], game_state: GameState, meta: MetaContext, options: Sequence[CounterStat], source: str,
+    ) -> str:
+        """The Pokemon that beat ``who`` most reliably in the usage data, each with an engine one-on-one (ADR-145)."""
+        names, species = side_names(game_state), who[1]
+        title = f"### Pokemon that beat {species}"
+        gen = self._gen(game_state.format_id)
+        evaluator = MatchupEvaluator(self._answers.calc, gen)
+        target = evaluator.enrich_set(evaluator.index_sets(game_state).get(who) or PokemonSet(species=species), meta)
+        lines = [f"The usage data has no Checks and Counters entry for {species} that is legal here and seen in enough "
+                 "encounters, so the app names no counter." if not options else
+                 f"**Most reliable in the usage data** ({source}). Beating one Pokemon is not a guarantee that a team does better:"]
+        for counter in options:
+            duel = self._duel(evaluator.enrich_set(PokemonSet(species=counter.species), meta), target, meta, gen)
+            lines.append(f"- **{counter.species}**: beat {species} in {counter.win_share * 100:.1f}% of about "
+                         f"{counter.encounters:.0f} weighted encounters (± {counter.deviation * 100:.1f}%). Engine, one on one: "
+                         f"{self._duel_text(counter.species, species, duel)}")
+        rival = opponent_of(game_state, who[0]) if who[0] in names else None
+        mine = [evaluator.enrich_set(evaluator.index_sets(game_state).get((rival, name)) or PokemonSet(species=name), meta)
+                for name in game_state.brought_by_player().get(rival, [])] if rival else []
+        if rival and mine:
+            found: dict[str, list[str]] = {"ahead of it": [], "behind it": [], "neither": []}
+            for mon in mine:
+                duel = self._duel(mon, target, meta, gen)
+                found["behind it" if _loses(duel) else "ahead of it" if _beats(duel) else "neither"].append(mon.species)
+            said = "; ".join(f"{verdict}: {', '.join(group)}" for verdict, group in found.items() if group)
+            lines.append(f"\n**What {names[rival]} brought, one on one with it** (engine, by hits needed and speed): {said}.")
+        known = f"{names[who[0]]}'s {species} uses the set the log shows" if who[0] in names else f"{species} uses its most common set"
+        return "\n\n".join([title, "\n".join(lines), (
+            "*Checks and Counters counts the encounters where one of the two was knocked out or forced to switch; it ignores "
+            f"the rest of each team. In the engine figures, {known}, with the most common choices for the rest, at full HP with "
+            "no field effects.*")])
 
     def _options(
         self, threat: Threat, threat_set: PokemonSet, options: Sequence[CounterStat], source: str, meta: MetaContext,
@@ -291,22 +324,6 @@ class _Row:
     kos: int
     no_effect: int
     support: tuple[str, ...]  # status and speed control moves it used (ADR-138)
-
-
-def _dealt(game_state: GameState, player: str, species: str) -> tuple[float, int, int]:
-    """From the log, not the engine (which skips targets it cannot calculate): damage this Pokemon dealt to opponents,
-    its formes included, its knockouts and the moves it used."""
-    dealt, kos, used = 0.0, 0, 0
-    for event in game_state.outcome.events if game_state.outcome else []:
-        if event.kind != "move" or event.actor_player != player or team_species(game_state, player, event.actor) != species:
-            continue
-        used += 1
-        for hit in event.hits:
-            before = logged_percent(hit.hp_before_raw)
-            if hit.player != player and before is not None and hit.hp_after is not None:
-                dealt += max(before - hit.hp_after, 0.0)
-                kos += hit.hp_after == 0.0
-    return round(dealt, 1), kos, used
 
 
 def _beats(duel: _Duel) -> bool:

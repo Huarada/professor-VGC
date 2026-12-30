@@ -92,6 +92,12 @@ def _usage(audit: Audit, answer: str, usage_dir: Path, format_id: str) -> None:
             _expect(audit, "usage species", False, f"{species} is not in {metagame}-{cutoff}")
             continue
         sets = sum(raw["Abilities"].values())
+        for listed in re.findall(r"- Most common spreads: (.+)", lines):
+            ranked = sorted(raw["Spreads"], key=lambda spread: -raw["Spreads"][spread])
+            for place, spread in enumerate(listed.split("; ")):
+                figures = [spread.split(" (")[0], *re.findall(r"(\d+) [A-Z]", spread)]
+                _expect(audit, "usage spreads", place < len(ranked) and re.split("[:/]", ranked[place]) == figures,
+                        f"{species} {spread}")
         for category, values in re.findall(r"- (Items|Abilities|Moves): (.+)", lines):
             shares: dict[str, Any] = {_id(name): 100 * value / sets for name, value in raw[category].items()}
             for name, figure in re.findall(r"(?:^|, )(.+?) ([\d.]+)%", values):
@@ -143,6 +149,153 @@ def _matchup(audit: Audit, answer: str) -> None:
     _expect(audit, "matchup winner", given == expected, f"{result[0]} (the figures give {expected})")
     if stated[2] and stated[2].startswith("wins"):
         _expect(audit, "matchup claims a winner", expected == (stated[1], "knockout") and answer.count("damage roll") == 1, result[0])
+
+
+# -- one turn, one faint, luck (ADR-145) ----------------------------------------------- #
+
+_USED = re.compile(r"^- (?:Turn (\d+): )?(.+?)'s (.+?) used (.+?)(?= \(| — |$)", re.M)
+_HP_LEFT = re.compile(r"(?:^|; )(.+?)'s ([^;]+?) (?:([\d.]+)%|(fainted))(?=;|\.$)")
+_FELL = re.compile(r"^It fainted on turn (\d+): (.+?)'s (.+?)(, its own partner,)? used (.+?), which (?:took it from ([\d.]+)% HP "
+                   r"to 0%|took its last HP)( \(critical hit\))?\.$", re.M)
+_TAKEN = re.compile(r"^- Turn (\d+): (.+?)'s (.+?)'s (.+) took it from (?:([\d.]+)%|unknown) to ([\d.]+)% HP( \(critical hit\))?\.$", re.M)
+_CRIT = re.compile(r"^- Turn (\d+): (.+?)'s (.+?)'s (.+) was a critical hit on (.+?)'s (.+)\.$", re.M)
+_MISS = re.compile(r"^- Turn (\d+): (.+?)'s (.+?)'s (.+) missed (.+?)'s (.+)\.$", re.M)
+
+
+def audit_game_log(battle: Battle, answer: str) -> Audit:
+    """Every move, HP, faint, critical hit and miss these answers print, and that none is left out."""
+    audit = Audit()
+    sides = {name: side for side, name in battle.names.items()}
+    turn = re.match(r"### Turn (\d+)\n", answer)
+    faint = re.match(r"### (?:Why )?(.+?)'s (.+?)(?: fainted)?\n", answer)
+    if turn is not None:
+        _turn(audit, battle, answer, int(turn[1]), sides)
+    elif (shown := re.match(r"### What the log shows about (.+?)'s (.+)\n", answer)) is not None:
+        _shown(audit, battle, answer, sides.get(shown[1]), shown[2])
+    elif (did := re.match(r"### What (.+?)'s (.+) did\n", answer)) is not None:
+        _did(audit, battle, answer, sides.get(did[1]), did[2])
+    elif answer.startswith("### What each Pokemon did"):
+        _totals(audit, battle, answer, sides)
+    elif answer.startswith("### Luck in this game"):
+        _luck(audit, battle, answer, sides)
+    elif faint is not None and faint[1] in sides:
+        _faint(audit, battle, answer, sides, sides[faint[1]], faint[2])
+    else:
+        audit.unread.append(answer)
+    return audit
+
+
+def _turn(audit: Audit, battle: Battle, answer: str, turn: int, sides: dict[str, str]) -> None:
+    told = [(sides.get(owner), mon, move) for _, owner, mon, move in _USED.findall(answer)]
+    actions = [action for action in battle.actions if action.turn == turn]
+    _expect(audit, "turn moves in order", len(told) == len(actions) and all(
+        action.mon.player == side and action.mon.called(mon) and action.move == move
+        for (side, mon, move), action in zip(told, actions)), f"{told} | {[(a.mon.name, a.move) for a in actions]}")
+    lost = re.search(r"\*\*Pokemon lost by the end of the turn:\*\* (.+)\.", answer)
+    told_lost = {sides.get(owner): int(count) for owner, _, count in (entry.rpartition(": ") for entry in lost[1].split("; "))} if lost else {}
+    _expect(audit, "turn Pokemon lost", told_lost == {side: battle.lost(side, turn) for side in battle.names}, f"{told_lost}")
+    line = re.search(r"\*\*HP at the end of the turn:\*\* (.+)", answer)
+    left = battle.end_hp.get(turn, {mon: mon.hp for mon in battle.mons})  # the log can stop in the middle of a turn
+    if line is None:
+        _expect(audit, "turn HP shown", not left, answer)
+        return
+    found = _HP_LEFT.findall(line[1])
+    _expect(audit, "turn HP complete", len(found) == len(left), f"{found} | {[(m.name, hp) for m, hp in left.items()]}")
+    for owner, name, percent, _ in found:
+        match = [hp for mon, hp in left.items() if mon.player == sides.get(owner) and mon.called(name)]
+        _expect(audit, "turn HP", any(abs(hp - float(percent or 0)) <= 1 for hp in match), f"{owner} {name} {percent}: {match}")
+
+
+def _shown(audit: Audit, battle: Battle, answer: str, side: str | None, species: str) -> None:
+    mon = next((m for m in battle.mons if m.player == side and m.called(species)), None)
+    listed = re.search(r"^- Moves: (.+?)(?: \(a set has four\))?$", answer, re.M)
+    item = re.search(r"^- Item: (.+)$", answer, re.M)
+    if listed is None or item is None:
+        audit.unread.append(answer)
+        return
+    moves = set() if listed[1] == "none shown" else set(listed[1].split(", "))
+    logged = mon.moves if mon is not None else set()
+    if side not in battle.sheets:  # an open team sheet shows moves and items the battle does not
+        _expect(audit, "shown moves", moves <= logged, f"{moves} | {logged}")
+        items = battle.items.get(mon, set()) if mon is not None else set()
+        received = mon is not None and battle.first_items.get(mon) == ""  # its own item can stay unknown after a Trick
+        _expect(audit, "shown item", item[1] in items or (item[1] == "not shown" and (not items or received)), f"{item[1]} | {items}")
+
+
+def _totals(audit: Audit, battle: Battle, answer: str, sides: dict[str, str]) -> None:
+    rows = re.findall(r"^\| (.+?)'s (.+?) \| (\d+) \| ([\d.]+)% \| (\d+) \|$", answer, re.M)
+    _expect(audit, "totals rows", len(rows) == len(battle.mons), f"{len(rows)} | {len(battle.mons)}")
+    _expect(audit, "totals order", [float(row[3]) for row in rows] == sorted((float(row[3]) for row in rows), reverse=True), answer)
+    for owner, species, used, dealt, kos in rows:
+        mine = [action for action in battle.actions if action.mon.player == sides.get(owner) and action.mon.called(species)]
+        hits = [(start, end) for action in mine for mon, (start, end) in action.hits.items() if mon.player != sides.get(owner)]
+        _expect(audit, "totals", len(mine) == int(used) and sum(end == 0 for _, end in hits) == int(kos)
+                and abs(sum(start - end for start, end in hits) - float(dealt)) <= max(1.0, len(hits)), f"{owner} {species}")
+
+
+def _did(audit: Audit, battle: Battle, answer: str, side: str | None, species: str) -> None:
+    told = [(int(turn), move) for turn, _, _, move in _USED.findall(answer) if turn]
+    mine = [action for action in battle.actions if action.mon.player == side and action.mon.called(species)]
+    listed = re.search(r"\*\*Its HP at the end of each turn:\*\* (.+)\.$", answer, re.M)
+    shown = {int(turn): float(hp) for turn, hp in re.findall(r"turn (\d+): ([\d.]+)%", listed[1])} if listed else {}
+    left = {turn: hp for turn, mons in battle.end_hp.items() for mon, hp in mons.items()
+            if turn and mon.player == side and mon.called(species)}
+    if battle.turns not in battle.end_hp and battle.turns in shown:  # the log can stop in the middle of a turn
+        left[battle.turns] = shown[battle.turns]
+    _expect(audit, "did HP", shown.keys() == left.keys() and all(abs(shown[turn] - hp) <= 1 for turn, hp in left.items()),
+            f"{shown} | {left}")
+    _expect(audit, "did moves", told == [(action.turn, action.move) for action in mine], f"{told}")
+    total = re.search(r"It used (\d+) moves?, dealt ([\d.]+)% damage .* made (\d+) knockouts?\.", answer)
+    if total is None:
+        _expect(audit, "did nothing", not mine and "It used no move" in answer, answer)
+        return
+    hits = [(start, end) for action in mine for mon, (start, end) in action.hits.items() if mon.player != side]
+    _expect(audit, "did totals", len(mine) == int(total[1]) and sum(end == 0 for _, end in hits) == int(total[3])
+            and abs(sum(start - end for start, end in hits) - float(total[2])) <= max(1.0, len(hits)), total[0])
+
+
+def _faint(audit: Audit, battle: Battle, answer: str, sides: dict[str, str], side: str, species: str) -> None:
+    mon = next((m for m in battle.mons if m.player == side and m.called(species)), None)
+    if mon is None:
+        audit.unread.append(answer)
+        return
+    fell = [turn for turn, fallen in battle.faints if fallen is mon]
+    hits = [(action, *action.hits[mon]) for action in battle.actions if mon in action.hits]
+    last = [hit for hit in hits if hit[2] == 0]
+    causes = list(_FELL.finditer(answer))
+    indirect = [int(turn) for turn in re.findall(r"It fainted on turn (\d+), but not from the direct damage of a move", answer)]
+    if not causes and not indirect and "did not faint in this game" not in answer:
+        audit.unread.append(answer)
+        return
+    _expect(audit, "faint turns", sorted([*(int(cause[1]) for cause in causes), *indirect]) == fell, f"{answer} | {fell}")
+    _expect(audit, "faint indirect", not {hit[0].turn for hit in last} & set(indirect), answer)
+    _expect(audit, "faint causes", len(causes) == len(last), f"{len(causes)} | {len(last)}")
+    for stated, (action, before, _) in zip(causes, last):
+        _expect(audit, "faint cause", int(stated[1]) == action.turn and action.mon.player == sides.get(stated[2])
+                and action.mon.called(stated[3]) and action.move == stated[5], stated[0])
+        _expect(audit, "faint partner", bool(stated[4]) == (action.mon.player == side), stated[0])
+        _expect(audit, "faint HP", stated[6] is None or abs(float(stated[6]) - before) <= 1, f"{stated[0]} | {before}")
+    others = [hit for hit in hits if 0 < hit[2] < hit[1]]
+    told = _TAKEN.findall(answer)
+    _expect(audit, "faint hits", len(told) == len(others), f"{told} | {[(a.turn, a.move, b, c) for a, b, c in others]}")
+    for (turn, owner, name, move, before_hp, after, _), (action, start, end) in zip(told, others):
+        _expect(audit, "faint hit", (int(turn), sides.get(owner), move) == (action.turn, action.mon.player, action.move)
+                and action.mon.called(name) and (not before_hp or abs(float(before_hp) - start) <= 1)
+                and abs(float(after) - end) <= 1, f"{turn} {move} {before_hp}-{after} | {action.turn} {action.move} {start}-{end}")
+
+
+def _luck(audit: Audit, battle: Battle, answer: str, sides: dict[str, str]) -> None:
+    for kind, tag, target_part, told in (("luck crits", "-crit", 2, _CRIT.findall(answer)), ("luck misses", "-miss", 3, _MISS.findall(answer))):
+        logged = [(action, line.split("|")[target_part].split(":")[0][:2], line.split("|")[target_part].split(": ")[-1])
+                  for action in battle.actions for line in action.lines
+                  if line.split("|")[1] == tag and len(line.split("|")) > target_part and line.split("|")[target_part].strip()]
+        _expect(audit, kind, len(told) == len(dict.fromkeys(logged)), f"{told} | {[(a.turn, a.move, t) for a, _, t in logged]}")
+        for turn, owner, name, move, victim_owner, _victim in told:
+            _expect(audit, f"{kind} listed", any(
+                (action.turn, action.mon.player, action.move, side) == (int(turn), sides.get(owner), move, sides.get(victim_owner))
+                and action.mon.called(name) and any(
+                    mon.player == side and mon.called(_victim) and (mon.called(shown) or shown in mon.names) for mon in battle.mons)
+                for action, side, shown in logged), f"turn {turn} {name} {move}")
 
 
 # -- team change (ADR-133) ------------------------------------------------------------- #
@@ -228,13 +381,34 @@ def audit_team_change(battle: Battle, answer: str, usage_dir: Path) -> Audit:
         data = json.loads((usage_dir / f"{source[1]}-{source[2]}.json").read_text(encoding="utf-8"))["data"]
         brought = {name for mon in battle.mons if mon.player == side for name in mon.names}
         for name, target, share, encounters in options:
-            # Data for a base stands in for its other formes (Sinistcha-Masterpiece), never for a Mega, as in _usage.
-            known = [target] if "-Mega" in target else ["-".join(target.split("-")[:cut]) for cut in range(target.count("-") + 1, 0, -1)]
-            block = next((entry for wanted in known for key, entry in data.items() if _id(key) == _id(wanted)), {})
-            entry = (block.get("Checks and Counters") or {}).get(name)
-            n, p = (entry["n"], entry["p"]) if isinstance(entry, dict) else (entry[0], entry[1]) if entry else (None, None)
-            _expect(audit, "team option figures", n is not None and p is not None and abs(n - int(encounters)) <= 0.5
-                    and abs(p * 100 - float(share)) <= 0.05, f"{name} against {target}: {entry}")
-            _expect(audit, "team option share", float(share) > 50, f"{name} {share}%")
+            _option(audit, data, name, target, share, encounters)
             _expect(audit, "team option new", name not in brought and target == threat, f"{name}")
+    return audit
+
+
+def _option(audit: Audit, data: dict[str, Any], name: str, target: str, share: str, encounters: str) -> None:
+    """One Checks and Counters figure against the usage file the answer names."""
+    # Data for a base stands in for its other formes (Sinistcha-Masterpiece), never for a Mega, as in _usage.
+    known = [target] if "-Mega" in target else ["-".join(target.split("-")[:cut]) for cut in range(target.count("-") + 1, 0, -1)]
+    block = next((entry for wanted in known for key, entry in data.items() if _id(key) == _id(wanted)), {})
+    entry = (block.get("Checks and Counters") or {}).get(name)
+    n, p = (entry["n"], entry["p"]) if isinstance(entry, dict) else (entry[0], entry[1]) if entry else (None, None)
+    _expect(audit, "team option figures", n is not None and p is not None and abs(n - int(encounters)) <= 0.5
+            and abs(p * 100 - float(share)) <= 0.05, f"{name} against {target}: {entry}")
+    _expect(audit, "team option share", float(share) > 50, f"{name} {share}%")
+
+
+def audit_counters(answer: str, usage_dir: Path) -> Audit:
+    """The figures of a counters answer (ADR-145). The engine figures cannot be read from a file."""
+    audit = Audit()
+    source = re.search(r"\*\*Most reliable in the usage data\*\* \((\w+)@(\d+)", answer)
+    options = _OPTION.findall(answer)
+    if source is None or not options:
+        if "has no Checks and Counters entry" not in answer:
+            audit.unread.append(answer)
+        return audit
+    _expect(audit, "team option not a guarantee", "is not a guarantee that a team does better" in answer, "")
+    data = json.loads((usage_dir / f"{source[1]}-{source[2]}.json").read_text(encoding="utf-8"))["data"]
+    for name, target, share, encounters in options:
+        _option(audit, data, name, target, share, encounters)
     return audit

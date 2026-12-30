@@ -41,7 +41,10 @@ def fetch_replay_json(url: str, timeout: float = 10.0) -> str:
     try:
         response = requests.get(url, timeout=timeout)
     except requests.RequestException as exc:
-        raise ReplayFetchError(f"Could not reach {url}: {exc}") from exc
+        raise ReplayFetchError(
+            "Could not reach Pokemon Showdown to download the replay. Try again in a moment, or paste the replay's log "
+            "or JSON instead of its link."
+        ) from exc
     if response.status_code != 200:
         raise ReplayFetchError(
             f"{url} returned HTTP {response.status_code} — the replay may "
