@@ -896,6 +896,7 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
 - **Weather in a one-on-one (ADR-150):** it comes from the two Pokemon's own abilities. When they bring different ones, the log
   settles it (the last move with both on the field), or there is none. The answer always says which weather it used.
 - **Hit counts (ADR-151):** a one-on-one passes `saved_by` to every hit count, so Focus Sash and Sturdy take one more hit.
+  Sitrus Berry, Leftovers and draining moves heal in it (ADR-156). Code that reads a set's ability needs `enrich_set`: it gives a Mega its own.
   A guessed Sash (`item_is_guess`) only leaves the result open. After changing one-on-ones, measure the figures the answers
   quote again (ADR-152): right side of knockouts, better one-on-ones against wins. Measure only with Smogon's VGC dumps
   (`scripts/faithfulness_benchmark/chaos_corpus.py`): `data/chaos` holds Singles dumps, and a copy with a VGC name gave wrong figures.

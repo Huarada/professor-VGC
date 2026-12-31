@@ -53,6 +53,7 @@ class _MemoizedCalc:
         self._speed: dict[str, SpeedComparison | CalcEngineError] = {}
         self._moves: dict[tuple[int, str], MoveInfo] = {}
         self._formes: dict[tuple[int, str], bool] = {}
+        self._abilities: dict[tuple[int, str], str] = {}
 
     def calculate(self, request: CalcRequest) -> DamageResult:
         key = request.model_dump_json()
@@ -89,6 +90,12 @@ class _MemoizedCalc:
         if key not in self._formes:
             self._formes[key] = self._engine.forme_resolves(gen, species)
         return self._formes[key]
+
+    def forme_ability(self, gen: int, species: str) -> str:
+        key = (gen, species)
+        if key not in self._abilities:
+            self._abilities[key] = self._engine.forme_ability(gen, species)
+        return self._abilities[key]
 
     def close(self) -> None:
         self._engine.close()

@@ -9291,7 +9291,7 @@ With a Sash the log shows, the new winner was right 8 times and the old one 4. F
 **Consequences.** Of 7,769 distinct one-on-ones with a sure winner, 49 now have the other winner and 319 have none; 14 that had none now have one.
 Where a one-on-one names a winner, it was right in 412 of 585 stored knockouts (70.4%), from 424 of 605 (70.1%): no real change.
 On the pairs where Smogon names a threat, the app agrees in 55% and disagrees in 20%, from 57% and 21%. Damage that breaks a Sash first, such as sand or a partner's attack, is not counted, and
-neither is healing from Sitrus Berry or Leftovers.
+neither was healing from Sitrus Berry or Leftovers until ADR-156.
 
 *Corrected on 2026-12-31:* the first figures of this ADR and of ADR-152 were measured with Singles usage data. `data/chaos` holds Singles
 dumps, which the app rejects; a test copy had been given a VGC name. Every figure here was measured again with Smogon's VGC dumps.
@@ -9412,3 +9412,41 @@ baseline now uses VGC data. 63 distinct contradictions remain, 45 of them not re
 **Files touched.** `node_calc/src/{calcEngine,candidateSupport}.js`, `node_calc/test/formeNames.test.js`,
 `src/services/{turn_verdicts,lookup_questions,lookup_answers,ground_truth,review_facts,direct_answers}.py`, `scripts/{review_audit,verdict_audit}.py`,
 `tests/fixtures/smogon_alignment/baseline.json`, and their tests.
+
+## ADR-156 — One-on-ones count healing, the Mega's ability and the moves the weather makes reliable
+
+Status: accepted (2026-12-31).
+
+**Context.** ADR-155 left 45 distinct contradictions with Smogon not reviewed. Reading them next to the app's own figures showed that several
+were errors of the app, with few causes:
+- Healing from Sitrus Berry, Leftovers and draining moves such as Matcha Gotcha was ignored.
+- The best move left out Hurricane and Thunder in rain, Blizzard in snow, Head Smash with Rock Head, and moves such as Draco Meteor even
+  when one use is a sure knockout. It also took the most damage even when another move needed fewer hits.
+- After a Mega Evolution the engine used the Mega's ability, but the code that reads the set (weather, Unnerve, Sturdy) kept the old one.
+- A replacement was offered when its share in the usage data was barely above half.
+
+One error was the validator's: a sentence about Mega Charizard Y was compared with a game that had Mega Charizard X.
+
+**Decision.**
+- `saved_by` and `hit_count` simulate the hits: Sitrus Berry heals 25% once at half HP or less, Leftovers 6.25% after each turn, and a draining
+  move its share of the damage. The answer says so only when it changes the count. A guessed item only widens it, as in ADR-151.
+- `_best_move` accepts the moves the weather makes reliable, and a one-use move only as a sure knockout. It takes the fewest hits first.
+- `CalcEngineAdapter.forme_ability` gives a Mega's own ability, and `enrich_set` puts it in the set.
+- A replacement needs a share above half by more than its deviation. When the engine has it losing, the answer says that the two disagree.
+- `smogon_alignment` compares a sentence that names Mega X, Y or Z only with a game that had that Mega.
+- `lookup_audit` computes healing again from the text, without the app's code.
+
+**Alternatives considered.** Asking for two deviations above half: 233 of 320 replacement answers then had no option. Counting the healing of
+an item only when the log shows it: a likely one would then change nothing and go unsaid.
+
+**Consequences.** 410 of 577 knockouts (71.1%), from 416 of 589 (70.6%): no real change. Of two Pokemon in the same four, the one with better duels
+did more damage 60.7% of the time. Over 223 pairs, the app agrees with Smogon in 58% and disagrees in 16% (37% and 35% against others), from 56% and 20%.
+Part of that comes from naming a winner less often: 9,317 one-on-ones stated on the stored games, from 10,619. Of those Smogon speaks about, 19% contradict it, from 24%.
+44 distinct contradictions remain, from 63, and all are reviewed: Smogon means an effect, a condition or something else. These decisions
+were made by the coding assistant from Smogon's text, not by a strong player. 119 of 320 replacement answers have no option, and say so. Recoil, priority, status and chip
+damage are still not counted.
+
+**Files touched.** `node_calc/{calc_server.js,src/calcEngine.js}`, `src/domain/interfaces.py`, `src/adapters/calc/smogon_calc_adapter.py`,
+`src/services/{lookup_answers,review_facts,team_change,matchup_evaluator,turn_simulator,direct_answers}.py`,
+`scripts/{lookup_audit,smogon_alignment,review_audit}.py`, `scripts/faithfulness_benchmark/ev_envelope.py`,
+`tests/fixtures/smogon_alignment/{reviews,baseline}.json`, and their tests.

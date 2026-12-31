@@ -64,7 +64,7 @@ def test_options_are_reliable_legal_new_and_ranked_like_smogon() -> None:
     def counter(name: str, n: float, p: float, d: float) -> CounterStat:
         return CounterStat(species=name, encounters=n, win_share=p, deviation=d)
 
-    counters = [counter("Sneasler", 1278, 0.56, 0.015), counter("Medicham-Mega", 25, 0.60, 0.098),  # rank by p - 4d
+    counters = [counter("Sneasler", 1278, 0.56, 0.015), counter("Medicham-Mega", 25, 0.59, 0.098),  # 59% ± 9.8%: could be chance (ADR-156)
                 counter("Hippowdon", 12, 0.90, 0.05),  # too few encounters
                 counter("Incineroar", 300, 0.39, 0.03),  # loses more than it wins
                 counter("Kingambit", 700, 0.5004, 0.019),  # shown as 50.0%: not above half
@@ -74,7 +74,7 @@ def test_options_are_reliable_legal_new_and_ranked_like_smogon() -> None:
                 counter("Rillaboom", 1500, 0.53, 0.013)]
     picked = pick_options(counters, "Archaludon", ["Floette-Eternal", "Charizard", "Chimecho"],
                           lambda name: name != "Ogerpon")
-    assert [option.species for option in picked] == ["Sneasler", "Rillaboom", "Medicham-Mega"]
+    assert [option.species for option in picked] == ["Sneasler", "Rillaboom"]  # rank by p - 4d
 
 
 class _Analyses:
@@ -223,6 +223,23 @@ class _Froslass(FakeCalcEngine):
         return super().compare_speed(request).model_copy(update={"attacker_first": request.attacker.species == "Aerodactyl"})
 
 
+def test_a_replacement_counts_what_a_draining_move_heals() -> None:
+    """Sinistcha needs as many hits as Excadrill and is slower, but Matcha Gotcha heals it (ADR-156)."""
+    class Tea(FakeCalcEngine):
+        def calculate(self, request: CalcRequest) -> DamageResult:
+            return super().calculate(request).model_copy(update={"min_percent": 52.0, "max_percent": 55.0, "description": "x: 104-110 (52 - 55%)"})
+
+        def compare_speed(self, request: CalcRequest) -> SpeedComparison:
+            return super().compare_speed(request).model_copy(update={"attacker_first": request.attacker.species == "Excadrill"})
+
+    log = "\n".join(["|gametype|doubles", "|player|p1|Ana|", "|player|p2|Bob|", "|start", "|switch|p1a: Sinistcha|Sinistcha, L50|100/100",
+                     "|switch|p2a: Excadrill|Excadrill, L50|100/100", "|turn|1", "|move|p2a: Excadrill|Iron Head|p1a: Sinistcha", "|-damage|p1a: Sinistcha|60/100",
+                     "|move|p1a: Sinistcha|Matcha Gotcha|p2a: Excadrill", "|-damage|p2a: Excadrill|60/100", "|win|Ana"])
+    state = ShowdownReplayParser().parse({"formatid": "gen9championsvgc2026regmb", "log": log})
+    change = TeamChangeAnswer(LookupAnswers(Tea(), FakeDex(), 0), lambda _: 0)
+    assert change.compare(("p1", "Sinistcha"), ("p2", "Excadrill"), state, MetaContext()) == 1
+
+
 def test_a_focus_sash_can_turn_a_one_on_one() -> None:
     """The app had Aerodactyl losing to Mega Froslass, although its Focus Sash leaves it time for two Rock Slides (ADR-151)."""
     log = "\n".join(["|gametype|doubles", "|player|p1|Ana|", "|player|p2|Bob|", "|start", "|switch|p1a: Aerodactyl|Aerodactyl, L50|100/100",
@@ -239,4 +256,8 @@ def test_a_focus_sash_can_turn_a_one_on_one() -> None:
     assert change.compare(froslass, aerodactyl, shown, MetaContext()) == -1
     assert change.compare(aerodactyl, froslass, state, sash) == 0  # only the usual item: it could go either way
     options = [CounterStat(species="Aerodactyl", encounters=100, win_share=0.6, deviation=0.01)]
+    assert "These figures have" not in change.counters(froslass, state, sash, options, "")
+    plain = MetaContext(pokemon_stats={"Aerodactyl": PokemonMetaSummary(top_moves={"rockslide": 0.9})})
+    unarmed = change.counters(froslass, state, plain, options, "")  # beats it in play, loses by the engine
+    assert "These figures have Aerodactyl losing one on one, so the usage data and the engine disagree." in unarmed
     assert "Froslass's Ice Beam 130-140% (1-2 hits with a likely Focus Sash) into Aerodactyl" in change.counters(froslass, state, sash, options, "")

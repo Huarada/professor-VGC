@@ -53,6 +53,9 @@ class _RecordingCalc:
     def move_info(self, gen: int, move: str) -> MoveInfo:
         return fake_move_info(move)
 
+    def forme_ability(self, gen: int, species: str) -> str:
+        return ""
+
     def forme_resolves(self, gen: int, species: str) -> bool:
         return True
 

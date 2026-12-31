@@ -216,11 +216,11 @@ def test_a_pokemon_that_never_moved_is_told_so() -> None:
 
 @pytest.mark.parametrize(("duel", "verdict"), [(1, "The app cannot settle this for Ana"), (-1, "The evidence points to the matchup.")])
 def test_only_a_clearly_worse_matchup_is_blamed(duel: int, verdict: str) -> None:
-    """41 losers and 21 winners of 159 stored games lost at least 4 more pairings than they won (ADR-153)."""
+    """35 losers and 20 winners of 159 stored games lost at least 4 more pairings than they won (ADR-153)."""
     state = _state(*_PROTECT)
     said = direct_answer("Was it the matchup or did I misplay?", _material(state, checks=[TurnCheck(turn=turn, actor="Pelipper") for turn in (1, 2)], duels={
         (one, other): duel for one in ("Garchomp", "Sableye") for other in ("Pelipper", "Sableye")}))
-    assert f"**{verdict}" in said and "Matchup: one on one, Ana's Pokemon" in said and "41 losers and 21 winners" in said
+    assert f"**{verdict}" in said and "Matchup: one on one, Ana's Pokemon" in said and "35 losers and 20 winners" in said
 
 
 def test_when_the_game_was_lost_asks_for_the_turning_point() -> None:

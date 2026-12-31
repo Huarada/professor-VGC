@@ -33,6 +33,8 @@ class Threat:
     target_mega: bool
     """Whether that set's analysis is about the target's own Mega."""
     conditions: tuple[str, ...]
+    letters: tuple[str, str] = ("", "")
+    """The X, Y or Z of the target's Mega and of the threat's, when the text gives one."""
 
 
 def _entry(species: str) -> str:
@@ -50,16 +52,18 @@ def _name(species: str) -> str:
     return rf"(?<!Hisuian )(?<!Alolan )(?<!Galarian )(?<!Paldean )(?<![\w-]){re.escape(plain)}(?!\w)(?!-(?!M\b))"
 
 
-def _sentences(target: str, analyses: dict[str, Any]) -> dict[str, bool]:
-    """Every sentence under the target's checks, and whether that set is the target's Mega."""
-    found: dict[str, bool] = {}
+def _sentences(target: str, analyses: dict[str, Any]) -> dict[str, tuple[bool, str]]:
+    """Every sentence under the target's checks, whether that set is the target's Mega, and its X, Y or Z."""
+    found: dict[str, tuple[bool, str]] = {}
     for entry in analyses.get(_entry(target), {"sets": {}})["sets"].values():
         _, start, rest = entry["description"].partition(_CHECKS)
         if start:
             text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html.unescape(rest.partition(_PARTNERS)[0]))).strip(" :")
             base = target.partition("-")[0]
             mega = 2 * text.count(f"Mega {base}") > text.count(base)  # a plain set can still name the Mega as a threat
-            found |= {sentence: mega for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z])", text)}
+            letters = re.findall(rf"Mega {base} ([XYZ])\b", text)
+            letter = max(letters, key=letters.count) if mega and letters else ""
+            found |= {sentence: (mega, letter) for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z])", text)}
     return found
 
 
@@ -68,14 +72,15 @@ def threats(target: str, by: str, analyses: dict[str, Any]) -> tuple[Threat, ...
     if target.partition("-Mega")[0] == by.partition("-Mega")[0]:
         return ()
     name, own, found = _name(by), re.compile(rf"\bit\b|{_name(target)}"), []
-    for sentence, target_mega in _sentences(target, analyses).items():
+    for sentence, (target_mega, letter) in _sentences(target, analyses).items():
         named = re.search(name, sentence)
         if named is None or re.search(rf"(?:{_ATTACKED}){name}", sentence):
             continue
         if re.search(rf"(?:{_ALLY}){name}", sentence) and not own.search(sentence[named.end():]):
             continue
-        found.append(Threat(sentence, sentence[:named.start()].endswith("Mega "), target_mega,
-                            tuple(kind for kind, pattern in _CONDITIONS.items() if pattern.search(sentence))))
+        mega, other = sentence[:named.start()].endswith("Mega "), re.match(r" ([XYZ])\b", sentence[named.end():])
+        found.append(Threat(sentence, mega, target_mega, tuple(kind for kind, pattern in _CONDITIONS.items() if pattern.search(sentence)),
+                            (letter, other[1] if mega and other else "")))
     return tuple(found)
 
 
@@ -142,10 +147,16 @@ def claims_in(answer: str) -> tuple[Claim, ...]:
     return tuple(dict.fromkeys(found))
 
 
+def _is_forme(species: str, mega: bool, letter: str, megas: frozenset[str]) -> bool:
+    """Whether the text is about the forme the game had: the base one, its Mega, or that one of its two Megas."""
+    other = letter and any(f"{species} {each}" in megas for each in "XYZ") and f"{species} {letter}" not in megas
+    return mega == (species in megas) and not other
+
+
 def _said(target: str, by: str, analyses: dict[str, Any], megas: frozenset[str]) -> tuple[Threat, ...]:
     """The threats that are about the formes seen in the game."""
     return tuple(threat for threat in threats(target, by, analyses)
-                 if threat.mega == (by in megas) and threat.target_mega == (target in megas))
+                 if _is_forme(by, threat.mega, threat.letters[1], megas) and _is_forme(target, threat.target_mega, threat.letters[0], megas))
 
 
 def judge(claim: Claim, analyses: dict[str, Any], megas: frozenset[str] = frozenset()) -> Finding:
@@ -242,8 +253,9 @@ def returned_errors(findings: Sequence[Finding], reviews: Sequence[Review]) -> t
 
 
 def megas_in(log: str) -> frozenset[str]:
-    """The Pokemon that Mega Evolved, by their team preview name."""
-    return frozenset(re.findall(r"^\|-mega\|[^|]+\|([^|\n]+)\|", log, re.M))
+    """The Pokemon that Mega Evolved, by their team preview name, and again with the letter of the stone: "Raichu", "Raichu Y"."""
+    found = re.findall(r"^\|-mega\|[^|]+\|([^|\n]+)\|(?:[^|\n]+ ([XYZ])$)?", log, re.M)
+    return frozenset(name for species, letter in found for name in (species, f"{species} {letter}" if letter else species))
 
 
 def worse(now: Rates, before: Rates) -> str:

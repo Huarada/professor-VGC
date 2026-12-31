@@ -32,11 +32,12 @@ from src.domain.models import (
 )
 from src.services.damage_wording import logged_percent
 from src.services.game_log_answers import dealt_by, team_species
-from src.services.lookup_answers import LookupAnswers, saved_by, weather_together
+from src.services.lookup_answers import LookupAnswers, drained_by, saved_by, weather_together
 from src.services.matchup_evaluator import MatchupEvaluator
 from src.services.side_labels import side_names
 
 _MIN_ENCOUNTERS = 20  # fewer encounters say little, whatever the share
+_SURE = 1  # deviations above half: 52.4% ± 3.8% is no counter (ADR-156)
 _OPTIONS = 3
 _QUOTE_CHARS = 320
 
@@ -84,7 +85,7 @@ def pick_options(
         return name == base or name.startswith(f"{base}-") or base.startswith(f"{name}-")
 
     usable = [counter for counter in counters
-              if counter.encounters >= _MIN_ENCOUNTERS and round(counter.win_share * 100, 1) > 50.0
+              if counter.encounters >= _MIN_ENCOUNTERS and counter.win_share - _SURE * counter.deviation > 0.5
               and counter.species != threat and allowed(counter.species)
               and not any(same(counter.species.split("-Mega")[0], name.split("-Mega")[0]) for name in team)]
     return sorted(usable, key=lambda counter: (-counter.score, counter.species))[:_OPTIONS]
@@ -134,8 +135,10 @@ class _Duel:
     back: DamageResult | None  # the threat's best hit into it
     faster: str  # species that moves first with same-priority moves, "" when unknown or tied
     mine: str  # the species compared with the threat
-    into_saved: str  # what stops a knockout in one hit, "" when nothing does (ADR-151)
+    into_saved: str  # what makes the target last longer, "" when nothing does (ADR-151, ADR-156)
     back_saved: str
+    into_drained: tuple[float, float]  # what the target heals each turn with its own move
+    back_drained: tuple[float, float]
 
 
 class TeamChangeAnswer:
@@ -182,8 +185,8 @@ class TeamChangeAnswer:
         for row in rows:
             duel = duels[row.species]
             table.append(f"| {row.species} | {row.used} | {row.dealt:g}% | {row.kos} | {row.no_effect} | "
-                         f"{', '.join(row.support) or 'none'} | {self._hit(duel.into, duel.into_saved)} | "
-                         f"{self._hit(duel.back, duel.back_saved)} | "
+                         f"{', '.join(row.support) or 'none'} | {self._hit(duel.into, duel.into_saved, duel.into_drained)} | "
+                         f"{self._hit(duel.back, duel.back_saved, duel.back_drained)} | "
                          f"{duel.faster or 'unknown'} |")
         team = [mon.species for side in game_state.sides if side.player == player for mon in side.team]
         benched = [name for name in team if name not in brought]
@@ -232,8 +235,8 @@ class TeamChangeAnswer:
         gen = self._gen(game_state.format_id)
         evaluator = MatchupEvaluator(self._answers.calc, gen)
         target = evaluator.enrich_set(evaluator.index_sets(game_state).get(who) or PokemonSet(species=species), meta)
-        lines = [f"The usage data has no Checks and Counters entry for {species} that is legal here and seen in enough "
-                 "encounters, so the app names no counter." if not options else
+        lines = [f"The usage data has no Checks and Counters entry for {species} that is legal here, seen in enough "
+                 "encounters and clearly above half, so the app names no counter." if not options else
                  f"**Most reliable in the usage data** ({source}). Beating one Pokemon is not a guarantee that a team does better:"]
         for counter in options:
             duel = self._duel(evaluator.enrich_set(PokemonSet(species=counter.species), meta), target, meta, gen)
@@ -263,7 +266,7 @@ class TeamChangeAnswer:
     ) -> str:
         if not options:
             return (f"**Options:** the usage data has no Checks and Counters entry for {threat.species} that is legal here, "
-                    "not on this team and seen in enough encounters, so the app suggests no replacement.")
+                    "not on this team, seen in enough encounters and clearly above half, so the app suggests no replacement.")
         lines = [f"**Pokemon that beat {threat.species} most reliably in the usage data** ({source}; legal here and not on "
                  "this team). Beating one Pokemon is not a guarantee that the team does better: each option is also "
                  f"compared, one on one, with the other Pokemon {rival} brought:"]
@@ -307,22 +310,25 @@ class TeamChangeAnswer:
         back = self._answers.best_move(threat, mine, meta, gen, together)
         faster = self._answers.moves_first(mine, threat, gen, together)
         hit, answer = into[1] if into else None, back[1] if back else None
-        return _Duel(into=hit, back=answer, faster=faster, mine=mine.species,
-                     into_saved=saved_by(hit, mine, threat), back_saved=saved_by(answer, threat, mine))
+        into_drained, back_drained = drained_by(answer, hit), drained_by(hit, answer)
+        return _Duel(into=hit, back=answer, faster=faster, mine=mine.species, into_drained=into_drained, back_drained=back_drained,
+                     into_saved=saved_by(hit, mine, threat, into_drained), back_saved=saved_by(answer, threat, mine, back_drained))
 
     def _duel_text(self, species: str, threat: str, duel: _Duel) -> str:
-        into = f"{species}'s {self._hit(duel.into, duel.into_saved)} into {threat}" if duel.into else f"{species} has no move to compare"
-        back = f"{threat}'s {self._hit(duel.back, duel.back_saved)} into {species}" if duel.back else f"{threat} has no move to compare"
+        into = f"{species}'s {self._hit(duel.into, duel.into_saved, duel.into_drained)} into {threat}" if duel.into else f"{species} has no move to compare"
+        back = f"{threat}'s {self._hit(duel.back, duel.back_saved, duel.back_drained)} into {species}" if duel.back else f"{threat} has no move to compare"
         first = f"{duel.faster} moves first." if duel.faster else "Speed order unknown or tied."
-        return f"{into}; {back}. {first}"
+        lost = (f" These figures have {species} losing one on one, so the usage data and the engine disagree." if _loses(duel) else "")
+        return f"{into}; {back}. {first}{lost}"
 
-    def _hit(self, result: DamageResult | None, saved: str) -> str:
+    def _hit(self, result: DamageResult | None, saved: str, drained: tuple[float, float]) -> str:
         if result is None:
             return "none found"
-        fewest, most = LookupAnswers.hit_count(result, saved)
+        fewest, most = LookupAnswers.hit_count(result, saved, drained)
+        why = " and ".join(filter(None, [saved, "a draining move" if (fewest, most) != LookupAnswers.hit_count(result, saved) else ""]))
         count = ("no hit count" if most == float("inf") else f"{most} {'hit' if most == 1 else 'hits'}" if fewest == most
                  else f"{fewest}-{most} hits")
-        return f"{result.move} {result.min_percent:g}-{result.max_percent:g}% ({count}{f' with {saved}' if saved else ''})"
+        return f"{result.move} {result.min_percent:g}-{result.max_percent:g}% ({count}{f' with {why}' if why else ''})"
 
 
 @dataclass(frozen=True)
@@ -339,8 +345,8 @@ def _beats(duel: _Duel) -> bool:
     """It surely needs fewer hits than the other, or as many while moving first."""
     if duel.into is None or duel.back is None:
         return False
-    mine_most = LookupAnswers.hit_count(duel.into, duel.into_saved)[1]
-    theirs_fewest = LookupAnswers.hit_count(duel.back, duel.back_saved)[0]
+    mine_most = LookupAnswers.hit_count(duel.into, duel.into_saved, duel.into_drained)[1]
+    theirs_fewest = LookupAnswers.hit_count(duel.back, duel.back_saved, duel.back_drained)[0]
     if mine_most == float("inf"):
         return False
     return mine_most < theirs_fewest or (mine_most == theirs_fewest and duel.faster == duel.mine)
@@ -350,8 +356,8 @@ def _loses(duel: _Duel) -> bool:
     """The threat surely needs fewer hits, or as many while moving first. Unknown damage either way is not a loss."""
     if duel.into is None or duel.back is None:
         return False
-    mine_fewest = LookupAnswers.hit_count(duel.into, duel.into_saved)[0]
-    theirs_most = LookupAnswers.hit_count(duel.back, duel.back_saved)[1]
+    mine_fewest = LookupAnswers.hit_count(duel.into, duel.into_saved, duel.into_drained)[0]
+    theirs_most = LookupAnswers.hit_count(duel.back, duel.back_saved, duel.back_drained)[1]
     if theirs_most == float("inf"):
         return False
     return theirs_most < mine_fewest or (theirs_most == mine_fewest and duel.faster not in ("", duel.mine))

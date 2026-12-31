@@ -119,7 +119,7 @@ _FOUR = """### Short answer
 - Not counted as a weak pick, because one-on-ones do not measure support: Liepard (used Fake Out)."""
 _PLAN = """- **Whole game:** Plan for Player B's Staraptor next time. **Why:** It made 2 of the 4 knockouts against Player A (Close Combat on turn 2, \
 Close Combat on turn 5). One on one, by the engine, Raichu and Aerodactyl (left out this game) beat it. Keep away from it: Liepard and Toxapex. \
-These one-on-ones named the right side of 71% of 589 knockouts in stored games."""
+These one-on-ones named the right side of 71% of 577 knockouts in stored games."""
 _CHANGE = """**Lose one on one to Staraptor:** Liepard, Kommo-o. Staraptor needs fewer hits to knock each of them out than they need against it.
 - **Hippowdon**: beat Staraptor in 78.2% of about 44 weighted encounters (± 6.2%). Engine, one on one with common sets: Hippowdon has no move to compare.
   - Against the others (engine, one on one): beats Incineroar, Rotom; loses to Whimsicott; neither surely against Mr. Rime."""
@@ -187,6 +187,16 @@ def test_a_mega_is_only_compared_with_a_pokemon_that_mega_evolved() -> None:
     assert judge(claim, text, megas=frozenset({"Raichu"})).verdict is Verdict.CONTRADICTS
 
 
+def test_one_mega_of_a_pokemon_says_nothing_about_its_other_mega() -> None:
+    """Mega Charizard Y threatens Sylveon; the game had Mega Charizard X, which the app rightly has losing to it."""
+    x, y = (megas_in(f"|-mega|p1a: Zard|Charizard|Charizardite {letter}\n") for letter in "XY")
+    claim, other = Claim("Sylveon", "beats", "Charizard"), Claim("Charizard", "loses", "Garchomp")
+    as_threat = _analyses(Sylveon="Mega Charizard Y in particular resists its attacks and threatens it with Weather Ball.")
+    as_target = _analyses(Charizard="Mega Charizard Y fears Garchomp.")
+    assert [judge(claim, as_threat, megas).verdict for megas in (x, y)] == [Verdict.SILENT, Verdict.CONTRADICTS]
+    assert [judge(other, as_target, megas).verdict for megas in (x, y)] == [Verdict.SILENT, Verdict.ALIGNED]
+
+
 def test_an_analysis_of_the_mega_says_nothing_about_the_base_forme() -> None:
     text, claim = _analyses(Glimmora="The most threatening foe to Mega Glimmora is Garchomp."), Claim("Glimmora", "loses", "Garchomp")
     assert judge(claim, text).verdict is Verdict.SILENT
@@ -251,6 +261,7 @@ def test_the_pokemon_that_mega_evolved_are_read_from_the_log_by_species() -> Non
     log = ("|poke|p1|Floette-Eternal, L50, F|\n|poke|p1|Raichu, L50|\n|switch|p1a: Flo|Floette-Eternal, L50, F|100/100\n"
            "|detailschange|p1a: Flo|Floette-Mega, L50, F\n|-mega|p1a: Flo|Floette-Eternal|Floettite\n|switch|p1a: Zap|Raichu, L50|100/100")
     assert megas_in(log) == {"Floette-Eternal"}
+    assert megas_in("|-mega|p1a: Zap|Raichu|Raichunite Y\n") == {"Raichu", "Raichu Y"}
 
 
 @pytest.mark.parametrize(("now", "alarm"), [

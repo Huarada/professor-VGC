@@ -230,8 +230,8 @@ def _four(material: Material, player: str) -> str:
     if helpers and asked not in helpers:
         why.append(f"Not counted as a weak pick, because one-on-ones do not measure support: {_list([f'{name} ({moves})' for name, moves in helpers.items()])}.")
     return _answer(verdict, [f"One on one against the {len(theirs)} Pokemon {material.names[rival]} brought:", *why],
-                   "a hint, not a rule. In 159 stored games these one-on-ones named the right side of 71% of 589 knockouts, and of two Pokemon in "
-                   "the same four, the one with better duels did more damage 62% of the time. They ignore partners, speed control and support, and use common sets for what the log does "
+                   "a hint, not a rule. In 159 stored games these one-on-ones named the right side of 71% of 577 knockouts, and of two Pokemon in "
+                   "the same four, the one with better duels did more damage 61% of the time. They ignore partners, speed control and support, and use common sets for what the log does "
                    "not show. The opposing four were not known at team preview.")
 
 
@@ -404,7 +404,7 @@ def _cause(material: Material, player: str) -> str:
            f"Plays: the app found a better option on {_count(len(options), 'turn')} and {_count(len(empty), 'move')} that failed or had no effect."
            + (f" Turns with a better option: {', '.join(map(str, sorted(options)))}." if options else ""),
            f"Luck: {_count(lucky.count(rival), 'knockout')} by a critical hit or a miss went against {who} and {lucky.count(player)} for {who}."]
-    return _answer(verdict, why, "low to medium. In 159 stored games, 35 losers and 5 winners had 2 or more such plays, and 41 losers and 21 winners lost at least 4 more "
+    return _answer(verdict, why, "low to medium. In 159 stored games, 35 losers and 5 winners had 2 or more such plays, and 35 losers and 20 winners lost at least 4 more "
                                  "pairings than they won. Luck is listed but not blamed: the winner was the luckier side in 23 games and the loser in 19. The app only sees plays that a damage or "
                                  "log rule can prove, so positioning, prediction and long-term plans are missing from this.")
 
@@ -425,6 +425,6 @@ def with_threat_plan(catalog: ReviewCatalog, game_state: GameState, duel: Duel) 
                     "None of the six surely beats it one on one, by the engine, so plan to have two Pokemon attack it on the same turn.")
             if bad and len(bad) < len(team):
                 plan += f" Keep away from it: {_list(bad)}."
-            fact = fact.model_copy(update={"reason": f"{fact.reason} {plan} These one-on-ones named the right side of 71% of 589 knockouts in stored games."})
+            fact = fact.model_copy(update={"reason": f"{fact.reason} {plan} These one-on-ones named the right side of 71% of 577 knockouts in stored games."})
         facts.append(fact)
     return catalog.model_copy(update={"facts": tuple(facts)})

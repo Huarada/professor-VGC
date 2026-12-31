@@ -95,6 +95,8 @@ class MatchupEvaluator:
                 data["nature"] = summary.top_spread_nature
             if data.get("evs") is None and summary.top_spread_evs is not None:
                 data["evs"] = summary.top_spread_evs.model_dump()
+        if mon.battle_formes and "-Mega" in mon.battle_formes[-1]:
+            data["ability"] = self._calc.forme_ability(self._gen, mon.battle_formes[-1]) or data.get("ability")
         if status is not None:
             data["status"] = status or None
         if boosts:

@@ -60,6 +60,10 @@ _LATE = frozenset(map(to_id, (
 _INACCURATE = frozenset(map(to_id, (  # below 80% accuracy without the right weather
     "Blizzard", "Dragon Rush", "Dynamic Punch", "Fissure", "Focus Blast", "Guillotine", "Horn Drill", "Hurricane",
     "Inferno", "Iron Tail", "Magma Storm", "Mega Kick", "Sheer Cold", "Thunder", "Zap Cannon")))
+RELIABLE_IN = {"Rain": frozenset({"hurricane", "thunder", "bleakwindstorm", "wildboltstorm", "sandsearstorm", "electroshot"}),
+               "Sun": frozenset({"solarbeam", "solarblade"}), "Snow": frozenset({"blizzard"})}
+"""Moves that never miss, or need no charge turn, in that weather (ADR-156)."""
+LOCKING_MOVES = _LOCKING
 PRIORITY_MOVES = _EARLY
 UNRELIABLE_MOVES = CONDITIONAL_MOVES | _LOCKING | _EARLY | _LATE | _INACCURATE
 """Moves whose damage or turn order depends on more than the two Pokemon."""

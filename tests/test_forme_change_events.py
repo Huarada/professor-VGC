@@ -87,5 +87,8 @@ class _FakeCalc:
     def move_info(self, gen, move):  # noqa: ANN001, ANN201 - test double
         return fake_move_info(move)
 
+    def forme_ability(self, gen, species):
+        return ""
+
     def forme_resolves(self, gen, species):
         return True

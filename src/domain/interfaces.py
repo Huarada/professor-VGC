@@ -157,6 +157,14 @@ class CalcEngineAdapter(Protocol):
         """
         ...
 
+    def forme_ability(self, gen: int, species: str) -> str:
+        """The ability a calculation gives this forme (a Mega's own); "" when it uses the set's (ADR-156).
+
+        Raises:
+            CalcEngineError: On transport failure or invalid engine output.
+        """
+        ...
+
     def close(self) -> None:
         """Release any long-lived engine resources (subprocess, sockets)."""
         ...

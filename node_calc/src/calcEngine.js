@@ -458,6 +458,13 @@ function formeResolves(genNum, name) {
   return speciesResolves(gen, name);
 }
 
+// The ability a calculation gives this forme whatever the set says; '' when the set's own is used.
+function formeAbility(genNum, name) {
+  if (!FIXED_ABILITY_FORME.test(name)) return '';
+  const { gen } = rulesFor(genNum, [{ species: name }]);
+  return speciesResolves(gen, name) ? buildPokemon(gen, { species: name }).ability || '' : '';
+}
+
 // Guaranteed (100%) Speed stages a move removes from its target (@pkmn/dex data).
 function speedDropStages(dexMove) {
   const own = dexMove.boosts && dexMove.boosts.spe;
@@ -514,4 +521,4 @@ function dexNames(genNum, kind) {
   return Array.from(Generations.get(genNum)[kind], (entry) => entry.name);
 }
 
-module.exports = { calcDamage, calcRolls, compareSpeed, formeResolves, moveInfo, speciesNames, dexNames, buildPokemon, rulesFor, speciesResolves };
+module.exports = { calcDamage, calcRolls, compareSpeed, formeAbility, formeResolves, moveInfo, speciesNames, dexNames, buildPokemon, rulesFor, speciesResolves };

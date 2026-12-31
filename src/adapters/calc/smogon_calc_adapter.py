@@ -355,6 +355,11 @@ class SmogonCalcAdapter:
         response = self._rpc({"cmd": "formeResolves", "gen": gen, "species": species})
         return bool(response.get("result", {}).get("resolves", False))
 
+    def forme_ability(self, gen: int, species: str) -> str:
+        """The ability a calculation gives this forme; "" when it uses the set's."""
+        response = self._rpc({"cmd": "formeAbility", "gen": gen, "species": species})
+        return str(response.get("result", {}).get("ability") or "")
+
     @staticmethod
     def _speed_conditions(request: CalcRequest, trick_room: bool) -> list[str]:
         """Human-readable labels for the modifiers applied to the speed check."""
