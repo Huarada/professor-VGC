@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 from typing import TYPE_CHECKING, Sequence
 
-from src.adapters.llm.base import to_role_dicts
+from src.adapters.llm.base import openai_reasoning, to_role_dicts
 from src.domain.exceptions import ConfigurationError, LLMProviderError
 from src.domain.models import ChatMessage
 from src.domain.telemetry import record_llm_call
@@ -19,7 +19,7 @@ class OpenAIProvider:
 
     name = "openai"
 
-    def __init__(self, api_key: str | None, model: str = "gpt-4o-mini") -> None:
+    def __init__(self, api_key: str | None, model: str = "gpt-6-luna") -> None:
         if not api_key:
             raise ConfigurationError("OpenAI API key is required (PROFESSORVGC_OPENAI_API_KEY)")
         self._model = model
@@ -44,6 +44,7 @@ class OpenAIProvider:
             "model": self._model,
             "messages": payload,
             "temperature": temperature,
+            **openai_reasoning(self._model),
         }
         if json_mode:
             kwargs["response_format"] = {"type": "json_object"}

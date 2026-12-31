@@ -16,8 +16,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-# US dollars per million tokens (input, output), OpenAI list prices checked on 2026-12-02.
-PRICES = {"gpt-4o-mini": (0.15, 0.60), "gpt-4o": (2.50, 10.00)}
+# US dollars per million tokens (input, output), OpenAI list prices checked on 2026-12-31.
+PRICES = {"gpt-6-luna": (0.10, 0.50), "gpt-6.2-sol": (2.00, 10.00), "gpt-4o-mini": (0.15, 0.60), "gpt-4o": (2.50, 10.00)}
 
 
 def _model_price(model: str) -> tuple[float, float] | None:

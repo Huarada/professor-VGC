@@ -10,7 +10,7 @@ from __future__ import annotations
 import os
 from typing import TYPE_CHECKING
 
-from src.adapters.llm.base import require_modern_gemini_model
+from src.adapters.llm.base import openai_reasoning, require_modern_gemini_model
 from src.config import Settings
 from src.domain.exceptions import ConfigurationError
 
@@ -59,4 +59,4 @@ def build_adk_model(provider: str, settings: Settings) -> "str | BaseLlm":
     # LiteLLM's own routing convention: "<provider>/<model-id>".
     # Only local function tools are exposed. LiteLLM 1.106.4 otherwise imports
     # its optional MCP proxy for any tools list, even without MCP tools.
-    return LiteLlm(model=f"openai/{settings.openai_model}", _skip_mcp_handler=True)
+    return LiteLlm(model=f"openai/{settings.openai_model}", _skip_mcp_handler=True, **openai_reasoning(settings.openai_model))

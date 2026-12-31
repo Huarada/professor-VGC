@@ -138,7 +138,7 @@ def main() -> None:
     parser.add_argument("--names", default="", help="comma-separated run names (default: the file's parent folder)")
     parser.add_argument("--plant", default="", help="comma-separated run names whose answers also get a planted claim "
                                                     "(default: all)")
-    parser.add_argument("--judge-model", default="gpt-4o")
+    parser.add_argument("--judge-model", default="gpt-6-luna")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
 

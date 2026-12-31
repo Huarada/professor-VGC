@@ -18,6 +18,7 @@ def _report(name, shown, calls):
 def test_cost_uses_dated_prices_and_refuses_unknown_models_or_counts():
     assert cost([_call()]) == (1000 * 0.15 + 100 * 0.60) / 1_000_000
     assert cost([_call(model="openai/gpt-4o-mini-2024-07-18")]) is not None
+    assert cost([_call(model="gpt-6-luna")]) == (1000 * 0.10 + 100 * 0.50) / 1_000_000
     assert cost([_call(model="some-other-model")]) is None
     assert cost([_call(tokens=(None, 5))]) is None
 

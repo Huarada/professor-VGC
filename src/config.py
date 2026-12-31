@@ -92,7 +92,7 @@ class Settings(BaseSettings):
     # --- LLM (bring your own key) -------------------------------------- #
     default_provider: str = "gemini"
     openai_api_key: str | None = None
-    openai_model: str = "gpt-4o-mini"
+    openai_model: str = "gpt-6-luna"
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-3.5-flash"
     # Direct Gemini SDK calls, including BO3 synthesis for every backend.
