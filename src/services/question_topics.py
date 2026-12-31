@@ -27,7 +27,7 @@ _TOPICS: dict[GameTopic, re.Pattern[str]] = {topic: re.compile(pattern, re.I) fo
         r"(?<!the )\bleads?\b(?! to\b)|\bthe leads\b|\bthe lead\b(?=.*\b(?:good|bad|matchup|pair|wrong|right)\b)|\b(?:at|on|in) the lead\b$"
         r"|\b(?:led|leading)\b|\bstart(?:ed)? (?:with|the game with)\b|\bopening\b|\bopened with\b|\bstart(?:ed|ing|s)? (?:the |this )?(?:game|battle|match|pok[eé]mon|pair)\b|\bsen[dt] out first\b|\bfirst two\b|\blead ?offs?\b"),
     GameTopic.BROUGHT: r"\b(?:bring|brought|bringing)\b|\bbench(?:ed)?\b|\bin (?:the )?back\b|\bback (?:two|2)\b|\b(?:left|leave|leaving) (?:out|behind|at home)\b|\bbackline\b|\bteam preview\b|\b(?:right|wrong|which|what|my|the|these|best) (?:four|4)\b|\b(?:pick(?:ed|s)?|select\w*|chose|choose)\b.*\b(?:four|4|pok[eé]mon|team)\b",
-    GameTopic.SPEED: r"\btail ?wind|\btrick ?room\b|\bspeed control\b",
+    GameTopic.SPEED: r"\btail ?wind|\btrick ?room\b|\bspeed control\b|\bcontrol\w* (?:the )?speed\b",
     GameTopic.WEATHER: r"\bweather\b|\bsun(?:ny|light)?\b|\brain(?:y|ing)?\b|\bsand(?:storm)?\b|\bsnow(?:ing)?\b|\bhail\b",
     GameTopic.TERRAIN: r"\bterrains?\b",
     GameTopic.SCREENS: r"\bscreens?\b|\breflect\b|\baurora veil\b",

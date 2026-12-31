@@ -221,7 +221,7 @@ def _four(material: Material, player: str) -> str:
     if helpers and asked not in helpers:
         why.append(f"Not counted as a weak pick, because one-on-ones do not measure support: {_list([f'{name} ({moves})' for name, moves in helpers.items()])}.")
     return _answer(verdict, [f"One on one against the {len(theirs)} Pokemon {material.names[rival]} brought:", *why],
-                   "a hint, not a rule. In 159 stored games these one-on-ones named the right side of 68% of 616 knockouts, and of two Pokemon in "
+                   "a hint, not a rule. In 159 stored games these one-on-ones named the right side of 69% of 594 knockouts, and of two Pokemon in "
                    "the same four, the one with better duels did more damage 62% of the time. They ignore partners, speed control and support, and use common sets for what the log does "
                    "not show. The opposing four were not known at team preview.")
 
@@ -399,14 +399,14 @@ def _cause(material: Material, player: str) -> str:
     options |= {turn for turn, _ in _protect_turns(material, player)}
     empty = [action for action in material.wasted if action.actor_player == player and action.outcome in ("immune", "failed")]
     lucky = [helped for helped, _ in luck_knockouts(material)]
-    causes = [name for name, points in (("the matchup", losses - wins >= 4), ("the plays", len(options) + len(empty) >= 2)) if points]
-    verdict = (f"The evidence points to {_list(causes)}." if causes else f"Nothing the app can check explains the loss alone: neither the matchup nor the plays stand out against {who}.")
+    verdict = ("The evidence points to the plays." if len(options) + len(empty) >= 2 else
+               f"The app cannot settle this for {who}: its plays do not stand out, and neither the matchup nor luck tells who wins.")
     why = [f"Matchup: one on one, {who}'s Pokemon win {wins} and lose {losses} of the {len(results)} pairings with the Pokemon {material.names[rival]} brought.",
            f"Plays: the app found a better option on {_count(len(options), 'turn')} and {_count(len(empty), 'move')} that failed or had no effect."
            + (f" Turns with a better option: {', '.join(map(str, sorted(options)))}." if options else ""),
            f"Luck: {_count(lucky.count(rival), 'knockout')} by a critical hit or a miss went against {who} and {lucky.count(player)} for {who}."]
-    return _answer(verdict, why, "low to medium. The matchup counts from 4 more pairings lost than won: 39 losers and 21 winners of 159 stored games had that. Luck is listed but not blamed: the winner was the luckier side in 22 of "
-                                 "those games and the loser in 19. The app only sees plays that a damage or "
+    return _answer(verdict, why, "low to medium. In 159 stored games, 31 losers and 4 winners had 2 or more such plays. The matchup and luck are listed but not blamed: the player with "
+                                 "the better one-on-ones won 75 of 144 games, and the winner was the luckier side in 22 games and the loser in 19. The app only sees plays that a damage or "
                                  "log rule can prove, so positioning, prediction and long-term plans are missing from this.")
 
 
@@ -426,6 +426,6 @@ def with_threat_plan(catalog: ReviewCatalog, game_state: GameState, duel: Duel) 
                     "None of the six surely beats it one on one, by the engine, so plan to have two Pokemon attack it on the same turn.")
             if bad and len(bad) < len(team):
                 plan += f" Keep away from it: {_list(bad)}."
-            fact = fact.model_copy(update={"reason": f"{fact.reason} {plan} These one-on-ones named the right side of 68% of 616 knockouts in stored games."})
+            fact = fact.model_copy(update={"reason": f"{fact.reason} {plan} These one-on-ones named the right side of 69% of 594 knockouts in stored games."})
         facts.append(fact)
     return catalog.model_copy(update={"facts": tuple(facts)})

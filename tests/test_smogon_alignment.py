@@ -32,6 +32,13 @@ def test_a_partner_named_after_the_checks_is_no_threat() -> None:
     assert threats("Incineroar", "Whimsicott", _analyses(Incineroar=_INCINEROAR)) == ()
 
 
+def test_a_mega_named_as_a_threat_does_not_make_it_the_mega_set() -> None:
+    text = "Gholdengo and Mega Venusaur give problems to Venusaur. Sleep Powder misses more often than Venusaur would like."
+    assert [threat.target_mega for threat in threats("Venusaur", "Gholdengo", _analyses(Venusaur=text))] == [False]
+    text = "Before Venusaur Mega Evolves, Gholdengo is a problem. Mega Venusaur fears Psychic. Mega Venusaur is slow."
+    assert [threat.target_mega for threat in threats("Venusaur", "Gholdengo", _analyses(Venusaur=text))] == [True]
+
+
 def test_a_pokemon_without_an_analysis_has_no_threats() -> None:
     assert threats("Scrafty", "Pelipper", _analyses(Incineroar=_INCINEROAR)) == ()
 
@@ -112,7 +119,7 @@ _FOUR = """### Short answer
 - Not counted as a weak pick, because one-on-ones do not measure support: Liepard (used Fake Out)."""
 _PLAN = """- **Whole game:** Plan for Player B's Staraptor next time. **Why:** It made 2 of the 4 knockouts against Player A (Close Combat on turn 2, \
 Close Combat on turn 5). One on one, by the engine, Raichu and Aerodactyl (left out this game) beat it. Keep away from it: Liepard and Toxapex. \
-These one-on-ones named the right side of 68% of 616 knockouts in stored games."""
+These one-on-ones named the right side of 69% of 594 knockouts in stored games."""
 _CHANGE = """**Lose one on one to Staraptor:** Liepard, Kommo-o. Staraptor needs fewer hits to knock each of them out than they need against it.
 - **Hippowdon**: beat Staraptor in 78.2% of about 44 weighted encounters (± 6.2%). Engine, one on one with common sets: Hippowdon has no move to compare.
   - Against the others (engine, one on one): beats Incineroar, Rotom; loses to Whimsicott; neither surely against Mr. Rime."""

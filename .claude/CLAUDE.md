@@ -895,6 +895,9 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   baseline to hide a drop. If the app quotes these analyses, keep some for testing only.
 - **Weather in a one-on-one (ADR-150):** it comes from the two Pokemon's own abilities. When they bring different ones, the log
   settles it (the last move with both on the field), or there is none. The answer always says which weather it used.
+- **Hit counts (ADR-151):** a one-on-one passes `saved_by` to every hit count, so Focus Sash and Sturdy take one more hit.
+  A guessed Sash (`item_is_guess`) only leaves the result open. After changing one-on-ones, measure the figures the answers
+  quote again (ADR-152): right side of knockouts, better one-on-ones against wins.
 - **Answer what was asked (ADR-146):** `services/question_topics.py` finds a question's topics by keyword. A plain question gets
   only `services/topic_answers.py`; a judgement gets those facts, then a review whose catalog `narrowed_catalog` has cut to the
   turn, topic, move or Pokemon named. Never fill an empty one with other facts: it says the app gives no verdict. A question

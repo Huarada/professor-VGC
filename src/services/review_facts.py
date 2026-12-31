@@ -114,7 +114,9 @@ _PRESENT = re.compile(r"^\W*(?:(?:so|and|ok|but)[, ]+)?(?:what|which|who|how|why
 _TIED_TO_GAME = re.compile(
     r"\b(?:i|my|me|mine|we|our|us|he|she|his|her|they|their|them|opponent\w*|enem\w+|rival\w*|(?:both|each|either|which) players?|(?:did|was|were|had|have|has)(?:n['’]t)?|been|happened|won|lost|went|"
     r"(?<!a )(?<!vgc )(?<!every )(?<!each )(?:game|match|battle)|replay|turns?|here|this|that|mistakes?|misplays?|decisive|turning point|moments?|(?:best|worst|better|key) plays?)\b"
-    r"|^\W*(?:who|what|which pok[eé]mon)(?: mega)? (?:\w+ed|got|made|took|gave|hit|led|set|used)\b|\bthe (?:leads?|score|result|winner|loser|outcome|weather|terrain|luck|knockouts?|kos?|back|bench|mvp|plays?|summary)\b", re.I)
+    r"|^\W*(?:who|what|which pok[eé]mon)(?: mega)? (?:\w+ed|got|made|took|gave|hit|led|set|used)\b|\b(?:made (?:a|the|any) difference|mattered)\b|\bthe (?:leads?|score|result|winner|loser|outcome|weather|terrain|luck|knockouts?|kos?|back|bench|mvp|plays?|summary)\b", re.I)
+_FUTURE_PLAN = re.compile(r"^\W*should (?:i|we)\b(?! (?:have|'ve)\b).*\b(?:if|when(?:ever)?) (?:they|the opponent|my opponent|he|she)\b", re.I)
+_HABIT = re.compile(r"\b(?:keep|always|constantly) (?:repeating|making|doing)\b", re.I)
 _WAS_BROUGHT = re.compile(r"\bdid\b(?!.*\binstead\b).*\bbring\b", re.I)
 _BOTH_PLAYERS = re.compile(r"\bboth\b|\beach player\b|\bambos\b|\bcada jogador", re.I)
 _ASKS_LEADS = re.compile(r"\bleads?\b|\bleading\b|\bled\b|\babertura", re.I)
@@ -123,6 +125,8 @@ _ASKS_LEADS = re.compile(r"\bleads?\b|\bleading\b|\bled\b|\babertura", re.I)
 def reviews_this_game(question: str) -> bool:
     """False only for a question clearly about something else: a hypothetical, a matchup, sets, the rules or the metagame."""
     if _LATER.search(question) and not re.search(r"\bturn \d|\bcoach|\bthis game\b", question, re.I):
+        return bool(_HABIT.search(question))
+    if asks_future_plan(question):
         return False
     if asks_turning_point(question) or _REVIEWS_GAME.search(question):
         return True
@@ -130,6 +134,11 @@ def reviews_this_game(question: str) -> bool:
     if len(question.split()) > 2 and _PRESENT.search(question) and not _TIED_TO_GAME.search(question):
         return False
     return not (general or _BEYOND_GAME.search(question) or asks_team_change(question))
+
+
+def asks_future_plan(question: str) -> bool:
+    """What to do against something the opponent may do: a plan, not a play of the recorded game (ADR-152)."""
+    return bool(_FUTURE_PLAN.search(question)) and not _IN_GAME.search(question)
 
 
 def asks_team_change(question: str) -> bool:

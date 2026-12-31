@@ -90,6 +90,7 @@ class MatchupEvaluator:
                 data["ability"] = next(iter(summary.top_abilities))
             if item is None and not data.get("item") and summary.top_items:
                 data["item"] = next(iter(summary.top_items))
+                data["item_is_guess"] = True
             if not data.get("nature") and summary.top_spread_nature:
                 data["nature"] = summary.top_spread_nature
             if data.get("evs") is None and summary.top_spread_evs is not None:

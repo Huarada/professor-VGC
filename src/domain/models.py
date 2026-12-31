@@ -67,6 +67,8 @@ class PokemonSet(BaseModel):
     level: int = 50
     ability: str | None = None
     item: str | None = None
+    item_is_guess: bool = False
+    """The item is the most common one, not one the log shows (ADR-151)."""
     nature: str | None = None
     status: str | None = None  # e.g. "par", "brn", "slp" (affects speed/damage)
     moves: list[str] = Field(default_factory=list)

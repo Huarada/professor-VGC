@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Sequence
 
 from src.domain.lookups import GameTopic
@@ -230,11 +231,14 @@ def topics_answer(topics: Sequence[GameTopic], game_state: GameState) -> str:
     return text if explained else f"{text}\n\n{FROM_LOG}"
 
 
+_ALSO_WORDS = frozenset({"Struggle", "Rest", "Counter", "Round", "Return", "Recover", "Endure", "Block"})
+
+
 def moves_in(question: str, game_state: GameState) -> tuple[str, ...]:
-    """Moves used in this game that the question names."""
+    """Moves used in this game that the question names; one that is also an ordinary word needs its capital."""
     asked = f" {' '.join(question.casefold().replace('-', ' ').split())} "
     used = dict.fromkeys(event.move for event in _events(game_state) if event.kind == "move" and event.move)
-    return tuple(move for move in used if any(
+    return tuple(move for move in used if (move not in _ALSO_WORDS or re.search(rf"\w.*\b{move}\b", question)) and any(
         f"{before}{move.casefold().replace('-', ' ')}{after}" in asked for before in " \"'(" for after in " ?!.,;:'\")s"))
 
 

@@ -119,8 +119,9 @@ def _matchup(audit: Audit, answer: str, battle: Battle) -> None:
         audit.unread.append(answer)
         return
     counts: dict[str, tuple[float, float]] = {}
-    for user, low, high, told, calculation in re.findall(
-            r"- \*\*(.+) into .+:\*\* .+? does ([\d.]+)-([\d.]+)%\. (.+?) Calculation: (.+)", answer):
+    sides = {name: side for side, name in battle.names.items()}
+    for user, target, low, high, told, calculation in re.findall(
+            r"- \*\*(.+) into (.+):\*\* .+? does ([\d.]+)-([\d.]+)%\. (.+?) Calculation: (.+)", answer):
         fewest = math.ceil(100 / float(high))
         most = math.ceil(100 / float(low)) if float(low) > 0 else math.inf
         once = most != 1 and _ONCE.search(calculation) is not None
@@ -129,12 +130,22 @@ def _matchup(audit: Audit, answer: str, battle: Battle) -> None:
         else:
             hits = f"{most} {'hit' if most == 1 else 'hits'}" if fewest == most else f"{fewest} to {most} hits"
             expected, counts[user] = f"It needs {hits}.", (fewest, most)
+        saved = re.search(r"because (a likely Focus Sash|Focus Sash|Sturdy) stops a knockout from full HP", told)
+        owner, _, species = target.partition("'s ")
+        item = next((held for mon, held in battle.first_items.items() if mon.player == sides.get(owner) and mon.called(species)), "")
+        one_hit = float(high) >= 100 and not re.search(r"\(\d+ hits\)", calculation)
+        if saved:
+            guess = saved[1].startswith("a likely")
+            expected, counts[user] = f"It needs {'1 to 2' if guess else '2'} hits, {saved[0]}.", (1 if guess else 2, 2)
+            shown = {"a likely Focus Sash": item == "", "Focus Sash": item == "Focus Sash", "Sturdy": True}[saved[1]]
+            _expect(audit, "matchup saved", one_hit and shown, f"{target} showed {item}: {told}")
+        elif item == "Focus Sash" and one_hit and "Parental Bond" not in calculation:
+            _expect(audit, "matchup saved", False, f"{target} held a Focus Sash: {told}")
         _expect(audit, "matchup hits", told.startswith(expected), f"{user}: {told}")
     told = re.search(r"at full HP, in (\w+) from ([A-Z][\w ]+?) that is assumed to stay", answer)
     used = {weather.lower() for weather in re.findall(r"Calculation: .+? in (Rain|Sun|Sand|Snow)\b", answer)}
     _expect(audit, "matchup weather", _BRINGS.get(told[2]) == told[1] and used <= {told[1]} if told else not used, f"{told and told[0]}, used {used}")
     if "brings a different" in answer:  # the log has to show the weather named, or that there was none to name
-        sides = {name: side for side, name in battle.names.items()}
         pair = [next((mon for mon in battle.mons if sides.get(owner) == mon.player and mon.called(species)), None)
                 for owner, species in (label.split("'s ", 1) for label in title.groups())]
         seen = [_SHOWDOWN.get(action.weather, "") for action in battle.actions if all(mon in action.active for mon in pair)]
@@ -204,6 +215,9 @@ def _turn(audit: Audit, battle: Battle, answer: str, turn: int, sides: dict[str,
     _expect(audit, "turn moves in order", len(told) == len(actions) and all(
         action.mon.player == side and action.mon.called(mon) and action.move == move
         for (side, mon, move), action in zip(told, actions)), f"{told} | {[(a.mon.name, a.move) for a in actions]}")
+    for owner, name, when in re.findall(r"^(.+?)'s (.+?) had already fainted, on turn (\d+)\.$", answer, re.M):
+        _expect(audit, "already fainted", int(when) < turn and any(
+            fell == int(when) and mon.player == sides.get(owner) and mon.called(name) for fell, mon in battle.faints), f"{owner} {name} {when}")
     lost = re.search(r"\*\*Pokemon lost by the end of the turn:\*\* (.+)\.", answer)
     told_lost = {sides.get(owner): int(count) for owner, _, count in (entry.rpartition(": ") for entry in lost[1].split("; "))} if lost else {}
     _expect(audit, "turn Pokemon lost", told_lost == {side: battle.lost(side, turn) for side in battle.names}, f"{told_lost}")

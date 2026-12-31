@@ -8,6 +8,7 @@ engine or the usage data. When those cannot settle the question, the answer says
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Iterator, Sequence
 from typing import Literal
 
@@ -51,6 +52,9 @@ _WEAKER_AFTER_USE = frozenset(map(to_id, (
     "Knock Off", "Draco Meteor", "Overheat", "Leaf Storm", "Fleur Cannon", "Make It Rain", "Psycho Boost", "Superpower", "Hyper Beam",
     "Giga Impact", "Eruption", "Water Spout", "Dragon Energy", "Head Smash", "Mind Blown", "Steel Beam", "Double Shock",
     "Burn Up")))
+_SEVERAL_HITS = re.compile(r"\(\d+ hits\)")
+_LIKELY_SASH = "a likely Focus Sash"
+_IGNORES_ABILITIES = frozenset({"moldbreaker", "teravolt", "turboblaze"})
 _ONCE = ("Berry", "Gem", "Multiscale", "Shadow Shield")  # in a calculation: an effect that only works on the first hit
 _REPEATS = ("Each hit count assumes that every hit lands and does the same damage. It ignores critical hits, healing, recoil, "
             "Protect, switches, stat changes and other effects that act during the battle.")
@@ -64,6 +68,15 @@ def weather_together(game_state: GameState, first: Combatant, second: Combatant)
     """The weather at each move used while both were on the field, the last one first."""
     states = [event.state for event in reversed(game_state.outcome.events if game_state.outcome else []) if event.state]
     return tuple(state.weather for state in states if all(who[1] in state.active.get(who[0], []) for who in (first, second)))
+
+
+def saved_by(result: DamageResult | None, attacker: PokemonSet, defender: PokemonSet) -> str:
+    """The item or ability that leaves the defender at 1 HP when one hit would knock it out from full HP (ADR-151)."""
+    if result is None or result.max_percent < 100 or _SEVERAL_HITS.search(result.description) or to_id(attacker.ability) == "parentalbond":
+        return ""
+    if to_id(defender.item) == "focussash":
+        return _LIKELY_SASH if defender.item_is_guess else "Focus Sash"
+    return "Sturdy" if to_id(defender.ability) == "sturdy" and to_id(attacker.ability) not in _IGNORES_ABILITIES else ""
 
 
 def _own_weather(first: PokemonSet, second: PokemonSet, together: Sequence[str] = ()) -> tuple[str, str]:
@@ -106,9 +119,9 @@ class LookupAnswers:
         return found[0][1] if found else ""
 
     @staticmethod
-    def hit_count(result: DamageResult | None) -> tuple[float, float]:
+    def hit_count(result: DamageResult | None, saved: str = "") -> tuple[float, float]:
         """Fewest and most hits to knock out from full HP (see ``_hit_count``)."""
-        return LookupAnswers._hit_count(result)
+        return LookupAnswers._hit_count(result, saved)
 
     def known_items(self, format_id: str) -> list[str]:
         """Items this format has, and items from the main games, so a missing one is named instead of ignored."""
@@ -255,17 +268,19 @@ class LookupAnswers:
         parts = [f"### {one} against {two}, one on one"]
         weather, ability = _own_weather(full[first], full[second], weather_together(game_state, first, second))
         best: dict[Combatant, DamageResult | None] = {}
+        saved: dict[Combatant, str] = {}
         lines = []
         for attacker, defender in ((first, second), (second, first)):
             found = self._best_move(full[attacker], full[defender], meta, gen, weather)
             best[attacker] = found[1] if found else None
+            saved[attacker] = saved_by(best[attacker], full[attacker], full[defender])
             label = f"**{self._label(attacker, names)} into {self._label(defender, names)}:**"
             if found is None:
                 lines.append(f"- {label} the app found no move it can compare. That does not mean it cannot do damage.")
                 continue
             origin, result = found
             lines.append(f"- {label} {self._move_name(gen, result.move)} ({origin}) does {_range(result)}. "
-                         f"{self._hits(result)} Calculation: {result.description}")
+                         f"{self._hits(result, saved[attacker])} Calculation: {result.description}")
         parts.append("\n".join(lines))
         faster = self._faster(first, second, full, gen, weather)
         if faster is None:
@@ -273,7 +288,7 @@ class LookupAnswers:
         else:
             who, high, low = faster
             parts.append(f"**Speed:** {self._label(who, names)} moves first with moves of the same priority ({high} against {low}).")
-        parts.append("**Result:** " + self._verdict(first, second, full, best, faster, meta, names, weather))
+        parts.append("**Result:** " + self._verdict(first, second, full, best, saved, faster, meta, names, weather))
         kinds = {_WEATHER[to_id(mon.ability)][0] for mon in full.values() if to_id(mon.ability) in _WEATHER}
         field = (f", in {weather.lower()} from {ability} that is assumed to stay"
                  + (" (each one brings a different weather, and this is the one that was up at the last move with both on the field)"
@@ -321,21 +336,26 @@ class LookupAnswers:
         return found
 
     @staticmethod
-    def _hit_count(result: DamageResult | None) -> tuple[float, float]:
-        """Fewest and most hits to knock out from full HP (infinite when it cannot, or when it is not known)."""
+    def _hit_count(result: DamageResult | None, saved: str = "") -> tuple[float, float]:
+        """Fewest and most hits to knock out from full HP (infinite when it cannot, or when it is not known).
+
+        ``saved`` is what ``saved_by`` found: the first hit then never knocks out, or may not when the item is a guess."""
         if result is None or result.max_percent <= 0:
             return math.inf, math.inf
         most = math.ceil(100 / result.min_percent) if result.min_percent > 0 else math.inf
         fewest = math.ceil(100 / result.max_percent)
-        return (fewest, most) if most == 1 or not any(word in result.description for word in _ONCE) else (1, math.inf)
+        if most != 1 and any(word in result.description for word in _ONCE):
+            fewest, most = 1, math.inf
+        return (fewest if saved in ("", _LIKELY_SASH) else max(fewest, 2)), max(most, 2 if saved else 1)
 
-    def _hits(self, result: DamageResult) -> str:
-        fewest, most = self._hit_count(result)
+    def _hits(self, result: DamageResult, saved: str) -> str:
+        fewest, most = self._hit_count(result, saved)
         if most == math.inf:
             return "There is no hit count, because the damage can be 0% or something in the calculation only affects one hit."
+        why = f", because {saved} stops a knockout from full HP" if saved else ""
         if fewest == most:
-            return f"It needs {most} {'hit' if most == 1 else 'hits'}."
-        return f"It needs {fewest} to {most} hits."
+            return f"It needs {most} {'hit' if most == 1 else 'hits'}{why}."
+        return f"It needs {fewest} to {most} hits{why}."
 
     def _faster(
         self, first: Combatant, second: Combatant, full: dict[Combatant, PokemonSet], gen: int, weather: str,
@@ -352,7 +372,7 @@ class LookupAnswers:
 
     def _verdict(
         self, first: Combatant, second: Combatant, full: dict[Combatant, PokemonSet], best: dict[Combatant, DamageResult | None],
-        faster: tuple[Combatant, int, int] | None, meta: MetaContext, names: dict[str, str], weather: str,
+        saved: dict[Combatant, str], faster: tuple[Combatant, int, int] | None, meta: MetaContext, names: dict[str, str], weather: str,
     ) -> str:
         """A winner only when the faster one surely knocks out the other before it acts.
 
@@ -361,7 +381,7 @@ class LookupAnswers:
         applied = _WEATHER.keys() if weather else frozenset[str]()
         for who, other in ((first, second), (second, first)):
             acts_first = faster is not None and faster[0] == who
-            needs, allowed = self._hit_count(best[who])[1], self._hit_count(best[other])[0]
+            needs, allowed = self._hit_count(best[who], saved[who])[1], self._hit_count(best[other], saved[other])[0]
             if needs == 1 and acts_first:
                 item, ability = to_id(full[other].item), to_id(full[other].ability)
                 if (item in _EXTRA_LIFE_ITEMS or item.endswith("berry") or ability in _EXTRA_LIFE_ABILITIES | _PRIORITY_ABILITIES

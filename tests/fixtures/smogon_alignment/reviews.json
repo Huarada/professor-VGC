@@ -23,5 +23,6 @@
  {"winner": "Corviknight", "loser": "Sneasler", "sentences": "86cab92396e1", "decision": "effect", "note": "Two attackers on one target."},
  {"winner": "Sneasler", "loser": "Charizard", "sentences": "31c9d41301f7", "decision": "effect", "note": "Only once Toxapex has trapped Sneasler."},
  {"winner": "Incineroar", "loser": "Raichu", "sentences": "65d46cdb35dd", "decision": "effect", "note": "Fake Out comes first."},
- {"winner": "Froslass", "loser": "Basculegion", "sentences": "4d4d98143507", "decision": "condition", "note": "Basculegion needs Tailwind or Trick Room to act first."}
+ {"winner": "Froslass", "loser": "Basculegion", "sentences": "4d4d98143507", "decision": "condition", "note": "Basculegion needs Tailwind or Trick Room to act first."},
+ {"winner": "Froslass", "loser": "Aerodactyl", "sentences": "7f2fb5af74a2", "decision": "app_fixed", "note": "The app ignored Aerodactyl's Focus Sash, which leaves it time for a second Rock Slide (ADR-151)."}
 ]

@@ -274,6 +274,43 @@ def test_a_weather_that_was_calculated_does_not_leave_the_winner_open() -> None:
     assert "wins" not in _matchup(_Engine(_ONE_HIT), _abilities("drought", "drizzle"), *_HYDRO)
 
 
+def _held(item: str = "", ability: str = "", move: str = "") -> MetaContext:
+    return MetaContext(pokemon_stats={"Garchomp": PokemonMetaSummary(top_abilities={move or "roughskin": 0.9}), "Pelipper": PokemonMetaSummary(
+        top_items={item: 0.9} if item else {}, top_abilities={ability: 0.9} if ability else {})})
+
+
+_SASH = "|-enditem|p2a: Pelipper|Focus Sash"
+_TWO_KNOCKOUTS = {**_ONE_HIT, ("Pelipper", "Hydro Pump"): (110.0, 130.0)}
+
+
+def test_a_focus_sash_that_is_only_the_usual_item_leaves_the_result_open() -> None:
+    """Guessed Sashes that changed the winner were wrong about 9 of 11 knockouts in stored games (ADR-151)."""
+    answer = _matchup(_Engine(_TWO_KNOCKOUTS), _held("focussash"), *_HYDRO)
+    assert "does 110-130%. It needs 1 to 2 hits, because a likely Focus Sash stops a knockout from full HP." in answer
+    assert "ahead" not in answer and "wins" not in answer
+
+
+@pytest.mark.parametrize("meta, turns, name", [(_held(), [_SASH], "Focus Sash"), (_held(ability="sturdy"), [], "Sturdy")])
+def test_a_knockout_from_full_hp_takes_one_more_hit_through_a_focus_sash_or_sturdy(meta: MetaContext, turns: list[str], name: str) -> None:
+    answer = _matchup(_Engine(_TWO_KNOCKOUTS), meta, *_HYDRO, *turns)
+    assert f"does 110-130%. It needs 2 hits, because {name} stops a knockout from full HP." in answer
+    assert "Bob's Pelipper is ahead" in answer  # it takes the hit and knocks out Garchomp in one
+
+
+def test_the_extra_hit_is_only_for_a_knockout_in_one() -> None:
+    assert "It needs 2 hits. " in _matchup(_Engine(_HITS), None, *_HYDRO, _SASH)
+    assert "It needs 2 hits, because" in _matchup(_Engine({**_HITS, ("Garchomp", "Earthquake"): (90.0, 107.0)}), None, *_HYDRO, _SASH)
+    assert "It needs 1 hit. " in _matchup(_Engine(_ONE_HIT), _held(ability="sturdy", move="moldbreaker"), *_HYDRO)
+
+
+def test_a_move_that_hits_several_times_goes_through_a_focus_sash() -> None:
+    class Several(_Engine):
+        def calculate(self, request: CalcRequest) -> DamageResult:
+            return super().calculate(request).model_copy(update={"description": f"{request.move} (2 hits) vs. x"})
+
+    assert "It needs 1 hit. " in _matchup(Several(_ONE_HIT), None, *_HYDRO, _SASH)
+
+
 def test_no_move_to_compare_does_not_mean_no_damage() -> None:
     answer = _matchup(_Engine(_HITS))  # Pelipper only showed Hurricane, which is below 80% accuracy
     assert "That does not mean it cannot do damage" in answer
@@ -404,6 +441,18 @@ def test_the_lookup_audit_can_fail(tmp_path: Path) -> None:
     assert audit_lookup(matchup, battle, rain, tmp_path).problems == []
     for wrong in ("in sun from Drizzle", "in sun from Drought"):
         assert audit_lookup(matchup, battle, rain.replace("in rain from Drizzle", wrong), tmp_path).problems, wrong
+    guess = _matchup(_Engine(_ONE_HIT), _held("focussash"), *_HYDRO)
+    assert audit_lookup(matchup, battle, guess, tmp_path).problems == []
+    assert audit_lookup(matchup, battle, guess.replace("1 to 2 hits", "2 hits"), tmp_path).problems
+    sash = _matchup(_Engine(_ONE_HIT), None, *_HYDRO, _SASH)
+    battle = read_battle(_log(*_EARTHQUAKE, *_HIT_BY, _SASH))
+    assert audit_lookup(matchup, battle, sash, tmp_path).problems == []
+    held = read_battle(_log(*_EARTHQUAKE, *_HIT_BY, "|-enditem|p2a: Pelipper|Leftovers"))
+    assert audit_lookup(matchup, held, sash, tmp_path).problems  # the log shows another item
+    assert audit_lookup(matchup, battle, guess, tmp_path).problems  # the log shows it, so it is no guess
+    assert audit_lookup(matchup, battle, _matchup(_Engine(_ONE_HIT), None, *_HYDRO), tmp_path).problems  # the Sash was ignored
+    assert audit_lookup(matchup, battle, sash.replace("does 110-130%", "does 50-60%"), tmp_path).problems
+    assert audit_lookup(matchup, battle, sash.replace("Earthquake vs.", "Earthquake (3 hits) vs."), tmp_path).problems
     log = _log(*_EARTHQUAKE, *_HIT_BY, _SUN, *_HYDRO, _RAIN, *_HYDRO)
     last = _matchup(_Engine(_HITS), _abilities("drought", "drizzle"), _SUN, *_HYDRO, _RAIN, *_HYDRO)
     assert audit_lookup(matchup, read_battle(log), last, tmp_path).problems == []

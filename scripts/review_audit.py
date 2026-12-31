@@ -417,7 +417,7 @@ class _Auditor:
     def _threat_plan(self, text: str, victim: str) -> None:
         """The one-on-ones are the engine's; the log only tells who was brought and that no Pokemon is on both lists."""
         plan = re.fullmatch(r"(?:One on one, by the engine, (.+?) beats? it\.|None of the six surely beats it one on one, by the engine, so plan to have two "
-                            r"Pokemon attack it on the same turn\.)(?: Keep away from it: (.+?)\.)? These one-on-ones named the right side of 68% of 616 "
+                            r"Pokemon attack it on the same turn\.)(?: Keep away from it: (.+?)\.)? These one-on-ones named the right side of 69% of 594 "
                             r"knockouts in stored games\.", text)
         if plan is None:
             self.out.unread.append(self.fact)

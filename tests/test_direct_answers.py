@@ -33,7 +33,8 @@ from tests.test_lookups import _log, _state
     ("How much did luck matter?", Asks.LUCK), ("Would I have won without the crits?", Asks.LUCK),
     ("Was the loss a team issue or did I misplay?", Asks.CAUSE), ("Was this a bad matchup?", Asks.CAUSE), ("Was the game winnable?", Asks.CAUSE),
     ("Is my team bad or am I bad?", Asks.CAUSE), ("There was nothing I could do, right?", Asks.CAUSE), ("Was my Protect pointless?", Asks.PROTECT),
-    ("Was sacking Garchomp a bad idea?", Asks.EARLY), ("Did I make a mistake in team preview?", Asks.FOUR), ("Were there any signs of what they would lead?", Asks.LEAD_GUESS)])
+    ("Was sacking Garchomp a bad idea?", Asks.EARLY), ("Did I make a mistake in team preview?", Asks.FOUR), ("From team preview only, which four would you take into this team?", Asks.FOUR),
+    ("Should I have protected if they could double into it?", Asks.PROTECT), ("Were there any signs of what they would lead?", Asks.LEAD_GUESS)])
 def test_each_theme_is_recognized(question: str, kind: Asks) -> None:
     assert asks_directly(question) is kind
 
@@ -42,7 +43,8 @@ def test_each_theme_is_recognized(question: str, kind: Asks) -> None:
     "What were the leads?", "Who won?", "Which Pokemon did they bring?", "How many times did I use Protect?", "Was there any crit?", "Which moves missed?",
     "How does Protect work?", "Is Garchomp a good lead in general?", "Why did I lose?", "What counters Garchomp?", "When did Trick Room start?", "Did I start Trick Room?",
     "I know very little about VGC, where do I start?", "How do I choose my four against rain?", "When should I use Protect?", "Is Garchomp a good lead?",
-    "Why is Protect so common in doubles?"])
+    "Why is Protect so common in doubles?", "Should I attack, switch or Protect if they can double into my partner?",
+    "Should we Protect when they set Trick Room?"])
 def test_a_fact_or_a_general_question_gets_no_verdict(question: str) -> None:
     assert asks_directly(question) is None
 
@@ -174,7 +176,7 @@ def test_one_lucky_knockout_is_listed_but_not_blamed_for_the_loss() -> None:
     """The winner was the luckier side in 22 stored games and the loser in 19, so luck is no cause here."""
     checks = [TurnCheck(turn=turn, actor="Pelipper") for turn in (1, 2)]
     said = direct_answer("Was the loss a team issue or did I misplay?", _material(_state(*_PROTECT), checks=checks))
-    assert "Luck: " in said and "luck" not in said.split("**")[1].lower() and "in 22 of" in said
+    assert "Luck: " in said and "neither the matchup nor luck tells who wins" in said.split("**")[1] and "in 22 games" in said
 
 
 def test_no_luck_is_counted_without_a_knockout_that_needed_it() -> None:
@@ -210,3 +212,18 @@ def test_a_pokemon_that_never_moved_is_told_so() -> None:
     lines = ("|move|p2a: Pelipper|Hurricane|p1b: Sableye", "|-damage|p1b: Sableye|0 fnt", "|faint|p1b: Sableye", "|move|p1a: Garchomp|Dragon Claw|p2a: Pelipper",
              "|-damage|p2a: Pelipper|60/100", "|turn|2", "|win|Bob")
     assert "It never got to use a move." in direct_answer("Which of my Pokemon did very little?", _material(_state(*lines), usage={"Sableye": {"trickroom": 0.9}}))
+
+
+@pytest.mark.parametrize("duel", [1, -1])
+def test_the_matchup_is_listed_but_never_blamed(duel: int) -> None:
+    """The player with the better one-on-ones won 75 of 144 stored games, so they do not explain a loss (ADR-152)."""
+    state = _state(*_PROTECT)
+    said = direct_answer("Was it the matchup or did I misplay?", _material(state, checks=[TurnCheck(turn=turn, actor="Pelipper") for turn in (1, 2)], duels={
+        (one, other): duel for one in ("Garchomp", "Sableye") for other in ("Pelipper", "Sableye")}))
+    assert "**The app cannot settle this for Ana:" in said and "Matchup: one on one, Ana's Pokemon" in said
+    assert "points to" not in said and "won 75 of 144" in said
+
+
+def test_when_the_game_was_lost_asks_for_the_turning_point() -> None:
+    assert asked_section("When was the game already lost?") == "turning_point"
+    assert asked_section("When was Garchomp knocked out?") == ""

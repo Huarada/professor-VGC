@@ -32,7 +32,7 @@ from src.domain.models import (
 )
 from src.services.damage_wording import logged_percent
 from src.services.game_log_answers import dealt_by, team_species
-from src.services.lookup_answers import LookupAnswers, weather_together
+from src.services.lookup_answers import LookupAnswers, saved_by, weather_together
 from src.services.matchup_evaluator import MatchupEvaluator
 from src.services.side_labels import side_names
 
@@ -134,6 +134,8 @@ class _Duel:
     back: DamageResult | None  # the threat's best hit into it
     faster: str  # species that moves first with same-priority moves, "" when unknown or tied
     mine: str  # the species compared with the threat
+    into_saved: str  # what stops a knockout in one hit, "" when nothing does (ADR-151)
+    back_saved: str
 
 
 class TeamChangeAnswer:
@@ -180,8 +182,8 @@ class TeamChangeAnswer:
         for row in rows:
             duel = duels[row.species]
             table.append(f"| {row.species} | {row.used} | {row.dealt:g}% | {row.kos} | {row.no_effect} | "
-                         f"{', '.join(row.support) or 'none'} | {self._hit(duel.into)} | "
-                         f"{self._hit(duel.back)} | "
+                         f"{', '.join(row.support) or 'none'} | {self._hit(duel.into, duel.into_saved)} | "
+                         f"{self._hit(duel.back, duel.back_saved)} | "
                          f"{duel.faster or 'unknown'} |")
         team = [mon.species for side in game_state.sides if side.player == player for mon in side.team]
         benched = [name for name in team if name not in brought]
@@ -304,21 +306,23 @@ class TeamChangeAnswer:
         into = self._answers.best_move(mine, threat, meta, gen, together)
         back = self._answers.best_move(threat, mine, meta, gen, together)
         faster = self._answers.moves_first(mine, threat, gen, together)
-        return _Duel(into=into[1] if into else None, back=back[1] if back else None, faster=faster, mine=mine.species)
+        hit, answer = into[1] if into else None, back[1] if back else None
+        return _Duel(into=hit, back=answer, faster=faster, mine=mine.species,
+                     into_saved=saved_by(hit, mine, threat), back_saved=saved_by(answer, threat, mine))
 
     def _duel_text(self, species: str, threat: str, duel: _Duel) -> str:
-        into = f"{species}'s {self._hit(duel.into)} into {threat}" if duel.into else f"{species} has no move to compare"
-        back = f"{threat}'s {self._hit(duel.back)} into {species}" if duel.back else f"{threat} has no move to compare"
+        into = f"{species}'s {self._hit(duel.into, duel.into_saved)} into {threat}" if duel.into else f"{species} has no move to compare"
+        back = f"{threat}'s {self._hit(duel.back, duel.back_saved)} into {species}" if duel.back else f"{threat} has no move to compare"
         first = f"{duel.faster} moves first." if duel.faster else "Speed order unknown or tied."
         return f"{into}; {back}. {first}"
 
-    def _hit(self, result: DamageResult | None) -> str:
+    def _hit(self, result: DamageResult | None, saved: str) -> str:
         if result is None:
             return "none found"
-        fewest, most = LookupAnswers.hit_count(result)
+        fewest, most = LookupAnswers.hit_count(result, saved)
         count = ("no hit count" if most == float("inf") else f"{most} {'hit' if most == 1 else 'hits'}" if fewest == most
                  else f"{fewest}-{most} hits")
-        return f"{result.move} {result.min_percent:g}-{result.max_percent:g}% ({count})"
+        return f"{result.move} {result.min_percent:g}-{result.max_percent:g}% ({count}{f' with {saved}' if saved else ''})"
 
 
 @dataclass(frozen=True)
@@ -335,8 +339,8 @@ def _beats(duel: _Duel) -> bool:
     """It surely needs fewer hits than the other, or as many while moving first."""
     if duel.into is None or duel.back is None:
         return False
-    mine_most = LookupAnswers.hit_count(duel.into)[1]
-    theirs_fewest = LookupAnswers.hit_count(duel.back)[0]
+    mine_most = LookupAnswers.hit_count(duel.into, duel.into_saved)[1]
+    theirs_fewest = LookupAnswers.hit_count(duel.back, duel.back_saved)[0]
     if mine_most == float("inf"):
         return False
     return mine_most < theirs_fewest or (mine_most == theirs_fewest and duel.faster == duel.mine)
@@ -346,8 +350,8 @@ def _loses(duel: _Duel) -> bool:
     """The threat surely needs fewer hits, or as many while moving first. Unknown damage either way is not a loss."""
     if duel.into is None or duel.back is None:
         return False
-    mine_fewest = LookupAnswers.hit_count(duel.into)[0]
-    theirs_most = LookupAnswers.hit_count(duel.back)[1]
+    mine_fewest = LookupAnswers.hit_count(duel.into, duel.into_saved)[0]
+    theirs_most = LookupAnswers.hit_count(duel.back, duel.back_saved)[1]
     if theirs_most == float("inf"):
         return False
     return theirs_most < mine_fewest or (theirs_most == mine_fewest and duel.faster not in ("", duel.mine))

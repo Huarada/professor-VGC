@@ -57,7 +57,8 @@ def _sentences(target: str, analyses: dict[str, Any]) -> dict[str, bool]:
         _, start, rest = entry["description"].partition(_CHECKS)
         if start:
             text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html.unescape(rest.partition(_PARTNERS)[0]))).strip(" :")
-            mega = f"Mega {target.partition('-')[0]}" in text
+            base = target.partition("-")[0]
+            mega = 2 * text.count(f"Mega {base}") > text.count(base)  # a plain set can still name the Mega as a threat
             found |= {sentence: mega for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z])", text)}
     return found
 

@@ -9266,3 +9266,67 @@ The neutral baseline of the selected matchups in the evidence is unchanged.
 
 **Files touched.** `src/services/{lookup_answers,team_change}.py`, `scripts/{battle_log,lookup_audit}.py`,
 `tests/{test_lookups,test_team_change}.py`, `tests/fixtures/smogon_alignment/reviews.json`.
+
+## ADR-151 — A one-on-one counts Focus Sash and Sturdy
+
+Status: accepted (2026-12-30).
+
+**Context.** Reviewing the contradictions of ADR-149, the app had Aerodactyl losing to Mega Froslass because Ice Beam knocks it out
+in one hit. That Aerodactyl held a Focus Sash: it is left at 1 HP, moves first and wins with two Rock Slides. A Focus Sash is in
+2,999 of the 10,419 one-on-ones the app computes for the 160 stored games, so this was not rare.
+
+**Decision.**
+- `lookup_answers.saved_by` says when Focus Sash or Sturdy stops a knockout from full HP. That knockout then takes at least two hits
+  in every hit count, winner and comparison, and the answer names the reason: "(2 hits with Focus Sash)".
+- `PokemonSet.item_is_guess` marks an item that is only the most common one. A guessed Focus Sash leaves the result open ("1 to 2
+  hits, because a likely Focus Sash stops a knockout from full HP"); only one the log shows changes the winner.
+- A move that hits several times and Parental Bond go through both. Mold Breaker, Teravolt and Turboblaze ignore Sturdy.
+- `smogon_alignment` takes a set for the Mega's only when its text names the Mega more often than the plain Pokemon. One mention
+  was enough before, so Venusaur's own checks were read as Mega Venusaur's.
+
+**Alternatives considered.** Only warning that an item can change the result, as the short answer about two Pokemon already did: the
+comparisons with several Pokemon have no room for it, and the outcome can be computed. Counting a guessed Sash like a shown one, as
+the first version did: on the stored knockouts where that changed the winner, the old winner was right 9 times and the new one 2.
+With a Sash the log shows, it was 2 and 3. Focus Band: it works by chance.
+
+**Consequences.** Of 6,764 distinct one-on-ones with a sure winner, 32 now have the other winner and 207 have none; 16 that had none now have one.
+Where a one-on-one names a winner, it was right in 410 of 594 stored knockouts (69.0%), from 425 of 613 (69.3%): no real change.
+On the pairs where Smogon names a threat, the app agrees in 56% and disagrees in 19%, from 56% and 21%; part of that comes from
+the reading fix. Contradictions fell from 140 to 129, and 23 distinct ones are open. The first version agreed in 58%, and was dropped
+for the knockouts above. The baseline was saved again. Damage that breaks a Sash first, such as sand or a partner's attack, is not counted, and
+neither is healing from Sitrus Berry or Leftovers.
+
+**Files touched.** `src/domain/models.py`, `src/services/{lookup_answers,matchup_evaluator,team_change}.py`,
+`scripts/{lookup_audit,smogon_alignment}.py`, `tests/{test_lookups,test_team_change,test_smogon_alignment}.py`, `tests/fixtures/smogon_alignment/{reviews,baseline}.json`.
+
+## ADR-152 — An end-to-end round on the questions players ask most
+
+Status: accepted (2026-12-31).
+
+**Context.** 48 wordings of the 16 questions players ask most, and 6 about pairs and the four, were asked about 160 stored games: 2,880
+answers, with the network blocked and the free-text model replaced by a stub. None crashed, and the audits found no wrong figure in
+1,854. The defects were in what was answered: "What does my team struggle against?" was read as the move Struggle; "Which Protects
+made a difference?" and a plan ("Should I Protect if they can double into my partner?") went to the wrong kind of answer; a question
+about a win condition, a risk or a habit got a general review as if that answered it; and 13 of 84 "should it have protected on turn N"
+questions named a Pokemon that had already fainted, with no word about it.
+
+The figures the answers quote were measured again too. The short answer about the cause of a loss could blame the matchup, but the
+player with the better one-on-ones won 75 of 144 games. Having 2 or more turns with a better option holds up: 31 losers, 4 winners.
+
+**Decision.**
+- A move whose name is an everyday word (`topic_answers._ALSO_WORDS`) needs its capital letter.
+- `review_facts.asks_future_plan` keeps "Should I ... if they ..." out of the review and the Protect verdict.
+- `asked_facts.unplayed_note` says first that the app does not work out a win condition, weigh a risk or see habits across games.
+- A question about a turn says when the Pokemon it names had already fainted.
+- The cause of a loss (ADR-148) lists the matchup and luck but blames only the plays; otherwise "The app cannot settle this".
+- One-on-ones are quoted as right for 69% of 594 knockouts, from 68% of 616 before ADR-150 and ADR-151.
+
+**Alternatives considered.** Answering win condition, risk and habits with a model: nothing in the evidence could check it. Keeping
+the matchup verdict with a warning: the stored games do not support it at all.
+
+**Consequences.** More answers say that the app cannot tell. Not covered yet: EVs needed to survive a hit, a plan against Trick Room,
+adapting between games, whether a Pokemon should have protected or switched on a given turn, and a practice plan. The free-text answers
+were routed but not judged, because no model was called. The figures must be measured again whenever one-on-ones change.
+
+**Files touched.** `src/services/{asked_facts,direct_answers,judgement_questions,question_topics,review_facts,topic_answers}.py`,
+`scripts/{lookup_audit,review_audit}.py`, `tests/{test_direct_answers,test_game_log_answers,test_question_topics,test_review_audit,test_smogon_alignment}.py`.
