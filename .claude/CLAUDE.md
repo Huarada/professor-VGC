@@ -286,7 +286,7 @@ Read by `src/config.py` (`Settings`, pydantic-settings; `.env` supported).
 | `PROFESSORVGC_ORCHESTRATOR` | `adk` | `adk` (Google Agent Development Kit), `langchain` (LCEL) or `native`. |
 | `PROFESSORVGC_DEFAULT_PROVIDER` | `gemini` | `openai` or `gemini` (BYOK). |
 | `PROFESSORVGC_OPENAI_API_KEY` / `PROFESSORVGC_GEMINI_API_KEY` | — | Bring your own key. |
-| `PROFESSORVGC_OPENAI_MODEL` / `PROFESSORVGC_GEMINI_MODEL` | gpt-4o-mini / gemini-3.5-flash | Model ids. Gemini model is validated at Settings CONSTRUCTION time (a `field_validator`, `src/config.py`) — this project requires 3.5+; an older id fails immediately at app startup, not lazily on first Gemini call. `require_modern_gemini_model` (`src/adapters/llm/base.py`, reusing the same parser) re-checks at every point-of-use as defense in depth against an already-running process holding a stale cached `Settings`. |
+| `PROFESSORVGC_OPENAI_MODEL` / `PROFESSORVGC_GEMINI_MODEL` | gpt-6-luna / gemini-3.5-flash | Model ids. Every OpenAI call goes out with reasoning off (`openai_reasoning`, ADR-157), or `temperature` and tools are refused. Gemini model is validated at Settings CONSTRUCTION time (a `field_validator`, `src/config.py`) — this project requires 3.5+; an older id fails immediately at app startup, not lazily on first Gemini call. `require_modern_gemini_model` (`src/adapters/llm/base.py`, reusing the same parser) re-checks at every point-of-use as defense in depth against an already-running process holding a stale cached `Settings`. |
 | `PROFESSORVGC_BO3_PARALLEL_REVIEWS` | `3` | Concurrent BO3 game reviews (1-3, ADR-069); `1` restores sequential calls if the provider rate-limits. |
 | `PROFESSORVGC_REGULATION` | `auto` | Regulation controller: `auto` (the replay's own), `mb`, `mc`, or a full format id — pinned = that regulation's data and Pokemon only (ADR-035). |
 | `PROFESSORVGC_REGULATION_FORMAT_PREFIX` | `gen9championsvgc2026reg` | Prefix that turns a short code (`mb`) into a format id. |
@@ -553,6 +553,8 @@ python -m scripts.faithfulness_benchmark.replay_corpus --count 40          # pub
 python -m scripts.faithfulness_benchmark.run_engine_calibration --chaos local   # projections vs real damage, no LLM
 python -m scripts.faithfulness_benchmark.run_log_grounded --provider openai     # AI claims vs real damage (API calls)
 python -m scripts.smogon_testbench                                       # one-on-ones vs Smogon's analyses, no LLM (ADR-149)
+python -m scripts.smogon_team_testbench                                  # sets, partners and role tags vs Smogon, no LLM (ADR-158)
+python -m scripts.smogon_text_judge RUN.json --out DIR                    # PAID: partners, sets and roles in free text vs Smogon (ADR-158)
 # Node engine smoke test:
 cd node_calc && npm run smoke
 ```
@@ -897,6 +899,8 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   settles it (the last move with both on the field), or there is none. The answer always says which weather it used.
 - **Hit counts (ADR-151):** a one-on-one passes `saved_by` to every hit count, so Focus Sash and Sturdy take one more hit.
   Sitrus Berry, Leftovers and draining moves heal in it (ADR-156). Code that reads a set's ability needs `enrich_set`: it gives a Mega its own.
+- **Role tags (ADR-158):** a tag in `archetypes` means one thing the Pokemon does, from a move that 25% of its players run. Protect gives none, and no
+  signal is an empty list. Never add a tag for a team style.
   A guessed Sash (`item_is_guess`) only leaves the result open. After changing one-on-ones, measure the figures the answers
   quote again (ADR-152): right side of knockouts, better one-on-ones against wins. Measure only with Smogon's VGC dumps
   (`scripts/faithfulness_benchmark/chaos_corpus.py`): `data/chaos` holds Singles dumps, and a copy with a VGC name gave wrong figures.

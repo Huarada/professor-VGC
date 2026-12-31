@@ -22,15 +22,16 @@ from src.domain.review_facts import ReviewCatalog
 
 
 class Archetype(str, Enum):
-    """Common VGC macro-strategies."""
+    """What a Pokemon does for its team, read from its common moves and abilities (ADR-158)."""
 
     SWEEPER = "sweeper"
-    SAFE_SWAPPER = "safe_swapper"
+    PIVOT = "pivot"
+    FAKE_OUT = "fake_out"
+    REDIRECTION = "redirection"
+    SCREENS = "screens"
+    SPEED_CONTROL = "speed_control"
     TRICK_ROOM = "trick_room"
     PERISH_TRAP = "perish_trap"
-    HYPER_OFFENSE = "hyper_offense"
-    BALANCE = "balance"
-    UNKNOWN = "unknown"
 
 
 class StatSpread(BaseModel):

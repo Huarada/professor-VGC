@@ -9218,9 +9218,13 @@ games). ADR-133 said there were none; that is no longer true.
 - The result is compared with a base rate: the same Y against analysed Pokemon that do not name it.
 - `scripts/smogon_testbench.py` runs the app on the stored games and fails when agreement with Smogon drops by more than 2
   points against `baseline.json`, or when a contradiction marked `app_fixed` is back.
-- A contradiction is decided once in `reviews.json`: `app_wrong`, `app_fixed`, `effect`, `condition` or `misread`. The key holds
+- **Where to read why a contradiction was accepted:** `tests/fixtures/smogon_alignment/reviews.json`, one line each, with the two Pokemon,
+  the decision and the reason in `note`. Read it before judging or changing a one-on-one. `python -m scripts.smogon_testbench --show 50`
+  prints the ones not decided yet, with Smogon's sentences.
+- A contradiction is decided once in that file: `app_wrong`, `app_fixed`, `effect`, `condition` or `misread`. The key holds
   the sentences, so it opens again when Smogon changes its text.
-- Smogon's text is downloaded to `.cache/`, not committed.
+- Smogon's text is downloaded to `.cache/`, not committed. It comes from `pkmn.github.io/smogon`, a project that republishes Smogon's
+  analyses as JSON, not from an official Smogon API. The copy is only renewed with `--refresh`.
 
 **Alternatives considered.** Two classes, aligned or not: Smogon is silent on 93% of the one-on-ones, so silence would count as
 error. A model as the judge: paid, and its reading could not be checked. A fixed target such as 90% agreement: Smogon describes
@@ -9442,11 +9446,118 @@ an item only when the log shows it: a likely one would then change nothing and g
 **Consequences.** 410 of 577 knockouts (71.1%), from 416 of 589 (70.6%): no real change. Of two Pokemon in the same four, the one with better duels
 did more damage 60.7% of the time. Over 223 pairs, the app agrees with Smogon in 58% and disagrees in 16% (37% and 35% against others), from 56% and 20%.
 Part of that comes from naming a winner less often: 9,317 one-on-ones stated on the stored games, from 10,619. Of those Smogon speaks about, 19% contradict it, from 24%.
-44 distinct contradictions remain, from 63, and all are reviewed: Smogon means an effect, a condition or something else. These decisions
-were made by the coding assistant from Smogon's text, not by a strong player. 119 of 320 replacement answers have no option, and say so. Recoil, priority, status and chip
+44 distinct contradictions remain, from 63, and all are reviewed (reasons in `tests/fixtures/smogon_alignment/reviews.json`): Smogon means an effect, a condition or something else. These decisions
+were made by the coding assistant from Smogon's text, not by a strong player. Five errors fixed here are marked `app_fixed`, so
+the testbench fails if they return. 119 of 320 replacement answers have no option, and say so. Recoil, priority, status and chip
 damage are still not counted.
+
+**What agreement with Smogon does not show.** Smogon speaks about only 8% of the one-on-ones stated. Partners and team building, sets, items and
+moves, the role of a Pokemon, and the free text a model writes are not compared with Smogon at all. The validator shows that the one-on-ones are
+coherent with Smogon, not that the strategy is good. ADR-158 later compared partners, sets, roles and free text.
 
 **Files touched.** `node_calc/{calc_server.js,src/calcEngine.js}`, `src/domain/interfaces.py`, `src/adapters/calc/smogon_calc_adapter.py`,
 `src/services/{lookup_answers,review_facts,team_change,matchup_evaluator,turn_simulator,direct_answers}.py`,
 `scripts/{lookup_audit,smogon_alignment,review_audit}.py`, `scripts/faithfulness_benchmark/ev_envelope.py`,
 `tests/fixtures/smogon_alignment/{reviews,baseline}.json`, and their tests.
+
+## ADR-157 — GPT-6 Luna replaces gpt-4o-mini, with reasoning off
+
+Status: accepted (2026-12-31).
+
+**Context.** OpenAI shuts down `gpt-4o-mini` (the product's default) and `gpt-4o` (the judge) on 2027-01-14 and names `gpt-6-luna` as the
+replacement. Changing only the model id fails: Luna reasons by default, and OpenAI's documentation says that it then refuses tools in Chat Completions.
+LiteLLM (the ADK backend) refused `temperature` before sending the request. For the other two backends this was not tried against the API.
+
+**Decision.**
+- `gpt-6-luna` is the default model, the default grader of `coaching_testbench` and the default judge of `free_text_judge`.
+- `base.openai_reasoning` sends `reasoning_effort: none` in the three backends. GPT-4 models refuse that setting and get none.
+- LangChain is held to Chat Completions, as the other two backends.
+- `tests/test_openai_requests.py` checks the request each backend sends, without a network.
+
+**Alternatives considered.** Leaving reasoning on: every call would have to drop `temperature`, and tools would need the Responses API in three
+backends. `gpt-6.2-sol`: 20 times the price, and it refuses reasoning off, so this code does not support it.
+
+**Consequences.** Both models answered the 16 free-text questions of the stored games once each, judged claim by claim by Luna:
+
+| | gpt-4o-mini | gpt-6-luna |
+|---|---|---|
+| Claims supported | 39% of 371 | 88% of 277 |
+| Claims contradicted | 22 (5.9%) | 8 (2.9%) |
+| Answers with a contradiction | 10 of 16 | 7 of 16 |
+| Mean cost of an answer | $0.0055 | $0.0029 |
+
+- The judge caught 29 of 30 planted errors; its reply to the other was unusable. It is the same model as one of the two it judged, so its 8 contradictions
+  of Luna were read by the coding assistant: one is a clear error (a 6.3% chance to knock out called enough), the rest are imprecise wording or wrong flags.
+- 40 other questions ran in each backend, 28 of them reviews: no error, no fallback and no wrong fact. 3 BO3 series ran in ADK and 1 in each of the others.
+- The judge checks facts against the log and the usage data. It does not say whether the advice is good, and errors the judge missed were not looked for.
+- One run per question, so small differences mean nothing. Results judged by `gpt-4o` before cannot be compared with new ones.
+- 14 of the 16 answers address the question only in part, with either model: the usage data has no team styles.
+
+**Files touched.** `src/config.py`, `src/adapters/llm/{base,openai_provider,langchain_provider,adk_provider}.py`,
+`scripts/{coaching_testbench,free_text_judge,orchestrator_report,web_job_timing}.py`, `.env.example`, `tests/{test_openai_requests,test_orchestrator_report}.py`.
+
+## ADR-158 — Compare partners, sets, roles and free text with Smogon, and give each role tag one meaning
+
+Status: accepted (2026-12-31).
+
+**Context.** The validator of ADR-149 compares only one-on-ones. Partners, sets, roles and the text a model writes had never been compared with
+Smogon's Champions analyses. The first comparison of roles found an app error: `safe_swapper` had nothing behind it in Smogon in 93 of 119 cases,
+because Protect set it and nearly every VGC set has Protect. Tailwind set `hyper_offense`. A move with 5% use could also set a tag, being among the six
+most common. These tags reach the model as evidence, and 7 of Luna's 8 answers about team styles repeated them as facts ("`safe_swapper` appears
+across many of the listed species").
+
+**Decision.**
+- `scripts/smogon_teams.py` reads the partners in "Good Partners and Synergies" and compares sets and role tags. `scripts/smogon_team_testbench.py`
+  asks the app and prints the comparison, with no model call. Neither fails a build: Smogon never lists bad partners or bad items, so
+  "not named" is not an error by itself. A share of partners is read against how often Smogon names the same Pokemon for others.
+- `scripts/smogon_text_judge.py` (paid) has a model list the claims about partners, sets and roles in a free-text answer and say whether Smogon agrees,
+  contradicts or is silent. Code drops a verdict whose Smogon quote is not in the text sent, word for word. Agreement on partners also needs a
+  quote about two of the Pokemon the claim names. Each answer is read twice, the second time with three planted claims that Smogon's sets and text contradict.
+- Each role tag now means one thing the Pokemon does: `speed_control`, `redirection`, `screens`, `fake_out`, `pivot`, besides `trick_room`, `sweeper` and
+  `perish_trap`. Protect sets none. In the usage data, a move sets a tag only when 25% of the Pokemon's players run it.
+- `safe_swapper`, `hyper_offense`, `balance` and `unknown` are gone. No signal is now an empty list: Luna presented `balance`, which meant "nothing
+  found", as a role. This replaces the tag list and the BALANCE fallback of ADR-024; its ability signals stay.
+
+**Alternatives considered.** Keeping the tags and telling the prompt to distrust them: a wrong fact would still be in the evidence. Tuning the 25% to
+raise agreement: it was chosen once and not adjusted. Counting an unnamed partner as a contradiction: Smogon names examples, not a full list.
+
+**Consequences.** With the real usage dumps of regulations M-B and M-C (67 Pokemon in each):
+
+| Comparison | Result |
+|---|---|
+| Most common item, four most common moves, nature | in a set Smogon recommends in 94%, 96% and 86% |
+| Most common spread | median 1 of 66 stat points from the closest recommended one; 32 of 206 are more than 20 away |
+| Partners given to the model | Smogon names 59% (M-B) and 42% (M-C), against 32% and 24% for the same ones elsewhere |
+| Replacements suggested, with each member of the team | Smogon names 24%, against 22% elsewhere: **no better than chance as partners** |
+| Role tags with nothing behind them in Smogon | 103 of 167 before, 16 of 98 after |
+
+- The 16 left come from moves that at least 25% of players run, or from one of the three most common abilities. Smogon does not mention them.
+- The replacements are chosen because they beat one Pokemon, and the answer says that the app does not judge what a Pokemon does for the team. Ranking
+  them by how well they fit the team is open.
+- Free text, the same 16 questions of the stored games, answered once before and once after the tags changed:
+
+| | Before | After |
+|---|---|---|
+| Answers about team styles that repeat `safe_swapper` or `hyper_offense` | 7 of 8 | 0 of 8 |
+| Role claims Smogon agrees with | 49 of 116 (42%) | 87 of 140 (62%) |
+| Partner claims Smogon agrees with | 5 of 28 | 5 of 27 |
+| Set claims Smogon agrees with | 8 of 17 | 11 of 20 |
+| Claims flagged as contradicting Smogon | 1 | 1 |
+| Claims about the game supported / contradicted (`free_text_judge`) | 88% / 2.9% | 86% / 2.4% |
+
+- Contradictions, read by the coding assistant. Before: Incineroar advised against Kingambit, whose Defiant turns Intimidate into an Attack boost; a real gap.
+  After: Mega Gengar "can pressure" Mega Charizard Y, which Smogon has knocking it out; both can be true.
+- Of the 8 claims the second judge flagged after the change, 3 are clear errors about the game (who moved first in two, a knockout in one), against 1 before.
+  None involves a role tag. With one run per question this does not show a change.
+
+**What this does not show.**
+- The text judge caught 87 of 96 planted claims (91%), all blunt ones. In 30 agreements read by hand, about 6 had a weak or unrelated quote, so 62% is an
+  upper bound. It is also the model that wrote the answers.
+- The partner reader got 32 of 33 partners right in 45 random sentences and missed 5.
+- Most partner claims in free text (22 of 27) are about pairs on which Smogon is silent: they are neither confirmed nor refuted.
+- All readings and decisions here are the coding assistant's, not a strong player's.
+- LangChain and native get the same evidence, but the 16 answers were generated only with ADK.
+
+**Files touched.** `src/domain/models.py`, `src/adapters/smogon/{archetype_signals,smogon_strategy_adapter}.py`,
+`src/adapters/llm/prompts/explanation_system.txt`, `scripts/{smogon_teams,smogon_team_testbench,smogon_text_judge,smogon_testbench}.py`,
+`tests/{test_archetype_signals,test_smogon_teams,test_smogon_text_judge}.py`.

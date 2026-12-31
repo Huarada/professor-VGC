@@ -17,6 +17,9 @@ from src.adapters.smogon.archetype_signals import infer_archetypes
 from src.domain.exceptions import ConfigurationError
 from src.domain.models import SmogonStrategy
 
+# Below this share of its players, a move does not say what the Pokemon does (ADR-158).
+_ROLE_SHARE = 0.25
+
 
 class ChaosStrategyAdapter:
     """Concrete :class:`~src.domain.interfaces.StrategyKnowledgeProvider`,
@@ -69,11 +72,12 @@ class ChaosStrategyAdapter:
         teammates = sorted(mon.get("Teammates", {}).items(), key=lambda kv: kv[1], reverse=True)
         common_teammates = [name for name, _ in teammates[: self._top_n] if name]
 
-        # Scans both the top moves AND the top abilities for archetype
+        # Scans both the common moves AND the top abilities for archetype
         # signals — a trapping core (Perish Trap) is just as often built
         # around an ABILITY (Shadow Tag, Arena Trap, Magnet Pull) as around
         # Perish Song itself; a move-only scan misses it entirely.
-        archetypes = infer_archetypes(move_names, [a for a, _ in abilities[:3]])
+        users = sum(weight for _, weight in abilities)
+        archetypes = infer_archetypes([name for name, weight in top_moves if weight >= _ROLE_SHARE * users], [a for a, _ in abilities[:3]])
         ability = abilities[0][0] if abilities else "?"
         item = items[0][0] if items else "?"
         move_str = ", ".join(move_names[:4]) if move_names else "?"

@@ -38,11 +38,10 @@ def _analyses(refresh: bool) -> dict[str, Any]:
     return found
 
 
-def _advice(games: Sequence[dict[str, Any]], chaos: Path) -> list[tuple[Claim, frozenset[str]]]:
-    """Every one-on-one the app states for both players of these games."""
+def offline_container(chaos: Path) -> Any:
+    """The app with this usage data and no model: its free text is always empty."""
     from src.adapters.chaos.chaos_repository import ChaosRepository
     from src.config import Settings
-    from src.domain.models import AnalysisRequest
     from src.services.container import Container
 
     class NoModel:
@@ -60,7 +59,14 @@ def _advice(games: Sequence[dict[str, Any]], chaos: Path) -> list[tuple[Claim, f
         def build_llm(self, provider: str | None = None, *, thinking_level: Any = None) -> Any:
             return NoModel()
 
-    container, told = Offline(Settings(_env_file=None)), []  # type: ignore[call-arg]
+    return Offline(Settings(_env_file=None))  # type: ignore[call-arg]
+
+
+def _advice(games: Sequence[dict[str, Any]], chaos: Path) -> list[tuple[Claim, frozenset[str]]]:
+    """Every one-on-one the app states for both players of these games."""
+    from src.domain.models import AnalysisRequest
+
+    container, told = offline_container(chaos), []
     try:
         for number, game in enumerate(games):
             megas = megas_in(game["log"])
