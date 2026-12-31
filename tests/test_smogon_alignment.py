@@ -119,7 +119,7 @@ _FOUR = """### Short answer
 - Not counted as a weak pick, because one-on-ones do not measure support: Liepard (used Fake Out)."""
 _PLAN = """- **Whole game:** Plan for Player B's Staraptor next time. **Why:** It made 2 of the 4 knockouts against Player A (Close Combat on turn 2, \
 Close Combat on turn 5). One on one, by the engine, Raichu and Aerodactyl (left out this game) beat it. Keep away from it: Liepard and Toxapex. \
-These one-on-ones named the right side of 69% of 594 knockouts in stored games."""
+These one-on-ones named the right side of 71% of 589 knockouts in stored games."""
 _CHANGE = """**Lose one on one to Staraptor:** Liepard, Kommo-o. Staraptor needs fewer hits to knock each of them out than they need against it.
 - **Hippowdon**: beat Staraptor in 78.2% of about 44 weighted encounters (± 6.2%). Engine, one on one with common sets: Hippowdon has no move to compare.
   - Against the others (engine, one on one): beats Incineroar, Rotom; loses to Whimsicott; neither surely against Mr. Rime."""

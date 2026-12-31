@@ -897,7 +897,12 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   settles it (the last move with both on the field), or there is none. The answer always says which weather it used.
 - **Hit counts (ADR-151):** a one-on-one passes `saved_by` to every hit count, so Focus Sash and Sturdy take one more hit.
   A guessed Sash (`item_is_guess`) only leaves the result open. After changing one-on-ones, measure the figures the answers
-  quote again (ADR-152): right side of knockouts, better one-on-ones against wins.
+  quote again (ADR-152): right side of knockouts, better one-on-ones against wins. Measure only with Smogon's VGC dumps
+  (`scripts/faithfulness_benchmark/chaos_corpus.py`): `data/chaos` holds Singles dumps, and a copy with a VGC name gave wrong figures.
+- **One turn (ADR-153, ADR-155):** `turn_verdicts.py` says whether a Pokemon should have protected or switched. It separates what was known
+  then (attacks already shown) from what happened, and a verdict stands alone, with no yes or no.
+- **Spreads (ADR-154, ADR-155):** `spread_answers.py` searches the fewest stat points to survive a hit or be faster. `_spread_lookup` refuses
+  any word it does not know. A new sentence needs its check in `scripts/spread_audit.py`.
 - **Answer what was asked (ADR-146):** `services/question_topics.py` finds a question's topics by keyword. A plain question gets
   only `services/topic_answers.py`; a judgement gets those facts, then a review whose catalog `narrowed_catalog` has cut to the
   turn, topic, move or Pokemon named. Never fill an empty one with other facts: it says the app gives no verdict. A question

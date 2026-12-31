@@ -130,6 +130,10 @@ _SWITCH = _option(DecisionKind.SWITCH, switch_to="Rotom-Wash", max_percent_taken
 def test_a_protect_option_must_answer_the_hit_that_knocked_it_out() -> None:
     catalog = _catalog(_state("|turn|2", *_HIT, *_KO, "|turn|3"), Dragon_Claw=_PROTECT)
     (fact,) = [fact for fact in catalog.facts if fact.section == "changes"]
+    assert fact.reason == ("Bob's Torkoal knocked it out with Heat Wave later that turn. It had not shown Heat Wave before that turn, "
+                           "so this is clear only in hindsight.")
+    shown = ["|turn|1", "|move|p2b: Torkoal|Heat Wave|p1b: Sableye", "|-damage|p1b: Sableye|60/100"]
+    (fact,) = [fact for fact in _catalog(_state(*shown, "|turn|2", *_HIT, *_KO, "|turn|3"), Dragon_Claw=_PROTECT).facts if fact.section == "changes"]
     assert fact.reason == "Bob's Torkoal knocked it out with Heat Wave later that turn."
     other = [line.replace("Heat Wave", "Eruption") for line in _KO]
     protected = ["|turn|1", "|move|p1a: Garchomp|Protect|p1a: Garchomp", "|turn|2"]

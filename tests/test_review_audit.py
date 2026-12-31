@@ -61,7 +61,7 @@ _FACTS: dict[str, tuple[Any, ...]] = {
                "It would have knocked out Player B's Torkoal this turn, if the move hit."),
     "plan": ("changes", 0, "Plan for Player B's Torkoal next time.",
              "It made 3 of the 3 knockouts against Player A (Heat Wave on turn 2, Heat Wave on turn 3, Heat Wave on turn 4). One on one, by the engine, "
-             "Garchomp and Kingambit (left out this game) beat it. Keep away from it: Sableye. These one-on-ones named the right side of 69% of 594 "
+             "Garchomp and Kingambit (left out this game) beat it. Keep away from it: Sableye. These one-on-ones named the right side of 71% of 589 "
              "knockouts in stored games."),
     "option": ("changes", 2, "Option for Player A's Sableye, which used Foul Play: Protect (confirmed in Sableye's moveset "
                "this game) would have blocked Torkoal's Heat Wave (70%-90%, enough to KO from 70% HP).",
@@ -108,6 +108,7 @@ def test_a_true_fact_passes_and_is_really_checked(name: str) -> None:
     ("option", "from 70% HP", "from 100% HP", "option HP"),
     ("option", "Torkoal knocked it out", "Pelipper knocked it out", "option knockout"),
     ("better", "this turn, if the move hit", "and win the game", "advice effect"),  # ADR-136: never a win claim
+    ("option", "later that turn.", "later that turn. It had not shown Heat Wave before that turn, so this is clear only in hindsight.", "option hindsight"),
     ("option", "would not have used Foul Play", "would still have used Foul Play", "advice effect"),
     ("plan", "Kingambit (left out this game)", "Kingambit", "threat plan brought"),
     ("plan", "Garchomp and", "Garchomp (left out this game) and", "threat plan brought"),

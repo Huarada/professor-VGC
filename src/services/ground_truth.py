@@ -283,7 +283,8 @@ class GroundTruthAssembler:
         everything = build_review_catalog(question, game_state, checks, turning_point=None, wasted=wasted, synergies=(), reads=reads)
         answer = direct_answer(question, Material(
             state=game_state, checks=checks, reads=reads, wasted=wasted, catalog=everything, duel=duel,
-            usage=lambda names: self._with_usage(names, meta, data_format, game_state, roster).pokemon_stats))
+            usage=lambda names: self._with_usage(names, meta, data_format, game_state, roster).pokemon_stats,
+            danger=lambda who, turn: self._simulator.danger(game_state, meta, who, turn)))
         if catalog is None:
             return answer, None
         return answer, with_threat_plan(catalog, game_state, duel).model_copy(update={"answered": bool(answer), "first": asked_section(question)})
@@ -357,6 +358,8 @@ class GroundTruthAssembler:
             lookup = parse_lookup(question, game_state, mentioned, self._lookups.known_items(game_state.format_id))
         except CalcEngineError:
             return None
+        if lookup is not None and lookup.kind is LookupKind.SPREAD and lookup.move and not self._lookups.knows_move(game_state.format_id, lookup.move):
+            return None  # the words after the attacker are a condition, not an attack (ADR-155)
         if lookup is None or any(name and name not in in_game and not roster.allows(name) for _, name in lookup.pokemon):
             return None
         return lookup

@@ -9272,8 +9272,7 @@ The neutral baseline of the selected matchups in the evidence is unchanged.
 Status: accepted (2026-12-30).
 
 **Context.** Reviewing the contradictions of ADR-149, the app had Aerodactyl losing to Mega Froslass because Ice Beam knocks it out
-in one hit. That Aerodactyl held a Focus Sash: it is left at 1 HP, moves first and wins with two Rock Slides. A Focus Sash is in
-2,999 of the 10,419 one-on-ones the app computes for the 160 stored games, so this was not rare.
+in one hit. That Aerodactyl held a Focus Sash: it is left at 1 HP, moves first and wins with two Rock Slides.
 
 **Decision.**
 - `lookup_answers.saved_by` says when Focus Sash or Sturdy stops a knockout from full HP. That knockout then takes at least two hits
@@ -9286,15 +9285,16 @@ in one hit. That Aerodactyl held a Focus Sash: it is left at 1 HP, moves first a
 
 **Alternatives considered.** Only warning that an item can change the result, as the short answer about two Pokemon already did: the
 comparisons with several Pokemon have no room for it, and the outcome can be computed. Counting a guessed Sash like a shown one, as
-the first version did: on the stored knockouts where that changed the winner, the old winner was right 9 times and the new one 2.
-With a Sash the log shows, it was 2 and 3. Focus Band: it works by chance.
+the first version did: on the stored knockouts where a guessed Sash changed the result, the old winner was right 16 times and wrong 5.
+With a Sash the log shows, the new winner was right 8 times and the old one 4. Focus Band: it works by chance.
 
-**Consequences.** Of 6,764 distinct one-on-ones with a sure winner, 32 now have the other winner and 207 have none; 16 that had none now have one.
-Where a one-on-one names a winner, it was right in 410 of 594 stored knockouts (69.0%), from 425 of 613 (69.3%): no real change.
-On the pairs where Smogon names a threat, the app agrees in 56% and disagrees in 19%, from 56% and 21%; part of that comes from
-the reading fix. Contradictions fell from 140 to 129, and 23 distinct ones are open. The first version agreed in 58%, and was dropped
-for the knockouts above. The baseline was saved again. Damage that breaks a Sash first, such as sand or a partner's attack, is not counted, and
+**Consequences.** Of 7,769 distinct one-on-ones with a sure winner, 49 now have the other winner and 319 have none; 14 that had none now have one.
+Where a one-on-one names a winner, it was right in 412 of 585 stored knockouts (70.4%), from 424 of 605 (70.1%): no real change.
+On the pairs where Smogon names a threat, the app agrees in 55% and disagrees in 20%, from 57% and 21%. Damage that breaks a Sash first, such as sand or a partner's attack, is not counted, and
 neither is healing from Sitrus Berry or Leftovers.
+
+*Corrected on 2026-12-31:* the first figures of this ADR and of ADR-152 were measured with Singles usage data. `data/chaos` holds Singles
+dumps, which the app rejects; a test copy had been given a VGC name. Every figure here was measured again with Smogon's VGC dumps.
 
 **Files touched.** `src/domain/models.py`, `src/services/{lookup_answers,matchup_evaluator,team_change}.py`,
 `scripts/{lookup_audit,smogon_alignment}.py`, `tests/{test_lookups,test_team_change,test_smogon_alignment}.py`, `tests/fixtures/smogon_alignment/{reviews,baseline}.json`.
@@ -9310,23 +9310,105 @@ made a difference?" and a plan ("Should I Protect if they can double into my par
 about a win condition, a risk or a habit got a general review as if that answered it; and 13 of 84 "should it have protected on turn N"
 questions named a Pokemon that had already fainted, with no word about it.
 
-The figures the answers quote were measured again too. The short answer about the cause of a loss could blame the matchup, but the
-player with the better one-on-ones won 75 of 144 games. Having 2 or more turns with a better option holds up: 31 losers, 4 winners.
+The figures the answers quote were measured again too (see the correction in ADR-151). The player with the better one-on-ones won 77 of 136
+games, little better than chance, but a player with at least 4 more pairings lost than won was the loser 41 times and the winner 21.
+Having 2 or more turns with a better option holds up: 35 losers, 5 winners. Luck does not: the luckier player won 23 games and lost 19.
 
 **Decision.**
 - A move whose name is an everyday word (`topic_answers._ALSO_WORDS`) needs its capital letter.
 - `review_facts.asks_future_plan` keeps "Should I ... if they ..." out of the review and the Protect verdict.
 - `asked_facts.unplayed_note` says first that the app does not work out a win condition, weigh a risk or see habits across games.
 - A question about a turn says when the Pokemon it names had already fainted.
-- The cause of a loss (ADR-148) lists the matchup and luck but blames only the plays; otherwise "The app cannot settle this".
-- One-on-ones are quoted as right for 69% of 594 knockouts, from 68% of 616 before ADR-150 and ADR-151.
+- The cause of a loss (ADR-148) blames the plays from 2 such turns and the matchup from 4 such pairings, and never luck; otherwise "The app
+  cannot settle this".
+- One-on-ones are quoted as right for 71% of 589 knockouts (measured after ADR-155).
 
-**Alternatives considered.** Answering win condition, risk and habits with a model: nothing in the evidence could check it. Keeping
-the matchup verdict with a warning: the stored games do not support it at all.
+**Alternatives considered.** Answering win condition, risk and habits with a model: nothing in the evidence could check it. Blaming
+the matchup for any gap: only a wide one tells winners from losers. Dropping it, as the first version did: that rested on the wrong data.
 
-**Consequences.** More answers say that the app cannot tell. Not covered yet: EVs needed to survive a hit, a plan against Trick Room,
-adapting between games, whether a Pokemon should have protected or switched on a given turn, and a practice plan. The free-text answers
+**Consequences.** More answers say that the app cannot tell. Not covered yet: a plan against Trick Room, adapting between games, and a
+practice plan. ADR-153 and ADR-154 cover turns and spreads. The free-text answers
 were routed but not judged, because no model was called. The figures must be measured again whenever one-on-ones change.
 
 **Files touched.** `src/services/{asked_facts,direct_answers,judgement_questions,question_topics,review_facts,topic_answers}.py`,
 `scripts/{lookup_audit,review_audit}.py`, `tests/{test_direct_answers,test_game_log_answers,test_question_topics,test_review_audit,test_smogon_alignment}.py`.
+
+## ADR-153 — Whether a Pokemon should have protected or switched on one turn
+
+Status: accepted (2026-12-31).
+
+**Context.** "Should Garchomp have protected on turn 3?" got the facts of the turn and no verdict. A verdict from the result alone is
+hindsight: the player did not know the opponent's choice. In 160 stored games, a Pokemon that an attack the opponent had already used surely
+knocked out fell to an attack that turn 409 times out of 840 (49%); the others, 355 out of 2,787 (13%). When such an attack only might
+knock out, it was 21%, the same as any Pokemon on the field.
+
+**Decision.**
+- `turn_verdicts.turn_verdict` gives one verdict per Pokemon, and separates what was known from what happened. Protect or a switch "was the
+  better play, by what was known then" only when it fell to an attack, an already shown attack was a sure knockout, it did not trade its
+  knockout and it had more than `WORTH_SAVING` HP. Otherwise it was better only in hindsight, a fair option, a close call, not needed or impossible.
+- `DecisionReviewer.danger` uses only moves shown before that turn. A switch needs a safe Pokemon on the bench: at most half of its HP lost to
+  the strongest shown attacks of both opponents.
+- Protect must be shown or on at least half of its usual sets. Otherwise the answer says so and gives the verdict it would have had.
+- `scripts/verdict_audit.py` reads each verdict again from the raw log.
+
+**Alternatives considered.** Asking a model: nothing could check it. Counting attacks that only might knock out: they do not tell the
+Pokemon that fell. Calling every knockout a mistake: most of them came from attacks not shown yet.
+
+**Consequences.** 1,920 answers over the stored games had no audit problem. The verdict does not read the opponent's likely choice, the partner's
+play or the value of the lost turn, and says so.
+
+**Files touched.** `src/services/{turn_verdicts,direct_answers,decision_review,turn_simulator,battle_moment,ground_truth}.py`,
+`scripts/verdict_audit.py`, `tests/test_turn_verdicts.py`.
+
+## ADR-154 — Stat points to survive an attack and to be faster
+
+Status: accepted (2026-12-31).
+
+**Context.** "What EVs let Incineroar survive Garchomp and still outspeed something?" went to free text, which cannot calculate. Champions has 66
+stat points, at most 32 in one stat, so the answer can be searched exactly.
+
+**Decision.** `LookupKind.SPREAD` and `spread_answers.SpreadSearch`: the fewest HP plus Def or Sp. Def points for which every roll of one hit from
+full HP is survived, and the fewest Spe points that move first. The answer states the points left, what the usual spread does, the attack
+and why it was chosen, and says when no spread is enough or both goals do not fit. With no attack named, it takes the shown or common
+attack with the most damage, even an inaccurate one. `scripts/spread_audit.py` does the sums again from the text.
+
+**Alternatives considered.** Trying every spread: the same results in 8 of 8 cases compared, with many more engine calls. Changing the nature
+or item too: that is another set, and the question does not ask for it.
+
+**Consequences.** 640 answers had no audit problem; the slowest took 4 seconds. One hit only: no healing, chip damage, critical hits,
+screens or stat changes, and the answer says so.
+
+**Files touched.** `src/domain/lookups.py`, `src/services/{spread_answers,lookup_answers,lookup_questions,review_facts}.py`,
+`scripts/spread_audit.py`, `tests/test_spread_answers.py`.
+
+## ADR-155 — What a stress round found that the tests had not
+
+Status: accepted (2026-12-31).
+
+**Context.** 202 stored games, including the hard ones (5 of which the parser refuses), were asked ADR-153 and ADR-154 questions in 28 wordings, with the sides swapped and with
+odd player names. Nothing crashed and swapping sides changed no verdict, but five defects showed up:
+- The engine has no plain "Aegislash", so every damage, speed and one-on-one with it was missing without a word. The same for cosmetic
+  formes such as Vivillon-Garden. All other species in the Regulation M-B and M-C usage data resolve.
+- "Should it have stayed in?" got "yes, a switch was the better play".
+- 9 of 11 wordings of spread questions written for the test were not understood. Longer patterns did not generalize: 7 of 16 new wordings.
+- 168 of 366 Protect options and 134 of 207 switch options in the review rested on an attack not shown before that turn, without saying so.
+- An attacker whose known attacks do 0% was reported as having no attack.
+
+**Decision.**
+- `calcEngine.engineSpecies` maps plain Aegislash to the engine's "Both" (attacks as Blade, is hit as Shield) unless the log shows a forme, and a
+  cosmetic forme to its base.
+- Verdicts have no yes or no and stand alone: "a switch was the better play", "Protect was not needed, it survived".
+- `_spread_lookup` takes out what to survive and what to outspeed; the rest must name one Pokemon and hold only known words, so any other
+  condition is refused. The attack must be a move the engine knows.
+- An option resting on an attack not shown before says "this is clear only in hindsight", and `review_audit` checks it both ways.
+
+**Alternatives considered.** Leaving those options out: the play is still worth knowing for next time. Working out yes or no from the
+wording: one missed negation would invert the answer.
+
+**Consequences.** All 28 spread wordings written before and after the change are understood, and the 20 with another condition are refused.
+Figures measured again: 416 of 589 knockouts (70.6%), and Smogon 56% agreed and 20% disagreed over 237 pairs (39% and 38% against others). The stored
+baseline now uses VGC data. 63 distinct contradictions remain, 45 of them not reviewed. A mirror needs the player's name.
+
+**Files touched.** `node_calc/src/{calcEngine,candidateSupport}.js`, `node_calc/test/formeNames.test.js`,
+`src/services/{turn_verdicts,lookup_questions,lookup_answers,ground_truth,review_facts,direct_answers}.py`, `scripts/{review_audit,verdict_audit}.py`,
+`tests/fixtures/smogon_alignment/baseline.json`, and their tests.

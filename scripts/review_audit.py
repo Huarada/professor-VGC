@@ -359,11 +359,15 @@ class _Auditor:
         if not self.expect("option move", bool(used)) or actor is None:
             return
         self.expect("option saves enough HP", used[0].hp[actor] > 25, f"HP {used[0].hp[actor]}")
-        killer = re.fullmatch(rf"{_OWNED} knocked it out with (.+) later that turn\.", reason)
+        killer = re.fullmatch(rf"{_OWNED} knocked it out with (.+?) later that turn\."
+                              r"( It had not shown \3 before that turn, so this is clear only in hindsight\.)?", reason)
         later = self.battle.actions[self.battle.actions.index(used[0]) + 1:]
         self.expect("option knockout", killer is not None and any(
             a.turn == turn and a.mon is self.mon(killer[1], killer[2]) and a.move == killer[3]
             and a.hits.get(actor, (0.0, 1.0))[1] == 0 for a in later))
+        if killer is not None:
+            before = any(a.turn < turn for a in self.battle.actions if a.mon is self.mon(killer[1], killer[2]) and a.move == killer[3])
+            self.expect("option hindsight", before == (killer[4] is None))
         if protect := re.fullmatch(rf"(.+) \(confirmed in .+? moveset this game\) would have blocked .+ \({_RANGE}, "
                                    r"enough to KO(?: from ([\d.]+)% HP)?\)\.", summary):
             self.expect("option move shown", self._shown(actor, protect[1]))
@@ -417,7 +421,7 @@ class _Auditor:
     def _threat_plan(self, text: str, victim: str) -> None:
         """The one-on-ones are the engine's; the log only tells who was brought and that no Pokemon is on both lists."""
         plan = re.fullmatch(r"(?:One on one, by the engine, (.+?) beats? it\.|None of the six surely beats it one on one, by the engine, so plan to have two "
-                            r"Pokemon attack it on the same turn\.)(?: Keep away from it: (.+?)\.)? These one-on-ones named the right side of 69% of 594 "
+                            r"Pokemon attack it on the same turn\.)(?: Keep away from it: (.+?)\.)? These one-on-ones named the right side of 71% of 589 "
                             r"knockouts in stored games\.", text)
         if plan is None:
             self.out.unread.append(self.fact)

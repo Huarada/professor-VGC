@@ -31,8 +31,9 @@ from src.services.battle_moment import Combatant, MoveMoment
 from src.services.game_log_answers import FROM_LOG, actions_answer, faint_answer, luck_answer, team_species, totals_answer, turn_answer
 from src.services.matchup_evaluator import MatchupEvaluator
 from src.services.question_topics import CERTAINTY, HELP
-from src.services.review_facts import PRIORITY_MOVES, UNRELIABLE_MOVES
+from src.services.review_facts import CONDITIONAL_MOVES, PRIORITY_MOVES, UNRELIABLE_MOVES
 from src.services.side_labels import label_text, side_names
+from src.services.spread_answers import SpreadAsk, SpreadSearch, spread_answer
 from src.services.topic_answers import between_answer, move_answer, topics_answer
 from src.services.turn_simulator import TurnReplaySimulator
 
@@ -79,7 +80,7 @@ def saved_by(result: DamageResult | None, attacker: PokemonSet, defender: Pokemo
     return "Sturdy" if to_id(defender.ability) == "sturdy" and to_id(attacker.ability) not in _IGNORES_ABILITIES else ""
 
 
-def _own_weather(first: PokemonSet, second: PokemonSet, together: Sequence[str] = ()) -> tuple[str, str]:
+def own_weather(first: PokemonSet, second: PokemonSet, together: Sequence[str] = ()) -> tuple[str, str]:
     """(weather, ability) that the two bring. When they differ, ``together`` settles it, or there is none (ADR-150)."""
     abilities = {to_id(mon.ability) for mon in (first, second)}
     brought = dict(sorted((_WEATHER[ability] for ability in abilities & _WEATHER.keys()), reverse=True))
@@ -110,12 +111,12 @@ class LookupAnswers:
         self, attacker: PokemonSet, defender: PokemonSet, meta: MetaContext, gen: int, together: Sequence[str] = (),
     ) -> tuple[str, DamageResult] | None:
         """The reliable move with the highest minimum damage (see ``_best_move``), for other code-written answers."""
-        return self._best_move(attacker, defender, meta, gen, _own_weather(attacker, defender, together)[0])
+        return self._best_move(attacker, defender, meta, gen, own_weather(attacker, defender, together)[0])
 
     def moves_first(self, first: PokemonSet, second: PokemonSet, gen: int, together: Sequence[str] = ()) -> str:
         """The species that moves first with same-priority moves; "" when the engine cannot say or they tie."""
         found = self._faster(("1", first.species), ("2", second.species), {("1", first.species): first, ("2", second.species): second}, gen,
-                             _own_weather(first, second, together)[0])
+                             own_weather(first, second, together)[0])
         return found[0][1] if found else ""
 
     @staticmethod
@@ -126,6 +127,12 @@ class LookupAnswers:
     def known_items(self, format_id: str) -> list[str]:
         """Items this format has, and items from the main games, so a missing one is named instead of ignored."""
         return [*self._dex.dex_names(9, "items"), *self._dex.dex_names(self._gen(format_id), "items")]
+
+    def knows_move(self, format_id: str, move: str) -> bool:
+        try:
+            return self._calc.move_info(self._gen(format_id), move).known
+        except CalcEngineError:
+            return False
 
     def _gen(self, format_id: str) -> int:
         return calc_generation(format_id, self._default_gen)
@@ -170,6 +177,8 @@ class LookupAnswers:
             missing = next((species for player, species in pokemon if not player), "")
             return (f"{missing} is not on either team in this game." if missing else
                     f"{between_answer(pokemon[0], pokemon[1], game_state)}\n\n{FROM_LOG}")
+        if lookup.kind is LookupKind.SPREAD:
+            return self._spread(lookup, pokemon, game_state, meta, names)
         if lookup.kind is LookupKind.MATCHUP:
             return self._matchup(pokemon[0], pokemon[1], game_state, meta, names)
         return self._usage(pokemon[0], game_state, meta, names)
@@ -266,7 +275,7 @@ class LookupAnswers:
         full = {who: evaluator.enrich_set(sets.get(who) or PokemonSet(species=who[1]), meta) for who in (first, second)}
         one, two = self._label(first, names), self._label(second, names)
         parts = [f"### {one} against {two}, one on one"]
-        weather, ability = _own_weather(full[first], full[second], weather_together(game_state, first, second))
+        weather, ability = own_weather(full[first], full[second], weather_together(game_state, first, second))
         best: dict[Combatant, DamageResult | None] = {}
         saved: dict[Combatant, str] = {}
         lines = []
@@ -304,13 +313,33 @@ class LookupAnswers:
             f"{_REPEATS}*")
         return "\n\n".join(parts)
 
+    def _spread(self, lookup: Lookup, pokemon: Sequence[Combatant], game_state: GameState, meta: MetaContext, names: dict[str, str]) -> str:
+        gen = self._gen(game_state.format_id)
+        evaluator = MatchupEvaluator(self._calc, gen)
+        sets = evaluator.index_sets(game_state)
+        full = {who: evaluator.enrich_set(sets.get(who) or PokemonSet(species=who[1]), meta) for who in (
+            *pokemon, *((side.player, name) for side in game_state.sides if side.player == pokemon[1][0] for name in side.brought()))}
+        who, rival = pokemon[0], pokemon[1]
+        full[who] = full[who].model_copy(update={"item": self._names(gen, "items").get(to_id(full[who].item), full[who].item)})
+        weather, ability = own_weather(full[who], full[rival], weather_together(game_state, who, rival))
+        best = self._best_move(full[rival], full[who], meta, gen, weather, one_hit=True)
+        move = (self._move_name(gen, lookup.move), "the move you named") if lookup.move else (self._move_name(gen, best[1].move), best[0]) if best else None
+        fast = pokemon[-1] if lookup.outspeed and (not lookup.survive or len(pokemon) == 3) else None
+        return spread_answer(SpreadSearch(self._calc, gen, full[who], weather), SpreadAsk(
+            mon=self._label(who, names), attacker=self._label(rival, names), attacker_set=full[rival], move=move, survive=lookup.survive, outspeed=lookup.outspeed,
+            faster_than=(self._label(fast, names), full[fast]) if fast else None, weather_from=ability,
+            rivals=[(name, found) for (player, name), found in full.items() if player == rival[0] and (player, name) != who]))
+
     def _best_move(
-        self, attacker: PokemonSet, defender: PokemonSet, meta: MetaContext, gen: int, weather: str,
+        self, attacker: PokemonSet, defender: PokemonSet, meta: MetaContext, gen: int, weather: str, *, one_hit: bool = False,
     ) -> tuple[str, DamageResult] | None:
-        """The reliable move with the highest minimum damage, and why it is a candidate."""
+        """The reliable move with the highest minimum damage, and why it is a candidate.
+
+        ``one_hit`` asks for the most one hit can do instead: low accuracy or a drop after use does not matter then."""
+        skipped = CONDITIONAL_MOVES if one_hit else UNRELIABLE_MOVES | _WEAKER_AFTER_USE
         found: list[tuple[str, DamageResult]] = []
         for move, origin in self._candidates(attacker, meta).items():
-            if to_id(move) in UNRELIABLE_MOVES | _WEAKER_AFTER_USE:
+            if to_id(move) in skipped:
                 continue
             try:
                 if self._calc.move_info(gen, move).is_damaging:
@@ -319,8 +348,8 @@ class LookupAnswers:
                         field=CalcField(weather=weather)))))
             except CalcEngineError:
                 continue
-        useful = [entry for entry in found if entry[1].max_percent > 0]
-        return max(useful, key=lambda entry: entry[1].min_percent, default=None)
+        useful = [entry for entry in found if one_hit or entry[1].max_percent > 0]
+        return max(useful, key=lambda entry: entry[1].max_percent if one_hit else entry[1].min_percent, default=None)
 
     @staticmethod
     def _candidates(mon: PokemonSet, meta: MetaContext) -> dict[str, str]:

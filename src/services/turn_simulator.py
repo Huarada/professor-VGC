@@ -28,7 +28,8 @@ from src.domain.models import (
 from src.domain.names import to_id
 from src.domain.regulation import calc_generation
 from src.services.battle_moment import BoostLedger, Combatant, MoveMoment, protected_by_turn
-from src.services.decision_review import DecisionReviewer
+from src.services.decision_review import DecisionReviewer, TurnDanger
+from src.services.game_log_answers import team_species
 from src.services.matchup_evaluator import MatchupEvaluator
 
 _BEST_ALTERNATIVES_KEPT = 4
@@ -149,6 +150,20 @@ class TurnReplaySimulator:
         gen = calc_generation(game_state.format_id, self._gen)
         for _, moment in self._indexed_moments(game_state, meta, MatchupEvaluator(self._engine, gen), gen):
             yield moment
+
+    def danger(self, game_state: GameState, meta: MetaContext, who: Combatant, turn: int) -> TurnDanger | None:
+        """What ``who`` faced when the turn was chosen, with only the moves shown before it; None when it was not there."""
+        gen = calc_generation(game_state.format_id, self._gen)
+        evaluator = MatchupEvaluator(self._engine, gen)
+        shown: dict[Combatant, set[str]] = {}
+        for _, moment in self._indexed_moments(game_state, meta, evaluator, gen):
+            if moment.turn == turn:
+                known = {mon: found.model_copy(update={"moves": [move for move in found.moves if to_id(move) in shown.get(mon, ())]})
+                         for mon, found in evaluator.index_sets(game_state).items()}
+                start = moment.seen_by(who, known)
+                return DecisionReviewer(self._engine, gen).danger(start) if start is not None else None
+            shown.setdefault((moment.actor[0], team_species(game_state, *moment.actor)), set()).add(to_id(moment.event.move))
+        return None
 
     def _indexed_moments(
         self, game_state: GameState, meta: MetaContext, evaluator: MatchupEvaluator, gen: int,

@@ -3,7 +3,7 @@
 // Additional inverse-inference semantics over the SAME Champions damage engine.
 const { Generations, Move } = require('@smogon/calc');
 const { Dex } = require('@pkmn/dex');
-const { calcRolls, buildPokemon, rulesFor } = require('./calcEngine');
+const { calcRolls, buildPokemon, rulesFor, speciesResolves } = require('./calcEngine');
 const engineVersion = require('@smogon/calc/package.json').version;
 const toID = value => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 // Eligibility policy, not a damage formula. The compact dex omits effect callbacks,
@@ -196,7 +196,7 @@ function project(request, rolls = calcRolls, build = buildPokemon) {
     }
     const { gen } = rulesFor(0, [request.attacker, request.defender], request.move);
     for (const spec of [request.attacker, request.defender]) {
-      if (spec.battleForme && !gen.species.get(toID(spec.battleForme))) {
+      if (spec.battleForme && !speciesResolves(gen, spec.battleForme)) {
         return { supported: false, reason: 'Observed forme is missing from Champions engine' };
       }
       if ((spec.item && !gen.items.get(toID(spec.item))) || (spec.ability && !gen.abilities.get(toID(spec.ability)))) {

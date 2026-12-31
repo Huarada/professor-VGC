@@ -56,6 +56,8 @@ class LookupKind(str, Enum):
     """Not a question about a game or Pokemon: what the app can answer."""
     CERTAINTY = "certainty"
     """Whether an answer can be trusted: what comes from the log and what is an estimate (ADR-147)."""
+    SPREAD = "spread"
+    """The fewest stat points to ``survive`` the second Pokemon, to ``outspeed`` the last one, or both (ADR-154)."""
     COUNTERS = "counters"
     """Which Pokemon beat this one most reliably in the usage data."""
 
@@ -70,4 +72,6 @@ class Lookup(BaseModel):
     turn: int = 0
     other_turn: int = 0
     move: str = ""
+    survive: bool = False
+    outspeed: bool = False
     topics: tuple[GameTopic, ...] = ()

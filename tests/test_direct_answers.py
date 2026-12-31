@@ -160,9 +160,9 @@ def test_the_audit_catches_wrong_figures() -> None:
         assert wrong != text and audit_verdict(battle, wrong).problems, old
 
 
-def test_a_question_about_one_turn_or_a_bo3_gets_no_short_answer(sample_chaos_path: Any) -> None:
+def test_a_question_about_a_whole_turn_gets_no_short_answer(sample_chaos_path: Any) -> None:
     game = load_cases("sample")[0]["games"][0]
-    (evidence, answer), = _answers(sample_chaos_path, game, ["Should I have protected on turn 2?"])
+    (evidence, answer), = _answers(sample_chaos_path, game, ["Was turn 2 a misplay?"])
     assert evidence.mode is ExplanationMode.BO1_REVIEW and evidence.short_answer == "" and answer.startswith("### Turn 2")
 
 
@@ -173,10 +173,10 @@ def test_a_judgement_with_a_rule_is_never_called_not_recognized(question: str, s
 
 
 def test_one_lucky_knockout_is_listed_but_not_blamed_for_the_loss() -> None:
-    """The winner was the luckier side in 22 stored games and the loser in 19, so luck is no cause here."""
+    """The winner was the luckier side in 23 stored games and the loser in 19, so luck is no cause here."""
     checks = [TurnCheck(turn=turn, actor="Pelipper") for turn in (1, 2)]
     said = direct_answer("Was the loss a team issue or did I misplay?", _material(_state(*_PROTECT), checks=checks))
-    assert "Luck: " in said and "neither the matchup nor luck tells who wins" in said.split("**")[1] and "in 22 games" in said
+    assert "Luck: " in said and "neither its plays nor the matchup stand out" in said.split("**")[1] and "in 23 games" in said
 
 
 def test_no_luck_is_counted_without_a_knockout_that_needed_it() -> None:
@@ -214,14 +214,13 @@ def test_a_pokemon_that_never_moved_is_told_so() -> None:
     assert "It never got to use a move." in direct_answer("Which of my Pokemon did very little?", _material(_state(*lines), usage={"Sableye": {"trickroom": 0.9}}))
 
 
-@pytest.mark.parametrize("duel", [1, -1])
-def test_the_matchup_is_listed_but_never_blamed(duel: int) -> None:
-    """The player with the better one-on-ones won 75 of 144 stored games, so they do not explain a loss (ADR-152)."""
+@pytest.mark.parametrize(("duel", "verdict"), [(1, "The app cannot settle this for Ana"), (-1, "The evidence points to the matchup.")])
+def test_only_a_clearly_worse_matchup_is_blamed(duel: int, verdict: str) -> None:
+    """41 losers and 21 winners of 159 stored games lost at least 4 more pairings than they won (ADR-153)."""
     state = _state(*_PROTECT)
     said = direct_answer("Was it the matchup or did I misplay?", _material(state, checks=[TurnCheck(turn=turn, actor="Pelipper") for turn in (1, 2)], duels={
         (one, other): duel for one in ("Garchomp", "Sableye") for other in ("Pelipper", "Sableye")}))
-    assert "**The app cannot settle this for Ana:" in said and "Matchup: one on one, Ana's Pokemon" in said
-    assert "points to" not in said and "won 75 of 144" in said
+    assert f"**{verdict}" in said and "Matchup: one on one, Ana's Pokemon" in said and "41 losers and 21 winners" in said
 
 
 def test_when_the_game_was_lost_asks_for_the_turning_point() -> None:

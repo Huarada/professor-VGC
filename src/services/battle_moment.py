@@ -52,6 +52,13 @@ class MoveMoment:
         self._side_of = game_state.side_of()
         self._enriched: dict[Combatant, PokemonSet] = {}
 
+    def seen_by(self, who: Combatant, sets: SetIndex) -> MoveMoment | None:
+        """The same moment for another Pokemon on the field, before it chose a move, with other known sets."""
+        if self._state is None or who[1] not in self._state.active.get(who[0], []):
+            return None
+        event = self.event.model_copy(update={"actor_player": who[0], "actor": who[1], "move": "", "effects": [], "hits": [], "hit_count": 0})
+        return MoveMoment(game_state=self._game, event=event, meta=self._meta, sets=sets, evaluator=self._evaluator, boosts=self._boosts, gen=self._gen)
+
     # -- Pokemon ------------------------------------------------------------ #
 
     def combatant(self, who: Combatant) -> PokemonSet:

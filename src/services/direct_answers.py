@@ -14,11 +14,13 @@ from src.domain.models import GameState, PokemonMetaSummary, ProtectRead, TurnCh
 from src.domain.names import to_id
 from src.domain.review_facts import ReviewCatalog
 from src.services.asked_facts import named_pokemon, named_turns
+from src.services.decision_review import TurnDanger
 from src.services.game_log_answers import dealt_by, team_species
 from src.services.judgement_questions import Asks, asks_directly
-from src.services.review_facts import BYPASS_PROTECT, SIDE_GUARDS, STALLING, WORTH_SAVING, advised_players
+from src.services.review_facts import BYPASS_PROTECT, STALLING, WORTH_SAVING, advised_players
 from src.services.side_labels import side_names
 from src.services.turning_point import material_by_turn
+from src.services.turn_verdicts import protect_known, turn_verdict
 
 Combatant = tuple[str, str]
 Duel = Callable[[Combatant, Combatant], int]
@@ -51,6 +53,8 @@ class Material:
     usage: Callable[[Sequence[str]], Mapping[str, PokemonMetaSummary]]
     names: dict[str, str] = field(default_factory=dict)
     question: str = ""
+    danger: Callable[[Combatant, int], TurnDanger | None] = lambda *_: None
+    """What a Pokemon faced when the turn was chosen; None when the log has no move on that turn."""
 
     def label(self, who: Combatant) -> str:
         return f"{self.names[who[0]]}'s {who[1]}"
@@ -68,11 +72,16 @@ class Material:
 
 
 def direct_answer(question: str, material: Material) -> str:
-    """The short answer, or "" when the question asks for no judgement these rules make, or only about one turn."""
+    """The short answer, or "" when the question asks for no judgement these rules make."""
     kind, state = asks_directly(question), material.state
-    if kind is None or state.outcome is None or not state.outcome.events or len(state.sides) != 2 or named_turns(question, state):
+    if state.outcome is None or not state.outcome.events or len(state.sides) != 2:
         return ""
     material = Material(**{**material.__dict__, "names": side_names(state), "question": question})
+    if named_turns(question, state):
+        said = turn_verdict(question, material)
+        return f"### Short answer\n{said}" if said else ""
+    if kind is None:
+        return ""
     players, named = advised_players(question, state), named_pokemon(question, state)
     owners = {player for player, _ in named}
     if kind is Asks.FOUR and not named:  # it may name a Pokemon that was left out
@@ -126,7 +135,7 @@ def _duel_words(material: Material, who: Combatant, rivals: Sequence[Combatant])
 
 
 def _lead(material: Material, player: str) -> str:
-    """Only how the opening went: one-on-ones between the leads matched the result of 35 of 74 games, so they are not used."""
+    """Only how the opening went: one-on-ones between the leads matched the result of 70 of 122 games, so they are not used."""
     turn, ahead, first = _opening(material)
     if not turn or not material.leads(player):
         return ""
@@ -175,7 +184,7 @@ def _lead_guess(material: Material, player: str) -> str:
     why = [f"{who} led {_list(leads)}, out of {_list(team)}.",
            "Usually carry a common lead move: " + ", ".join(f"{name} ({tool})" for name, tool in likely.items()) + "." if likely else
            f"None of {who}'s six usually carries Fake Out or Tailwind, the two moves that pointed to a lead in our games."]
-    return _answer(verdict, why, "weak. In 159 stored games, Pokemon that usually run Fake Out or Tailwind led about 42% of the time, "
+    return _answer(verdict, why, "weak. In 159 stored games, Pokemon that usually run Fake Out or Tailwind led about 38% of the time, "
                                  "against 33% for any Pokemon. The app has no data on how this opponent leads.")
 
 
@@ -221,7 +230,7 @@ def _four(material: Material, player: str) -> str:
     if helpers and asked not in helpers:
         why.append(f"Not counted as a weak pick, because one-on-ones do not measure support: {_list([f'{name} ({moves})' for name, moves in helpers.items()])}.")
     return _answer(verdict, [f"One on one against the {len(theirs)} Pokemon {material.names[rival]} brought:", *why],
-                   "a hint, not a rule. In 159 stored games these one-on-ones named the right side of 69% of 594 knockouts, and of two Pokemon in "
+                   "a hint, not a rule. In 159 stored games these one-on-ones named the right side of 71% of 589 knockouts, and of two Pokemon in "
                    "the same four, the one with better duels did more damage 62% of the time. They ignore partners, speed control and support, and use common sets for what the log does "
                    "not show. The opposing four were not known at team preview.")
 
@@ -331,23 +340,12 @@ def _protect_turns(material: Material, player: str) -> list[tuple[int, str]]:
                           and team_species(material.state, player, e.actor) == who[1] for e in events)
             arrived = any(e.kind == "switch" and e.actor_player == player and e.turn == event.turn and team_species(material.state, player, e.actor) == who[1] for e in events)
             partner = any(e.kind == "move" and e.actor_player == player and e.turn == event.turn and to_id(e.move) in STALLING for e in events)
-            has = _has_protect(material, who)
+            has = protect_known(material, who)
             if seen and seen < event.turn and hp > WORTH_SAVING and has and not (alone or stalled or arrived or partner):
                 found.append((event.turn, f"Turn {event.turn}: {who[1]} had {hp:g}% HP and {material.label(attacker)} knocked it out with {event.move}, "
                                           f"which it had already shown on turn {seen}. {who[1]} {has}."))
         shown.setdefault((attacker, to_id(event.move)), event.turn)
     return sorted(dict(reversed(found)).items())
-
-
-def _has_protect(material: Material, who: Combatant) -> str:
-    """Why the app thinks this Pokemon had Protect, or ""."""
-    assert material.state.outcome is not None
-    if any(e.kind == "move" and e.actor_player == who[0] and to_id(e.move) in STALLING - SIDE_GUARDS and team_species(material.state, who[0], e.actor) == who[1]
-           for e in material.state.outcome.events):
-        return "showed Protect in this game"
-    usage = material.usage([who[1]]).get(who[1])
-    share = next((share for move, share in (usage.top_moves if usage else {}).items() if to_id(move) == "protect"), 0.0)
-    return f"runs Protect on {share * 100:.0f}% of its sets, though this one did not show it" if share >= _COMMON else ""
 
 
 def _when_words(material: Material, player: str) -> str:
@@ -387,7 +385,7 @@ def _luck(material: Material, player: str) -> str:
     why = [text for _, text in found] or ["Every critical hit and miss in the log is listed below; none of them made or prevented a sure knockout."]
     return _answer(verdict, why, "critical hits and misses are from the log; what a normal hit would have done is the engine's estimate with common sets. "
                                  "Damage rolls, flinches, sleep and full paralysis are not counted. One changed knockout does not prove who would have won: in 159 stored games the "
-                                 "winner was the luckier side in 22 and the loser in 19.")
+                                 "winner was the luckier side in 23 and the loser in 19.")
 
 
 def _cause(material: Material, player: str) -> str:
@@ -399,14 +397,15 @@ def _cause(material: Material, player: str) -> str:
     options |= {turn for turn, _ in _protect_turns(material, player)}
     empty = [action for action in material.wasted if action.actor_player == player and action.outcome in ("immune", "failed")]
     lucky = [helped for helped, _ in luck_knockouts(material)]
-    verdict = ("The evidence points to the plays." if len(options) + len(empty) >= 2 else
-               f"The app cannot settle this for {who}: its plays do not stand out, and neither the matchup nor luck tells who wins.")
+    causes = [name for name, points in (("the matchup", losses - wins >= 4), ("the plays", len(options) + len(empty) >= 2)) if points]
+    verdict = (f"The evidence points to {_list(causes)}." if causes else
+               f"The app cannot settle this for {who}: neither its plays nor the matchup stand out, and luck does not tell who wins.")
     why = [f"Matchup: one on one, {who}'s Pokemon win {wins} and lose {losses} of the {len(results)} pairings with the Pokemon {material.names[rival]} brought.",
            f"Plays: the app found a better option on {_count(len(options), 'turn')} and {_count(len(empty), 'move')} that failed or had no effect."
            + (f" Turns with a better option: {', '.join(map(str, sorted(options)))}." if options else ""),
            f"Luck: {_count(lucky.count(rival), 'knockout')} by a critical hit or a miss went against {who} and {lucky.count(player)} for {who}."]
-    return _answer(verdict, why, "low to medium. In 159 stored games, 31 losers and 4 winners had 2 or more such plays. The matchup and luck are listed but not blamed: the player with "
-                                 "the better one-on-ones won 75 of 144 games, and the winner was the luckier side in 22 games and the loser in 19. The app only sees plays that a damage or "
+    return _answer(verdict, why, "low to medium. In 159 stored games, 35 losers and 5 winners had 2 or more such plays, and 41 losers and 21 winners lost at least 4 more "
+                                 "pairings than they won. Luck is listed but not blamed: the winner was the luckier side in 23 games and the loser in 19. The app only sees plays that a damage or "
                                  "log rule can prove, so positioning, prediction and long-term plans are missing from this.")
 
 
@@ -426,6 +425,6 @@ def with_threat_plan(catalog: ReviewCatalog, game_state: GameState, duel: Duel) 
                     "None of the six surely beats it one on one, by the engine, so plan to have two Pokemon attack it on the same turn.")
             if bad and len(bad) < len(team):
                 plan += f" Keep away from it: {_list(bad)}."
-            fact = fact.model_copy(update={"reason": f"{fact.reason} {plan} These one-on-ones named the right side of 69% of 594 knockouts in stored games."})
+            fact = fact.model_copy(update={"reason": f"{fact.reason} {plan} These one-on-ones named the right side of 71% of 589 knockouts in stored games."})
         facts.append(fact)
     return catalog.model_copy(update={"facts": tuple(facts)})

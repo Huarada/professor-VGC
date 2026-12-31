@@ -39,7 +39,7 @@ WORTH_SAVING = 25.0  # below this HP, avoiding one knockout gains a turn and rar
 _SURE_KO = "guaranteed OHKO"  # exactly: "... after sandstorm damage" needs more than the hit
 
 # Moves that need a condition the log does not prove (first turn out, the target's choice, a charge turn...).
-_CONDITIONAL = frozenset(map(to_id, (
+CONDITIONAL_MOVES = frozenset(map(to_id, (
     "Fake Out", "First Impression", "Sucker Punch", "Thunderclap", "Upper Hand", "Last Resort", "Focus Punch", "Belch",
     "Dream Eater", "Steel Roller", "Poltergeist", "Future Sight", "Doom Desire", "Solar Beam", "Solar Blade", "Meteor Beam",
     "Electro Shot", "Sky Attack", "Skull Bash", "Razor Wind", "Geomancy", "Fly", "Dig", "Dive", "Bounce", "Phantom Force",
@@ -61,7 +61,7 @@ _INACCURATE = frozenset(map(to_id, (  # below 80% accuracy without the right wea
     "Blizzard", "Dragon Rush", "Dynamic Punch", "Fissure", "Focus Blast", "Guillotine", "Horn Drill", "Hurricane",
     "Inferno", "Iron Tail", "Magma Storm", "Mega Kick", "Sheer Cold", "Thunder", "Zap Cannon")))
 PRIORITY_MOVES = _EARLY
-UNRELIABLE_MOVES = _CONDITIONAL | _LOCKING | _EARLY | _LATE | _INACCURATE
+UNRELIABLE_MOVES = CONDITIONAL_MOVES | _LOCKING | _EARLY | _LATE | _INACCURATE
 """Moves whose damage or turn order depends on more than the two Pokemon."""
 _HITS_PARTNER = frozenset(map(to_id, (
     "Boomburst", "Brutal Swing", "Bulldoze", "Discharge", "Earthquake", "Lava Plume", "Magnitude", "Mind Blown",
@@ -474,7 +474,7 @@ class _Game:
                        if e.kind == "move" and e.turn <= event.turn and to_id(e.move) == "substitute"}
         for option in check.best_alternatives:
             target = self._key(option.target_player, option.target)
-            if (option.ko_chance_text == _SURE_KO and to_id(option.move) not in _CONDITIONAL | _LATE | _INACCURATE
+            if (option.ko_chance_text == _SURE_KO and to_id(option.move) not in CONDITIONAL_MOVES | _LATE | _INACCURATE
                     and not (moved_earlier and to_id(option.move) in _EARLY)
                     and not (has_partner and to_id(option.move) in _HITS_PARTNER)
                     and (to_id(option.move), option.target_player, option.target) not in used
@@ -521,6 +521,9 @@ class _Game:
         if killer is None or (check.actor_hp_percent or 100.0) <= WORTH_SAVING:
             return None
         lost = f"{self._label(killer.actor_player, killer.actor)} knocked it out with {killer.move} later that turn."
+        if not any(e.kind == "move" and 0 < e.turn < event.turn and to_id(e.move) == to_id(killer.move)
+                   and self._key(e.actor_player, e.actor) == self._key(killer.actor_player, killer.actor) for e in self.outcome.events):
+            lost += f" It had not shown {killer.move} before that turn, so this is clear only in hindsight."  # ADR-155
         if option.kind == DecisionKind.PROTECT:
             if self._last_standing(event):
                 return None  # with no partner and no bench, a block only delays the end (ADR-148)

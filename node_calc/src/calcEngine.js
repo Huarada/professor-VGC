@@ -144,7 +144,7 @@ function rulesFor(genNum, specs, moveName) {
   if (genNum !== CHAMPIONS_GEN) return { gen: Generations.get(genNum), note: '' };
   const champions = Generations.get(CHAMPIONS_GEN);
   const missing = specs
-    .filter((spec) => spec && !champions.species.get(toID(spec.species)))
+    .filter((spec) => spec && !speciesResolves(champions, spec.species))
     .map((spec) => spec.species);
   if (moveName && !champions.moves.get(toID(moveName))) missing.push(moveName);
   if (!missing.length) return { gen: champions, note: '' };
@@ -169,7 +169,16 @@ function canonicalName(table, name) {
 // this is the one reliable way to tell "genuinely unknown forme" (undefined)
 // apart from "known, just needs the right casing".
 function speciesResolves(gen, name) {
-  return !!gen.species.get(toID(name));
+  return !!gen.species.get(toID(engineSpecies(gen, name)));
+}
+
+// Names the logs use and the engine lacks (ADR-155). Its "Both" Aegislash attacks as Blade and is hit as Shield.
+const AEGISLASH_BOTH = 'Aegislash-Both';
+function engineSpecies(gen, name) {
+  if (gen.species.get(toID(name))) return name;
+  if (toID(name) === 'aegislash') return AEGISLASH_BOTH;
+  const forme = Dex.species.get(name || '');
+  return forme.isCosmeticForme ? forme.baseSpecies : name;
 }
 
 function buildSide(sideSpec) {
@@ -252,9 +261,9 @@ function buildPokemon(gen, spec) {
   // @smogon/calc version recognizes it; otherwise fall back to the base
   // species exactly as before (safe default for a forme this version's dex
   // genuinely doesn't have yet).
-  const species = spec.battleForme && speciesResolves(gen, spec.battleForme)
+  const species = engineSpecies(gen, spec.battleForme && speciesResolves(gen, spec.battleForme)
     ? spec.battleForme
-    : spec.species;
+    : spec.species);
   if (FIXED_ABILITY_FORME.test(species)) {
     const forme = gen.species.get(toID(species));
     const own = forme && forme.abilities && forme.abilities[0];
@@ -278,7 +287,7 @@ function calcDamage(
     gen, attackerSpec, defenderSpec, moveName, fieldSpec, defenderHpPercent,
     attackerHpPercent, attackerAlliesFainted, hits, spreadHit, afterFailedMove, rollsOnly, criticalHit, hitsTaken,
   );
-  return note ? { ...result, desc: result.desc + note } : result;
+  return result.desc ? { ...result, desc: result.desc.replaceAll(AEGISLASH_BOTH, 'Aegislash') + note } : result;
 }
 
 // Inverse inference needs integer support, never narration or repeated KO analysis.
@@ -505,4 +514,4 @@ function dexNames(genNum, kind) {
   return Array.from(Generations.get(genNum)[kind], (entry) => entry.name);
 }
 
-module.exports = { calcDamage, calcRolls, compareSpeed, formeResolves, moveInfo, speciesNames, dexNames, buildPokemon, rulesFor };
+module.exports = { calcDamage, calcRolls, compareSpeed, formeResolves, moveInfo, speciesNames, dexNames, buildPokemon, rulesFor, speciesResolves };
