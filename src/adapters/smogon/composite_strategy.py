@@ -30,8 +30,15 @@ class CompositeStrategyProvider:
             strategy = self._primary.get_strategy(
                 species, metagame=metagame, question=question
             )
-            if strategy.overview and "No usage data" not in strategy.overview:
-                return strategy
         except StrategyKnowledgeError:
-            pass
-        return self._fallback.get_strategy(species, metagame=metagame, question=question)
+            return self._fallback.get_strategy(species, metagame=metagame, question=question)
+        if not strategy.overview or "No usage data" in strategy.overview:
+            return self._fallback.get_strategy(species, metagame=metagame, question=question)
+        if strategy.common_teammates:
+            return strategy
+        # An analysis names partners only in prose, and the model reads an empty list as "none" (ADR-163).
+        try:
+            usage = self._fallback.get_strategy(species, metagame=metagame, question=question)
+        except StrategyKnowledgeError:
+            return strategy
+        return strategy.model_copy(update={"common_teammates": usage.common_teammates})

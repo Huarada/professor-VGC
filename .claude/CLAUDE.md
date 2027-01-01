@@ -875,6 +875,9 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   without its charge, nothing from or at a Pokemon that came in that turn, nothing else under Encore). Count Pokemon left with `SideState.unseen()`, never from
   `brought()` alone: it lists only those that entered. Measure free text with `scripts/claim_accuracy.py`, then read each "wrong" by hand. The answer checks are
   frozen: a new one needs an error in 3 games that survives an evidence fix.
+- **Data on the Pokemon named (ADR-163):** free text gets usage and strategy data for the Pokemon the question names, sent out or not. `PokemonMetaSummary.usage` is the share
+  of teams with that exact forme: a base forme and its Mega are counted apart, so never present a base forme's set as the usual one without it. Find Megas with `names.megas_of`, never
+  by prefix. Keep Smogon's prose on partners out of the model's input: it tests the answers.
 - **Explanation modes (ADR-098):** `explanation.explanation_mode` is the only place that chooses
   `BO1_REVIEW`, `BO1_LOOKUP`, `BO1_FREE_TEXT` or `BO3_REVIEW`. `AnalysisEvidence.mode` carries the choice and is checked
   against its data. Prompt, input and validation all read it; never infer the mode from other fields or fix it

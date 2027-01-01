@@ -148,6 +148,7 @@ class ChaosAdapter:
             top_spread_nature=top_spread_nature,
             top_spread_evs=top_spread_evs,
             threats_winrate={n: round(float(p.get("p", 0.0)), 2) for n, p in counters},
+            usage=round(float(mon_data["usage"]), 4) if mon_data.get("usage") is not None else None,
             source=source,
         )
 

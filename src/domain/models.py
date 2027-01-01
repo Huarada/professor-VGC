@@ -406,6 +406,8 @@ class PokemonMetaSummary(BaseModel):
     top_spread_evs: StatSpread | None = None
     """``top_spreads[0]`` as data, to back-fill unrevealed nature/EVs in calcs."""
     threats_winrate: dict[str, float] = Field(default_factory=dict)
+    usage: float | None = None
+    """Share of teams with this forme. A Mega and its base are counted apart."""
     source: str = ""  # which reg/rating-tier produced this (may be a fallback)
 
     def is_empty(self) -> bool:

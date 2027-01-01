@@ -10,6 +10,7 @@ Pokemon, and the answer checked before it is returned.
 
 from __future__ import annotations
 
+import re
 from typing import Any, Callable, Sequence
 
 from src.domain.champions import (
@@ -51,6 +52,7 @@ from src.domain.models import (
     TurnCheck,
     WastedAction,
 )
+from src.domain.names import megas_of
 from src.domain.regulation import RegulationRoster, RegulationScope, custom_rules_notice
 from src.domain.review_facts import ReviewCatalog
 from src.domain.telemetry import current_calls, llm_stage
@@ -87,6 +89,9 @@ from src.services.turning_point import find_turning_point
 from src.services.wasted_actions import find_ally_synergies, find_wasted_actions
 from src.services.suggestion_service import build_improvement_context, wants_suggestions
 from src.services.turn_simulator import TurnReplaySimulator
+
+_MOST_NAMED = 6
+"""How many Pokemon named in a question get their own data: one team."""
 
 
 class GroundTruthAssembler:
@@ -203,7 +208,8 @@ class GroundTruthAssembler:
         # not just the selection focus, so the AI can reason about the full game.
         lookup = self._lookup(request.question, game_state)
         mode = explanation_mode(request, game_state, lookup)
-        asked = self._lookup_species(lookup) if lookup and mode is ExplanationMode.BO1_LOOKUP else []
+        asked = (self._with_megas([name for _, name in lookup.pokemon if name]) if lookup and mode is ExplanationMode.BO1_LOOKUP
+                 else self._with_megas(self._named(request.question, game_state)) if mode is ExplanationMode.BO1_FREE_TEXT else [])
         context_mons = context_species(game_state, [*selection.focus_species, *asked])
         use_prefetched = (prefetched is not None and prefetched.species == tuple(context_mons)
                           and prefetched.data_format == self._data_format(game_state))
@@ -372,11 +378,23 @@ class GroundTruthAssembler:
             return None
         return lookup
 
-    def _lookup_species(self, lookup: Lookup) -> list[str]:
-        """The species asked about and their legal Megas, which the usage data lists on their own."""
-        species = [name for _, name in lookup.pokemon if name]
+    def _with_megas(self, species: Sequence[str]) -> list[str]:
+        """These species and their legal Megas, which the usage data lists on their own."""
+        if not species:
+            return []
         legal = self._guard.legal_display_names(self._roster().legal)
-        return [*species, *(name for name in legal if any(name.startswith(f"{base}-Mega") for base in species))]
+        return [*species, *(mega for base in species for mega in megas_of(base, legal))]
+
+    def _named(self, question: str, game_state: GameState) -> list[str]:
+        """The legal species a question names, sent out in this game or not (ADR-163)."""
+        team = [mon.species for side in game_state.sides for mon in side.team
+                if re.search(rf"(?<![\w-]){re.escape(mon.species)}(?![\w-])", question, re.I)]
+        try:
+            mentioned = self._guard.mentioned(question)
+        except CalcEngineError:
+            mentioned = []
+        roster = self._roster()
+        return list(dict.fromkeys(name for name in (*team, *mentioned) if roster.empty or roster.allows(name)))[:_MOST_NAMED]
 
     def _improvements(
         self, request: AnalysisRequest, selection: SelectionPlan, game_state: GameState,

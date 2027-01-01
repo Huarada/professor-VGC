@@ -304,7 +304,8 @@ def test_a_game_that_stopped_early_or_before_the_first_move_says_so() -> None:
     "Should I have used a different item on the turn I lost?", "How did the players adapt?", "How much did Rock Slide do?",
     "Was Ceruledge's Protect a good read?", "Should Talonflame have protected on turn 3?", "Is Protect good on turn 3?",
     "Should Garchomp use Protect on turn 2?", "How could I have stopped their Tailwind?", "What are the best plays here?",
-    "Is there a good play I missed in this game?", "What did Tailwind do on turn 1?", "What does the loser do wrong?", "tell me a joke"])
+    "Is there a good play I missed in this game?", "What was the role of Garchomp for Ana's team?",
+    "Would Protect have saved Garchomp?", "Compare the leads.", "Describe how Ana lost.", "Tell me about turn 3.", "Compare both players.", "What did Tailwind do on turn 1?", "What does the loser do wrong?", "tell me a joke"])
 def test_questions_about_the_game_get_the_code_written_review(question: str) -> None:
     assert reviews_this_game(question)
 
@@ -315,9 +316,12 @@ def test_questions_about_the_game_get_the_code_written_review(question: str) -> 
     "E se o Garchomp tivesse Life Orb?", "How much damage would Moonblast do to Incineroar?", "What does Tailwind do?",
     "How much does Garchomp do to Pelipper?", "Is Garchomp faster than Pelipper?", "Is Protect good?",
     "What are good partners for my team?", "How do I beat Trick Room teams?", "How to counter Trick Room?",
-    "Should I run Focus Sash?"])
+    "Should I run Focus Sash?", "Explain what Pelipper does for a team and how it is usually built.",
+    "What is the role of Garchomp on a team like Ana's?", "Which partner fits best next to Torkoal on a team like Bob's?",
+    "Would Garchomp and Pelipper make a good core?", "Compare Garchomp and Torkoal: what job does each one do?",
+    "Describe the best way to support Torkoal."])
 def test_questions_beyond_the_game_keep_the_free_answer(question: str) -> None:
-    assert not reviews_this_game(question)
+    assert not reviews_this_game(question, ("Ana", "Bob"))
 
 
 def _facts(**counts: int) -> ReviewCatalog:

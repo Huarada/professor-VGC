@@ -602,7 +602,7 @@ def test_the_lookup_audit_can_fail(tmp_path: Path) -> None:
         assert audit.problems or audit.unread, wrong
 
     (tmp_path / "fmt-0.json").write_text(json.dumps({"data": {"Garchomp": {
-        "Abilities": {"roughskin": 10}, "Items": {"lifeorb": 4}, "Moves": {"earthquake": 9}}}}), encoding="utf-8")
+        "Abilities": {"roughskin": 10}, "Items": {"lifeorb": 4}, "Moves": {"earthquake": 9}, "usage": 0.30151}}}), encoding="utf-8")
     usage = Asked(BY_KEY["usage"], "")
     shown = "**Garchomp: This game's rating tier** (fmt@0)\n- Items: Life Orb 40.0%\n- Moves: Earthquake 90.0%"
     assert audit_lookup(usage, battle, shown, tmp_path).problems == []
@@ -611,6 +611,8 @@ def test_the_lookup_audit_can_fail(tmp_path: Path) -> None:
     assert audit_lookup(usage, battle, shown.replace("Garchomp:", "Garchomp-Four:"), tmp_path).problems == []
     assert audit_lookup(usage, battle, shown.replace("Garchomp:", "Garchomp-Mega:"), tmp_path).problems
     assert audit_lookup(usage, battle, "Garchomp usually runs Life Orb.", tmp_path).unread
+    teams = shown.replace("(fmt@0)\n", "(fmt@0)\n- On 30.15% of teams\n")
+    assert audit_lookup(usage, battle, teams, tmp_path).problems == [] and audit_lookup(usage, battle, teams.replace("30.15", "3.02"), tmp_path).problems
     lower = shown.replace("(fmt@0)", "(fmt@0 (lower tier))")
     assert audit_lookup(usage, battle, lower, tmp_path).checked == audit_lookup(usage, battle, shown, tmp_path).checked
     assert audit_lookup(usage, battle, lower.replace("90.0%", "9.0%"), tmp_path).problems
@@ -667,3 +669,20 @@ def test_the_lookup_audit_can_fail(tmp_path: Path) -> None:
     assert audit_lookup(matchup, battle, unmet, tmp_path).problems == []
     assert audit_lookup(matchup, read_battle(log), unmet, tmp_path).problems
     assert audit_lookup(matchup, battle, good.replace("Hydro Pump vs. ", "Hydro Pump vs. Garchomp in Rain"), tmp_path).problems
+
+
+@pytest.mark.parametrize(("species", "forme"), [("Floette-Eternal", "Floette-Mega"), ("Meowstic", "Meowstic-M-Mega"), ("Charizard", "Charizard-Mega-Y")])
+def test_a_usage_answer_shows_the_mega_whatever_the_usage_data_calls_it(species: str, forme: str) -> None:
+    meta = MetaContext(pokemon_stats={species: PokemonMetaSummary(top_items={"choicescarf": 0.99}, source="tier"),
+                                      forme: PokemonMetaSummary(top_items={"megastone": 1.0}, source="tier"),
+                                      "Garchomp-Mega": PokemonMetaSummary(top_items={"garchompite": 1.0}, source="tier")})
+    answer = _answer(Lookup(kind=LookupKind.USAGE, pokemon=(("", species),)), _state(), meta=meta)
+    assert f"**{forme}: " in answer and "Garchomp-Mega" not in answer
+
+
+def test_a_usage_answer_puts_the_forme_on_most_teams_first() -> None:
+    meta = MetaContext(pokemon_stats={"Charizard": PokemonMetaSummary(top_items={"choicescarf": 0.99}, usage=0.0002, source="tier"),
+                                      "Charizard-Mega-Y": PokemonMetaSummary(top_items={"charizarditey": 1.0}, usage=0.3015, source="tier")})
+    answer = _answer(Lookup(kind=LookupKind.USAGE, pokemon=(("", "Charizard"),)), _state(), meta=meta)
+    assert answer.index("**Charizard-Mega-Y: ") < answer.index("**Charizard: ")
+    assert "- On 30.15% of teams\n" in answer and "- On 0.02% of teams\n" in answer and "does not have how often" not in answer

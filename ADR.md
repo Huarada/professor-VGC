@@ -9800,3 +9800,50 @@ the winner kept one back.
 **Files touched.** `src/domain/models.py`, `src/adapters/parsers/showdown_log/{roster,state,combatants}.py`, its `handlers/{roster,conditions}.py`,
 `src/services/{battle_moment,battle_context,decision_review,turn_simulator,turning_point,review_facts,direct_answers,explanation}.py`,
 `src/adapters/llm/prompts/explanation_system.txt`, `scripts/{claim_accuracy,battle_log,review_audit,verdict_audit}.py`, `scripts/reference_set/claims.py`, their tests and `.claude/CLAUDE.md`.
+
+---
+
+## ADR-163 — Give free text the data on the Pokemon the question names
+
+**Context.** We asked GPT-6 Luna 84 general questions about sets, partners and roles, one per stored game, and compared the answers with Smogon's Champions analyses
+(`scripts/smogon_text_judge.py`). The earlier measurements asked mostly about the battle, so they did not show these problems.
+
+**Causes, all in the code around the model.**
+- The evidence covered only Pokemon that entered the battle. 16 of 60 free-text answers said that the app had no data on the Pokemon in question, although it had.
+- An official Smogon entry always came with an empty partner list, because Smogon names partners only in prose. `smogon_team_testbench` runs without the official entries, so it
+  could not see this.
+- The model and the usage answers did not know how many teams use each forme. In Regulation M-B, Charizard-Mega-Y is on 30% of teams and plain Charizard on 0.02%, so some answers recommended the
+  set of a base forme that almost nobody plays. A usage answer about Floette-Eternal left out Floette-Mega.
+- The list of legal Pokemon lacked Aegislash, because the engine names only its stances. An answer called it illegal.
+- 18 of the 84 general questions got a review of the game.
+
+**Decision.**
+- `GroundTruthAssembler` adds usage and strategy data for up to six legal Pokemon that a free-text question names, and for their Megas.
+- `CompositeStrategyProvider` takes the partners from the usage data when the official entry has none.
+- `PokemonMetaSummary.usage` is the share of teams with that forme. Usage answers print it and start with the most used forme; `lookup_audit` checks it. `names.megas_of` finds
+  the Megas of a species.
+- "Would", "compare" and "describe" follow the rule of ADR-147: without a word that ties the question to the game, it is free text. So are questions about "a team".
+- Smogon's prose on partners does not go to the model, so it can still be used to test the answers. The answer checks did not change.
+
+**Result.** The same 84 questions, before and after:
+
+| | Before | After |
+|---|---|---|
+| Answers that say there is no data on the Pokemon asked about | 16 | 0 |
+| General questions that got a game review | 18 | 0 |
+| Partner claims: Smogon agrees / contradicts | 12 / 3 | 41 / 1 |
+| Role claims: Smogon agrees / contradicts | 157 / 4 | 219 / 6 |
+| Set claims: Smogon agrees / contradicts | 85 / 16 | 135 / 34 |
+
+"After" has 78 free-text answers and "before" has 60. We read by hand the contradictions of an intermediate run and of 36 free-text answers to new questions. Most compare the most used set, which the
+answer reports correctly, with the set that Smogon recommends. One was a clear model error: Psychic Surge as Gardevoir's ability.
+
+On 40 answers to battle questions, `claim_accuracy` settled 405 claims and called 16 wrong. Against the log, 1 is wrong (who moved first in a turn). 490 claims stayed "not verified".
+
+**What this does not show.** The 84 questions found the faults, so their "after" figures are not a rate for new questions. On 60 other general questions, 24 got a game review before the last
+routing change and 12 after it. Those 12 say "I" or "my", which usually means the game. The stored games were used before, the questions were not. The judge missed about a third of the planted false partner
+claims, so 1 contradiction is a lower bound.
+
+**Files touched.** `src/domain/{models,names}.py`, `src/adapters/chaos/chaos_adapter.py`, `src/adapters/smogon/composite_strategy.py`,
+`src/services/{ground_truth,lookup_answers,regulation_guard,review_facts}.py`, `src/adapters/llm/prompts/explanation_system.txt`, `scripts/lookup_audit.py`, their tests and
+`.claude/CLAUDE.md`.

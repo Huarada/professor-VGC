@@ -46,6 +46,8 @@ class RegulationGuard:
     def _species_pattern(self) -> re.Pattern[str] | None:
         if self._pattern is None and self._catalog is not None:
             dex = set(self._catalog.species_names(self._gen))
+            if "Aegislash-Shield" in dex:
+                dex.add("Aegislash")  # the engine only lists its stances; logs, usage data and players say this
             self._names = sorted(dex, key=len, reverse=True)
             self._aliases = _mega_aliases(dex)
             if self._names:

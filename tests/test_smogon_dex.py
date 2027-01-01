@@ -101,6 +101,16 @@ def test_composite_prefers_official(sample_chaos_path):
     assert "Smogon official" in composite.get_strategy("Garchomp").overview
 
 
+def test_an_official_analysis_gets_its_partners_from_the_usage_data(sample_chaos_path):
+    """Smogon names partners only in prose, and an empty list made the model say there are none."""
+    from src.adapters.smogon.smogon_strategy_adapter import ChaosStrategyAdapter
+
+    usage = ChaosStrategyAdapter(sample_chaos_path)
+    strategy = CompositeStrategyProvider(primary=_adapter(analyses=_ANALYSES), fallback=usage).get_strategy("Garchomp")
+    assert "Smogon official" in strategy.overview
+    assert strategy.common_teammates and strategy.common_teammates == usage.get_strategy("Garchomp").common_teammates
+
+
 def test_suggestion_intent_detection():
     assert wants_suggestions("How can I improve my team's synergy?")
     assert wants_suggestions("sugere um ajuste no moveset do Garchomp?")

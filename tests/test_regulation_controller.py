@@ -378,3 +378,38 @@ def test_a_custom_rules_game_warns_that_legality_may_differ(chaos_dir: Path):
     official = assembler.prepare(ShowdownReplayParser(), request.model_copy(update={"replay_raw_text": _log(MB)}))
     _, warnings = assembler.explain_within_regulation(lambda correction: "Garchomp hit hard.", evidence, official)
     assert warnings == []
+
+
+def test_aegislash_is_legal_under_the_name_players_use():
+    """The engine only lists its stances, and the usage data only "Aegislash"."""
+
+    class Stances(FakeCalcEngine):
+        def species_names(self, gen: int) -> list[str]:
+            return ["Aegislash-Both", "Aegislash-Blade", "Aegislash-Shield", "Garchomp"]
+
+    guard = RegulationGuard(Stances())
+    assert guard.legal_display_names(frozenset({"aegislash", "garchomp"})) == ["Aegislash", "Garchomp"]
+    assert guard.mentioned("What item would you give Aegislash?") == ["Aegislash"]
+
+
+def _free_text_evidence(chaos_dir: Path, question: str):
+    from src.domain.models import SelectionPlan
+
+    _write(chaos_dir, MB, {name: _mon({"Garchomp": 50}, {}) for name in (
+        "Garchomp", "Incineroar", "Charizard", "Charizard-Mega-Y", "Ditto")})
+    assembler = _assembler(chaos_dir, MB)
+    log = _log(MB).replace("|start", "|poke|p1|Garchomp, L50|\n|poke|p1|Ditto, L50|\n|poke|p2|Incineroar, L50|\n|start")
+    request = AnalysisRequest(session_id="s", replay_raw_text=log, question=question)
+    state = assembler.prepare(ShowdownReplayParser(), request)
+    return assembler.assemble(request=request, game_state=state, selection=SelectionPlan(), history=[])
+
+
+@pytest.mark.parametrize(("question", "added"), [
+    ("How do I build a team around Charizard?", {"Charizard", "Charizard-Mega-Y"}),  # in neither team
+    ("How do I build a team around ditto?", {"Ditto"}),  # on the team, never sent out
+    ("How do I build a team around Meganium?", set()),  # not legal in this regulation
+    ("How do I build a team?", set())])
+def test_free_text_gets_data_on_the_pokemon_the_question_names(chaos_dir: Path, question: str, added: set[str]):
+    evidence = _free_text_evidence(chaos_dir, question)
+    assert set(evidence.meta_context.pokemon_stats) == {"Garchomp", "Incineroar"} | added
+    assert {entry.species for entry in evidence.strategies} == {"Garchomp", "Incineroar"} | added

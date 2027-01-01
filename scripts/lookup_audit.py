@@ -98,6 +98,8 @@ def _usage(audit: Audit, answer: str, usage_dir: Path, format_id: str) -> None:
             _expect(audit, "usage species", False, f"{species} is not in {metagame}-{cutoff}")
             continue
         sets = sum(raw["Abilities"].values())
+        for figure in re.findall(r"- On ([\d.]+)% of teams", lines):
+            _expect(audit, "usage teams", abs(100 * raw.get("usage", 0.0) - float(figure)) <= 0.01, f"{species} on {figure}% of teams")
         for listed in re.findall(r"- Most common spreads: (.+)", lines):
             ranked = sorted(raw["Spreads"], key=lambda spread: -raw["Spreads"][spread])
             for place, spread in enumerate(listed.split("; ")):
