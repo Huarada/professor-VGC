@@ -63,6 +63,10 @@ class Battle:
         """Pokemon the log shows started with a Focus Sash."""
         return {mon for mon, item in self.first_items.items() if item == "Focus Sash"}
 
+    def unseen(self, player: str) -> int:
+        """Pokemon the log says were brought but that never entered."""
+        return max(0, min(4, self.team_size.get(player, 0)) - sum(mon.player == player for mon in self.mons))
+
     def lost(self, player: str, turn: int | None = None) -> int:
         return sum(mon.player == player and (turn is None or when <= turn) for when, mon in self.faints)
 

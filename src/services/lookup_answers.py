@@ -29,11 +29,11 @@ from src.domain.models import (
 from src.domain.names import to_id
 from src.domain.regulation import calc_generation
 from src.services.battle_context import told_events
-from src.services.battle_moment import Combatant, MoveMoment
+from src.services.battle_moment import RELIABLE_IN, Combatant, MoveMoment
 from src.services.game_log_answers import FROM_LOG, actions_answer, faint_answer, luck_answer, team_species, totals_answer, turn_answer
 from src.services.matchup_evaluator import MatchupEvaluator, usage_of
 from src.services.question_topics import CERTAINTY, HELP
-from src.services.review_facts import CONDITIONAL_MOVES, INACCURATE_MOVES, LOCKING_MOVES, PRIORITY_MOVES, RELIABLE_IN, UNRELIABLE_MOVES
+from src.services.review_facts import CONDITIONAL_MOVES, INACCURATE_MOVES, LOCKING_MOVES, PRIORITY_MOVES, UNRELIABLE_MOVES
 from src.services.side_labels import label_text, side_names
 from src.services.spread_answers import SpreadAsk, SpreadSearch, spread_answer
 from src.services.topic_answers import between_answer, move_answer, topics_answer

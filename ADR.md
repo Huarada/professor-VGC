@@ -9754,3 +9754,49 @@ In the reference claims, no causality, calculation or certainty error is caught 
 **Files touched.** `node_calc/src/calcEngine.js`, `src/adapters/calc/smogon_calc_adapter.py`, `src/adapters/llm/prompts/explanation_system.txt`,
 `src/adapters/parsers/showdown_log/handlers/roster.py`, `src/domain/models.py`, `src/services/{answer_checks,battle_context,battle_moment,decision_review,order_claims,turn_simulator}.py`,
 `src/ui/results.py`, `tests/{test_decision_review,test_evidence_certainty,test_order_and_protect_claims,test_unexplained_misses}.py`, `.claude/CLAUDE.md`.
+
+## ADR-162 — Measure free text claim by claim, and offer only plays that were possible
+
+**Context.** We measured how many claims in GPT-6 Luna's free-text answers are wrong. `scripts/claim_accuracy.py` lets a model find and quote each claim; code then
+decides it from `scripts/battle_log.py`, which never imports `src`. What that reader cannot settle is "not verified". Every answer was also read by hand against its log,
+because the reader sees only a closed list of claims.
+
+| Round | Games | Claims | Wrong, found by hand | Share of claims |
+|---|---|---|---|---|
+| 1, before any change | 40 | 904 | about 27 | 3.0% |
+| 2, other games, after the first fix | 42 | 1,003 | about 21 | 2.1% |
+
+The answer checks left no warning on these answers, so they caught none of these errors. Four BO3 series were also audited: 2,104 facts, no problem.
+
+**Causes in the evidence.**
+- Round 1, about 11 errors: the code-written reviews already left out plays that were impossible, but the evidence for free text did not. It offered Protect right after a
+  Protect that had worked, charge moves as threats without their charge turn, attacks from and at a Pokemon that came in that same turn, and other moves under Encore.
+- Round 2, 3 games (and one in round 1): a wrong count of the Pokemon left. Only the turning point had counts, and they left out a Pokemon that was brought but never entered.
+  This also affected code-written answers: in 35 of 211 stored games with a turning point, the app named another turn. `review_audit` and `verdict_audit` counted in the same
+  way, so they agreed with the error.
+
+**Decision.**
+- Possible plays are decided once, in `battle_moment.MoveMoment`, for threats, options and alternatives. `choice_note` says what the player could not know or choose.
+  A move whose target is random (Outrage) is not offered as an alternative while two opponents stand.
+- The parser reads `|teamsize|`. `SideState.unseen()` counts the Pokemon that never entered, and they have full HP. Each turn header of the free-text timeline says how many
+  Pokemon each player has left. The audits read the team size on their own.
+- The opening verdict quotes new rates, measured with the same method: the side ahead after turn 1 won 58 of 95 games (47% of 102 with the old count), after turn 3 65 of 87 (68% of 84).
+- The answer checks did not change. A new check needs an error in at least 3 games that survives the evidence fix, is settled by the log or the engine, and flags no correct
+  sentence. Work on this stops after two rounds, or below 1 wrong claim in 100 with no serious error.
+
+**Result.** The target was not reached. In round 2 no answer repeated the round 1 causes. The remaining errors have no common cause: a wrong target or cause on one turn, a wrong
+first mover, HP read before an item healed. The worst is a knockout credited to two attackers when they hit different targets. After the count fix, 16 new answers on 8 of these
+games had no wrong count. Those games inspired the fix, so this does not give a new rate.
+
+**What this does not show.** The difference between the rounds (3.0% and 2.1%) is small enough to be chance. One assistant read the answers, and the same assistant wrote the fixes.
+Claims from one game are not independent.
+
+**Alternatives considered.** More text checks: the remaining errors are all different, and each check reads limited wording (ADR-010). Counting only Pokemon seen: wrong whenever
+the winner kept one back.
+
+**Consequences.** About 2 in 100 claims in free text are wrong, and its notice stays. Turning points of stored games change. 20 errors and 8 correct claims joined
+`claims.json`: the checks catch 0 of the 20 and flag 0 of the 28 correct claims.
+
+**Files touched.** `src/domain/models.py`, `src/adapters/parsers/showdown_log/{roster,state,combatants}.py`, its `handlers/{roster,conditions}.py`,
+`src/services/{battle_moment,battle_context,decision_review,turn_simulator,turning_point,review_facts,direct_answers,explanation}.py`,
+`src/adapters/llm/prompts/explanation_system.txt`, `scripts/{claim_accuracy,battle_log,review_audit,verdict_audit}.py`, `scripts/reference_set/claims.py`, their tests and `.claude/CLAUDE.md`.

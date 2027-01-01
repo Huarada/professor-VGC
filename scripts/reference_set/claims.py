@@ -49,8 +49,12 @@ def answer_text(claim: dict[str, Any], reports: Path = REPORTS) -> str:
 def claim_game(claim: dict[str, Any]) -> dict[str, Any] | None:
     """The game a claim is about (None for a claim about a whole BO3 series)."""
     if claim["mode"] == "bo1":
-        game: dict[str, Any] = json.loads((REFERENCE / "development" / f"{claim['case']}.json").read_text(encoding="utf-8"))
-        return game
+        own = REFERENCE / "development" / f"{claim['case']}.json"
+        if own.exists():
+            game: dict[str, Any] = json.loads(own.read_text(encoding="utf-8"))
+            return game
+        stored: dict[str, Any] = json.loads((ROOT / "tests" / "fixtures" / "testbench" / "sample" / own.name).read_text(encoding="utf-8"))
+        return dict(stored["games"][0])
     if "game" not in claim:
         return None
     series = claim["case"].split("-")[1]

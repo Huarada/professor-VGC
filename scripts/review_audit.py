@@ -242,7 +242,7 @@ class _Auditor:
                 continue
             last = re.fullmatch(r"(Player [AB]) had one Pokemon left\.", sentence)
             if last and knocked:
-                brought = sum(mon.player == rival for mon in self.battle.mons)
+                brought = sum(mon.player == rival for mon in self.battle.mons) + self.battle.unseen(rival)
                 self.expect("play last pokemon", last[1] == rival_name and brought - self.battle.lost(rival, turn) == 1,
                             f"brought {brought}, lost {self.battle.lost(rival, turn)}")
                 continue
@@ -476,9 +476,9 @@ class _Auditor:
         return "p2" if player == "p1" else "p1"
 
     def _team_hp(self, player: str, turn: int) -> list[float]:
-        """HP of every Pokemon the log shows for this player; one that had not entered yet counts as full."""
+        """HP of every Pokemon the log shows for this player; one that had not entered yet, or never did, counts as full."""
         hp = self.battle.end_hp.get(turn, {})
-        return [hp.get(mon, 100.0) for mon in self.battle.mons if mon.player == player]
+        return [*(hp.get(mon, 100.0) for mon in self.battle.mons if mon.player == player), *[100.0] * self.battle.unseen(player)]
 
     def _turning_turn(self) -> int:
         """ADR-079's rule, recomputed: the first turn after which the winner stayed at least 50% HP ahead until the

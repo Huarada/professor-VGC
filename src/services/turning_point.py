@@ -27,13 +27,24 @@ def asks_turning_point(question: str) -> bool:
 def material_by_turn(
     outcome: BattleOutcome, game_state: GameState,
 ) -> list[tuple[int, dict[tuple[str, str], float], list[str]]]:
-    """HP of every Pokemon each side brought, and the faints, at the end of each turn. One not seen yet has full HP."""
-    brought = [(side.player, name) for side in game_state.sides for name in side.brought()]
+    """HP of every Pokemon each side brought, and the faints, at the end of each turn. One not seen yet has full HP,
+    and so has one that never entered (ADR-162)."""
+    brought = [(side.player, name) for side in game_state.sides
+               for name in (*side.brought(), *(f"never entered {number}" for number in range(side.unseen())))]
     return [
         (turn, {mon: max(0.0, min(100.0, hp.get(BattleSnapshot.key(*mon), 100.0))) for mon in brought},
          [f"{ko.player} {ko.fainted} fainted" for ko in outcome.kos if ko.turn == turn])
         for turn, hp in sorted(outcome.hp_by_turn.items()) if turn > 0
     ]
+
+
+def pokemon_left(game_state: GameState, turn: int) -> dict[str, int]:
+    """How many Pokemon each side still had when ``turn`` started; empty when the log does not say how many were brought."""
+    if game_state.outcome is None or not all(side.team_size for side in game_state.sides):
+        return {}
+    before = [hp for at, hp, _ in material_by_turn(game_state.outcome, game_state) if at < turn]
+    return {side.player: sum(left > 0 for (player, _), left in before[-1].items() if player == side.player) if before
+            else max(side.team_size, len(side.brought())) for side in game_state.sides}
 
 
 def find_turning_point(game_state: GameState) -> TurningPoint | None:
