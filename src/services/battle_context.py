@@ -6,7 +6,9 @@ rosters and the explanation stage sees the same ground-truth ordered timeline.
 
 from __future__ import annotations
 
-from src.domain.models import FieldWindow, GameState
+from collections.abc import Sequence
+
+from src.domain.models import BattleEvent, FieldWindow, GameState
 from src.services.side_labels import event_line, label_text
 
 
@@ -49,6 +51,20 @@ def context_species(game_state: GameState, focus: list[str] | None = None) -> li
     for name in focus or []:
         seen.setdefault(name, None)
     return list(seen.keys())
+
+
+def told_events(events: Sequence[BattleEvent]) -> list[BattleEvent]:
+    """The timeline without a second line on an item already lost (a Berry's healing or damage-reduction line)."""
+    lost: dict[tuple[str, str], str] = {}
+    kept = []
+    for event in events:
+        if event.kind == "item":
+            who, (item, change) = (event.actor_player, event.actor), event.effects
+            if change in ("revealed", "lost") and lost.get(who) == item:
+                continue
+            lost[who] = item if change == "lost" else ""
+        kept.append(event)
+    return kept
 
 
 def outcome_summary(game_state: GameState, *, named_sides: bool = False) -> str:
@@ -105,11 +121,11 @@ def outcome_summary(game_state: GameState, *, named_sides: bool = False) -> str:
             "line before it faints did NOT act):"
         )
         current_turn = None
-        for event in outcome.events:
+        for event in told_events(outcome.events):
             if event.turn != current_turn:
                 current_turn = event.turn
                 label = "Leads" if current_turn == 0 else f"Turn {current_turn}"
-                conds = _field_labels(game_state, current_turn)
+                conds = field_conditions(game_state, current_turn)
                 if named_sides:
                     conds = [label_text(cond, names) for cond in conds]
                 suffix = f" [{'; '.join(conds)}]" if conds else ""
@@ -136,7 +152,7 @@ def _sequence_label(kind: str, windows: list[FieldWindow], turn: int) -> list[st
     return [label + _ENDED if _expired_on(covering[-1], turn) else label]
 
 
-def _field_labels(game_state: GameState, turn: int) -> list[str]:
+def field_conditions(game_state: GameState, turn: int) -> list[str]:
     """Field conditions active at some point of ``turn``, for timeline annotations."""
     field = game_state.field
     if field is None:

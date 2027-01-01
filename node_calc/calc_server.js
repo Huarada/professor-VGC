@@ -12,6 +12,7 @@
  *    "defenderHpPercent":62.5}
  *   {"cmd":"speed","gen":9,"attacker":{...},"defender":{...}}
  *   {"cmd":"formeResolves","gen":9,"species":"Staraptor-Mega"}
+ *   {"cmd":"formeAbility","gen":0,"species":"Charizard-Mega-Y"}
  *   {"cmd":"moveInfo","gen":9,"move":"Icy Wind"}
  *   {"cmd":"speciesNames","gen":9}
  *   {"cmd":"dexNames","gen":0,"kind":"items"}   (or "abilities")
@@ -21,7 +22,7 @@
  */
 
 const readline = require('readline');
-const { calcDamage, compareSpeed, dexNames, formeResolves, moveInfo, speciesNames } = require('./src/calcEngine');
+const { calcDamage, compareSpeed, dexNames, formeAbility, formeResolves, moveInfo, speciesNames } = require('./src/calcEngine');
 const candidateSupport = require('./src/candidateSupport');
 
 function handle(request) {
@@ -75,6 +76,8 @@ function handle(request) {
         ok: true,
         result: { resolves: formeResolves(request.gen ?? 9, request.species) },
       };
+    case 'formeAbility':
+      return { ok: true, result: { ability: formeAbility(request.gen ?? 9, request.species) } };
     case 'speciesNames':
       return { ok: true, result: { names: speciesNames(request.gen ?? 9) } };
     case 'dexNames':

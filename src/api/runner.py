@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from src.api.contracts import AnalysisInput
-from src.api.jobs import JobStore, job_timing
+from src.api.jobs import JobStore, conversation_id, job_timing
 from src.api.projection import bo1_view, bo3_view, preview_view
 from src.domain.bo3_inference.models import InferenceOptions
 from src.domain.exceptions import ProfessorVGCError
@@ -80,17 +80,24 @@ class AnalysisRunner:
             container.shutdown()
 
     def run(self, job_id: str) -> None:
+        """Run one delivery of a job; a finished or unknown job is a no-op.
+
+        Raises:
+            JobBusy: Another worker still holds it; the delivery must be retried, or a dead worker's job never ends.
+        """
         if not self.store.claim(job_id):
             return
         job = self.store.get(job_id)
         if job is None:
             return
-        inputs = AnalysisInput.model_validate(self.store.read_payload(job_id))
+        mode = "unread"
         try:
+            inputs = AnalysisInput.model_validate(self.store.read_payload(job_id))
+            mode = inputs.mode
             container = self._container()
             if inputs.mode == "bo1":
                 self.store.update(job_id, stage="reviewing", detail="Checking the replay and damage evidence")
-                bo1_request = AnalysisRequest(session_id=job["owner"], replay_raw_text=inputs.replay,
+                bo1_request = AnalysisRequest(session_id=conversation_id(job["owner"], inputs.replay), replay_raw_text=inputs.replay,
                                               question=inputs.question, provider=inputs.provider)
                 self.store.update(job_id, paid_started=True)
                 bo1_result = container.build_pipeline(inputs.provider, inputs.orchestrator, inputs.regulation).analyze(bo1_request)
@@ -99,7 +106,7 @@ class AnalysisRunner:
                                   result=bo1_view(bo1_result, replay))
             else:
                 games: list[dict[str, Any] | str] = list(inputs.games)
-                bo3_request = Bo3AnalysisRequest(session_id=job_id, games=games,
+                bo3_request = Bo3AnalysisRequest(session_id=f"{job['owner']}:{job_id}", games=games,
                                                  question=inputs.question, provider=inputs.provider,
                                                  teamsheet=inputs.teamsheet,
                                                  inference_options=InferenceOptions(
@@ -138,4 +145,4 @@ class AnalysisRunner:
                               error="Analysis failed unexpectedly. Verified evidence, if available, remains below.")
         finally:
             # One line per job for the queue-time report and Cloud Run logs (ADR-129): seconds only, no content.
-            _LOG.info("Analysis job %s mode=%s timing=%s", job_id, inputs.mode, job_timing(self.store.get(job_id) or {}))
+            _LOG.info("Analysis job %s mode=%s timing=%s", job_id, mode, job_timing(self.store.get(job_id) or {}))

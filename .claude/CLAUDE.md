@@ -231,7 +231,7 @@ professor-VGC/
 │   │   ├── llm/{adk_tools,langchain_tools}.py  # thin per-framework wrappers of evidence_tools
 │   │   ├── llm/prompts/{*.txt,__init__.py}   # prompt artifacts + FilePromptRepository
 │   │   ├── memory/conversation_memory.py
-│   │   ├── usage/firestore_usage_quota.py     # per-visitor daily quota slots (ADR-036)
+│   │   ├── usage/firestore_usage_quota.py     # daily quota counters (ADR-036/140)
 │   │   ├── firestore_client.py                # shared Firestore client factory
 │   │   └── node_ipc.py                        # generic Node IPC client
 │   ├── services/
@@ -249,12 +249,16 @@ professor-VGC/
 │   │   ├── wasted_actions.py, side_labels.py # BO1 lost actions / partner synergies; owner names
 │   │   ├── explanation.py                    # explanation modes: choice, prompt, input, validation (ADR-098)
 │   │   ├── lookup_questions.py, lookup_answers.py # BO1 answers with no explanation call (ADR-105)
+│   │   ├── game_log_answers.py               # one turn, faint, set, luck from the log (ADR-145)
+│   │   ├── question_topics.py, topic_answers.py, asked_facts.py # what a question asks for, and its facts (ADR-146)
+│   │   ├── follow_ups.py            # completes a follow-up from the earlier questions (ADR-147)
+│   │   ├── judgement_questions.py, direct_answers.py # which judgement is asked for, and its short answer (ADR-148)
 │   │   ├── review_facts.py, review_answer.py # BO1 code-written reviews (ADR-097)
 │   │   ├── answer_checks.py                  # BO1 narration checks entry point + the correction note (ADR-090)
 │   │   ├── {side_attribution,faint_timing,action_claims,turning_claim,damage_wording,advice_claims,advice_scope}.py  # BO1 answer checks
 │   │   ├── concept_tracking.py               # recurring-topic signal from memory
 │   │   ├── suggestion_service.py             # improvement intent + sets/stats
-│   │   ├── usage_quota.py                    # per-visitor daily provider quota (ADR-036)
+│   │   ├── usage_quota.py                    # daily quota per visitor and site (ADR-036/140)
 │   │   └── container.py                      # composition root (DI) — the only service that imports adapters
 │   ├── api/                                  # FastAPI beta: jobs, projections, worker (ADR-076)
 │   ├── ui/app.py                             # Streamlit entry point (+ theme, landing, loading, battle_panel, results, audio, icons)
@@ -262,7 +266,7 @@ professor-VGC/
 ├── data/chaos/                     # raw Chaos dumps for the offline Firestore tooling (never edit)
 ├── data/replays/                   # optional replay dataset
 ├── sample_data/                    # bundled sample chaos + replay
-├── scripts/                        # Firestore sync, faithfulness benchmark, coaching testbench + checkup, reference set
+├── scripts/                        # usage data download, Firestore sync, faithfulness benchmark, coaching testbench + checkup, reference set
 ├── tools/bo3_sim/                  # simulated series with known spreads (ADR-077)
 ├── web/                            # React client of the API (beta)
 ├── tests/                          # pytest (fakes; no network/keys needed)
@@ -282,14 +286,16 @@ Read by `src/config.py` (`Settings`, pydantic-settings; `.env` supported).
 | `PROFESSORVGC_ORCHESTRATOR` | `adk` | `adk` (Google Agent Development Kit), `langchain` (LCEL) or `native`. |
 | `PROFESSORVGC_DEFAULT_PROVIDER` | `gemini` | `openai` or `gemini` (BYOK). |
 | `PROFESSORVGC_OPENAI_API_KEY` / `PROFESSORVGC_GEMINI_API_KEY` | — | Bring your own key. |
-| `PROFESSORVGC_OPENAI_MODEL` / `PROFESSORVGC_GEMINI_MODEL` | gpt-4o-mini / gemini-3.5-flash | Model ids. Gemini model is validated at Settings CONSTRUCTION time (a `field_validator`, `src/config.py`) — this project requires 3.5+; an older id fails immediately at app startup, not lazily on first Gemini call. `require_modern_gemini_model` (`src/adapters/llm/base.py`, reusing the same parser) re-checks at every point-of-use as defense in depth against an already-running process holding a stale cached `Settings`. |
+| `PROFESSORVGC_OPENAI_MODEL` / `PROFESSORVGC_GEMINI_MODEL` | gpt-6-luna / gemini-3.5-flash | Model ids. Every OpenAI call goes out with reasoning off (`openai_reasoning`, ADR-157), or `temperature` and tools are refused. Gemini model is validated at Settings CONSTRUCTION time (a `field_validator`, `src/config.py`) — this project requires 3.5+; an older id fails immediately at app startup, not lazily on first Gemini call. `require_modern_gemini_model` (`src/adapters/llm/base.py`, reusing the same parser) re-checks at every point-of-use as defense in depth against an already-running process holding a stale cached `Settings`. |
 | `PROFESSORVGC_BO3_PARALLEL_REVIEWS` | `3` | Concurrent BO3 game reviews (1-3, ADR-069); `1` restores sequential calls if the provider rate-limits. |
 | `PROFESSORVGC_REGULATION` | `auto` | Regulation controller: `auto` (the replay's own), `mb`, `mc`, or a full format id — pinned = that regulation's data and Pokemon only (ADR-035). |
 | `PROFESSORVGC_REGULATION_FORMAT_PREFIX` | `gen9championsvgc2026reg` | Prefix that turns a short code (`mb`) into a format id. |
 | `PROFESSORVGC_REG_FALLBACK_DEPTH` | `3` | Max previous regulations to search (auto mode only; pinned = 0). |
 | `PROFESSORVGC_CHAOS_TOP_N` | `3` | Top-N kept per category. |
-| `PROFESSORVGC_FIRESTORE_PROJECT_ID` / `..._DATABASE_ID` / `..._CHAOS_COLLECTION` / `..._CREDENTIALS_PATH` | — / `(default)` / `chaos_tiers` / — | Firestore is the app's ONLY Chaos data source — no local-file fallback, no config knob to select one (a project requirement, not a preference; see DATA.md). Credentials path empty = Application Default Credentials. |
-| `PROFESSORVGC_OPENAI_DAILY_ANALYSIS_LIMIT` / `..._USAGE_QUOTA_SECRET` / `..._USAGE_QUOTA_COLLECTION` | `0` / — / `usage_quota` | Per-visitor (client IP, HMAC'd) OpenAI analyses per UTC day, counted in Firestore; `0` = unlimited. Over the limit the analysis is refused. The secret is required when a limit is set (ADR-036). |
+| `PROFESSORVGC_CHAOS_SOURCE` | `firestore` | Chaos usage data: `firestore`, or `local` = `data/chaos-cache/`, filled by `scripts/fetch_usage_data.py` (ADR-160). The local launchers pick `local` when neither this nor a project id is set. Never `data/chaos/`. |
+| `PROFESSORVGC_FIRESTORE_PROJECT_ID` / `..._DATABASE_ID` / `..._CHAOS_COLLECTION` / `..._CREDENTIALS_PATH` | — / `(default)` / `chaos_tiers` / — | The Firestore Chaos data source. Credentials path empty = Application Default Credentials. |
+| `PROFESSORVGC_GEMINI_DAILY_ANALYSIS_LIMIT` / `..._OPENAI_DAILY_ANALYSIS_LIMIT` / `..._TOTAL_DAILY_ANALYSIS_LIMIT` | `0` | Analyses per UTC day, counted in Firestore: per visitor (client IP or IPv6 /64, HMAC'd) for each provider, and in total for the site. `0` = unlimited, which the public cloud API refuses (ADR-036, ADR-140). |
+| `PROFESSORVGC_USAGE_QUOTA_SECRET` / `..._USAGE_QUOTA_COLLECTION` | — / `usage_quota` | The secret keys the visitor HMAC and is required when a limit is set. |
 | `PROFESSORVGC_USE_SMOGON_DEX` | `false` | Enable official `@pkmn/smogon` analyses/sets/stats. |
 | `PROFESSORVGC_SMOGON_DEX_TIMEOUT_SECONDS` | `30` | Timeout for the dex worker. |
 | `PROFESSORVGC_USE_SEMANTIC_STRATEGY` | `false` | Rank Smogon analysis passages against the question via embeddings (needs `USE_SMOGON_DEX=true`); see ADR-027. |
@@ -472,7 +478,7 @@ replay JSON/log + question
     `scripts/sync_smogon_chaos_to_firestore.py`, each with its own
     `--source`/CLI-level default, not a `Settings` field anymore) and to
     this project's own fast, network-free tests — never wired into the
-    running app itself anymore.
+    running app itself anymore. **Replaced by ADR-160:** the app can read local files again.
 12. **refactor(architecture):** one shared `GroundTruthAssembler` →
     `AnalysisEvidence` for all three backends (parity-tested); one
     framework-agnostic `EvidenceTools` core; `PromptRepository` and
@@ -540,6 +546,7 @@ Test count grew alongside these.
 python -m pip install -r requirements.txt
 cd node_calc && npm install && cd ..     # @smogon/calc (+ @pkmn/* if using official data)
 cp .env.example .env                     # fill a provider key; optionally enable smogon dex
+python -m scripts.fetch_usage_data       # Smogon usage data, no Firestore needed (ADR-160)
 pytest -q                                # all green; no network or keys required (Node tests skip without Node)
 mypy src                                 # strict; CI runs both on Python 3.10 and 3.12
 streamlit run src/ui/app.py
@@ -547,6 +554,10 @@ streamlit run src/ui/app.py
 python -m scripts.faithfulness_benchmark.replay_corpus --count 40          # public replays -> data/replays/cache
 python -m scripts.faithfulness_benchmark.run_engine_calibration --chaos local   # projections vs real damage, no LLM
 python -m scripts.faithfulness_benchmark.run_log_grounded --provider openai     # AI claims vs real damage (API calls)
+python -m scripts.smogon_testbench                                       # one-on-ones vs Smogon's analyses, no LLM (ADR-149)
+python -m scripts.smogon_pair_testbench --games 1                        # every reviewed pair in every wording, no LLM, minutes (ADR-159)
+python -m scripts.smogon_team_testbench                                  # sets, partners and role tags vs Smogon, no LLM (ADR-158)
+python -m scripts.smogon_text_judge RUN.json --out DIR                    # PAID: partners, sets and roles in free text vs Smogon (ADR-158)
 # Node engine smoke test:
 cd node_calc && npm run smoke
 ```
@@ -556,7 +567,7 @@ cd node_calc && npm run smoke
 ## 12. Environment constraints & known limitations
 
 - **Official Smogon data needs network at runtime** (`data.pkmn.cc`). If blocked,
-  the app falls back to the Chaos data (read from Firestore) automatically.
+  the app falls back to the Chaos data automatically.
 - **Projected per-turn damage** uses the revealed set where the log reveals it
   and the most-used Chaos spread otherwise; treat it as a baseline, not the exact
   roll (the prompt already frames it this way).
@@ -581,10 +592,12 @@ cd node_calc && npm run smoke
   a baseline; the log's observed damage is what happened. Correctness claims
   about the AI must come from `run_log_grounded.py`, not the projection-based
   `run.py` (circular).
-- **Switch options** are kept only when the strongest confirmed hit of either
-  opponent leaves the switch-in more than half the HP it came in with (ADR-085).
-  Both opponents hitting it in the same turn is not modelled.
-- **Empty meta/strategy sections** = missing Chaos data in Firestore (tier or
+- **Switch options** are kept only when the strongest confirmed hits of both
+  opponents, added up, leave the switch-in more than half the HP it came in with
+  (ADR-085, ADR-144).
+- **Projected damage is an estimate** (the log hides sets): say so wherever it is
+  shown, and never present it as what happened (ADR-144).
+- **Empty meta/strategy sections** = missing Chaos data (tier or
   previous regulation), not a code bug — load it with the scripts in DATA.md.
 - The tier files shipped under `data/chaos/` are **samples** to demonstrate the
   mechanism; replace them with the real Smogon Chaos dumps for the format.
@@ -600,7 +613,9 @@ Human contributors and AI assistants follow the same flow
 origin master` again before opening the PR, one concern per PR, squash-merge
 only after CI (pytest on 3.10/3.12, Node tests, `mypy --strict`) is green.
 Never force-push `master`, never bypass checks. Security reports go through
-`SECURITY.md`. Deployment is the `Dockerfile` (Cloud Run); there are no
+`SECURITY.md`. The web app is published with `scripts/deploy_web.sh` from
+`Dockerfile.web` (`docs/web-deployment.md`); `Dockerfile` is only the deprecated
+Streamlit app. There are no
 patch/bundle handoff scripts any more.
 
 
@@ -823,6 +838,15 @@ verifies the Cloud Tasks OIDC token. The quota visitor comes from our proxy's
 X-Forwarded-For entry (`PROFESSORVGC_TRUSTED_PROXY_HOPS`, default 1), never from a
 client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.example`.
 
+- **Jobs (ADR-141):** every job must end. A delivery that finds a live lease raises `JobBusy` (503), so Cloud Tasks
+  retries; never answer 204 for work that is not finished. Jobs, results and conversations live one day, and
+  `delete_owner` removes a visitor's data. A new stored field or place needs an expiry, deletion there and a line in
+  `web/src/Privacy.tsx`. Test cloud code with `tests/fake_firestore.py`.
+- **Public input (ADR-142):** every new public field needs a size limit, and every endpoint that fetches or parses
+  before the quota needs `check_rate`.
+- **Language (ADR-143):** English only. `require_english` refuses other languages before the quota.
+- **Memory (ADR-143):** a BO1 conversation is `conversation_id(owner, replay)`; `clear(owner)` also clears `owner:...`.
+
 
 ## 26. BO1 coaching evidence, checks and validation (ADR-078 to ADR-105)
 
@@ -851,14 +875,49 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
 - **Lookups (BO1, ADR-105):** `parse_lookup` accepts an item, one-on-one or usage question only if it understands all
   of it; any extra condition goes to free text. A team-change question ("which Pokemon should X replace") is a
   `TEAM_CHANGE` lookup written by `services/team_change.py` (ADR-133): log counts come from the events, never from the
-  engine's checks; options come from Checks and Counters ranked by p - 4d; Smogon is quoted verbatim, labelled with its
-  older format, fetched by code, never a model tool; `scripts/lookup_audit.audit_team_change` re-reads every figure. The table lists status moves, each option is compared with every other
+  engine's checks; options beat the threat by Checks and Counters or by the engine, and those most often on teams like this one come first (Teammates tables,
+  ADR-159); Smogon is quoted verbatim, labelled with its format, fetched by code, never a model tool, and never used to rank; `scripts/lookup_audit.audit_team_change` re-reads every figure. The table lists status moves, each option is compared with every other
   opposing Pokemon brought, and the answer never ranks a Pokemon's worth by damage or calls one on one a sure team
   improvement (ADR-138). `LookupAnswers` writes the whole answer from the log, engine and usage
   data, with no explanation call. Never compare an assumed item with the new one. Only name a one-on-one winner when
   the faster one surely knocks out the other before it acts; longer exchanges never have a winner. Usage shows what is
   common, not best. `scripts/lookup_audit.py` must never import `src`. It cannot judge a conclusion, so read every
   named winner after a rule change. The free-text notice is added in `build_result`, so it never enters the memory.
+- **Questions about the log (BO1, ADR-145):** `services/game_log_answers.py` answers one turn, one faint, what a Pokemon did
+  or showed, and luck, from the log only. A lookup wins over a review, except a team change; a question that asks for a
+  judgement is never a lookup. A review that names one or two turns or one Pokemon starts with `named_facts`. Never remove
+  or add timeline events to change what is shown: stored BO3 evidence uses their positions; use `told_events`. A new
+  format needs its check in `audit_game_log` and a wrong version the tests catch.
+- **Follow-ups (ADR-147):** `ground_truth.in_context` completes a question from the user's earlier ones, never from the answers, before
+  selection, evidence and explanation. All three backends call it; memory and the result keep the words typed. A present-tense
+  question with no word that ties it to the game is free text, not a review.
+- **Short answers (ADR-148):** a judgement question starts with a verdict, its reasons and how far to trust it, all written by code.
+  Compare a new signal with the results of stored games before using it, and state its strength in the answer. Never judge a support
+  Pokemon by damage or one-on-ones. A new sentence needs its check in `scripts/verdict_audit.py` (never imports `src`).
+- **Advice against Smogon (ADR-149):** `scripts/smogon_testbench.py` compares the one-on-ones in the answers with Smogon's Champions
+  analyses. "Smogon does not say" is never an error, and the result is read against its base rate. Run it after changing
+  one-on-ones, and record each contradiction you decide in `tests/fixtures/smogon_alignment/reviews.json`. Never save a new
+  baseline to hide a drop. An analysis layout the reader does not know looks like "Smogon does not say": check `unread` after Smogon adds text (ADR-159). If the app quotes these analyses, keep some for testing only.
+- **Weather and terrain in a one-on-one (ADR-150, ADR-159):** they come from the two Pokemon's own abilities. When they bring different ones, the log
+  settles it (the last move with both on the field), or there is none. The answer always says which it used.
+- **Hit counts (ADR-151):** a one-on-one passes `saved_by` to every hit count, so Focus Sash and Sturdy take one more hit.
+  Sitrus Berry, Leftovers and draining moves heal in it (ADR-156). Code that reads a set's ability needs `enrich_set`: it gives a Mega its own.
+  A Pokemon's common moves and set come only from `matchup_evaluator.usage_of`, so a Mega never gets the moves of its base forme (ADR-159).
+- **Role tags (ADR-158):** a tag in `archetypes` means one thing the Pokemon does, from a move that 25% of its players run. Protect gives none, and no
+  signal is an empty list. Never add a tag for a team style.
+  A guessed Sash (`item_is_guess`) only leaves the result open. After changing one-on-ones, measure the figures the answers
+  quote again (ADR-152): right side of knockouts, better one-on-ones against wins. Measure only with Smogon's VGC dumps
+  (`scripts/faithfulness_benchmark/chaos_corpus.py`): `data/chaos` holds Singles dumps, and a copy with a VGC name gave wrong figures.
+- **One turn (ADR-153, ADR-155):** `turn_verdicts.py` says whether a Pokemon should have protected or switched. It separates what was known
+  then (attacks already shown) from what happened, and a verdict stands alone, with no yes or no.
+- **Spreads (ADR-154, ADR-155):** `spread_answers.py` searches the fewest stat points to survive a hit or be faster. `_spread_lookup` refuses
+  any word it does not know. A new sentence needs its check in `scripts/spread_audit.py`.
+- **Answer what was asked (ADR-146):** `services/question_topics.py` finds a question's topics by keyword. A plain question gets
+  only `services/topic_answers.py`; a judgement gets those facts, then a review whose catalog `narrowed_catalog` has cut to the
+  turn, topic, move or Pokemon named. Never fill an empty one with other facts: it says the app gives no verdict. A question
+  about nothing here gets `HELP` with no model call. A BO3 answer starts with `series_facts`. A new topic needs its check in
+  `scripts/topic_audit.py` (never imports `src`) and a wrong version the tests catch. Measure new wordings on questions
+  written before the change.
 - **Free-text answer checks (BO1):** these cover questions beyond the game. `narration_issues` covers sides, faints, actions, damage
   wording and the turning turn. `advice_issues` covers KO claims, switches, presence, the other side's Pokemon
   and moves the log never shows for that Pokemon (ADR-096).

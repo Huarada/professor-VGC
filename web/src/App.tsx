@@ -3,9 +3,41 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { getPreview, getResult, getStatus, importBo3, resetConversation, submit } from './api'
 import ReplayViewer from './ReplayViewer'
+import { DamageEstimates } from './DamageEstimates'
+import { Privacy } from './Privacy'
 import type { AnalysisInput } from './api'
 import type { FinalResult, GameResult, ImportResult, JobStatus, Mode, Orchestrator, Preview, Provider, Range, Stat } from './types'
 import { stats } from './types'
+
+const goals = [
+  { id: 'battle', title: 'Review a battle', pitch: 'Find the turn that changed the game and see when Protect could have saved a teammate.' },
+  { id: 'team', title: 'Improve my team', pitch: 'See which four to bring and who could replace a Pokémon that struggled in this matchup.' },
+  { id: 'series', title: 'Compare a series', pitch: 'Follow each player’s opening pair across games and see what the damage reveals about hidden stats.' },
+] as const
+
+type Goal = typeof goals[number]['id']
+const questions: Record<Goal, string[]> = {
+  battle: [
+    'Why did I lose?',
+    'Was my lead good?',
+    'When should I have protected?',
+    'How much did luck matter?',
+    'What was the turning point?',
+  ],
+  team: [
+    'Which four should I have brought?',
+    'Which Pokémon should I replace?',
+    'Which of my Pokémon did very little?',
+    'Was the loss a team issue or did I misplay?',
+  ],
+  series: [
+    'How did the leads change across the series?',
+    'Which four Pokémon did each player bring in each game?',
+    'What was the turning point in game 1?',
+    'What can the damage tell us about hidden stat points?',
+  ],
+}
+const initialDrafts = { battle: '', team: questions.team[0], series: '' }
 
 const labels: Record<Stat, string> = { hp: 'HP', atk: 'Atk', def: 'Def', spa: 'SpA', spd: 'SpD', spe: 'Spe' }
 const range = (value?: Range) => value ? value.minimum === value.maximum ? `${value.minimum}` : `${value.minimum}–${value.maximum}` : 'Unknown'
@@ -71,11 +103,12 @@ function Inference({ preview }: { preview: Preview }) {
 }
 
 function GameReview({ game }: { game: GameResult }) {
-  return <div className="review-grid"><ReplayViewer key={game.number} replay={game.replay}/><section className="card answer-card"><p className="eyebrow">Game {game.number} · AI explanation</p>{game.warnings?.map((warning, n) => <p className="alert warning" role="note" key={n}>{warning}</p>)}<div className="markdown"><Markdown remarkPlugins={[remarkGfm]}>{game.answer}</Markdown></div>{game.turn_checks.length > 0 && <details><summary>Turn-by-turn damage checks ({game.turn_checks.length})</summary><div className="raw-evidence"><pre>{JSON.stringify(game.turn_checks, null, 2)}</pre></div></details>}</section></div>
+  return <div className="review-grid"><ReplayViewer key={game.number} replay={game.replay}/><section className="card answer-card"><p className="eyebrow">Game {game.number} · AI explanation</p>{game.warnings?.map((warning, n) => <p className="alert warning" role="note" key={n}>{warning}</p>)}<div className="markdown"><Markdown remarkPlugins={[remarkGfm]}>{game.answer}</Markdown></div><DamageEstimates checks={game.turn_checks}/></section></div>
 }
 
 export default function App() {
-  const [mode, setMode] = useState<Mode>('bo1')
+  const [goal, setGoal] = useState<Goal>('battle')
+  const mode: Mode = goal === 'series' ? 'bo3' : 'bo1'
   const [provider, setProvider] = useState<Provider>('gemini')
   const [orchestrator, setOrchestrator] = useState<Orchestrator>('adk')
   const [regulation, setRegulation] = useState('auto')
@@ -84,7 +117,9 @@ export default function App() {
   const [importSource, setImportSource] = useState('')
   const [games, setGames] = useState(['', '', ''])
   const [teamsheet, setTeamsheet] = useState('')
-  const [question, setQuestion] = useState('')
+  const [drafts, setDrafts] = useState(initialDrafts)
+  const question = drafts[goal]
+  const setQuestion = (text: string) => setDrafts(previous => ({ ...previous, [goal]: text }))
   const [imported, setImported] = useState<ImportResult | null>(null)
   const [importing, setImporting] = useState(false)
   const [jobId, setJobId] = useState(() => sessionStorage.getItem('pvgc_job_id') || '')
@@ -158,28 +193,53 @@ export default function App() {
       sessionStorage.removeItem('pvgc_job_id')
       setJobId(''); setStatus(null); setPreview(null); setResult(null); setError('')
       pendingSubmission.current = null
-      setReplay(''); setGames(['', '', '']); setTeamsheet(''); setQuestion(''); setImported(null)
+      setReplay(''); setGames(['', '', '']); setTeamsheet(''); setDrafts(initialDrafts); setImported(null)
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not reset the conversation.') }
   }
   const activePreview = preview || (result?.mode === 'bo3' ? result.preview : null)
   const activeGame = result?.mode === 'bo3' ? result.games[selectedGame] : result?.game
 
   return <div className="page-shell"><AttackRails/><header className="site-header"><div className="brand"><Pokeball/><span>Professor<span className="brand-accent">VGC</span></span></div></header>
-    <main><div className="intro"><div className="intro-copy"><h1>Find the turn that decided the match.</h1><p>Paste a Showdown replay and ask a question. ProfessorVGC checks every damage roll against the battle log before it explains what happened.</p><p className="facts">Works with best of one and best of three. Mega Evolution is the only special mechanic.</p></div>
+    <main><div className="intro"><div className="intro-copy">
+      <h1>What should you change next game?</h1>
+      <p>Paste a Pokémon Showdown replay. See where the battle turned, whether a different lead could help, and what to try in the rematch.</p>
+      <p className="facts">Pokémon Champions VGC · One battle or a best-of-three series</p>
+    </div>
       <HeroBall/></div>
       <Roster/>
-      <section className="workspace" aria-label="New analysis"><div className="workspace-heading"><div><h2>New analysis</h2></div><span className="pill">1 submission = 1 analysis slot</span></div>
-        <div className="controls"><Segmented label="Format" value={mode} onChange={setMode} options={[{ value: 'bo1', label: 'Best of one' }, { value: 'bo3', label: 'Best of three' }]}/><Segmented label="Explanation model" value={provider} onChange={setProvider} options={[{ value: 'gemini', label: 'Gemini' }, { value: 'openai', label: 'OpenAI' }]}/></div>
-        <details className="settings"><summary>Settings</summary><div className="settings-grid"><label>Orchestration<select value={orchestrator} onChange={event => setOrchestrator(event.target.value as Orchestrator)}><option value="adk">Google ADK</option><option value="langchain">LangChain</option><option value="native">Native</option></select></label><label>Regulation<input value={regulation} onChange={event => setRegulation(event.target.value)} placeholder="auto, mb, mc"/></label>{mode === 'bo3' && provider === 'gemini' && <Segmented label="Analysis depth" value={depth} onChange={setDepth} options={[{ value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }]}/>}</div><button className="secondary-button" type="button" disabled={status?.state === 'running' || status?.state === 'queued'} onClick={() => void reset()}>Reset conversation</button></details>
-        {mode === 'bo1' ? <label className="field-label">Showdown replay URL, JSON or raw log<textarea value={replay} onChange={event => setReplay(event.target.value)} rows={6} placeholder="https://replay.pokemonshowdown.com/gen9championsvgc2026regmc-..."/></label> : <><label className="field-label">Import a BO3 room or replay links<textarea value={importSource} onChange={event => setImportSource(event.target.value)} rows={2} placeholder="Paste the BO3 room URL or up to three replay links"/></label><button className="secondary-button" type="button" onClick={() => void runImport()} disabled={importing || !importSource.trim()}>{importing ? 'Importing…' : 'Import BO3'}</button><p className="hint">Import reads public logs. It does not use an analysis slot or call a model. A 2–0 series needs only two games.</p>{imported && <div className="import-receipt"><strong>{imported.games.length} game(s) imported</strong>{imported.games.map(game => <a key={game.number} href={game.url} target="_blank" rel="noreferrer">Game {game.number} replay ↗</a>)}{imported.warnings.map((warning, n) => <p key={n}>{warning}</p>)}</div>}
+      <section className="workspace" aria-label="Replay coach">
+        <div className="workspace-heading"><h2>What do you want to work on?</h2></div>
+        <div className="coach-goals" role="group" aria-label="Coaching focus">
+          {goals.map(item => <button key={item.id} type="button" aria-pressed={goal === item.id}
+            onClick={() => setGoal(item.id)}>
+            <strong>{item.title}</strong>
+            <span>{item.pitch}</span>
+          </button>)}
+        </div>
+        <details className="settings"><summary>Settings</summary>
+          <Segmented label="Explanation model" value={provider} onChange={setProvider} options={[{ value: 'gemini', label: 'Gemini' }, { value: 'openai', label: 'OpenAI' }]}/>
+          <div className="settings-grid"><label>Orchestration<select value={orchestrator} onChange={event => setOrchestrator(event.target.value as Orchestrator)}><option value="adk">Google ADK</option><option value="langchain">LangChain</option><option value="native">Native</option></select></label><label>Regulation<input value={regulation} onChange={event => setRegulation(event.target.value)} placeholder="auto, mb, mc"/></label>{mode === 'bo3' && provider === 'gemini' && <Segmented label="Analysis depth" value={depth} onChange={setDepth} options={[{ value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }]}/>}</div><button className="secondary-button" type="button" disabled={status?.state === 'running' || status?.state === 'queued'} onClick={() => void reset()}>Reset and delete my data</button></details>
+        {mode === 'bo1' ? <label className="field-label">Paste your Pokémon Showdown replay link<textarea value={replay} onChange={event => setReplay(event.target.value)} rows={2} placeholder="https://replay.pokemonshowdown.com/…"/><span className="hint">You can also paste the battle log or replay JSON.</span></label> : <><label className="field-label">Import a BO3 room or replay links<textarea value={importSource} onChange={event => setImportSource(event.target.value)} rows={2} placeholder="Paste the BO3 room URL or up to three replay links"/></label><button className="secondary-button" type="button" onClick={() => void runImport()} disabled={importing || !importSource.trim()}>{importing ? 'Importing…' : 'Import BO3'}</button><p className="hint">Import reads public logs. It does not use an analysis slot or call a model. A 2–0 series needs only two games.</p>{imported && <div className="import-receipt"><strong>{imported.games.length} game(s) imported</strong>{imported.games.map(game => <a key={game.number} href={game.url} target="_blank" rel="noreferrer">Game {game.number} replay ↗</a>)}{imported.warnings.map((warning, n) => <p key={n}>{warning}</p>)}</div>}
           <details className="game-inputs" open={!imported}><summary>Review or paste individual games</summary>{games.map((game, index) => <label className="field-label" key={index}>Game {index + 1}<textarea value={game} onChange={event => setGames(previous => previous.map((entry, n) => n === index ? event.target.value : entry))} rows={2} placeholder={`Game ${index + 1} replay URL, JSON or log`}/></label>)}</details>
           <details className="game-inputs"><summary>Teamsheet and stat-point inference</summary><p className="hint">IVs are fixed at 31. Hidden stat points remain unknown unless battle evidence narrows them.</p><label className="field-label">Teamsheet JSON (optional)<textarea value={teamsheet} onChange={event => setTeamsheet(event.target.value)} rows={4}/></label></details></>}
-        <label className="field-label">What would you like to know?<input value={question} onChange={event => setQuestion(event.target.value)} placeholder="What was the winning decision? Which stat-point ranges can the damage support?"/></label>
+        <label className="field-label" htmlFor="coach-question">What would you like to know?</label>
+        <p className="hint" id="question-help">Pick a question or write your own in English. Leave it blank for a general review.
+          {mode === 'bo1' && ' Won the game? Include your Showdown name so the coach reviews your side.'}
+        </p>
+        <div className="question-options" role="group" aria-label="Suggested questions">
+          {questions[goal].map(text => <button key={text} type="button"
+            aria-pressed={question === text} onClick={() => setQuestion(text)}>{text}</button>)}
+        </div>
+        <div className="field-label question-editor">
+          <textarea id="coach-question" rows={2} aria-describedby="question-help" value={question}
+            onChange={event => setQuestion(event.target.value)} placeholder="Ask about your replay…"/>
+        </div>
+        <p className="hint">Each submission uses one analysis slot. Damage estimates depend on the moves, items and stats revealed.</p>
         <button className="primary-button" type="button" onClick={() => void analyze()} disabled={status?.state === 'running' || status?.state === 'queued' || (mode === 'bo1' ? !replay.trim() : !games.some(Boolean))}>Analyze {mode === 'bo1' ? 'one game' : 'the series'}</button>
       </section>
       {error && <div className="alert error" role="alert">{error}</div>}
       {status && <section className="card status-card" aria-live="polite"><div className="status-icon"><Pokeball size={24}/></div><div><p className="eyebrow">{status.state === 'complete' ? 'Complete' : status.state === 'failed' ? 'Analysis stopped' : 'Analysis in progress'}</p><strong>{status.detail}</strong>{status.state === 'running' && <div className="progress-line"/>}</div></section>}
       {activePreview && <><section className="card"><div className="section-heading"><div><p className="eyebrow">Verified series evidence</p><h2>Series score</h2></div><span className="pill">{activePreview.evidence.complete ? 'Complete series' : 'Incomplete series'}</span></div><div className="score-row">{Object.entries(activePreview.evidence.score).map(([player, score]) => <div key={player}><strong>{score}</strong><span>{player}</span></div>)}</div>{activePreview.evidence.limitations.map((note, n) => <p className="muted" key={n}>{note}</p>)}</section><Inference preview={activePreview}/></>}
       {result && <>{result.mode === 'bo3' && <><section className="card answer-card"><p className="eyebrow">Series explanation</p><div className="markdown"><Markdown remarkPlugins={[remarkGfm]}>{result.answer}</Markdown></div></section><div className="game-tabs" role="tablist" aria-label="Review game">{result.games.map((game, index) => <button type="button" role="tab" aria-selected={selectedGame === index} className={selectedGame === index ? 'active' : ''} key={game.number} onClick={() => setSelectedGame(index)}>Game {game.number}</button>)}</div></>}{activeGame && <GameReview game={activeGame}/>}</>}
-    </main><footer>ProfessorVGC · Unofficial fan tool · Not affiliated with Nintendo, Game Freak or The Pokémon Company.</footer></div>
+    </main><footer>ProfessorVGC · Unofficial fan tool · Not affiliated with Nintendo, Game Freak or The Pokémon Company.<Privacy/></footer></div>
 }

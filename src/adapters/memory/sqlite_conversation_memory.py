@@ -36,4 +36,5 @@ class SqliteConversationMemory:
 
     def clear(self, session_id: str) -> None:
         with self._connect() as db:
-            db.execute("DELETE FROM conversation_messages WHERE session_id=?", (session_id,))
+            db.execute("DELETE FROM conversation_messages WHERE session_id=? OR substr(session_id,1,?)=?",
+                       (session_id, len(session_id) + 1, f"{session_id}:"))

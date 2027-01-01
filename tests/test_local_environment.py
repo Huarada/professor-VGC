@@ -20,7 +20,19 @@ def test_launcher_scopes_operator_ca_to_child_and_preserves_explicit_configurati
 
 def test_no_local_ca_does_not_change_standard_trust(tmp_path):
     original = {"OTHER_PROJECT_SETTING": "untouched"}
-    assert local_environment(tmp_path, original) == original
+    assert local_environment(tmp_path, original) == {**original, "PROFESSORVGC_CHAOS_SOURCE": "local"}
+
+
+@pytest.mark.parametrize("dotenv, inherited, expected", [
+    ("PROFESSORVGC_FIRESTORE_PROJECT_ID=\n", {}, "local"),
+    ("PROFESSORVGC_FIRESTORE_PROJECT_ID=my-project\n", {}, None),
+    ("", {"PROFESSORVGC_FIRESTORE_PROJECT_ID": "my-project"}, None),
+    ("PROFESSORVGC_CHAOS_SOURCE=firestore\n", {}, None),
+    ("", {"PROFESSORVGC_CHAOS_SOURCE": "firestore"}, "firestore"),
+])
+def test_usage_data_is_local_only_without_a_project_or_an_explicit_source(tmp_path, dotenv, inherited, expected):
+    (tmp_path / ".env").write_text(dotenv, encoding="utf-8")
+    assert local_environment(tmp_path, inherited).get("PROFESSORVGC_CHAOS_SOURCE") == expected
 
 
 def test_firestore_dotenv_bundle_takes_precedence_over_stale_local_fallback(tmp_path):

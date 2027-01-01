@@ -1,11 +1,21 @@
-# Validation evidence and benchmark history
+# How reliable is a replay review?
 
-These are archived measurements from the runs described below, not a fresh
-measurement of the current checkout or of hidden-spread identification accuracy.
-For BO3 inference gates and their limitations, see [the validation snapshot](bo3-inference/validation/README.md).
-Return to the [project overview](../README.md).
+**Can you trust a damage number?** We compare it with the HP lost in the recorded battle. That check can catch an incorrect hit or target. Whether a player should have switched instead is a separate question for coaching review.
 
-## How well does it match real games?
+[Player example](demo.md) · [Engineering case study](engineering-case-study.md) · [BO3 validation](bo3-inference/validation/README.md) · [Project overview](../README.md)
+
+## Results to read first
+
+| Question | Recorded evidence | Interpretation |
+|---|---|---|
+| Did the damage claims match the battle? | [40-game comparison, 2026-12-02](validation/ab-benchmark/2026-12-02-per-game.json) · 135/135 structured, 221/370 raw-log baseline | +40.3 percentage points, 95% interval 33.9–47.0. The denominator counts matched claims. The analysis groups them by game. |
+| Did an independent check catch mistakes? | [38 frozen cases](../ADR.md#decision-119) · one error in 6,805 checks | The Instruct fix passed rechecking. The original evaluation still had an error. |
+| Did the inferred ranges contain known stats? | [Simulated series](../ADR.md#decision-121) · 19,440/19,440 | A wide range can contain the truth without identifying the build. |
+| Does a player find the advice useful? | [Blind comparison protocol](validation/player-review/README.md) · 16 games | Human judgment is evaluated separately. No win-rate improvement is claimed. |
+
+These measurements describe specific historical versions. The earlier comparison below used a different answer pipeline. See [the per-game analysis](../ADR.md#decision-124) before comparing runs.
+
+## Historical benchmarks on real games
 
 Measured, not asserted — against what **actually happened** in real public
 Showdown games, not against the pipeline's own numbers.
@@ -150,7 +160,7 @@ pytest tests/test_faithfulness_benchmark_verify.py tests/test_percent_classifier
 Reports go to `scripts/faithfulness_benchmark/out/` (git-ignored). Every
 command and option: [scripts/faithfulness_benchmark/README.md](../scripts/faithfulness_benchmark/README.md#running-it).
 
-## Moved from the README (2026-12-02)
+## BO3 performance and supporting measurements (2026-12-02)
 
 #### BO3 analysis depth: Low vs Medium (measured)
 

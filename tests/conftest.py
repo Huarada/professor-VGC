@@ -115,6 +115,9 @@ class FakeCalcEngine:
     def forme_resolves(self, gen: int, species: str) -> bool:
         return False
 
+    def forme_ability(self, gen: int, species: str) -> str:
+        return ""
+
     def close(self) -> None:  # pragma: no cover
         pass
 
@@ -164,9 +167,8 @@ def patch_firestore_repo(monkeypatch):
     repository.py's own _FakeFirestoreClient/_seed_store — the exact same
     fixture data as test_chaos_repository.py's local-file fixture, so
     Container-level tests exercise realistic species/tier data without any
-    network/credentials). Since the app's own Chaos backend is Firestore-
-    only now (no local-file option — see config.py), this is the standard
-    way any test that builds a real Container and reaches chaos()/
+    network/credentials). Firestore is the default Chaos source, so this is
+    the standard way any test that builds a real Container and reaches chaos()/
     _chaos_strategy()/strategy() stays hermetic.
 
     Local import (not a top-of-file one): keeps conftest.py's own import

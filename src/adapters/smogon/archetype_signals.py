@@ -7,17 +7,18 @@ from __future__ import annotations
 
 from src.domain.models import Archetype
 
-_MOVE_SIGNALS: dict[str, Archetype] = {
-    "trickroom": Archetype.TRICK_ROOM,
-    "tailwind": Archetype.HYPER_OFFENSE,
-    "perishsong": Archetype.PERISH_TRAP,
-    "dragondance": Archetype.SWEEPER,
-    "swordsdance": Archetype.SWEEPER,
-    "nastyplot": Archetype.SWEEPER,
-    "calmmind": Archetype.SWEEPER,
-    "protect": Archetype.SAFE_SWAPPER,
-    "fakeout": Archetype.SAFE_SWAPPER,
+# Protect is absent on purpose: nearly every VGC set has it (ADR-158).
+_ROLE_MOVES: dict[Archetype, tuple[str, ...]] = {
+    Archetype.TRICK_ROOM: ("trickroom",),
+    Archetype.SPEED_CONTROL: ("tailwind", "icywind", "electroweb", "thunderwave", "scaryface"),
+    Archetype.REDIRECTION: ("followme", "ragepowder"),
+    Archetype.SCREENS: ("auroraveil", "reflect", "lightscreen"),
+    Archetype.FAKE_OUT: ("fakeout",),
+    Archetype.PIVOT: ("partingshot", "uturn", "voltswitch", "flipturn", "teleport", "chillyreception", "batonpass"),
+    Archetype.SWEEPER: ("dragondance", "swordsdance", "nastyplot", "calmmind", "shellsmash", "quiverdance", "bulkup", "clangoroussoul", "tailglow"),
+    Archetype.PERISH_TRAP: ("perishsong",),
 }
+_MOVE_SIGNALS = {move: role for role, moves in _ROLE_MOVES.items() for move in moves}
 
 # Trapping abilities: the other half of a Perish Trap core (Mega Gengar,
 # Dugtrio, Gothitelle may trap without carrying Perish Song).
@@ -36,7 +37,7 @@ def infer_archetypes(
     moves: list[str], abilities: list[str] | None = None
 ) -> list[Archetype]:
     """Archetypes from most-used moves and abilities, ordered and de-duplicated;
-    BALANCE when nothing signals.
+    empty when nothing signals.
     """
     found: dict[Archetype, None] = {}
     for move in moves:
@@ -47,4 +48,4 @@ def infer_archetypes(
         archetype = _ABILITY_SIGNALS.get(_norm(ability))
         if archetype is not None:
             found.setdefault(archetype, None)
-    return list(found.keys()) or [Archetype.BALANCE]
+    return list(found)

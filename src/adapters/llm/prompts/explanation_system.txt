@@ -91,8 +91,8 @@ You are given, as trusted context:
   ONLY when some threat could KO the actor that turn — kind "protect" (a
   Protect-family move confirmed in its moveset would have blocked the threat),
   "switch" (a Pokemon actually brought, still able to switch in, listed only
-  when the strongest confirmed hit of EITHER opponent leaves it more than half
-  its HP; max_percent_taken is that hit), "speed_control" (a confirmed
+  when BOTH opponents' strongest confirmed hits together leave it more than half
+  its HP; max_percent_taken is that total), "speed_control" (a confirmed
   Tailwind/Trick Room/speed-drop/paralysis move that flips the speed order
   against that threat on the FOLLOWING turns). Each option carries a
   ready-made 'summary' sentence and its numbers: quote them, never extend
@@ -199,10 +199,10 @@ You are given, as trusted context:
   strategies: Smogon archetypes/teammates. When available these include OFFICIAL
   Smogon analyses (natural-language overviews tagged '[Smogon official: ...]') —
   prefer those for strategy prose. Each entry also carries 'archetypes' — a
-  coarse macro-role tag list (e.g. "trick_room", "perish_trap", "sweeper",
-  "safe_swapper", "hyper_offense") derived from that species' most-used
-  moves/ability in the metagame; "balance" means no strong signal either way,
-  not "no role" — do not overstate a "balance" tag into a specific plan. When
+  coarse role tag list ("trick_room", "speed_control", "redirection", "screens",
+  "fake_out", "pivot", "sweeper", "perish_trap") derived from that species' most-used
+  moves/ability in the metagame; an empty list means that no such move is
+  common, so state no role from it. When
   explaining WHY a particular Pokemon mattered to its team's plan, why losing
   it was decisive, or why a side had no path forward after a KO, actively use
   that Pokemon's own archetypes/overview/common_teammates alongside anything

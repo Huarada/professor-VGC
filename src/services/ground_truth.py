@@ -23,6 +23,7 @@ from src.domain.interfaces import (
     CalcEngineAdapter,
     ConversationMemory,
     CountersSource,
+    TeamFitSource,
     DexCatalog,
     LogParser,
     MetaStatsProvider,
@@ -43,6 +44,7 @@ from src.domain.models import (
     GameState,
     MetaContext,
     PokemonMetaSummary,
+    ProtectRead,
     RegulationInfo,
     SelectionPlan,
     SmogonStrategy,
@@ -50,7 +52,9 @@ from src.domain.models import (
     WastedAction,
 )
 from src.domain.regulation import RegulationRoster, RegulationScope, custom_rules_notice
+from src.domain.review_facts import ReviewCatalog
 from src.domain.telemetry import current_calls, llm_stage
+from src.services.asked_facts import named_facts, narrowed_catalog, unplayed_note
 from src.services.battle_context import (
     candidate_species,
     context_species,
@@ -61,21 +65,24 @@ from src.services.bo3_claim_plan import render_claim_plan
 from src.services.selection_logic import cross_side_matchups
 from src.services.bo3_evidence_publication import evidence_ready
 from src.services.concept_tracking import recurring_concepts
+from src.services.direct_answers import Material, direct_answer, with_threat_plan
 from src.services.evidence_prefetch import PrefetchedReviewContext
 from src.services.explanation import (
     FREE_TEXT_NOTICE,
     explain_champions_only,
     explanation_mode,
 )
+from src.services.follow_ups import completed_question
 from src.services.lookup_answers import LookupAnswers
 from src.services.lookup_questions import parse_lookup
 from src.services.matchup_evaluator import MatchupEvaluator, collect_strategies
 from src.services.regulation_guard import RegulationGuard
 from src.services.answer_checks import advice_issues, correction_note, narration_issues, without_flagged
 from src.services.side_labels import side_names
-from src.services.team_change import TeamChangeAnswer, find_threat, pick_options, smogon_excerpts
+from src.services.team_change import FITS_TRIED, TeamChangeAnswer, TeamFitEvidence, find_threat, partner_quotes, pick_options, pick_replacements, smogon_excerpts
+from src.services.judgement_questions import asked_section, asks_directly
 from src.services.review_answer import review_answer
-from src.services.review_facts import build_review_catalog
+from src.services.review_facts import build_review_catalog, has_recorded_battle
 from src.services.turning_point import find_turning_point
 from src.services.wasted_actions import find_ally_synergies, find_wasted_actions
 from src.services.suggestion_service import build_improvement_context, wants_suggestions
@@ -99,6 +106,7 @@ class GroundTruthAssembler:
         prefetch_enabled: bool = True,
         dex: DexCatalog | None = None,
         counters_source: CountersSource | None = None,
+        fit_source: TeamFitSource | None = None,
         analysis_source: SmogonAnalysisSource | None = None,
         reference_formats: Sequence[str] = (),
     ) -> None:
@@ -113,6 +121,7 @@ class GroundTruthAssembler:
         self.prefetch_enabled = prefetch_enabled
         self._lookups = LookupAnswers(calc_engine, dex, default_gen) if dex is not None else None
         self._counters = counters_source
+        self._fits = fit_source
         self._analyses = analysis_source
         self._reference_formats = tuple(reference_formats)
 
@@ -208,6 +217,14 @@ class GroundTruthAssembler:
         turning_point = find_turning_point(game_state)
         wasted_actions = find_wasted_actions(game_state)
         ally_synergies = find_ally_synergies(game_state)
+        short_answer = ""
+        catalog = self._review_catalog(request.question, game_state, mode, build_review_catalog(
+            request.question, game_state, turn_checks, turning_point=turning_point, wasted=wasted_actions,
+            synergies=ally_synergies, reads=protect_reads,
+        )) if mode in REVIEW_MODES else None
+        if self._lookups is not None and mode in (ExplanationMode.BO1_REVIEW, ExplanationMode.BO1_LOOKUP):
+            short_answer, catalog = self._judge(request.question, game_state, turn_checks, protect_reads, wasted_actions,
+                                                catalog, meta_context, data_format, roster)
         evidence = AnalysisEvidence(
             mode=mode,
             selection=selection.model_copy(update={
@@ -231,16 +248,49 @@ class GroundTruthAssembler:
             wasted_actions=wasted_actions,
             ally_synergies=ally_synergies,
             side_names=side_names(game_state) if single_game else {},
-            review_catalog=build_review_catalog(
-                request.question, game_state, turn_checks, turning_point=turning_point, wasted=wasted_actions,
-                synergies=ally_synergies, reads=protect_reads,
-            ) if mode in REVIEW_MODES else None,
+            review_catalog=catalog,
+            short_answer=short_answer,
+            review_focus="\n\n".join(filter(None, (unplayed_note(request.question), named_facts(request.question, game_state)))) if mode is ExplanationMode.BO1_REVIEW else "",
             lookup_answer=self._lookup_answer(lookup, game_state, meta_context, turn_checks, wasted_actions,
                                               data_format, roster)
             if self._lookups and lookup and mode is ExplanationMode.BO1_LOOKUP else None,
         )
         evidence_ready(evidence)
         return evidence
+
+    @staticmethod
+    def _review_catalog(question: str, game_state: GameState, mode: ExplanationMode, catalog: ReviewCatalog) -> ReviewCatalog:
+        """A series review needs every fact; one game's review keeps those on what the question names (ADR-146)."""
+        return narrowed_catalog(question, game_state, catalog) if mode is ExplanationMode.BO1_REVIEW else catalog
+
+    def _judge(
+        self, question: str, game_state: GameState, checks: Sequence[TurnCheck], reads: Sequence[ProtectRead],
+        wasted: Sequence[WastedAction], catalog: ReviewCatalog | None, meta: MetaContext, data_format: str, roster: RegulationRoster,
+    ) -> tuple[str, ReviewCatalog | None]:
+        """The short answer to a judgement question, and the catalog with a plan for the main threat (ADR-148)."""
+        assert self._lookups is not None
+        if not has_recorded_battle(game_state) or (catalog is None and asks_directly(question) is None):
+            return "", catalog
+        team = TeamChangeAnswer(self._lookups, self._lookups.calc_gen)
+        known: dict[tuple[tuple[str, str], tuple[str, str]], int] = {}
+
+        def duel(first: tuple[str, str], second: tuple[str, str]) -> int:
+            if (first, second) not in known:
+                full = self._with_usage([first[1], second[1]], meta, data_format, game_state, roster)
+                try:
+                    known[first, second] = team.compare(first, second, game_state, full)
+                except CalcEngineError:
+                    known[first, second] = 0
+            return known[first, second]
+
+        everything = build_review_catalog(question, game_state, checks, turning_point=None, wasted=wasted, synergies=(), reads=reads)
+        answer = direct_answer(question, Material(
+            state=game_state, checks=checks, reads=reads, wasted=wasted, catalog=everything, duel=duel,
+            usage=lambda names: self._with_usage(names, meta, data_format, game_state, roster).pokemon_stats,
+            danger=lambda who, turn: self._simulator.danger(game_state, meta, who, turn)))
+        if catalog is None:
+            return answer, None
+        return answer, with_threat_plan(catalog, game_state, duel).model_copy(update={"answered": bool(answer), "first": asked_section(question)})
 
     def selection_without_model(self, request: AnalysisRequest, game_state: GameState) -> SelectionPlan | None:
         """A deterministic matchup plan when the answer cannot use the model's choice, else None.
@@ -261,24 +311,50 @@ class GroundTruthAssembler:
         wasted: Sequence[WastedAction], data_format: str, roster: RegulationRoster,
     ) -> str:
         assert self._lookups is not None
+        if lookup.kind is LookupKind.COUNTERS:
+            return self._counters_answer(lookup, game_state, meta, data_format, roster)
         if lookup.kind is not LookupKind.TEAM_CHANGE:
             return self._lookups.answer(lookup, game_state, meta)
-        player = lookup.pokemon[0][0]
+        player, leaves = lookup.pokemon[0]
         threat = find_threat(game_state, player)
         counters, source = (self._counters.get_counters(threat.species, metagame=data_format)
                             if threat is not None and self._counters is not None else ([], ""))
         team = [mon.species for side in game_state.sides if side.player == player for mon in side.team]
-        options = pick_options(counters, threat.species, team, roster.allows) if threat is not None else []
-        extra = [name for name in (*(c.species for c in options), *([threat.species] if threat else []))
-                 if name not in meta.pokemon_stats]
-        if extra:  # the options are not in this game, so their usual sets come from the usage data too
-            more = self._load_meta(extra, data_format, game_state.rating, roster)
-            meta = meta.model_copy(update={"pokemon_stats": {**meta.pokemon_stats, **more.pokemon_stats}})
+        stay = [name for name in team if name != leaves]
+        fits, fit_source = self._fits.get_team_fit(stay, metagame=data_format) if threat is not None and self._fits is not None else ([], "")
+        meta = self._with_usage([*(c.species for c in counters if c.win_share > 0.5), *(fit.species for fit in fits[:FITS_TRIED]), *([threat.species] if threat else [])],
+                                meta, data_format, game_state, roster)
+        writer = TeamChangeAnswer(self._lookups, self._lookups.calc_gen)
+        options = pick_replacements(counters, fits, threat.species, team, roster.allows,
+                                    lambda name: writer.compare(("", name), (threat.player, threat.species), game_state, meta)) if threat is not None else []
         # Only the option's own analysis: the threat's analysis names other Pokemon mostly as its teammates.
-        pairs = [(c.species, threat.species) for c in options] if threat else []
+        pairs = [(option.species, threat.species) for option in options] if threat else []
         excerpts = smogon_excerpts(self._analyses, self._reference_formats, pairs)
-        return TeamChangeAnswer(self._lookups, self._lookups.calc_gen).render(
-            player, game_state, meta, wasted, threat, options, source, excerpts)
+        partners = partner_quotes(self._analyses, self._reference_formats[:1], [option.species for option in options], stay)
+        return writer.render(player, game_state, meta, wasted, threat, options, source, excerpts,
+                             TeamFitEvidence(fit_source, leaves, partners))
+
+    def _counters_answer(
+        self, lookup: Lookup, game_state: GameState, meta: MetaContext, data_format: str, roster: RegulationRoster,
+    ) -> str:
+        assert self._lookups is not None
+        player, species = lookup.pokemon[0]
+        owners = [side.player for side in game_state.sides if any(mon.species == species for mon in side.team)]
+        who = (player if player in owners else owners[0] if len(owners) == 1 else "", species)
+        found, source = self._counters.get_counters(species, metagame=data_format) if self._counters is not None else ([], "")
+        options = pick_options(found, species, [], roster.allows)
+        meta = self._with_usage([species, *(option.species for option in options)], meta, data_format, game_state, roster)
+        return TeamChangeAnswer(self._lookups, self._lookups.calc_gen).counters(who, game_state, meta, options, source)
+
+    def _with_usage(
+        self, species: Sequence[str], meta: MetaContext, data_format: str, game_state: GameState, roster: RegulationRoster,
+    ) -> MetaContext:
+        """``meta`` with the usual sets of Pokemon that are not in this game."""
+        extra = [name for name in species if name not in meta.pokemon_stats]
+        if not extra:
+            return meta
+        more = self._load_meta(extra, data_format, game_state.rating, roster)
+        return meta.model_copy(update={"pokemon_stats": {**meta.pokemon_stats, **more.pokemon_stats}})
 
     def _lookup(self, question: str, game_state: GameState) -> Lookup | None:
         """The question as a lookup. None when there is no match, a Pokemon is not legal or the engine is unavailable."""
@@ -290,6 +366,8 @@ class GroundTruthAssembler:
             lookup = parse_lookup(question, game_state, mentioned, self._lookups.known_items(game_state.format_id))
         except CalcEngineError:
             return None
+        if lookup is not None and lookup.kind is LookupKind.SPREAD and lookup.move and not self._lookups.knows_move(game_state.format_id, lookup.move):
+            return None  # the words after the attacker are a condition, not an attack (ADR-155)
         if lookup is None or any(name and name not in in_game and not roster.allows(name) for _, name in lookup.pokemon):
             return None
         return lookup
@@ -331,10 +409,11 @@ class GroundTruthAssembler:
     ) -> tuple[str, list[str]]:
         if evidence.review_catalog is not None:  # the model's text is never printed (ADR-097, ADR-112)
             answer = review_answer(explain, evidence.review_catalog)
+            answer = "\n\n".join(filter(None, (evidence.short_answer, evidence.review_focus, answer)))
             plan = evidence.bo3_claim_plan
             return (answer if plan is None else answer + "\n\n" + render_claim_plan(plan, plan.required_claim_ids)), []
         if evidence.lookup_answer is not None:
-            return evidence.lookup_answer, []  # no explanation call (ADR-105)
+            return "\n\n".join(filter(None, (evidence.short_answer, evidence.lookup_answer))), []  # no explanation call (ADR-105)
         return self._checked_free_text(explain, evidence, game_state)
 
     def _checked_free_text(
@@ -430,6 +509,16 @@ def parse_replay(parser: LogParser, request: AnalysisRequest) -> GameState:
     return parser.parse(source)
 
 
+def in_context(request: AnalysisRequest, history: Sequence[ChatMessage], game_state: GameState) -> AnalysisRequest:
+    """The request with a follow-up question completed from the user's earlier ones (ADR-147). A series keeps its own
+    question: it has no conversation of its own."""
+    if request.series_context is not None:
+        return request
+    earlier = [message.content for message in history if message.role == "user"]
+    question = completed_question(request.question, earlier, game_state)
+    return request if question == request.question else request.model_copy(update={"question": question})
+
+
 def remember_turn(memory: ConversationMemory, request: AnalysisRequest, answer: str) -> None:
     """Append this question/answer pair to the session's conversation memory."""
     memory.append(request.session_id, ChatMessage(role="user", content=request.question))
@@ -449,8 +538,12 @@ def build_result(
     provider: str,
     agent_tool_calls: Sequence[AgentToolInvocation] = (),
     regulation_warnings: Sequence[str] = (),
+    understood: str = "",
 ) -> AnalysisResult:
-    """The UI DTO for one completed analysis turn. The free-text notice is added only here, so it never enters memory."""
+    """The UI DTO for one completed analysis turn. The free-text notice and how a follow-up was ``understood`` are added
+    only here, so they never enter memory."""
+    if understood and understood != request.question:
+        answer = f"*Understood from the conversation as: {understood}*\n\n{answer}"
     if evidence.mode is ExplanationMode.BO1_FREE_TEXT:
         answer += f"\n\n{FREE_TEXT_NOTICE}"
     return AnalysisResult(

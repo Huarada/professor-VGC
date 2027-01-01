@@ -69,6 +69,9 @@ class RecordingCalc:
     def forme_resolves(self, gen: int, species: str) -> bool:
         return self._engine.forme_resolves(gen, species)
 
+    def forme_ability(self, gen: int, species: str) -> str:
+        return self._engine.forme_ability(gen, species)
+
     def close(self) -> None:
         self._engine.close()
 

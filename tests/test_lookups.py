@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -22,11 +23,14 @@ from src.domain.models import (
     GameState,
     MetaContext,
     PokemonMetaSummary,
+    PokemonSet,
     SpeedComparison,
 )
+from src.domain.names import to_id
 from src.services.analysis_service import AnalysisService
 from src.services.explanation import FREE_TEXT_NOTICE
-from src.services.lookup_answers import LookupAnswers
+from src.services.matchup_evaluator import usage_of
+from src.services.lookup_answers import saved_by,  LookupAnswers
 from src.services.lookup_questions import parse_lookup
 from src.services.selection_service import LLMSelectionService
 from tests.conftest import PROMPTS, FakeCalcEngine, FakeDex, FakeLLM, build_evidence, noticed
@@ -63,6 +67,7 @@ class _Engine(FakeCalcEngine):
                             description=f"{request.move} vs. {request.defender.item or ''}")
 
     def compare_speed(self, request: CalcRequest) -> SpeedComparison:
+        self.requests.append(request)
         first = request.attacker.species == self.first or request.attacker.item == "Choice Scarf"
         return SpeedComparison(faster="", slower="", faster_speed=120, slower_speed=60, attacker_first=first)
 
@@ -84,6 +89,9 @@ def _item(item: str, *turns: str, who: tuple[str, str] = ("p1", "Garchomp"), **k
     ("What would have happened if my Pelipper had a Choice Band?", (LookupKind.ITEM, (("", "Pelipper"),), "Choice Band")),
     ("Does Garchomp beat Bob's Pelipper one on one?", (LookupKind.MATCHUP, (("", "Garchomp"), ("p2", "Pelipper")), "")),
     ("Can Garchomp win against Rotom-Wash?", (LookupKind.MATCHUP, (("", "Garchomp"), ("", "Rotom-Wash")), "")),
+    ("Does Garchomp outspeed Pelipper?", (LookupKind.MATCHUP, (("", "Garchomp"), ("", "Pelipper")), "")),
+    ("Is Ana's Garchomp faster than Pelipper?", (LookupKind.MATCHUP, (("p1", "Garchomp"), ("", "Pelipper")), "")),
+    ("How much damage does Garchomp do to Pelipper?", (LookupKind.MATCHUP, (("", "Garchomp"), ("", "Pelipper")), "")),
     ("Which items does Rotom-Wash usually run in this metagame?", (LookupKind.USAGE, (("", "Rotom-Wash"),), "")),
     ("Which item and moveset would help Ana's Garchomp most?", (LookupKind.USAGE, (("p1", "Garchomp"),), "")),
     ("What are the most common moves for Garchomp?", (LookupKind.USAGE, (("", "Garchomp"),), "")),
@@ -96,7 +104,8 @@ def test_a_fully_understood_question_is_a_lookup(question: str, expected: tuple[
 
 @pytest.mark.parametrize("question", [
     "Does Garchomp beat Pelipper with Tailwind up?", "Does Garchomp with Life Orb beat Pelipper?",
-    "Does Garchomp beat Pelipper and Sableye?", "Does Garchomp outspeed Pelipper?",
+    "Does Garchomp beat Pelipper and Sableye?", "Does Garchomp outspeed Pelipper in Trick Room?",
+    "How much damage would Rock Slide do to Pelipper?",
     "What if Garchomp had held a Focus Sash and used Protect?", "What if they held other items?",
     "What if Garchomp had used Protect?", "What if Garchomp had held a Leek Sword?",
     "Which items does Garchomp usually run against rain?", "Which teammates does Garchomp usually have?",
@@ -219,6 +228,282 @@ def test_anything_that_can_stop_the_knockout_means_no_winner(stats: PokemonMetaS
     engine = _Engine({**_ONE_HIT, ("Garchomp", "Earthquake"): (220.0, 260.0)})  # still a knockout through a Berry
     answer = _matchup(engine, meta, *_HYDRO)
     assert "wins" not in answer and "can change that. These numbers do not settle" in answer
+
+
+def _abilities(garchomp: str, pelipper: str) -> MetaContext:
+    return MetaContext(pokemon_stats={"Garchomp": PokemonMetaSummary(top_abilities={garchomp: 0.9}),
+                                      "Pelipper": PokemonMetaSummary(top_abilities={pelipper: 0.9})})
+
+
+@pytest.mark.parametrize("garchomp, pelipper, weather", [
+    ("roughskin", "drizzle", "Rain"), ("drought", "keeneye", "Sun"), ("sandstream", "keeneye", "Sand"), ("roughskin", "snowwarning", "Snow"),
+    ("drizzle", "drizzle", "Rain"), ("roughskin", "keeneye", ""),
+    ("drought", "drizzle", ""),  # the log shows neither weather while both were on the field
+    ("cloudnine", "drizzle", ""), ("roughskin", "sandspit", "")])
+def test_a_one_on_one_has_the_weather_its_own_pokemon_bring(garchomp: str, pelipper: str, weather: str) -> None:
+    """Without it, Pelipper's Weather Ball was a 50 BP Normal move and it "lost" to Incineroar (ADR-150)."""
+    engine = _Engine(_HITS)
+    _matchup(engine, _abilities(garchomp, pelipper), *_HYDRO)
+    assert {request.attacker.species for request in engine.requests} == {"Garchomp", "Pelipper"}
+    assert {request.field.weather for request in engine.requests} == {weather}  # both damages and the speed
+
+
+def test_the_answer_says_which_weather_it_used() -> None:
+    assert "at full HP, in rain from Drizzle that is assumed to stay, with no terrain" in _matchup(_Engine(_HITS), _abilities("roughskin", "drizzle"))
+    assert "at full HP with no weather, terrain" in _matchup(_Engine(_HITS), _abilities("roughskin", "keeneye"))
+    assert "at full HP with no weather (each one brings a different one, and neither was up at a move with both on the field), terrain" in _matchup(_Engine(_HITS), _abilities("drought", "drizzle"))
+
+
+_SUN, _RAIN = "|-weather|SunnyDay|[from] ability: Drought|[of] p1a: Garchomp", "|-weather|RainDance|[from] ability: Drizzle|[of] p2a: Pelipper"
+_ENDED = "|-weather|none"
+_LEAVES = "|switch|p1a: Ditto|Ditto, L50|100/100"
+
+
+@pytest.mark.parametrize("turns, weather", [
+    ([_SUN, *_HYDRO, _RAIN, *_HYDRO], "Rain"), ([_RAIN, *_HYDRO, _SUN, *_HYDRO], "Sun"),
+    ([_SUN, *_HYDRO, _ENDED, *_HYDRO], "Sun"),  # it ended, and nothing replaced it
+    ([_SUN, *_HYDRO, "|-weather|Sandstorm", *_HYDRO], "Sun"),  # weather that neither of the two brings
+    ([_SUN, *_HYDRO, _LEAVES, _RAIN, "|move|p2a: Pelipper|Hydro Pump|p1a: Ditto"], "Sun")])  # rain came after they were apart
+def test_two_different_weathers_are_settled_by_the_last_one_the_log_shows(turns: list[str], weather: str) -> None:
+    engine = _Engine(_HITS)
+    answer = _matchup(engine, _abilities("drought", "drizzle"), *turns)
+    assert {request.field.weather for request in engine.requests} == {weather}
+    ability = {"Rain": "Drizzle", "Sun": "Drought"}[weather]
+    assert (f"in {weather.lower()} from {ability} that is assumed to stay (each one brings a different weather, and this is the one "
+            "that was up at the last move with both on the field), with no terrain") in answer
+
+
+def test_a_weather_that_was_calculated_does_not_leave_the_winner_open() -> None:
+    assert _WINS in _matchup(_Engine(_ONE_HIT), _abilities("roughskin", "drizzle"), *_HYDRO)
+    assert "wins" not in _matchup(_Engine(_ONE_HIT), _abilities("drought", "drizzle"), *_HYDRO)
+
+
+def _held(item: str = "", ability: str = "", move: str = "") -> MetaContext:
+    return MetaContext(pokemon_stats={"Garchomp": PokemonMetaSummary(top_abilities={move or "roughskin": 0.9}), "Pelipper": PokemonMetaSummary(
+        top_items={item: 0.9} if item else {}, top_abilities={ability: 0.9} if ability else {})})
+
+
+_SASH = "|-enditem|p2a: Pelipper|Focus Sash"
+_TWO_KNOCKOUTS = {**_ONE_HIT, ("Pelipper", "Hydro Pump"): (110.0, 130.0)}
+
+
+def test_a_focus_sash_that_is_only_the_usual_item_leaves_the_result_open() -> None:
+    """Guessed Sashes that changed the winner were wrong about 9 of 11 knockouts in stored games (ADR-151)."""
+    answer = _matchup(_Engine(_TWO_KNOCKOUTS), _held("focussash"), *_HYDRO)
+    assert "does 110-130%. It needs 1 to 2 hits, because a likely Focus Sash stops a knockout from full HP." in answer
+    assert "ahead" not in answer and "wins" not in answer
+
+
+@pytest.mark.parametrize("meta, turns, name", [(_held(), [_SASH], "Focus Sash"), (_held(ability="sturdy"), [], "Sturdy")])
+def test_a_knockout_from_full_hp_takes_one_more_hit_through_a_focus_sash_or_sturdy(meta: MetaContext, turns: list[str], name: str) -> None:
+    answer = _matchup(_Engine(_TWO_KNOCKOUTS), meta, *_HYDRO, *turns)
+    assert f"does 110-130%. It needs 2 hits, because {name} stops a knockout from full HP." in answer
+    assert "Bob's Pelipper is ahead" in answer  # it takes the hit and knocks out Garchomp in one
+
+
+def test_the_extra_hit_is_only_for_a_knockout_in_one() -> None:
+    assert "It needs 2 hits. " in _matchup(_Engine(_HITS), None, *_HYDRO, _SASH)
+    assert "It needs 2 hits, because" in _matchup(_Engine({**_HITS, ("Garchomp", "Earthquake"): (90.0, 107.0)}), None, *_HYDRO, _SASH)
+    assert "It needs 1 hit. " in _matchup(_Engine(_ONE_HIT), _held(ability="sturdy", move="moldbreaker"), *_HYDRO)
+
+
+def test_a_move_that_hits_several_times_goes_through_a_focus_sash() -> None:
+    class Several(_Engine):
+        def calculate(self, request: CalcRequest) -> DamageResult:
+            return super().calculate(request).model_copy(update={"description": f"{request.move} (2 hits) vs. x"})
+
+    assert "It needs 1 hit. " in _matchup(Several(_ONE_HIT), None, *_HYDRO, _SASH)
+
+
+def _hits(damage: tuple[float, float], item: str, *, guess: bool = False, move: str = "Earthquake", ability: str = "") -> tuple[tuple[float, float], str]:
+    result = DamageResult(attacker="A", defender="B", move=move, min_percent=damage[0], max_percent=damage[1], description="")
+    saved = saved_by(result, PokemonSet(species="A", ability=ability or None), PokemonSet(species="B", item=item, item_is_guess=guess))
+    return LookupAnswers.hit_count(result, saved), saved
+
+
+@pytest.mark.parametrize(("damage", "item", "hits"), [
+    ((55.0, 60.0), "Sitrus Berry", (3, 3)),  # 45 left, heals to 70, 15 left; the high roll leaves 40, 65, 5
+    ((62.5, 70.0), "Sitrus Berry", (2, 2)), ((40.0, 45.0), "Sitrus Berry", (3, 4)), ((30.0, 33.0), "Sitrus Berry", (4, 5)),
+    ((100.0, 120.0), "Sitrus Berry", (1, 1)), ((50.0, 52.0), "Leftovers", (3, 3)), ((54.0, 60.0), "Leftovers", (2, 2)), ((5.0, 6.0), "Leftovers", (math.inf, math.inf))])
+def test_healing_from_the_item_is_in_the_hit_count(damage: tuple[float, float], item: str, hits: tuple[float, float]) -> None:
+    """Sitrus Berry heals 25% once at half HP or less, Leftovers 6.25% after each turn (ADR-156)."""
+    exact = _healed_by_hand(damage, item)
+    assert exact == hits and _hits(damage, item)[0] == hits
+
+
+def _healed_by_hand(damage: tuple[float, float], item: str) -> tuple[float, float]:
+    def count(hit: float) -> float:
+        left, berry = 10_000, item == "Sitrus Berry"
+        for number in range(1, 200):
+            left -= round(hit * 100)
+            if left <= 0:
+                return number
+            if berry and left <= 5_000:
+                left, berry = left + 2_500, False
+            left = min(10_000, left + 625) if item == "Leftovers" else left
+        return math.inf
+    return count(damage[1]), count(damage[0])
+
+
+def test_a_healing_item_that_is_only_the_usual_one_widens_the_count() -> None:
+    assert _hits((55.0, 58.0), "Sitrus Berry", guess=True) == ((2, 3), "a likely Sitrus Berry")
+    assert _hits((62.5, 70.0), "Sitrus Berry", guess=True) == ((2, 2), "")  # it changes nothing, so it is not named
+
+
+@pytest.mark.parametrize(("item", "move", "ability"), [
+    ("Sitrus Berry", "Knock Off", ""), ("Leftovers", "Knock Off", ""), ("Sitrus Berry", "Bug Bite", ""), ("Leftovers", "Psychic Noise", ""), ("Sitrus Berry", "Earthquake", "Unnerve")])
+def test_an_item_that_is_taken_or_blocked_does_not_heal(item: str, move: str, ability: str) -> None:
+    assert _hits((50.0, 52.0), item, move=move, ability=ability) == ((2, 2), "")
+
+
+def test_the_answer_says_that_the_item_heals() -> None:
+    engine = _Engine({**_HITS, ("Garchomp", "Earthquake"): (100.0, 116.0)})  # the fake engine halves it for a Berry
+    answer = _matchup(engine, None, *_HYDRO, "|-enditem|p2a: Pelipper|Sitrus Berry|[eat]")
+    assert "does 50-58%. It needs 3 hits, because Sitrus Berry heals 25% once at half HP or less." in answer
+    assert "counts Sitrus Berry, Leftovers" in answer
+
+
+def test_a_mega_has_its_own_ability_and_not_the_one_it_had_before() -> None:
+    """The log shows Unnerve, which stops a Berry, and then a Mega Evolution that loses it (ADR-156)."""
+    class Mega(_Engine):
+        def forme_ability(self, gen: int, species: str) -> str:
+            return "Sand Force" if species == "Garchomp-Mega" else ""
+
+    engine = Mega({**_HITS, ("Garchomp", "Earthquake"): (100.0, 116.0)})
+    log = ["|-ability|p1a: Garchomp|Unnerve", *_HYDRO, "|-enditem|p2a: Pelipper|Sitrus Berry|[eat]"]
+    evolves = ["|detailschange|p1a: Garchomp|Garchomp-Mega, L50", "|-mega|p1a: Garchomp|Garchomp|Garchompite"]
+    assert "Sitrus Berry heals 25%" not in _matchup(engine, None, *log)
+    assert "Sitrus Berry heals 25%" in _matchup(engine, None, *log, *evolves)
+
+
+class _Drains(_Engine):
+    """Garchomp has 200 HP and Pelipper 150; the description carries the damage, as the real engine's does."""
+
+    def calculate(self, request: CalcRequest) -> DamageResult:
+        found = super().calculate(request)
+        full = 200 if request.defender.species == "Garchomp" else 150
+        low, high = (round(full * share / 100) for share in (found.min_percent, found.max_percent))
+        return found.model_copy(update={"description": f"{request.attacker.species} {request.move} vs. {request.defender.species}: {low}-{high} ({found.min_percent} - {found.max_percent}%)"})
+
+
+_GOTCHA = {("Garchomp", "Earthquake"): (50.0, 52.0), ("Pelipper", "Matcha Gotcha"): (30.0, 36.0)}
+_SIPS = ["|move|p2a: Pelipper|Matcha Gotcha|p1a: Garchomp", "|-damage|p1a: Garchomp|60/100"]
+
+
+def test_a_move_that_drains_heals_its_user_each_turn(tmp_path: Path) -> None:
+    """Matcha Gotcha gives back half the damage: 30-36 of 150 HP here, or 20-24% (ADR-156)."""
+    answer = _matchup(_Drains(_GOTCHA), None, *_SIPS)
+    assert "Earthquake (shown in this game) does 50-52%. It needs 3 hits, because Matcha Gotcha heals 20-24% each turn." in answer
+    audit = audit_lookup(Asked(BY_KEY["matchup"], ""), read_battle(_log(*_EARTHQUAKE, *_HIT_BY, *_SIPS)), answer, tmp_path)
+    assert audit.problems == [] and audit.unread == []
+    for wrong in (answer.replace("needs 3 hits, because", "needs 2 hits, because"), answer.replace("heals 20-24%", "heals 40-48%"),
+                  answer.replace("needs 3 hits, because Matcha Gotcha heals 20-24% each turn.", "needs 2 hits.")):
+        assert wrong != answer and audit_lookup(Asked(BY_KEY["matchup"], ""), read_battle(_log(*_EARTHQUAKE, *_HIT_BY, *_SIPS)), wrong, tmp_path).problems, wrong
+    assert "each turn" not in _matchup(_Drains({**_GOTCHA, ("Garchomp", "Earthquake"): (110.0, 120.0)}), None, *_SIPS)
+
+
+_STATS = {"Garchomp": PokemonMetaSummary(top_moves={"dracometeor": 0.9, "dragonclaw": 0.9}),
+          "Pelipper": PokemonMetaSummary(top_moves={"hurricane": 0.9, "weatherball": 0.9, "solarbeam": 0.9})}
+
+
+def _best(damage: dict[tuple[str, str], tuple[float, float]], attacker: PokemonSet, defender: PokemonSet, weather: tuple[str, ...] = ()) -> str:
+    found = LookupAnswers(_Engine(damage), FakeDex(), 0).best_move(attacker, defender, MetaContext(pokemon_stats=_STATS), 0, weather)
+    return to_id(found[1].move) if found else ""
+
+
+@pytest.mark.parametrize(("ability", "move"), [("drizzle", "hurricane"), ("drought", "solarbeam"), ("keeneye", "weatherball")])
+def test_the_weather_a_pokemon_brings_makes_some_moves_reliable(ability: str, move: str) -> None:
+    """Hurricane never misses in rain and Solar Beam needs no charge in sun (ADR-156)."""
+    damage = {("Pelipper", "hurricane"): (80.0, 95.0), ("Pelipper", "solarbeam"): (85.0, 97.0), ("Pelipper", "weatherball"): (30.0, 35.0)}
+    assert _best(damage, PokemonSet(species="Pelipper", ability=ability), PokemonSet(species="Garchomp")) == move
+
+
+@pytest.mark.parametrize(("damage", "move"), [((101.0, 120.0), "dracometeor"), ((90.0, 107.0), "dragonclaw")])
+def test_a_move_that_gets_weaker_counts_only_when_one_hit_is_enough(damage: tuple[float, float], move: str) -> None:
+    hits = {("Garchomp", "dracometeor"): damage, ("Garchomp", "dragonclaw"): (55.0, 65.0)}
+    assert _best(hits, PokemonSet(species="Garchomp"), PokemonSet(species="Pelipper")) == move
+
+
+def test_a_move_that_depends_on_full_hp_is_never_a_sure_knockout() -> None:
+    hits = {("Garchomp", "Eruption"): (120.0, 140.0), ("Garchomp", "dragonclaw"): (55.0, 65.0)}
+    assert _best(hits, PokemonSet(species="Garchomp", moves=["Eruption"]), PokemonSet(species="Pelipper")) == "dragonclaw"
+
+
+def test_head_smash_counts_without_recoil() -> None:
+    hits = {("Garchomp", "Head Smash"): (70.0, 85.0), ("Garchomp", "dragonclaw"): (55.0, 65.0)}
+    assert _best(hits, PokemonSet(species="Garchomp", moves=["Head Smash"], ability="Rock Head"), PokemonSet(species="Pelipper")) == "headsmash"
+    assert _best(hits, PokemonSet(species="Garchomp", moves=["Head Smash"], ability="Flash Fire"), PokemonSet(species="Pelipper")) == "dragonclaw"
+
+
+def test_a_mega_uses_the_moves_of_the_mega_s_own_sets() -> None:
+    """Mega Raichu Y was compared with Thunderbolt, which only Raichu without its Mega runs (ADR-159)."""
+    stats = {"Raichu": PokemonMetaSummary(top_moves={"thunderbolt": 0.5}), "Raichu-Mega-Y": PokemonMetaSummary(top_moves={"grassknot": 0.9})}
+    answers = LookupAnswers(_Engine({("Raichu", "thunderbolt"): (90.0, 95.0)}), FakeDex(), 0)
+
+    def best(known: dict[str, PokemonMetaSummary]) -> tuple[str, str] | None:
+        found = answers.best_move(PokemonSet(species="Raichu", battle_formes=["Raichu-Mega-Y"]), PokemonSet(species="Pelipper"), MetaContext(pokemon_stats=known), 0)
+        return (found[0], to_id(found[1].move)) if found else None
+
+    assert best(stats) == ("on 90.0% of Raichu-Mega-Y sets", "grassknot")
+    assert best({"Raichu": stats["Raichu"]}) == ("on 50.0% of Raichu sets", "thunderbolt")
+
+
+@pytest.mark.parametrize(("species", "forme", "used"), [("Floette-Eternal", "Floette-Mega", "Floette-Mega"), ("Charizard", "Charizard-Mega-Y", "Charizard-Mega-Y"),
+                                                       ("Meowstic", "Meowstic-M-Mega", "Meowstic-M-Mega"), ("Ditto", "Floette-Mega", "Ditto")])
+def test_a_set_is_filled_from_the_entry_of_the_forme_it_had(species: str, forme: str, used: str) -> None:
+    """Mega Floette, on 17% of teams, was filled from the few Floette-Eternal that never Mega Evolve; Ditto keeps its own."""
+    stats = {name: PokemonMetaSummary(top_items={name: 0.9}) for name in (species, forme)}
+    assert usage_of(PokemonSet(species=species, battle_formes=[forme]), MetaContext(pokemon_stats=stats)) == (used, stats[used])
+
+
+@pytest.mark.parametrize(("mine", "theirs", "move"), [("No Guard", "", "Zap Cannon"), ("", "No Guard", "Zap Cannon"), ("Static", "", "Thunderbolt")])
+def test_no_guard_makes_inaccurate_moves_reliable(mine: str, theirs: str, move: str) -> None:
+    hits = {("Raichu", "Zap Cannon"): (80.0, 95.0), ("Raichu", "Thunderbolt"): (50.0, 60.0)}
+    assert _best(hits, PokemonSet(species="Raichu", moves=["Zap Cannon", "Thunderbolt"], ability=mine), PokemonSet(species="Pelipper", ability=theirs)) == to_id(move)
+
+
+@pytest.mark.parametrize(("garchomp", "pelipper", "terrain"), [
+    ("grassysurge", "keeneye", "Grassy"), ("roughskin", "psychicsurge", "Psychic"), ("electricsurge", "keeneye", "Electric"), ("mistysurge", "keeneye", "Misty"),
+    ("hadronengine", "keeneye", "Electric"), ("roughskin", "keeneye", ""), ("grassysurge", "psychicsurge", "")])
+def test_a_one_on_one_has_the_terrain_its_own_pokemon_bring(garchomp: str, pelipper: str, terrain: str) -> None:
+    """Rillaboom's Wood Hammer into Garchomp was calculated without Grassy Terrain, which Smogon gives as the reason to fear it (ADR-159)."""
+    engine = _Engine(_HITS)
+    _matchup(engine, _abilities(garchomp, pelipper), *_HYDRO)
+    assert {request.field.terrain for request in engine.requests} == {terrain}
+
+
+def test_two_different_terrains_are_settled_by_the_last_one_the_log_shows() -> None:
+    engine = _Engine(_HITS)
+    answer = _matchup(engine, _abilities("grassysurge", "psychicsurge"), "|-fieldstart|move: Psychic Terrain|[from] ability: Psychic Surge|[of] p2a: Pelipper", *_HYDRO)
+    assert {request.field.terrain for request in engine.requests} == {"Psychic"}
+    assert ("at full HP, in Psychic Terrain from Psychic Surge that is assumed to stay (each one brings a different terrain, and this is the one "
+            "that was up at the last move with both on the field), with no weather, screens") in answer
+
+
+def test_the_answer_says_which_weather_and_terrain_it_used(tmp_path: Path) -> None:
+    answer = _matchup(_Engine(_HITS), _abilities("grassysurge", "drizzle"))
+    assert "at full HP, in rain from Drizzle and Grassy Terrain from Grassy Surge that are assumed to stay, with no screens or other field effects" in answer
+    assert "The healing of Grassy Terrain is not counted." in answer
+    asked, battle = Asked(BY_KEY["matchup"], ""), read_battle(_log(*_EARTHQUAKE, *_HIT_BY))
+    assert not [problem for problem in audit_lookup(asked, battle, answer, tmp_path).problems if "field" in problem]
+    for wrong in (answer.replace("Grassy Terrain from Grassy Surge", "Psychic Terrain from Grassy Surge"), answer.replace("rain from Drizzle", "sun from Drizzle"),
+                  answer.replace("in rain from Drizzle and Grassy Terrain from Grassy Surge that are", "in rain from Drizzle that is")
+                  .replace("vs. ", "vs. Pelipper in Grassy Terrain ")):
+        assert wrong != answer and [problem for problem in audit_lookup(asked, battle, wrong, tmp_path).problems if "field" in problem], wrong
+
+
+def test_the_best_move_is_the_one_that_needs_the_fewest_hits() -> None:
+    """Brave Bird does more damage than Dual Wingbeat, but only the second goes through a Focus Sash."""
+    class Twice(_Engine):
+        def calculate(self, request: CalcRequest) -> DamageResult:
+            found = super().calculate(request)
+            return found.model_copy(update={"description": "Dual Wingbeat (2 hits)"}) if to_id(request.move) == "dualwingbeat" else found
+
+    engine = Twice({("Garchomp", "Brave Bird"): (150.0, 180.0), ("Garchomp", "Dual Wingbeat"): (110.0, 130.0)})
+    mine = PokemonSet(species="Garchomp", moves=["Brave Bird", "Dual Wingbeat"])
+    for item, move in (("Focus Sash", "dualwingbeat"), ("", "bravebird")):
+        found = LookupAnswers(engine, FakeDex(), 0).best_move(mine, PokemonSet(species="Pelipper", item=item), MetaContext(), 0)
+        assert found is not None and to_id(found[1].move) == move
 
 
 def test_no_move_to_compare_does_not_mean_no_damage() -> None:
@@ -347,3 +632,38 @@ def test_the_lookup_audit_can_fail(tmp_path: Path) -> None:
         wrong_matchup = audit_lookup(matchup, battle, good.replace(old, new), tmp_path)
         assert wrong_matchup.problems or wrong_matchup.unread, new
     assert audit_lookup(matchup, battle, "Garchomp wins.", tmp_path).unread
+    rain = _matchup(_Engine(_HITS), _abilities("roughskin", "drizzle"), *_HYDRO).replace("Hydro Pump vs. ", "Hydro Pump vs. Garchomp in Rain")
+    assert audit_lookup(matchup, battle, rain, tmp_path).problems == []
+    for wrong in ("in sun from Drizzle", "in sun from Drought"):
+        assert audit_lookup(matchup, battle, rain.replace("in rain from Drizzle", wrong), tmp_path).problems, wrong
+    eaten = "|-enditem|p2a: Pelipper|Sitrus Berry|[eat]"
+    heals = _matchup(_Engine({**_HITS, ("Garchomp", "Earthquake"): (100.0, 116.0)}), None, *_HYDRO, eaten).replace(" vs. sitrusberry", " vs. Pelipper")
+    fed = read_battle(_log(*_EARTHQUAKE, *_HIT_BY, *_HYDRO, eaten))
+    assert audit_lookup(matchup, fed, heals, tmp_path).problems == []
+    assert audit_lookup(matchup, battle, heals.replace("Sitrus Berry heals 25% once at half HP or less", "Leftovers heals 6.25% after each turn"), tmp_path).problems
+    for wrong in (heals.replace("needs 3 hits", "needs 2 hits"), heals.replace("needs 3 hits, because Sitrus Berry heals 25% once at half HP or less.", "needs 2 hits.")):
+        assert wrong != heals and audit_lookup(matchup, fed, wrong, tmp_path).problems, wrong
+    healed_turn = "|-heal|p2a: Pelipper|60/100|[from] item: Leftovers"
+    rested = _matchup(_Engine({**_HITS, ("Garchomp", "Earthquake"): (50.0, 52.0)}), None, *_HYDRO, healed_turn)
+    assert "It needs 3 hits, because Leftovers heals 6.25% after each turn." in rested
+    assert audit_lookup(matchup, read_battle(_log(*_EARTHQUAKE, *_HIT_BY, *_HYDRO, healed_turn)), rested, tmp_path).problems == []
+    guess = _matchup(_Engine(_ONE_HIT), _held("focussash"), *_HYDRO)
+    assert audit_lookup(matchup, battle, guess, tmp_path).problems == []
+    assert audit_lookup(matchup, battle, guess.replace("1 to 2 hits", "2 hits"), tmp_path).problems
+    sash = _matchup(_Engine(_ONE_HIT), None, *_HYDRO, _SASH)
+    battle = read_battle(_log(*_EARTHQUAKE, *_HIT_BY, _SASH))
+    assert audit_lookup(matchup, battle, sash, tmp_path).problems == []
+    held = read_battle(_log(*_EARTHQUAKE, *_HIT_BY, "|-enditem|p2a: Pelipper|Leftovers"))
+    assert audit_lookup(matchup, held, sash, tmp_path).problems  # the log shows another item
+    assert audit_lookup(matchup, battle, guess, tmp_path).problems  # the log shows it, so it is no guess
+    assert audit_lookup(matchup, battle, _matchup(_Engine(_ONE_HIT), None, *_HYDRO), tmp_path).problems  # the Sash was ignored
+    assert audit_lookup(matchup, battle, sash.replace("does 110-130%", "does 50-60%"), tmp_path).problems
+    assert audit_lookup(matchup, battle, sash.replace("Earthquake vs.", "Earthquake (3 hits) vs."), tmp_path).problems
+    log = _log(*_EARTHQUAKE, *_HIT_BY, _SUN, *_HYDRO, _RAIN, *_HYDRO)
+    last = _matchup(_Engine(_HITS), _abilities("drought", "drizzle"), _SUN, *_HYDRO, _RAIN, *_HYDRO)
+    assert audit_lookup(matchup, read_battle(log), last, tmp_path).problems == []
+    assert audit_lookup(matchup, read_battle(log), last.replace("in rain from Drizzle", "in sun from Drought"), tmp_path).problems
+    unmet = _matchup(_Engine(_HITS), _abilities("drought", "drizzle"))
+    assert audit_lookup(matchup, battle, unmet, tmp_path).problems == []
+    assert audit_lookup(matchup, read_battle(log), unmet, tmp_path).problems
+    assert audit_lookup(matchup, battle, good.replace("Hydro Pump vs. ", "Hydro Pump vs. Garchomp in Rain"), tmp_path).problems

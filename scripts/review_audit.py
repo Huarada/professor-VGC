@@ -17,6 +17,7 @@ from typing import Any
 from scripts.battle_log import Action, Battle, Mon, read_battle
 
 _HP_TOLERANCE = 1.0  # Showdown shows whole percents
+_SASH = " and it held no Focus Sash."
 _OWNED = r"(Player [AB])'s (.+?)"
 _RANGE = r"(\d+(?:\.\d+)?)%?-(\d+(?:\.\d+)?)%"
 _MARKS = {
@@ -67,6 +68,7 @@ class _Auditor:
         self.sides = {name: side for side, name in battle.names.items()}
         self.out = Audit()
         self.fact = ""
+        self.sash_caveat = False
 
     # -- helpers --------------------------------------------------------------------- #
 
@@ -99,10 +101,11 @@ class _Auditor:
     def audit_fact(self, fact: dict[str, Any]) -> None:
         text, reason, turn, effect = fact["text"], fact["reason"], fact["turn"], fact.get("effect", "")
         self.fact = f"T{turn} {text} | {reason} | {effect}"
+        self.sash_caveat = effect.endswith(_SASH)
         for pattern, check in self._formats(fact["section"]):
             if match := re.fullmatch(pattern, text):
                 check(match, reason, turn)
-                self.expect("advice effect", effect == self._effect(match, check), effect)
+                self.expect("advice effect", effect.replace(_SASH, ".") == self._effect(match, check), effect)
                 return
         self.out.unread.append(self.fact)
 
@@ -193,16 +196,18 @@ class _Auditor:
                 self.expect("play knockout", ok, f"the log shows {seen}")
                 if not partner:
                     knocked[target] = next((start for start, end in seen if end == 0), -1.0)
-        self._play_reason(reason, turn, owner, knocked, hit_hp, biggest)
+        crits = {name for a in used for mon in a.hits if mon.player != self.sides[owner]
+                 for name in (*knocked, *hit_hp) if mon.called(name) and any(re.match(rf"\|-crit\|{mon.player}[a-d]: ", line) for line in a.lines)}
+        self._play_reason(reason, turn, owner, knocked, hit_hp, biggest, crits)
 
     def _play_reason(self, reason: str, turn: int, owner: str, knocked: dict[str, float], hit_hp: dict[str, float],
-                     biggest: float) -> None:
+                     biggest: float, crits: set[str]) -> None:
         """ADR-132: a knockout says how sure the engine was and what it changed; a big hit, whether it matched the
         engine. Engine ranges are only checked for consistency with the log's HP."""
         side = self.sides[owner]
         rival = next(s for s in self.battle.names if s != side)
         rival_name = self.battle.names[rival]
-        for sentence in re.split(r"(?<=\.) (?=The engine|It |Player [AB] had|One action)", reason):  # not "Mr. Rime"
+        for sentence in re.split(r"(?<=\.) (?=The engine|The hit on|It |Player [AB] had|One action)", reason):  # not "Mr. Rime"
             ko = re.fullmatch(rf"The engine projected {_RANGE}(?: on (.+?))? against ([\d.]+)% HP: "
                               r"(every roll knocks it out|only some rolls knock it out|"
                               r"it took more damage than projected for the assumed sets)\.", sentence)
@@ -214,6 +219,12 @@ class _Auditor:
                         "only some rolls knock it out": low < hp <= high}.get(verdict, high < hp)
                 self.expect("play knockout roll", fits, f"{low}-{high} vs {hp}")
                 continue
+            critical = re.fullmatch(rf"The hit on {_OWNED} was critical, which the projection leaves out\.", sentence)
+            if critical:
+                self.expect("play critical hit", critical[1] == rival_name and critical[2] in crits, f"the log shows {crits}")
+                continue
+            if "more " in sentence and "than projected" in sentence and crits and len(knocked or hit_hp) == 1:
+                self.expect("play critical hit told", "was critical" in reason, f"the log shows {crits}")
             if knocked and re.fullmatch(r"The engine had no projection for the knockout(?: on .+?)?\.", sentence):
                 continue
             ahead = re.fullmatch(r"It put (Player [AB]) ahead on knockouts, (\d+)-(\d+)\.", sentence)
@@ -322,6 +333,9 @@ class _Auditor:
             self.near(a.hp.get(mon, -9.0), float(stated[1])) for a in used), f"the log shows {hp}")
         roll = re.search(rf"projected {_RANGE} damage", reason)
         self.expect("advice sure knockout", roll is not None and float(roll[1]) >= hp - _HP_TOLERANCE, f"HP {hp}")
+        item = self.battle.first_items.get(mon)
+        self.expect("advice Focus Sash caveat", not (self.sash_caveat and hp < 100) and (self.sash_caveat or hp < 100 or bool(self.battle.items.get(mon)) or item is not None
+                                                                                         or mon.player in self.battle.sheets), f"HP {hp}")
         turn = used[0].turn
         self.expect("advice target lived", not any(when == turn and fallen is mon for when, fallen in self.battle.faints))
         self.expect("advice gives up no knockout", not any(
@@ -344,14 +358,21 @@ class _Auditor:
         used, actor = self.actions(turn, owner, name, move), self.mon(owner, name)
         if not self.expect("option move", bool(used)) or actor is None:
             return
-        killer = re.fullmatch(rf"{_OWNED} knocked it out with (.+) later that turn\.", reason)
+        self.expect("option saves enough HP", used[0].hp[actor] > 25, f"HP {used[0].hp[actor]}")
+        killer = re.fullmatch(rf"{_OWNED} knocked it out with (.+?) later that turn\."
+                              r"( It had not shown \3 before that turn, so this is clear only in hindsight\.)?", reason)
         later = self.battle.actions[self.battle.actions.index(used[0]) + 1:]
         self.expect("option knockout", killer is not None and any(
             a.turn == turn and a.mon is self.mon(killer[1], killer[2]) and a.move == killer[3]
             and a.hits.get(actor, (0.0, 1.0))[1] == 0 for a in later))
+        if killer is not None:
+            before = any(a.turn < turn for a in self.battle.actions if a.mon is self.mon(killer[1], killer[2]) and a.move == killer[3])
+            self.expect("option hindsight", before == (killer[4] is None))
         if protect := re.fullmatch(rf"(.+) \(confirmed in .+? moveset this game\) would have blocked .+ \({_RANGE}, "
                                    r"enough to KO(?: from ([\d.]+)% HP)?\)\.", summary):
             self.expect("option move shown", self._shown(actor, protect[1]))
+            seen = {mon for mon in self.battle.mons if mon.player == actor.player}
+            self.expect("option not the last Pokemon", len(seen) - self.battle.lost(actor.player, turn - 1) > 1)
             hp = used[0].hp[actor]
             self.expect("option HP", protect[4] is None or self.near(float(protect[4]), hp), f"the log shows {hp}")
             self.expect("option knockout range", float(protect[3]) >= hp - _HP_TOLERANCE, f"HP {hp}")
@@ -385,7 +406,7 @@ class _Auditor:
 
     def _threat(self, match: re.Match[str], reason: str, _turn: int) -> None:
         rival = self.mon(*match.groups())
-        stated = re.fullmatch(r"It made (\d+) of the (\d+) knockouts against (Player [AB]) \((.+)\)\.", reason)
+        stated = re.fullmatch(r"It made (\d+) of the (\d+) knockouts against (Player [AB]) \((.+?)\)\.(?: (.+))?", reason)
         if not self.expect("threat reason", stated is not None and rival is not None) or stated is None:
             return
         victim = self.sides[stated[3]]
@@ -394,6 +415,23 @@ class _Auditor:
         self.expect("threat knockouts", len(made) == int(stated[1]), f"the log shows {len(made)}")
         self.expect("threat total", self.battle.lost(victim) == int(stated[2]))
         self.expect("threat moves", set(stated[4].split(", ")) == {f"{a.move} on turn {a.turn}" for a in made})
+        if stated[5]:
+            self._threat_plan(stated[5], victim)
+
+    def _threat_plan(self, text: str, victim: str) -> None:
+        """The one-on-ones are the engine's; the log only tells who was brought and that no Pokemon is on both lists."""
+        plan = re.fullmatch(r"(?:One on one, by the engine, (.+?) beats? it\.|None of the six surely beats it one on one, by the engine, so plan to have two "
+                            r"Pokemon attack it on the same turn\.)(?: Keep away from it: (.+?)\.)? These one-on-ones named the right side of 70% of 575 "
+                            r"knockouts in stored games\.", text)
+        if plan is None:
+            self.out.unread.append(self.fact)
+            return
+        good, bad = (re.split(r", | and ", found or "") if found else [] for found in plan.groups())
+        owner = self.battle.names[victim]
+        for name in good:
+            left_out = name.endswith(" (left out this game)")
+            self.expect("threat plan brought", (self.mon(owner, name.removesuffix(" (left out this game)")) is None) == left_out, name)
+        self.expect("threat plan lists", not {name.split(" (")[0] for name in good} & set(bad) and len(good) + len(bad) <= 6)
 
     # -- what is always printed -------------------------------------------------------- #
 
@@ -431,6 +469,7 @@ class _Auditor:
             self.expect("turning point total HP", self.near(amount, float(total)), f"the log shows {amount:g}")
         decided = self._turning_turn()
         self.expect("turning point turn", turn == decided, f"the log gives turn {decided}")
+        self.expect("turning point on the last turn", ("still open going into its last turn" in text) == (turn == self.battle.turns), f"{self.battle.turns} turns")
 
     @staticmethod
     def _rival(player: str) -> str:

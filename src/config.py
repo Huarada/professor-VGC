@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -43,7 +44,9 @@ class Settings(BaseSettings):
     reg_fallback_depth: int = 3
     node_calc_dir: Path = Field(default=_PROJECT_ROOT / "node_calc")
 
-    # --- Chaos data: Firestore is the only source (DATA.md) -------------- #
+    # --- Chaos data (DATA.md) --------------------------------------------- #
+    # "local" reads data/chaos-cache/, filled by scripts/fetch_usage_data.py (ADR-160).
+    chaos_source: Literal["firestore", "local"] = "firestore"
     firestore_project_id: str | None = None
     firestore_database_id: str = "(default)"
     firestore_chaos_collection: str = "chaos_tiers"
@@ -52,9 +55,12 @@ class Settings(BaseSettings):
     # Extra CA roots for gRPC on TLS-intercepting networks (DATA.md).
     firestore_grpc_ca_bundle_path: str | None = None
 
-    # --- Per-visitor daily quota for paid providers (ADR-036) ------------ #
-    # 0 = unlimited. A limit requires the secret that keys the visitor HMAC.
+    # --- Daily quota for paid providers (ADR-036, ADR-140) --------------- #
+    # 0 = unlimited, which the cloud API refuses. A limit requires the secret that keys the visitor HMAC.
+    gemini_daily_analysis_limit: int = Field(default=0, ge=0)
     openai_daily_analysis_limit: int = Field(default=0, ge=0)
+    # All visitors and providers together: the ceiling on a day's model bill.
+    total_daily_analysis_limit: int = Field(default=0, ge=0)
     usage_quota_collection: str = "usage_quota"
     usage_quota_secret: str | None = None
 
@@ -68,9 +74,9 @@ class Settings(BaseSettings):
     # --- Official Smogon data via @pkmn/smogon (needs network) ----------- #
     use_smogon_dex: bool = False
     smogon_dex_timeout_seconds: float = 30.0
-    # Smogon has no analyses for Champions; team-change answers quote these older VGC formats, labelled (ADR-133).
+    # Team-change answers quote the first of these formats that names the pair, labelled (ADR-133). Champions came first in ADR-159.
     smogon_reference_formats: tuple[str, ...] = (
-        "gen9vgc2025regj", "gen9vgc2025regi", "gen9vgc2024regh", "gen9vgc2024regg", "gen9vgc2024regf")
+        "gen9championsvgc2026", "gen9vgc2025regj", "gen9vgc2025regi", "gen9vgc2024regh", "gen9vgc2024regg", "gen9vgc2024regf")
 
     # --- Semantic retrieval over Smogon prose (needs use_smogon_dex; ADR-027)
     use_semantic_strategy: bool = False
@@ -89,7 +95,7 @@ class Settings(BaseSettings):
     # --- LLM (bring your own key) -------------------------------------- #
     default_provider: str = "gemini"
     openai_api_key: str | None = None
-    openai_model: str = "gpt-4o-mini"
+    openai_model: str = "gpt-6-luna"
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-3.5-flash"
     # Direct Gemini SDK calls, including BO3 synthesis for every backend.
@@ -132,6 +138,14 @@ class Settings(BaseSettings):
 
     # --- Chaos extraction tunables ------------------------------------- #
     chaos_top_n: int = 3
+
+    @property
+    def unset_spending_limits(self) -> list[str]:
+        """The variables a public deployment still needs before it may spend the operator's keys (ADR-140)."""
+        limits = {name: getattr(self, name) for name in
+                  ("gemini_daily_analysis_limit", "openai_daily_analysis_limit", "total_daily_analysis_limit",
+                   "usage_quota_secret")}
+        return [f"PROFESSORVGC_{name.upper()}" for name, value in limits.items() if not value]
 
     @property
     def calc_server_script(self) -> Path:

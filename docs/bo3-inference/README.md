@@ -1,4 +1,12 @@
-# BO3 set inference: architecture and methodology
+# What can a best-of-three reveal about hidden stats?
+
+**Could two different builds survive that attack?** Compare the hits across your games. A second hit can rule out a build that fit the first. If several builds still fit, keep all of them in mind for the rematch.
+
+In **Compare a series**, import the games in order and ask “What can the damage tell us about hidden stat points?” Start with one Pokémon. Check the range for a stat, then follow the cited hit back to its turn. A range of 8–12, for example, leaves several possibilities. Neither endpoint is a confirmed investment.
+
+[See a sample result](../images/bo3-spreads.png) · [Import a series](../bo3-import.md) · [Validation results](validation/README.md)
+
+## Solver design and scope
 
 Status: **direct-damage core implemented (ADR-044)**. This supporting bounded
 context runs exclusively through the explicit BO3 use case, within the existing
@@ -9,7 +17,7 @@ The machine-readable companion is [`semantics.yaml`](semantics.yaml).
 
 ### Usage
 
-In the BO3 form, expand the inference settings and optionally paste a JSON sheet
+In **Compare a series**, expand **Teamsheet and stat-point inference** and optionally paste a JSON sheet
 using [`example-teamsheet.json`](example-teamsheet.json). Replace names, slots and
 species with those in the series. Omitted fields stay unknown; `item: ""` means
 confirmed no item. Native `stat_points` fixes only listed axes. An open teamsheet

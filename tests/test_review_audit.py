@@ -59,6 +59,10 @@ _FACTS: dict[str, tuple[Any, ...]] = {
                "The engine projected 60-72% damage. The target had 20% HP. With the set it assumed, every damage roll was a "
                "knockout if the move hit. The move used knocked out no opponent.",
                "It would have knocked out Player B's Torkoal this turn, if the move hit."),
+    "plan": ("changes", 0, "Plan for Player B's Torkoal next time.",
+             "It made 3 of the 3 knockouts against Player A (Heat Wave on turn 2, Heat Wave on turn 3, Heat Wave on turn 4). One on one, by the engine, "
+             "Garchomp and Kingambit (left out this game) beat it. Keep away from it: Sableye. These one-on-ones named the right side of 70% of 575 "
+             "knockouts in stored games."),
     "option": ("changes", 2, "Option for Player A's Sableye, which used Foul Play: Protect (confirmed in Sableye's moveset "
                "this game) would have blocked Torkoal's Heat Wave (70%-90%, enough to KO from 70% HP).",
                "Player B's Torkoal knocked it out with Heat Wave later that turn.",
@@ -68,7 +72,7 @@ _FACTS: dict[str, tuple[Any, ...]] = {
 }
 
 
-@pytest.mark.parametrize("name", ["hit", "knockout", "saved", "miss", "blocked", "better", "threat"])
+@pytest.mark.parametrize("name", ["hit", "knockout", "saved", "miss", "blocked", "better", "threat", "plan"])
 def test_a_true_fact_passes_and_is_really_checked(name: str) -> None:
     audit = _audit(_FACTS[name])
     assert audit.problems == [] and audit.unread == []
@@ -104,7 +108,12 @@ def test_a_true_fact_passes_and_is_really_checked(name: str) -> None:
     ("option", "from 70% HP", "from 100% HP", "option HP"),
     ("option", "Torkoal knocked it out", "Pelipper knocked it out", "option knockout"),
     ("better", "this turn, if the move hit", "and win the game", "advice effect"),  # ADR-136: never a win claim
+    ("option", "later that turn.", "later that turn. It had not shown Heat Wave before that turn, so this is clear only in hindsight.", "option hindsight"),
     ("option", "would not have used Foul Play", "would still have used Foul Play", "advice effect"),
+    ("plan", "Kingambit (left out this game)", "Kingambit", "threat plan brought"),
+    ("plan", "Garchomp and", "Garchomp (left out this game) and", "threat plan brought"),
+    ("plan", "away from it: Sableye", "away from it: Garchomp", "threat plan lists"),
+    ("better", "if the move hit.", "if the move hit and it held no Focus Sash.", "advice Focus Sash caveat"),  # it had 20% HP
     ("threat", "It made 3 of", "It made 2 of", "threat knockouts"),
     ("threat", "of the 3", "of the 4", "threat total"),
     ("threat", "Heat Wave on turn 3", "Heat Wave on turn 1", "threat moves"),
@@ -146,8 +155,9 @@ def test_leads_and_the_turning_point_are_recomputed_from_the_log() -> None:
     # The Life Orb damage after turn 2's last hit counts: 50 + 0 + 100 for A; 100 + 5 for B.
     point = "**Turn 3.** After turn 3 Player B led 2 Pokemon to 1 (105% against 60% total HP)"
     assert {p.split(":")[0] for p in _audit(turning_point=point).problems} == {"turning point turn"}
-    right = "**Turn 4.** After turn 4 Player B led 2 Pokemon to 0 (105% against 0% total HP)"
+    right = "**Turn 4.** After turn 4 Player B led 2 Pokemon to 0 (105% against 0% total HP) The game was still open going into its last turn."
     assert _audit(turning_point=right).problems == []
+    assert {p.split(":")[0] for p in _audit(turning_point=right.replace(" The game was still open going into its last turn.", "")).problems} == {"turning point on the last turn"}
     wrong_total = _audit(turning_point=right.replace("105%", "120%")).problems
     assert {p.split(":")[0] for p in wrong_total} == {"turning point total HP"}
 
@@ -172,3 +182,18 @@ def test_the_audit_never_imports_the_product() -> None:
     for name in ("battle_log.py", "review_audit.py", "review_selection.py", "lookup_audit.py"):
         source = (scripts / name).read_text(encoding="utf-8")
         assert "from src" not in source and "import src" not in source
+
+
+def test_a_critical_hit_must_be_in_the_log_and_must_be_told() -> None:
+    """ADR-147: damage above the projection was blamed on the assumed set when the log showed a critical hit."""
+    text = "Player A's Garchomp used Earthquake: Player B's Torkoal lost 80% HP."
+    above = "The engine projected 40-50% for Torkoal: 80% is more than projected for the assumed sets."
+    told = f"{above} The hit on Player B's Torkoal was critical, which the projection leaves out."
+    hit = "|-damage|p2b: Torkoal|20/100"
+    assert hit in _LOG
+    for log, reason, right in ((_LOG, above, True), (_LOG, told, False),
+                               (_LOG.replace(hit, f"|-crit|p2b: Torkoal\n{hit}", 1), told, True),
+                               (_LOG.replace(hit, f"|-crit|p2b: Torkoal\n{hit}", 1), above, False)):
+        audit = audit_review(log, {"result": _RESULT, "turning_point": "", "lead_note": "", "facts": [
+            {"section": "key_plays", "turn": 1, "text": text, "reason": reason, "effect": ""}]})
+        assert (audit.problems == []) is right and audit.unread == [], (reason, audit.problems)

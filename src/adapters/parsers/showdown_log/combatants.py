@@ -26,6 +26,7 @@ class CombatantLedger:
         self.held: dict[Key, str] = {}  # current item when determined ("" = none)
         self.gained_item: set[Key] = set()
         self.revealed: set[tuple[str, str, str]] = set()
+        self.lost: dict[Key, str] = {}
         self.on_field: dict[str, Key] = {}  # "p1a" -> key
         self.fainted: dict[str, list[str]] = {}
         self.boosts: dict[Key, dict[str, int]] = {}
@@ -105,7 +106,10 @@ class CombatantLedger:
         mon = self._roster.register(*key)
         if mon.item is None and key not in self.gained_item:
             mon.item = item
-        self.held[key] = item
+        # The log prints a Berry's healing after the line that says it was eaten: that does not give it back. The event
+        # stays, because stored BO3 evidence names hits by their position in the timeline (ADR-145).
+        if not (self.held.get(key) == "" and self.lost.get(key) == item):
+            self.held[key] = item
         marker = (key[0], key[1], item)
         if marker not in self.revealed:
             self.revealed.add(marker)
@@ -125,4 +129,5 @@ class CombatantLedger:
         if mon.item is None and key not in self.gained_item:
             mon.item = item  # it was the original item all along
         self.held[key] = ""
+        self.lost[key] = item
         self._timeline.emit("item", key, f"{key[0]} {key[1]} lost its {item}.", [item, "lost"])

@@ -69,6 +69,9 @@ class ConditionHandlers(HandlerGroup):
         status = parts[3].strip()
         if key is not None and status in STATUS_NAMES:
             self.state.combatants.afflict(key, status)
+            source = tag_value(parts[4:], "from")
+            if source.lower().startswith("item:"):  # Flame Orb and Toxic Orb show themselves only here
+                self.state.combatants.reveal_item(key, source.split(":", 1)[1].strip())
 
     def on_curestatus(self, parts: list[str]) -> None:
         if len(parts) > 2:

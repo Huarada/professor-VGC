@@ -154,7 +154,7 @@ def main() -> None:
 
     build_container(str(CHAOS_CACHE)).shutdown()  # trusts the Windows certificate store (ADR-125)
     report: dict[str, Any] = {"date": date.today().isoformat(), "bo1": args.bo1, "bo3": args.bo3, "workers": 2,
-                              "model": os.getenv("PROFESSORVGC_OPENAI_MODEL", "gpt-4o-mini"), "rounds": {},
+                              "model": os.getenv("PROFESSORVGC_OPENAI_MODEL", "gpt-6-luna"), "rounds": {},
                               "wall_seconds": {},
                               "commit": os.popen("git rev-parse --short HEAD").read().strip()}
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:  # Windows keeps SQLite open

@@ -130,6 +130,10 @@ _SWITCH = _option(DecisionKind.SWITCH, switch_to="Rotom-Wash", max_percent_taken
 def test_a_protect_option_must_answer_the_hit_that_knocked_it_out() -> None:
     catalog = _catalog(_state("|turn|2", *_HIT, *_KO, "|turn|3"), Dragon_Claw=_PROTECT)
     (fact,) = [fact for fact in catalog.facts if fact.section == "changes"]
+    assert fact.reason == ("Bob's Torkoal knocked it out with Heat Wave later that turn. It had not shown Heat Wave before that turn, "
+                           "so this is clear only in hindsight.")
+    shown = ["|turn|1", "|move|p2b: Torkoal|Heat Wave|p1b: Sableye", "|-damage|p1b: Sableye|60/100"]
+    (fact,) = [fact for fact in _catalog(_state(*shown, "|turn|2", *_HIT, *_KO, "|turn|3"), Dragon_Claw=_PROTECT).facts if fact.section == "changes"]
     assert fact.reason == "Bob's Torkoal knocked it out with Heat Wave later that turn."
     other = [line.replace("Heat Wave", "Eruption") for line in _KO]
     protected = ["|turn|1", "|move|p1a: Garchomp|Protect|p1a: Garchomp", "|turn|2"]
@@ -245,6 +249,19 @@ def test_a_big_hit_reason_compares_it_with_the_engine() -> None:
     assert fact.reason == "The engine projected 40-48% for Pelipper: 49% is within the projection."
 
 
+@pytest.mark.parametrize(("result", "hp", "low", "critical"), [
+    ("->30%", "30/100", 40.0, True), ("fainted (KO)", "0 fnt", 70.0, True), ("fainted (KO)", "0 fnt", 100.0, False)])
+def test_a_critical_hit_explains_damage_above_the_projection(result: str, hp: str, low: float, critical: bool) -> None:
+    """The engine projects a normal hit, so "more than projected for the assumed sets" alone blamed the set (ADR-147).
+    A knockout that every roll makes did not need the critical hit."""
+    hits = {"damage_checks": [_damage(actual_result=result, target_hp_before_percent=100.0, actual_damage_percent=70.0,
+                                      projected_min_percent=low, projected_max_percent=low + 8)]}
+    state = _state("|turn|1", "|move|p1a: Garchomp|Dragon Claw|p2a: Pelipper", "|-crit|p2a: Pelipper", f"|-damage|p2a: Pelipper|{hp}",
+                   *(["|faint|p2a: Pelipper"] if "fnt" in hp else []), "|turn|2")
+    (fact,) = [fact for fact in _catalog(state, Dragon_Claw=hits).facts if fact.section == "key_plays"]
+    assert ("The hit on Bob's Pelipper was critical, which the projection leaves out." in fact.reason) is critical
+
+
 def test_a_blocked_knockout_says_how_much_hp_the_blocker_had() -> None:
     """"44.1-51.6% damage (guaranteed OHKO)" reads as a mistake without the HP it started from (ADR-101)."""
     state = _state("|turn|1", *_HIT, "|turn|2")
@@ -284,7 +301,10 @@ def test_a_game_that_stopped_early_or_before_the_first_move_says_so() -> None:
     "", "q", "What was the turning point of this game and what should the loser have done differently?",
     "Coach the losing player: what should they change in their leads, their moves and their use of Protect?",
     "Which decisions by each player were the best and the worst, and why?", "Was setting up Tailwind on turn 2 good?",
-    "Should I have used a different item on the turn I lost?"])
+    "Should I have used a different item on the turn I lost?", "How did the players adapt?", "How much did Rock Slide do?",
+    "Was Ceruledge's Protect a good read?", "Should Talonflame have protected on turn 3?", "Is Protect good on turn 3?",
+    "Should Garchomp use Protect on turn 2?", "How could I have stopped their Tailwind?", "What are the best plays here?",
+    "Is there a good play I missed in this game?", "What did Tailwind do on turn 1?", "What does the loser do wrong?", "tell me a joke"])
 def test_questions_about_the_game_get_the_code_written_review(question: str) -> None:
     assert reviews_this_game(question)
 
@@ -292,7 +312,10 @@ def test_questions_about_the_game_get_the_code_written_review(question: str) -> 
 @pytest.mark.parametrize("question", [
     "What if Garchomp had Life Orb?", "Does my Garchomp OHKO their Sinistcha?", "Which item is most used on Rotom?",
     "Suggest a better moveset", "What is the usage of Kingambit?", "Which sets does Sneasler run?",
-    "E se o Garchomp tivesse Life Orb?"])
+    "E se o Garchomp tivesse Life Orb?", "How much damage would Moonblast do to Incineroar?", "What does Tailwind do?",
+    "How much does Garchomp do to Pelipper?", "Is Garchomp faster than Pelipper?", "Is Protect good?",
+    "What are good partners for my team?", "How do I beat Trick Room teams?", "How to counter Trick Room?",
+    "Should I run Focus Sash?"])
 def test_questions_beyond_the_game_keep_the_free_answer(question: str) -> None:
     assert not reviews_this_game(question)
 

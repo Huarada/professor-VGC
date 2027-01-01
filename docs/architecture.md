@@ -1,8 +1,19 @@
 # Architecture
 
-Current source view: 2026-11-30. Streamlit and React/FastAPI are parallel
-presentation adapters over shared BO1/BO3 services and a Champions Node calculator.
-The React beta has separate API and worker roles for cloud deployment.
+**How could Protect have helped on that turn?** The replay tells us which moves were revealed. The calculator tests the incoming hit. The review connects those facts to an alternative the player can check in the viewer. [See the example](demo.md#review-a-battle).
+
+## Current web application
+
+React and FastAPI are the primary interface. **Review a battle** and **Improve my team** use one replay and different starting questions. **Compare a series** uses the BO3 service. All three share the calculator and evidence rules. The cloud layout below is a [deployment design](web-deployment.md). The local app uses a worker pool and SQLite for jobs.
+
+| Choice | Benefit | Constraint |
+|---|---|---|
+| Python services call a Node calculator | Reuse the damage model across reviews and stat inference. | Node and its packages must be available. |
+| Structured reviews select facts by ID | A player can trace advice to a turn. | The model can miss a good play if the catalog omits it. |
+| Show ranges across a series | Multiple hits can narrow plausible builds. | Unknown sets can leave wide intervals. |
+| Store jobs separately from browser requests | A player can return to a running review in the same browser. | Recovery and data retention need explicit handling. |
+
+[Source dependencies](#dependency-direction) · [BO3 solver](bo3-inference/README.md) · [How we check answers](engineering-case-study.md)
 
 ```mermaid
 flowchart LR
@@ -10,7 +21,8 @@ flowchart LR
     api --> jobs["JobStore: SQLite or Firestore + Storage"]
     api --> dispatch["Local executor or Cloud Tasks"]
     dispatch --> runner["AnalysisRunner"]
-    streamlit["Streamlit"] --> container["Container: shared composition root"]
+    container["Container: shared composition root"]
+    container --> usage["Firestore or local files: Smogon usage statistics"]
     runner --> container
     container --> bo1["BO1 pipeline"]
     container --> bo3["BO3 service + inverse solver"]
@@ -20,6 +32,8 @@ flowchart LR
 ```
 
 ## Runtime interactions
+
+The detailed diagrams below include historical Streamlit flows. Streamlit is deprecated. Use the [web setup](getting-started.md) for new installations. Shared parsing, calculation and inference logic also serves the web app.
 
 Arrows show calls between components and external systems, not import direction.
 The Streamlit viewer consumes parsed replay snapshots. The importer reads published
@@ -187,7 +201,7 @@ flowchart LR
 | BO1 lookups: recognized questions and code-written answers | `src/domain/lookups.py`, `src/services/lookup_questions.py`, `lookup_answers.py` |
 | BO1 free-text answer checks and correction note | `src/services/answer_checks.py`, `side_attribution.py`, `faint_timing.py`, `action_claims.py`, `turning_claim.py`, `damage_wording.py`, `advice_claims.py`, `advice_scope.py` |
 | Coaching validation | `scripts/coaching_testbench.py`, `scripts/coaching_checkup.py`, `scripts/review_testbench.py` (reviews), `scripts/review_audit.py` (facts against the log) and `scripts/testbench_corpus.py` (real games) |
-| React/FastAPI beta | `src/api/`, `web/` |
+| React/FastAPI | `src/api/`, `web/` |
 | BO3 context prefetch and isolated game sessions | `src/services/evidence_prefetch.py`, `series_analysis.py`, `bo3_evidence_publication.py` |
 | Progressive deterministic BO3 presentation | `src/services/series_analysis.py`, `src/ui/series.py`, `src/ui/loading.py` |
 | Reverse search, local proofs, component solving and checkpoints | `src/services/bo3_inference/` |
@@ -264,7 +278,7 @@ decisions remain in [ADR.md](../ADR.md).
 
 Since ADR-112 and ADR-114 the BO3 game reviews and the series summary are written by code; the model only picks fact ids. Diagram nodes below that mention a series LLM summary or narration validation describe the earlier design.
 
-The **React/FastAPI beta** runs alongside Streamlit and uses the same BO1/BO3
+The **React/FastAPI app** uses the shared BO1/BO3
 services and Champions calculator. It publishes verified BO3 score, damage
 citations and stat-point intervals before the model finishes. Local jobs use
 SQLite; multi-instance jobs use Firestore, private Cloud Storage and Cloud Tasks.
@@ -284,7 +298,7 @@ flowchart LR
     runner --> store
 ```
 
-Run the beta locally after installing `requirements.txt` and the `node_calc`
+Run the app locally after installing `requirements.txt` and the `node_calc`
 dependencies:
 
 ```powershell
@@ -301,7 +315,8 @@ npm run dev
 
 Open `http://127.0.0.1:5173`. For one served build, run `npm run build` in
 `web` before starting Uvicorn, then open `http://127.0.0.1:8503`.
-`Dockerfile.web` builds the beta image; the original `Dockerfile` builds Streamlit.
+`Dockerfile.web` builds the web image, published with `scripts/deploy_web.sh`
+([web deployment](web-deployment.md)); the original `Dockerfile` builds Streamlit.
 
 BO1 and BO3 have separate entry points and result models. `Container` injects
 infrastructure adapters through domain-owned ports (Clean Architecture). These
@@ -437,5 +452,4 @@ See the [shared infrastructure overview](diagrams/architecture.mmd),
 [game-review scheduling source](diagrams/review-prefetch.mmd),
 [architecture and source map](architecture.md), and
 [browser diagram viewer](architecture-blueprint.html).
-The [React migration runbook](react-migration.md) tracks implemented and
-remaining gates. The older diagrams describe the Streamlit runtime.
+The [migration record](history/react-migration.md) preserves the original rollout plan. The older diagrams describe the Streamlit runtime.

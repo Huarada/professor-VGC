@@ -39,6 +39,7 @@ from src.services.explanation import (
 from src.services.ground_truth import (
     GroundTruthAssembler,
     build_result,
+    in_context,
     load_champions_history,
     remember_turn,
 )
@@ -124,19 +125,20 @@ class LangChainAnalysisOrchestrator:
         history = load_champions_history(self._memory, request.session_id)
         with profile.stage("selection") if profile else nullcontext():
             game_state = self._evidence.prepare(self._parser, request)
-        with prefetch_during_selection(self._evidence, request, game_state) as pending:
+            asked = in_context(request, history, game_state)
+        with prefetch_during_selection(self._evidence, asked, game_state) as pending:
             with profile.stage("selection") if profile else nullcontext(), llm_stage("selection"):
-                selection = (self._evidence.selection_without_model(request, game_state)
-                             or self._select(request, game_state, history))
+                selection = (self._evidence.selection_without_model(asked, game_state)
+                             or self._select(asked, game_state, history))
             with profile.stage("evidence") if profile else nullcontext():
                 prefetched = pending.result() if pending is not None else None
                 evidence = self._evidence.assemble(
-                    request=request, game_state=game_state, selection=selection,
+                    request=asked, game_state=game_state, selection=selection,
                     history=history, prefetched=prefetched)
         tool_calls: list[AgentToolInvocation] = []
 
         def explain(correction: str) -> str:
-            answer, calls = self._explain(request, history, evidence, correction)
+            answer, calls = self._explain(asked, history, evidence, correction)
             tool_calls.extend(calls)
             return answer
 
@@ -150,6 +152,7 @@ class LangChainAnalysisOrchestrator:
             provider=self._provider_name,
             agent_tool_calls=tool_calls,
             regulation_warnings=warnings,
+            understood=asked.question,
         )
 
     def _explain(

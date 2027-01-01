@@ -222,6 +222,12 @@ def test_the_switch_in_is_judged_against_the_other_opponent_too():
                                              "|-damage|p1b: Incineroar|60/100\n|turn|2\n")
     assert _switches(log, {}) == ["Amoonguss"]
     assert _switches(log, {("Rillaboom", "Amoonguss", "Wood Hammer"): 55.0}) == []
+    # 20% + 35%: each hit alone is fine, but both opponents can aim at the switch-in on the same turn (ADR-144)
+    assert _switches(log, {("Rillaboom", "Amoonguss", "Wood Hammer"): 35.0}) == []
+    (option,) = [o for o in _talonflame_turn(TurnReplaySimulator(_TableCalc({})).simulate(
+        ShowdownReplayParser().parse(log), MetaContext()), 3).decision_options if o.kind == DecisionKind.SWITCH]
+    assert option.max_percent_taken == 30.0  # 20% + 10%
+    assert "Garchomp's Rock Slide and Rillaboom's Wood Hammer" in option.summary
 
 
 def _mirror_checks(tailwind_side: str) -> list[TurnCheck]:

@@ -17,6 +17,10 @@ class UnsupportedRulesError(ProfessorVGCError):
     """Input or output crosses the Champions-only game boundary."""
 
 
+class UnsupportedLanguageError(ProfessorVGCError):
+    """The question is not in a language the app can route (ADR-143)."""
+
+
 class SeriesValidationError(ProfessorVGCError):
     """Replays cannot form a consistent, ordered best-of-three series."""
 

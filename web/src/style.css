@@ -105,7 +105,21 @@ h3 { font-size: 1rem; margin-bottom: 0; }
 .workspace-heading, .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
 .eyebrow { margin: 0 0 6px; color: var(--muted); font-size: .84rem; font-weight: 600; }
 .pill { display: inline-block; border: 1px solid var(--line-bright); border-radius: 6px; background: transparent; color: var(--muted); padding: 6px 10px; font: 600 .78rem 'Hanken Grotesk', sans-serif; white-space: nowrap; }
-.controls { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+.coach-goals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.coach-goals button {
+  display: flex; flex-direction: column; gap: 7px; text-align: left; padding: 16px;
+  border: 1px solid var(--line-bright); border-radius: 10px; color: var(--text); background: #101431;
+}
+.coach-goals strong { font-size: 1.08rem; }
+.coach-goals span { font-size: .96rem; line-height: 1.4; color: #c1c7ed; }
+.coach-goals button:hover { border-color: #ffd23f; }
+.coach-goals button[aria-pressed="true"] { background: #292e5d; border-color: #ffd23f; color: #ffd23f; }
+.coach-goals button[aria-pressed="true"] strong::before { content: '✓ '; }
+.settings > .segmented { margin-top: 16px; max-width: 28rem; }
+@media (max-width: 760px) {
+  .coach-goals { grid-template-columns: 1fr; gap: 8px; }
+  .coach-goals button { gap: 4px; padding: 12px 14px; }
+}
 .segmented { border: 0; padding: 0; min-width: 0; margin: 0 0 25px; }
 .segmented legend, .field-label, .settings-grid label { display: block; font-size: .84rem; font-weight: 700; color: #c8d7ed; margin-bottom: 10px; }
 .segment-row { display: flex; background: #0b0a22; border: 1px solid #393869; border-radius: 8px; padding: 4px; gap: 4px; }
@@ -127,6 +141,15 @@ h3 { font-size: 1rem; margin-bottom: 0; }
 .secondary-button:hover:not(:disabled) { background: #2c3665; transform: translateY(-1px); }
 .hint, .muted { color: var(--muted); line-height: 1.6; font-size: .88rem; }
 .hint { margin: 10px 0 0; }
+.field-label .hint { display: block; font-weight: 400; }
+.question-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.question-options button {
+  color: #dbe2ff; background: #1f2550; border: 1px solid #495381;
+  border-radius: 18px; min-height: 40px; padding: 8px 14px; font-size: .92rem;
+}
+.question-options button:hover { border-color: #ffd23f; }
+.question-options button[aria-pressed="true"] { color: #ffd23f; border-color: currentColor; background: #302c42; }
+.question-editor { margin-top: 12px; font-weight: 400; }
 .settings, .game-inputs, .card details { border-top: 1px solid #32335e; margin-top: 6px; padding: 17px 0; }
 .settings { margin-bottom: 8px; }
 .settings summary, .game-inputs summary, .card summary { cursor: pointer; color: #ffd23f; font-size: .87rem; font-weight: 700; }
@@ -236,8 +259,12 @@ tbody th small { display: block; color: #98a9c3; font-size: .72rem; font-weight:
 .turn-log { max-height: 190px; overflow: auto; border-top: 1px solid #32325b; margin-top: 18px; padding-top: 12px; color: #b7c6de; font-size: .8rem; }
 .turn-log strong { display: block; color: #d8e9f8; margin-bottom: 8px; }
 .turn-log p { margin: 4px 0; }
-.raw-evidence { max-height: 300px; overflow: auto; background: #0a0a24; border-radius: 8px; padding: 10px; }
-.raw-evidence pre { font-size: .7rem; white-space: pre-wrap; }
+.damage-estimates { margin-top: 12px; }
+.damage-estimates th, .damage-estimates td { white-space: normal; }
+.privacy { margin-top: 18px; max-width: 74ch; line-height: 1.6; }
+.privacy summary { cursor: pointer; color: var(--volt); font-weight: 700; }
+.privacy p, .privacy ul { margin: 12px 0 0; color: var(--muted); }
+.privacy ul { padding-left: 20px; }
 footer { padding-top: 54px; padding-bottom: 36px; color: #8087b8; font-size: .8rem; }
 
 @media (max-width: 900px) { .intro { grid-template-columns: 1fr; padding: 44px 0 20px; } .hero-ball { order: -1; justify-self: start; width: 150px; height: 150px; } .ball-core { width: 76px; height: 76px; } .ball-shadow { width: 64px; bottom: 16px; } .ring-a { inset: 12px; } .review-grid { grid-template-columns: 1fr; } .settings-grid { grid-template-columns: 1fr 1fr; } }
@@ -250,7 +277,7 @@ footer { padding-top: 54px; padding-bottom: 36px; color: #8087b8; font-size: .8r
   .workspace, .card, .replay-panel { padding: 20px; }
   .workspace-heading, .section-heading { align-items: flex-start; }
   .workspace-heading .pill { display: none; }
-  .controls, .settings-grid { grid-template-columns: 1fr; gap: 0; }
+  .settings-grid { grid-template-columns: 1fr; gap: 0; }
   .segmented { margin-bottom: 17px; }
   .battle-field { gap: 8px; padding: 9px; }
   .active-mon { padding: 6px; }

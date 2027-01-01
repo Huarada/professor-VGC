@@ -36,6 +36,7 @@ class Action:
     move: str
     hp: dict[Mon, float]  # every Pokemon seen so far, just before this move
     active: list[Mon]
+    weather: str = ""  # Showdown's id, just before this move
     lines: list[str] = field(default_factory=list)  # what the log prints until the next action
     hits: dict[Mon, tuple[float, float]] = field(default_factory=dict)  # HP before and after its direct damage
 
@@ -49,6 +50,8 @@ class Battle:
     leads: dict[str, set[Mon]] = field(default_factory=lambda: {"p1": set(), "p2": set()})
     end_hp: dict[int, dict[Mon, float]] = field(default_factory=dict)  # HP once each turn is over, residuals included
     first_items: dict[Mon, str] = field(default_factory=dict)  # the first item the log shows; "" if it came from a move
+    items: dict[Mon, set[str]] = field(default_factory=dict)  # every item the log shows it with, also by an effect
+    weathers: dict[Mon, set[str]] = field(default_factory=dict)  # Showdown's ids of the weather its ability brought
     sheets: dict[str, str] = field(default_factory=dict)  # open team sheets, as printed
     team_size: dict[str, int] = field(default_factory=dict)
     winner: str = ""
@@ -99,7 +102,7 @@ def read_battle(log: str) -> Battle:
     known: dict[tuple[str, str], Mon] = {}
     slots: dict[str, Mon] = {}
     current: Action | None = None
-    turn = 0
+    turn, weather = 0, ""
 
     def find(text: str) -> Mon | None:
         ref = _REF.match(text.strip())
@@ -120,6 +123,14 @@ def read_battle(log: str) -> Battle:
         elif current is not None and tag != "move":
             current.lines.append(line)
 
+        effect = re.search(r"\|(?:\[from\] )?item: ([^|]+)", line)
+        named = parts[3].strip() if tag in ("-item", "-enditem") and len(parts) > 3 else effect[1].strip() if effect else ""
+        if named and tag != "move" and len(parts) > 2:
+            other = re.search(r"\|\[of\] ([^|]+)", line) if tag == "-damage" else None
+            owner = find(other[1] if other else parts[2])
+            if owner is not None:
+                battle.items.setdefault(owner, set()).add(named)
+
         if tag == "player" and len(parts) > 3 and parts[3]:
             battle.names.setdefault(parts[2], parts[3])
         elif tag == "teamsize" and len(parts) > 3:
@@ -131,6 +142,16 @@ def read_battle(log: str) -> Battle:
             if holder is not None:
                 received = tag == "-item" and "[from] move:" in line  # such as Trick: not the item it started with
                 battle.first_items.setdefault(holder, "" if received else parts[3].strip())
+        elif tag == "-mega" and len(parts) > 4:
+            mega = find(parts[2])
+            if mega is not None:
+                battle.items.setdefault(mega, set()).add(parts[4].strip())
+        elif tag == "-weather" and len(parts) > 2:
+            weather = "" if parts[2] == "none" else parts[2].strip()
+            source = re.search(r"\[from\] ability: .*\|\[of\] ([^|]+)", line)
+            bringer = find(source[1]) if source else None
+            if bringer is not None:
+                battle.weathers.setdefault(bringer, set()).add(weather)
         elif tag == "turn":
             turn = battle.turns = int(parts[2])
         elif tag in ("switch", "drag") and len(parts) > 3:
@@ -168,7 +189,7 @@ def read_battle(log: str) -> Battle:
             mon = find(parts[2])
             current = None
             if mon is not None:
-                current = Action(turn, mon, parts[3].strip(), {m: m.hp for m in battle.mons}, list(slots.values()), [line])
+                current = Action(turn, mon, parts[3].strip(), {m: m.hp for m in battle.mons}, list(slots.values()), weather, [line])
                 battle.actions.append(current)
                 mon.moves.add(current.move)
         elif tag in ("-damage", "-heal", "-sethp") and len(parts) > 3:

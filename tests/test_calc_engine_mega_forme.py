@@ -99,3 +99,10 @@ def test_unresolvable_battle_forme_falls_back_to_base_stats_safely(real_calc):
     )
     assert result.max_percent > 0
     assert "Staraptor-TotallyMadeUpForme" not in result.description
+
+
+def test_forme_ability_is_the_one_the_calculation_uses(real_calc):
+    """The engine already replaced it in a calculation; the code that reads the set needs it too (ADR-156)."""
+    assert real_calc.forme_ability(0, "Charizard-Mega-Y") == "Drought"
+    assert real_calc.forme_ability(0, "Pyroar-Mega") not in ("", "Unnerve")
+    assert real_calc.forme_ability(9, "Garchomp") == "" == real_calc.forme_ability(9, "Garchomp-Mega-Made-Up")
