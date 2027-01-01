@@ -250,6 +250,12 @@ def test_moves_the_calc_cannot_project_are_not_reported_immune(real_calc):
         _dmg(real_calc, PokemonSet(species="Swampert"), PokemonSet(species="Delphox"), "Mirror Coat")
 
 
+@pytest.mark.parametrize("move", ["Beat Up", "Fissure", "Guillotine", "Horn Drill", "Sheer Cold", "Spit Up"])
+def test_a_move_without_a_power_of_its_own_is_refused_not_called_immune(real_calc, move):
+    with pytest.raises(CalcEngineError, match="not projected"):
+        _dmg(real_calc, PokemonSet(species="Excadrill"), PokemonSet(species="Kingambit"), move)
+
+
 def test_an_intact_disguise_absorbs_the_hit(real_calc):
     torterra, mimikyu = PokemonSet(species="Torterra"), PokemonSet(species="Mimikyu")
     assert _dmg(real_calc, torterra, mimikyu, "Wood Hammer").max_percent == 0.0

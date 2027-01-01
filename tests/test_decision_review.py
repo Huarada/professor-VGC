@@ -244,9 +244,13 @@ def _mirror_checks(tailwind_side: str) -> list[TurnCheck]:
 def test_a_mirror_match_knows_which_copy_moves_first():
     """Names cannot tell two Garchomp apart, so the order used to be unknown (ADR-093)."""
     for tailwind_side, faster in (("p1: Ash", "p1"), ("p2: Gary", "p2")):
-        for check in _mirror_checks(tailwind_side):
+        checks = _mirror_checks(tailwind_side)
+        first = checks[0].actor_player
+        for check in checks:
             assert check.speed is not None
             assert (check.speed.faster_player, check.speed.slower_player) == (faster, "p2" if faster == "p1" else "p1")
-            (threat,) = [t for t in check.incoming_threats if t.attacker == "Garchomp"]
-            assert threat.attacker_player != check.actor_player
-            assert threat.moves_first is (threat.attacker_player == faster)
+            threats = [t for t in check.incoming_threats if t.attacker == "Garchomp"]
+            assert len(threats) == (1 if check.actor_player == first else 0)  # the second one is hit by nothing more
+            for threat in threats:
+                assert threat.attacker_player != check.actor_player
+                assert threat.moves_first is (threat.attacker_player == faster)

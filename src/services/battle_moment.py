@@ -19,6 +19,7 @@ from src.domain.models import (
     SideField,
 )
 from src.domain.names import to_id
+from src.services.battle_context import forme_bases
 from src.services.matchup_evaluator import MatchupEvaluator, SetIndex
 
 Combatant = tuple[str, str]  # (player, species)
@@ -58,6 +59,35 @@ class MoveMoment:
             return None
         event = self.event.model_copy(update={"actor_player": who[0], "actor": who[1], "move": "", "effects": [], "hits": [], "hit_count": 0})
         return MoveMoment(game_state=self._game, event=event, meta=self._meta, sets=sets, evaluator=self._evaluator, boosts=self._boosts, gen=self._gen)
+
+    # -- what the log shows ------------------------------------------------- #
+
+    def log_shows_damage(self, target: Combatant) -> bool:
+        before = self.hp(target)
+        return before is not None and any(
+            hit.hp_after is not None and hit.hp_after < before
+            for hit in self.event.hits if (hit.player, hit.species) == target
+        )
+
+    def already_acted(self) -> set[Combatant]:
+        """Opponents that used their move earlier this turn, so they could not attack again."""
+        found: set[Combatant] = set()
+        for event in self._game.outcome.events if self._game.outcome else []:
+            if event is self.event:
+                break
+            if event.kind == "move" and event.turn == self.turn and event.actor_player != self.actor[0]:
+                found.add((event.actor_player, event.actor))
+        return found
+
+    def acted_before(self, other: Combatant) -> bool | None:
+        """Whether the actor used its first move of the turn before ``other``; None when ``other`` used none."""
+        base = forme_bases(self._game)
+        who, rival = base.get(self.actor, self.actor[1]), base.get(other, other[1])
+        acted = [(event.actor_player, base.get((event.actor_player, event.actor), event.actor))
+                 for event in (self._game.outcome.events if self._game.outcome else [])
+                 if event.kind == "move" and event.turn == self.turn]
+        first, second = (self.actor[0], who), (other[0], rival)
+        return acted.index(first) < acted.index(second) if first in acted and second in acted else None
 
     # -- Pokemon ------------------------------------------------------------ #
 

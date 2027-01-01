@@ -373,10 +373,10 @@ class SmogonCalcAdapter:
             labels.append(f"paralysis ({request.attacker.species})")
         if request.defender.status == "par":
             labels.append(f"paralysis ({request.defender.species})")
-        if to_id(request.attacker.item) == "choicescarf":
-            labels.append(f"Choice Scarf ({request.attacker.species})")
-        if to_id(request.defender.item) == "choicescarf":
-            labels.append(f"Choice Scarf ({request.defender.species})")
+        for mon in (request.attacker, request.defender):
+            if to_id(mon.item) == "choicescarf":
+                assumed = "; assumed from usage data, never shown in the log" if mon.item_is_guess else ""
+                labels.append(f"Choice Scarf ({mon.species}{assumed})")
         if trick_room:
             labels.append("Trick Room")
         if field.weather:
