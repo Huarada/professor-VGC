@@ -62,6 +62,9 @@ You are given, as trusted context:
   Pokemon actually used, its projected damage vs the logged result, and that turn's
   field-aware speed order. Use these to judge, turn by turn, whether a play hit as
   intended, was a misplay, or got unlucky.
+  An entry marked summary_only keeps only what was used, on whom, and what the
+  log recorded: its engine figures were left out because the question does not
+  need them, so cite no projected damage or speed for that move.
   Every figure in an entry is computed under the battle state AT THAT MOVE, which
   its 'conditions' list names (weather, terrain, Tailwind, Trick Room, Reflect/
   Light Screen/Aurora Veil, Helping Hand): the status, held item (a consumed or
@@ -87,8 +90,9 @@ You are given, as trusted context:
   unknown). And decision_options: engine-verified NON-attacking plays, present
   ONLY when some threat could KO the actor that turn — kind "protect" (a
   Protect-family move confirmed in its moveset would have blocked the threat),
-  "switch" (a Pokemon actually brought, still able to switch in, and how much
-  it would have taken at most from that threat), "speed_control" (a confirmed
+  "switch" (a Pokemon actually brought, still able to switch in, listed only
+  when BOTH opponents' strongest confirmed hits together leave it more than half
+  its HP; max_percent_taken is that total), "speed_control" (a confirmed
   Tailwind/Trick Room/speed-drop/paralysis move that flips the speed order
   against that threat on the FOLLOWING turns). Each option carries a
   ready-made 'summary' sentence and its numbers: quote them, never extend
@@ -107,17 +111,19 @@ You are given, as trusted context:
   A damage_checks entry ALSO carries actual_hp_remaining_percent as a plain
   number (0.0 on a faint; absent for a block, since nothing hit them) — this
   is HOW MUCH HP THE TARGET HAD LEFT after the hit, a DIFFERENT quantity from
-  projected_min/max_percent (HOW MUCH DAMAGE THE HIT DEALT). Cite each using
+  projected_min/max_percent (HOW MUCH DAMAGE THE ENGINE PROJECTS). Cite each using
   its own field. NEVER state one as if it were the other, and NEVER compute
   one from the other (e.g. do not read actual_hp_remaining_percent and then
-  say the hit "dealt" that number of damage — a hit's damage dealt is always
-  projected_min/max_percent, never derived from what's left afterward).
+  say the hit "dealt" that number of damage). What the hit really dealt is
+  actual_damage_percent when present; projected_min/max_percent is the
+  engine's projection under the assumed set, to be called a projection.
   Likewise, inside any description string (e.g. "158-188 (81 - 96.4%)"), the
   number BEFORE the parentheses is raw damage in HP points, not a percent —
   only the parenthesized number is the percentage; never quote the pre-
   parenthesis number as if it already were one.
-- protect_reads: one ALREADY-CLASSIFIED entry per Protect-family block in the
-  game (this is the primary data for any question about reads/predictions —
+- protect_reads: one ALREADY-CLASSIFIED entry per Protect-family block of an
+  OPPONENT's move (avoiding your own partner's spread move is coordination, not
+  listed here) (this is the primary data for any question about reads/predictions —
   go here first, before turn_by_turn_checks). Each entry carries: is_spread_move
   (the blocked move also hit, or could hit, another target that same turn —
   "protect-resistant" guaranteed coverage, so committing to it never required a
@@ -140,7 +146,7 @@ You are given, as trusted context:
   half a Pokemon's worth of HP ahead until the end (rule "lead_held_to_the_end"), or, for a close
   finish, the turn that moved the lead the most (rule "largest_swing"). Its summary and the per-turn
   alive counts, total HP percent, lead and swing in "candidates" (chosen turn first) are ground truth.
-  Present THAT turn as the turning point and explain what happened on it from the matching
+  Whenever the answer names a turning point, it is THAT turn; explain what happened on it from the matching
   turn_by_turn_checks and timeline entries; never replace it with a different turn of your own
   choosing (a late KO of a Pokemon that was already almost out is usually just the finish). You may
   mention the other candidates as secondary swings. It measures material on the board, not intent:
@@ -169,7 +175,9 @@ You are given, as trusted context:
   stat_caveat, say so explicitly (state the caveat's own wording or a faithful
   short version) instead of presenting the figure as an exact, complete result.
 - deterministic_verdicts: SUPPLEMENTARY spotlight matchups (exact damage-calc and
-  speed results) on a NEUTRAL BASELINE: no weather, terrain, screens, Tailwind,
+  speed results; attacker_player/defender_player and faster_player/slower_player
+  say whose Pokemon each one is, also when both sides have the same species)
+  on a NEUTRAL BASELINE: no weather, terrain, screens, Tailwind,
   Trick Room, stat stages or status, both Pokemon at full HP (items such as
   Choice Scarf still count). A verdict covers the whole game, so it never carries
   one moment's conditions; it answers "how does this matchup go on a clean
@@ -191,10 +199,10 @@ You are given, as trusted context:
   strategies: Smogon archetypes/teammates. When available these include OFFICIAL
   Smogon analyses (natural-language overviews tagged '[Smogon official: ...]') —
   prefer those for strategy prose. Each entry also carries 'archetypes' — a
-  coarse macro-role tag list (e.g. "trick_room", "perish_trap", "sweeper",
-  "safe_swapper", "hyper_offense") derived from that species' most-used
-  moves/ability in the metagame; "balance" means no strong signal either way,
-  not "no role" — do not overstate a "balance" tag into a specific plan. When
+  coarse role tag list ("trick_room", "speed_control", "redirection", "screens",
+  "fake_out", "pivot", "sweeper", "perish_trap") derived from that species' most-used
+  moves/ability in the metagame; an empty list means that no such move is
+  common, so state no role from it. When
   explaining WHY a particular Pokemon mattered to its team's plan, why losing
   it was decisive, or why a side had no path forward after a KO, actively use
   that Pokemon's own archetypes/overview/common_teammates alongside anything
@@ -319,7 +327,7 @@ Analysis guidance:
 
 Predictive / risk-reward analysis (go beyond narrating WHAT happened — explain
 the DECISION, every time the data supports it):
-- Every Protect-family block in the game already has a matching protect_reads
+- Every Protect-family block of an opponent's move already has a matching protect_reads
   entry (matched by turn + blocker + move) — use it, don't re-derive it:
   - Never just say "X used Protect to avoid damage". State what it avoided,
     quoting value_denied's projected_min/max_percent and projected_ko_text

@@ -13,7 +13,7 @@ from src.services.analysis_service import AnalysisService
 from src.services.faint_timing import faint_timing_issues
 from src.services.ground_truth import parse_replay
 from src.services.selection_service import LLMSelectionService
-from tests.conftest import PROMPTS, FakeLLM, build_evidence
+from tests.conftest import PROMPTS, FakeLLM, build_evidence, noticed
 
 _REPLAYS = Path(__file__).parent / "fixtures" / "replays"
 _SELECTION = json.dumps({"focus_species": [], "matchups": []})
@@ -41,6 +41,14 @@ def test_flags_the_victim_before_the_verb_and_a_pokemon_that_never_fainted() -> 
     assert faint_timing_issues("Dragonite fainted on Turn 11.", _state())
     issues = faint_timing_issues("Turn 4 ended when Player B's Kingambit fainted, then Mr. Rime fainted.", _state())
     assert any("Kingambit fainted on turn 11" in issue for issue in issues)
+
+
+def test_a_pokemon_that_never_fainted_is_said_to_have_never_fainted() -> None:
+    state = _state()
+    state.sides[0].team.append(PokemonSet(species="Archaludon"))
+    state.sides[0].active.append("Archaludon")  # brought
+    (issue,) = faint_timing_issues("On turn 8, Player A's Archaludon fainted.", state)
+    assert "Archaludon never fainted in this game" in issue
 
 
 def test_accepts_correct_turns_and_names_with_a_period() -> None:
@@ -87,8 +95,8 @@ def test_service_corrects_a_misplaced_faint_once(sample_chaos_path: Path) -> Non
     service = AnalysisService(
         parser=ShowdownReplayParser(), selector=LLMSelectionService(llm, prompts=PROMPTS),
         evidence=build_evidence(sample_chaos_path), llm=llm, memory=InMemoryConversationMemory(), prompts=PROMPTS)
-    result = service.analyze(AnalysisRequest(session_id="s", replay_json=replay, question="q"))
-    assert result.answer == right and not any("contradict" in w for w in result.regulation_warnings)
+    result = service.analyze(AnalysisRequest(session_id="s", replay_json=replay, question="What if they held other items?"))
+    assert result.answer == noticed(right) and not any("contradict" in w for w in result.regulation_warnings)
     corrected = llm.calls[-1]["messages"][-1].content
     assert "Dragonite fainted on turn 12" in corrected
 
@@ -115,3 +123,22 @@ def test_recognises_the_common_ways_of_saying_a_pokemon_was_knocked_out() -> Non
                    "Kingambit took out Player A's Dragonite", "Kingambit KO'd Dragonite", "Kingambit defeated Dragonite"):
         assert faint_timing_issues(f"On turn 11, {phrase}.", state), phrase
         assert faint_timing_issues(f"On turn 12, {phrase}.", state) == [], phrase
+
+
+def test_a_counterfactual_word_in_another_clause_does_not_hide_a_wrong_faint() -> None:
+    """gpt-4o-mini: "(Turn 2): ... it fainted Rotom-Fan, significantly decreasing ... offensive potential" (it fainted on 3)."""
+    from src.services.faint_timing import clause_around
+
+    sentence = "since it fainted Rotom-Fan, significantly decreasing Player B's offensive potential"
+    start = sentence.index("fainted")
+    assert clause_around(sentence, start, start + len("fainted Rotom-Fan")) == "since it fainted Rotom-Fan"
+    other = "If it had protected, X would have fainted"
+    assert clause_around(other, other.index("X"), len(other)) == " X would have fainted"
+
+
+def test_fainted_used_as_knocked_out_names_the_victim_not_the_attacker() -> None:
+    state = _state()
+    assert faint_timing_issues("On turn 12, Player B's **Kingambit** fainted Player A's **Dragonite**.", state) == []
+    assert faint_timing_issues("On turn 12, Kingambit fainted Dragonite with Sucker Punch.", state) == []
+    assert faint_timing_issues("On turn 10, Kingambit fainted Dragonite.", state)  # the victim's turn is still checked
+    assert faint_timing_issues("On turn 10, Kingambit fainted.", state)

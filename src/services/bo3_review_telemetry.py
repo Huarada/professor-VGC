@@ -119,3 +119,39 @@ def langchain_handler(profile: ReviewProfiler) -> Any:
             profile.end_tool(str(run_id))
 
     return Handler()
+
+
+def langchain_usage_handler() -> Any:
+    """Report each LangChain model call's tokens and time to the open telemetry ledger (ADR-127); never content."""
+    from langchain_core.callbacks import BaseCallbackHandler
+
+    from src.domain.telemetry import record_llm_call
+
+    class UsageHandler(BaseCallbackHandler):
+        def __init__(self) -> None:
+            self._started: dict[UUID, float] = {}
+
+        def on_chat_model_start(self, serialized: Any, messages: Any, *, run_id: UUID, **kwargs: Any) -> None:
+            self._started[run_id] = time.perf_counter()
+
+        def on_llm_start(self, serialized: Any, prompts: Any, *, run_id: UUID, **kwargs: Any) -> None:
+            self._started[run_id] = time.perf_counter()
+
+        def on_llm_end(self, response: Any, *, run_id: UUID, **kwargs: Any) -> None:
+            started = self._started.pop(run_id, None)
+            usage: dict[str, Any] = {}
+            for generations in getattr(response, "generations", None) or []:
+                for generation in generations:
+                    usage = getattr(getattr(generation, "message", None), "usage_metadata", None) or usage
+            output = getattr(response, "llm_output", None) or {}
+            model = str(output.get("model_name") or output.get("model") or "unknown")
+            record_llm_call(backend="langchain", model=model, input_tokens=usage.get("input_tokens"),
+                            output_tokens=usage.get("output_tokens"),
+                            seconds=time.perf_counter() - started if started is not None else None)
+
+        def on_llm_error(self, error: BaseException, *, run_id: UUID, **kwargs: Any) -> None:
+            started = self._started.pop(run_id, None)
+            record_llm_call(backend="langchain", model="unknown", input_tokens=None, output_tokens=None,
+                            seconds=time.perf_counter() - started if started is not None else None, ok=False)
+
+    return UsageHandler()

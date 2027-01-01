@@ -10,72 +10,84 @@ Pokemon, and the answer checked before it is returned.
 
 from __future__ import annotations
 
-import json
-import logging
 from typing import Any, Callable, Sequence
 
-from src.domain.bo3_inference.narration import (
-    UNVALIDATED_INVESTMENT_NOTICE,
-    coaching_context,
-    contains_numerical_attributes,
-    contains_numerical_investment,
-    contains_speculative_original_spread,
-)
 from src.domain.champions import (
     clean_champions_knowledge,
     forbidden_references,
     require_champions_format,
     validate_champions_input,
 )
-from src.domain.exceptions import UnsupportedRulesError
+from src.domain.exceptions import CalcEngineError, UnsupportedRulesError
 from src.domain.interfaces import (
     CalcEngineAdapter,
     ConversationMemory,
+    CountersSource,
+    TeamFitSource,
+    DexCatalog,
     LogParser,
     MetaStatsProvider,
-    PromptRepository,
     RegulationCatalog,
+    SmogonAnalysisSource,
     SmogonSuggestionSource,
     StrategyKnowledgeProvider,
 )
+from src.domain.lookups import Lookup, LookupKind
 from src.domain.models import (
     AgentToolInvocation,
     AnalysisEvidence,
     AnalysisRequest,
     AnalysisResult,
     ChatMessage,
+    REVIEW_MODES,
+    ExplanationMode,
     GameState,
     MetaContext,
     PokemonMetaSummary,
+    ProtectRead,
     RegulationInfo,
     SelectionPlan,
     SmogonStrategy,
+    TurnCheck,
+    WastedAction,
 )
-from src.domain.narrative_claims import NarrativeClaimPlan
-from src.domain.regulation import RegulationRoster, RegulationScope
+from src.domain.regulation import RegulationRoster, RegulationScope, custom_rules_notice
+from src.domain.review_facts import ReviewCatalog
+from src.domain.telemetry import current_calls, llm_stage
+from src.services.asked_facts import named_facts, narrowed_catalog, unplayed_note
 from src.services.battle_context import (
     candidate_species,
     context_species,
     outcome_summary,
+    rosters,
 )
-from src.services.bo3_claim_plan import prompt_claim_plan, render_claim_plan
+from src.services.bo3_claim_plan import render_claim_plan
+from src.services.selection_logic import cross_side_matchups
 from src.services.bo3_evidence_publication import evidence_ready
-from src.services.bo3_narrative_validation import validate_draft
-from src.services.bo3_prompt_context import (
-    checked_bo3_message,
-    compact_bo3_context,
-    encode_context,
-)
 from src.services.concept_tracking import recurring_concepts
+from src.services.direct_answers import Material, direct_answer, with_threat_plan
 from src.services.evidence_prefetch import PrefetchedReviewContext
+from src.services.explanation import (
+    FREE_TEXT_NOTICE,
+    explain_champions_only,
+    explanation_mode,
+)
+from src.services.follow_ups import completed_question
+from src.services.lookup_answers import LookupAnswers
+from src.services.lookup_questions import parse_lookup
 from src.services.matchup_evaluator import MatchupEvaluator, collect_strategies
 from src.services.regulation_guard import RegulationGuard
-from src.services.side_attribution import correction_note, narration_issues
+from src.services.answer_checks import advice_issues, correction_note, narration_issues, without_flagged
+from src.services.side_labels import side_names
+from src.services.team_change import FITS_TRIED, TeamChangeAnswer, TeamFitEvidence, find_threat, partner_quotes, pick_options, pick_replacements, smogon_excerpts
+from src.services.judgement_questions import asked_section, asks_directly
+from src.services.review_answer import review_answer
+from src.services.review_facts import build_review_catalog, has_recorded_battle
 from src.services.turning_point import find_turning_point
+from src.services.wasted_actions import find_ally_synergies, find_wasted_actions
 from src.services.suggestion_service import build_improvement_context, wants_suggestions
 from src.services.turn_simulator import TurnReplaySimulator
 
-_LOGGER = logging.getLogger(__name__)
 
 class GroundTruthAssembler:
     """Builds the :class:`AnalysisEvidence` bundle for one analysis turn."""
@@ -92,6 +104,11 @@ class GroundTruthAssembler:
         regulation_catalog: RegulationCatalog | None = None,
         guard: RegulationGuard | None = None,
         prefetch_enabled: bool = True,
+        dex: DexCatalog | None = None,
+        counters_source: CountersSource | None = None,
+        fit_source: TeamFitSource | None = None,
+        analysis_source: SmogonAnalysisSource | None = None,
+        reference_formats: Sequence[str] = (),
     ) -> None:
         self._meta = meta_provider
         self._strategy = strategy_provider
@@ -102,6 +119,11 @@ class GroundTruthAssembler:
         self._catalog = regulation_catalog
         self._guard = guard or RegulationGuard(None)
         self.prefetch_enabled = prefetch_enabled
+        self._lookups = LookupAnswers(calc_engine, dex, default_gen) if dex is not None else None
+        self._counters = counters_source
+        self._fits = fit_source
+        self._analyses = analysis_source
+        self._reference_formats = tuple(reference_formats)
 
     # -- regulation ---------------------------------------------------------- #
 
@@ -179,7 +201,10 @@ class GroundTruthAssembler:
     ) -> AnalysisEvidence:
         # Metagame/Smogon context covers EVERY Pokemon in play (both sides),
         # not just the selection focus, so the AI can reason about the full game.
-        context_mons = context_species(game_state, selection.focus_species)
+        lookup = self._lookup(request.question, game_state)
+        mode = explanation_mode(request, game_state, lookup)
+        asked = self._lookup_species(lookup) if lookup and mode is ExplanationMode.BO1_LOOKUP else []
+        context_mons = context_species(game_state, [*selection.focus_species, *asked])
         use_prefetched = (prefetched is not None and prefetched.species == tuple(context_mons)
                           and prefetched.data_format == self._data_format(game_state))
         data_format = prefetched.data_format if use_prefetched and prefetched else self._data_format(game_state)
@@ -187,28 +212,171 @@ class GroundTruthAssembler:
         meta_context = (prefetched.meta_context if use_prefetched and prefetched else
                         self._load_meta(context_mons, data_format, game_state.rating, roster))
         turn_checks = self._simulator.simulate(game_state, meta_context)
+        single_game = mode is not ExplanationMode.BO3_REVIEW  # sides are named, and the turning point is kept
+        protect_reads = self._simulator.build_protect_reads(turn_checks, game_state)
+        turning_point = find_turning_point(game_state)
+        wasted_actions = find_wasted_actions(game_state)
+        ally_synergies = find_ally_synergies(game_state)
+        short_answer = ""
+        catalog = self._review_catalog(request.question, game_state, mode, build_review_catalog(
+            request.question, game_state, turn_checks, turning_point=turning_point, wasted=wasted_actions,
+            synergies=ally_synergies, reads=protect_reads,
+        )) if mode in REVIEW_MODES else None
+        if self._lookups is not None and mode in (ExplanationMode.BO1_REVIEW, ExplanationMode.BO1_LOOKUP):
+            short_answer, catalog = self._judge(request.question, game_state, turn_checks, protect_reads, wasted_actions,
+                                                catalog, meta_context, data_format, roster)
         evidence = AnalysisEvidence(
+            mode=mode,
             selection=selection.model_copy(update={
                 "rationale": clean_champions_knowledge(selection.rationale),
             }),
             meta_context=meta_context,
             verdicts=self._evaluator.evaluate(game_state, selection, meta_context),
             turn_checks=turn_checks,
-            protect_reads=self._simulator.build_protect_reads(turn_checks, game_state),
+            protect_reads=protect_reads,
             strategies=(list(prefetched.strategies) if use_prefetched and prefetched else
                         self._load_strategies(context_mons, data_format, request.question, roster)),
             improvement_suggestions=clean_champions_knowledge(_filter_improvements(
                 self._improvements(request, selection, game_state, data_format), roster
             )),
             recurring_concepts=recurring_concepts(history, request.question),
-            battle_result=outcome_summary(game_state),
+            battle_result=outcome_summary(game_state, named_sides=single_game),
             regulation=self._regulation_info(roster),
             series_context=clean_champions_knowledge(request.series_context),
             bo3_claim_plan=request.bo3_claim_plan,
-            turning_point=find_turning_point(game_state) if request.series_context is None else None,
+            turning_point=turning_point if single_game else None,
+            wasted_actions=wasted_actions,
+            ally_synergies=ally_synergies,
+            side_names=side_names(game_state) if single_game else {},
+            review_catalog=catalog,
+            short_answer=short_answer,
+            review_focus="\n\n".join(filter(None, (unplayed_note(request.question), named_facts(request.question, game_state)))) if mode is ExplanationMode.BO1_REVIEW else "",
+            lookup_answer=self._lookup_answer(lookup, game_state, meta_context, turn_checks, wasted_actions,
+                                              data_format, roster)
+            if self._lookups and lookup and mode is ExplanationMode.BO1_LOOKUP else None,
         )
         evidence_ready(evidence)
         return evidence
+
+    @staticmethod
+    def _review_catalog(question: str, game_state: GameState, mode: ExplanationMode, catalog: ReviewCatalog) -> ReviewCatalog:
+        """A series review needs every fact; one game's review keeps those on what the question names (ADR-146)."""
+        return narrowed_catalog(question, game_state, catalog) if mode is ExplanationMode.BO1_REVIEW else catalog
+
+    def _judge(
+        self, question: str, game_state: GameState, checks: Sequence[TurnCheck], reads: Sequence[ProtectRead],
+        wasted: Sequence[WastedAction], catalog: ReviewCatalog | None, meta: MetaContext, data_format: str, roster: RegulationRoster,
+    ) -> tuple[str, ReviewCatalog | None]:
+        """The short answer to a judgement question, and the catalog with a plan for the main threat (ADR-148)."""
+        assert self._lookups is not None
+        if not has_recorded_battle(game_state) or (catalog is None and asks_directly(question) is None):
+            return "", catalog
+        team = TeamChangeAnswer(self._lookups, self._lookups.calc_gen)
+        known: dict[tuple[tuple[str, str], tuple[str, str]], int] = {}
+
+        def duel(first: tuple[str, str], second: tuple[str, str]) -> int:
+            if (first, second) not in known:
+                full = self._with_usage([first[1], second[1]], meta, data_format, game_state, roster)
+                try:
+                    known[first, second] = team.compare(first, second, game_state, full)
+                except CalcEngineError:
+                    known[first, second] = 0
+            return known[first, second]
+
+        everything = build_review_catalog(question, game_state, checks, turning_point=None, wasted=wasted, synergies=(), reads=reads)
+        answer = direct_answer(question, Material(
+            state=game_state, checks=checks, reads=reads, wasted=wasted, catalog=everything, duel=duel,
+            usage=lambda names: self._with_usage(names, meta, data_format, game_state, roster).pokemon_stats,
+            danger=lambda who, turn: self._simulator.danger(game_state, meta, who, turn)))
+        if catalog is None:
+            return answer, None
+        return answer, with_threat_plan(catalog, game_state, duel).model_copy(update={"answered": bool(answer), "first": asked_section(question)})
+
+    def selection_without_model(self, request: AnalysisRequest, game_state: GameState) -> SelectionPlan | None:
+        """A deterministic matchup plan when the answer cannot use the model's choice, else None.
+
+        Reviews are built from every turn's checks and lookups from the question; the context already covers every
+        Pokemon in play, so the model's matchup choice changes neither (checked on 144 corpus answers, ADR-128). Only
+        free text, which reads the selected verdicts, still asks the model.
+        """
+        mode = explanation_mode(request, game_state, self._lookup(request.question, game_state))
+        if mode not in REVIEW_MODES and mode is not ExplanationMode.BO1_LOOKUP:
+            return None
+        return SelectionPlan(focus_species=candidate_species(game_state), matchups=cross_side_matchups(rosters(game_state)),
+                             rationale="Every cross-side matchup: this answer is written by code and does not use a "
+                                       "model's matchup choice.")
+
+    def _lookup_answer(
+        self, lookup: Lookup, game_state: GameState, meta: MetaContext, checks: Sequence[TurnCheck],
+        wasted: Sequence[WastedAction], data_format: str, roster: RegulationRoster,
+    ) -> str:
+        assert self._lookups is not None
+        if lookup.kind is LookupKind.COUNTERS:
+            return self._counters_answer(lookup, game_state, meta, data_format, roster)
+        if lookup.kind is not LookupKind.TEAM_CHANGE:
+            return self._lookups.answer(lookup, game_state, meta)
+        player, leaves = lookup.pokemon[0]
+        threat = find_threat(game_state, player)
+        counters, source = (self._counters.get_counters(threat.species, metagame=data_format)
+                            if threat is not None and self._counters is not None else ([], ""))
+        team = [mon.species for side in game_state.sides if side.player == player for mon in side.team]
+        stay = [name for name in team if name != leaves]
+        fits, fit_source = self._fits.get_team_fit(stay, metagame=data_format) if threat is not None and self._fits is not None else ([], "")
+        meta = self._with_usage([*(c.species for c in counters if c.win_share > 0.5), *(fit.species for fit in fits[:FITS_TRIED]), *([threat.species] if threat else [])],
+                                meta, data_format, game_state, roster)
+        writer = TeamChangeAnswer(self._lookups, self._lookups.calc_gen)
+        options = pick_replacements(counters, fits, threat.species, team, roster.allows,
+                                    lambda name: writer.compare(("", name), (threat.player, threat.species), game_state, meta)) if threat is not None else []
+        # Only the option's own analysis: the threat's analysis names other Pokemon mostly as its teammates.
+        pairs = [(option.species, threat.species) for option in options] if threat else []
+        excerpts = smogon_excerpts(self._analyses, self._reference_formats, pairs)
+        partners = partner_quotes(self._analyses, self._reference_formats[:1], [option.species for option in options], stay)
+        return writer.render(player, game_state, meta, wasted, threat, options, source, excerpts,
+                             TeamFitEvidence(fit_source, leaves, partners))
+
+    def _counters_answer(
+        self, lookup: Lookup, game_state: GameState, meta: MetaContext, data_format: str, roster: RegulationRoster,
+    ) -> str:
+        assert self._lookups is not None
+        player, species = lookup.pokemon[0]
+        owners = [side.player for side in game_state.sides if any(mon.species == species for mon in side.team)]
+        who = (player if player in owners else owners[0] if len(owners) == 1 else "", species)
+        found, source = self._counters.get_counters(species, metagame=data_format) if self._counters is not None else ([], "")
+        options = pick_options(found, species, [], roster.allows)
+        meta = self._with_usage([species, *(option.species for option in options)], meta, data_format, game_state, roster)
+        return TeamChangeAnswer(self._lookups, self._lookups.calc_gen).counters(who, game_state, meta, options, source)
+
+    def _with_usage(
+        self, species: Sequence[str], meta: MetaContext, data_format: str, game_state: GameState, roster: RegulationRoster,
+    ) -> MetaContext:
+        """``meta`` with the usual sets of Pokemon that are not in this game."""
+        extra = [name for name in species if name not in meta.pokemon_stats]
+        if not extra:
+            return meta
+        more = self._load_meta(extra, data_format, game_state.rating, roster)
+        return meta.model_copy(update={"pokemon_stats": {**meta.pokemon_stats, **more.pokemon_stats}})
+
+    def _lookup(self, question: str, game_state: GameState) -> Lookup | None:
+        """The question as a lookup. None when there is no match, a Pokemon is not legal or the engine is unavailable."""
+        if self._lookups is None:
+            return None
+        roster, in_game = self._roster(), set(game_state.involved_species())
+        try:
+            mentioned = self._guard.mentioned(question)
+            lookup = parse_lookup(question, game_state, mentioned, self._lookups.known_items(game_state.format_id))
+        except CalcEngineError:
+            return None
+        if lookup is not None and lookup.kind is LookupKind.SPREAD and lookup.move and not self._lookups.knows_move(game_state.format_id, lookup.move):
+            return None  # the words after the attacker are a condition, not an attack (ADR-155)
+        if lookup is None or any(name and name not in in_game and not roster.allows(name) for _, name in lookup.pokemon):
+            return None
+        return lookup
+
+    def _lookup_species(self, lookup: Lookup) -> list[str]:
+        """The species asked about and their legal Megas, which the usage data lists on their own."""
+        species = [name for _, name in lookup.pokemon if name]
+        legal = self._guard.legal_display_names(self._roster().legal)
+        return [*species, *(name for name in legal if any(name.startswith(f"{base}-Mega") for base in species))]
 
     def _improvements(
         self, request: AnalysisRequest, selection: SelectionPlan, game_state: GameState,
@@ -227,27 +395,52 @@ class GroundTruthAssembler:
         evidence: AnalysisEvidence,
         game_state: GameState,
     ) -> tuple[str, list[str]]:
-        """Run ``explain``; if the answer names an illegal Pokemon, retry once with a
-        correction note. A BO1 answer that contradicts the log (wrong side, faint on the wrong turn) gets one more retry.
-        Returns the answer and any remaining warnings.
-        """
-        def checked_explain(correction: str) -> str:
-            return explain_champions_only(explain, correction, bo3=evidence.series_context is not None, plan=evidence.bo3_claim_plan)
+        """Run ``explain`` with its mode's validation. Returns the answer and any remaining warnings, led by the
+        custom-rules notice when the game changed what is legal (ADR-116)."""
+        notice = (custom_rules_notice(game_state.custom_rules, evidence.regulation.label)
+                  if evidence.regulation is not None else None)
+        # The model only picks fact ids in a review; elsewhere it writes the answer (ADR-127 stage names).
+        with llm_stage("fact_choice" if evidence.review_catalog is not None else "explanation"):
+            answer, warnings = self._explain_checked(explain, evidence, game_state)
+        return answer, ([notice] if notice else []) + warnings
 
-        answer, warnings = self._regulation_pass(checked_explain, checked_explain(""), evidence, game_state)
-        if evidence.series_context is not None:
-            return answer, warnings
-        issues = narration_issues(answer, game_state)
+    def _explain_checked(
+        self, explain: Callable[[str], str], evidence: AnalysisEvidence, game_state: GameState,
+    ) -> tuple[str, list[str]]:
+        if evidence.review_catalog is not None:  # the model's text is never printed (ADR-097, ADR-112)
+            answer = review_answer(explain, evidence.review_catalog)
+            answer = "\n\n".join(filter(None, (evidence.short_answer, evidence.review_focus, answer)))
+            plan = evidence.bo3_claim_plan
+            return (answer if plan is None else answer + "\n\n" + render_claim_plan(plan, plan.required_claim_ids)), []
+        if evidence.lookup_answer is not None:
+            return "\n\n".join(filter(None, (evidence.short_answer, evidence.lookup_answer))), []  # no explanation call (ADR-105)
+        return self._checked_free_text(explain, evidence, game_state)
+
+    def _checked_free_text(
+        self, explain: Callable[[str], str], evidence: AnalysisEvidence, game_state: GameState,
+    ) -> tuple[str, list[str]]:
+        """After the regulation check, an answer that contradicts the log (wrong side, faint on the wrong turn) gets one
+        more retry; each sentence that still contradicts it is then removed (ADR-095)."""
+        def checked_explain(correction: str) -> str:
+            return explain_champions_only(explain, correction)
+
+        answer, warnings = self._regulation_pass(checked_explain, evidence, game_state)
+        issues = narration_issues(answer, game_state) + advice_issues(answer, game_state, evidence.turn_checks)
         if not issues:
             return answer, warnings
         answer, warnings = self._regulation_pass(
-            checked_explain, checked_explain(correction_note(issues)), evidence, game_state)
-        remaining = narration_issues(answer, game_state)
-        return answer, warnings + [f"The answer may contradict the log: {issue}" for issue in remaining]
+            checked_explain, evidence, game_state, correction_note(issues))
+        remaining = narration_issues(answer, game_state) + advice_issues(answer, game_state, evidence.turn_checks)
+        answer, removed, unplaced = without_flagged(answer, remaining)
+        return answer, warnings + [f"Removed from the answer because it contradicts the log: {issue}" for issue in removed] + [
+            f"The answer may contradict the log: {issue}" for issue in unplaced]
 
     def _regulation_pass(
-        self, checked_explain: Callable[[str], str], answer: str, evidence: AnalysisEvidence, game_state: GameState,
+        self, checked_explain: Callable[[str], str], evidence: AnalysisEvidence, game_state: GameState,
+        correction: str = "",
     ) -> tuple[str, list[str]]:
+        """One answer; if it names an illegal Pokemon, one retry with a correction note."""
+        answer = checked_explain(correction)
         roster = self._roster()
         if evidence.regulation is None:
             return answer, []
@@ -316,109 +509,14 @@ def parse_replay(parser: LogParser, request: AnalysisRequest) -> GameState:
     return parser.parse(source)
 
 
-def explain_champions_only(
-    explain: Callable[[str], str], correction: str = "", *, bo3: bool = False,
-    plan: NarrativeClaimPlan | None = None,
-) -> str:
-    """Correct once; reject foreign mechanics and safely omit unvalidated BO3 prose."""
-    for attempt in range(2):
-        answer = explain(correction)
-        draft = None
-        issues: tuple[str, ...] = ()
-        if bo3 and plan is not None:
-            draft, issues = validate_draft(answer, plan)
-            if draft is not None:
-                answer = draft.analysis
-        foreign = forbidden_references(answer)
-        investment = bo3 and (contains_numerical_investment(answer) or contains_numerical_attributes(answer))
-        speculative = bo3 and contains_speculative_original_spread(answer)
-        if not foreign and not investment and not speculative and not issues:
-            if plan is not None and draft is not None:
-                return render_claim_plan(plan, draft.claim_ids, answer)
-            return answer
-        if bo3 and plan is not None:
-            reasons = (*issues, *(('unsupported rules',) if foreign else ()),
-                       *(('unvalidated numerical attributes',) if investment else ()),
-                       *(('speculative original spread',) if speculative else ()))
-            _LOGGER.warning("BO3 narrative validation attempt %s rejected: %s", attempt + 1, "; ".join(reasons))
-        if attempt:
-            if plan is not None:
-                return render_claim_plan(plan, tuple(claim.id for claim in plan.claims), fallback=True)
-            if foreign:
-                raise UnsupportedRulesError("The explanation included unsupported rules. Please retry the analysis.")
-            _LOGGER.warning("BO3 unvalidated stat-spread narrative omitted after the bounded correction")
-            return UNVALIDATED_INVESTMENT_NOTICE
-        if issues:
-            correction += "\nCorrect the structured BO3 draft: " + " ".join(issues)
-        if foreign:
-            correction += ("\nRewrite using Pokemon Champions rules only. Mega Evolution is the "
-                           "only permitted special battle mechanic. Remove all references to other games' mechanics.")
-        if investment:
-            correction += ("\nRemove numerical investment allocations, baseline builds and legacy EV conversions. "
-                           "Champions uses native stat points: at most 32 per stat and 66 total; IVs are fixed at 31. "
-                           "The deterministic tables report all numerical investment and card attributes. "
-                           "Do not claim exact Speed or other attributes from assumed-set projections. "
-                           "Explain uncertainty and battle adjustments in prose instead.")
-        if speculative:
-            correction += ("\nDo not substitute typical species spreads or likely maximized stats for unknown original values. "
-                           "Declared natures/items/abilities are facts, not typical guesses. Use the trusted computed bounds; "
-                           "explain unchanged intervals honestly. Keep hypothetical future team preparation clearly separate.")
-    raise AssertionError("The explanation retry loop must return or raise")
-
-
-def build_explanation_context(evidence: AnalysisEvidence) -> dict[str, Any]:
-    """Assemble the trusted-context payload for the 2nd AI."""
-    context: dict[str, Any] = {
-        "battle_result": evidence.battle_result,
-        "turn_by_turn_checks": [t.model_dump(mode="json") for t in evidence.turn_checks],
-        "protect_reads": [p.model_dump(mode="json") for p in evidence.protect_reads],
-        "meta_context": evidence.meta_context.model_dump(mode="json"),
-        "deterministic_verdicts": [v.model_dump(mode="json") for v in evidence.verdicts],
-        # retrieval_note is UI provenance only; the answer must not narrate plumbing.
-        "strategies": [
-            s.model_dump(mode="json", exclude={"retrieval_note"}) for s in evidence.strategies
-        ],
-        # Usually [] (see concept_tracking.py).
-        "recurring_concepts": list(evidence.recurring_concepts),
-        "improvement_suggestions": dict(evidence.improvement_suggestions),
-        "selection_rationale": evidence.selection.rationale,
-    }
-    if evidence.turning_point is not None:
-        context["turning_point"] = evidence.turning_point.model_dump(mode="json")
-    if evidence.regulation is not None:
-        context["regulation"] = evidence.regulation.model_dump(mode="json")
-    if evidence.bo3_claim_plan is not None:
-        context["verified_claim_plan"] = prompt_claim_plan(evidence.bo3_claim_plan)
-    if evidence.series_context is not None:
-        context["series_context"] = evidence.series_context
-    if evidence.series_context is not None:
-        return compact_bo3_context(dict(coaching_context(context)))
-    return context
-
-
-def explanation_system_prompt(prompts: PromptRepository, *, series: bool) -> str:
-    """Shared rules plus the BO1 answer structure, or plus the BO3 rules for series game reviews."""
-    appendix = "explanation_bo3_addendum" if series else "explanation_bo1_structure"
-    return prompts.get("explanation_system") + "\n\n" + prompts.get(appendix)
-
-
-def build_explanation_input(question: str, evidence: AnalysisEvidence, correction: str = "") -> str:
-    """Render the human-turn text for the explanation stage (shared wording)."""
-    context = build_explanation_context(evidence)
-    serialized = encode_context(context) if evidence.series_context is not None else json.dumps(context, ensure_ascii=False, indent=2)
-    # A BO3 review that carries a claim plan must answer with the JSON contract, not prose.
-    closing = ("Return the JSON object of the BO3 VERIFIED CLAIM CONTRACT (claim_ids and analysis), nothing else."
-               if evidence.bo3_claim_plan is not None else "Write the final ProfessorVGC explanation.")
-    text = (
-        f"User question: {question or '(general analysis)'}\n\n"
-        "Trusted context (JSON):\n"
-        f"{serialized}\n\n"
-        f"{closing}"
-    )
-    rendered = f"{text}\n\n{correction}" if correction else text
-    if evidence.series_context is not None:
-        return checked_bo3_message(rendered)
-    return rendered
+def in_context(request: AnalysisRequest, history: Sequence[ChatMessage], game_state: GameState) -> AnalysisRequest:
+    """The request with a follow-up question completed from the user's earlier ones (ADR-147). A series keeps its own
+    question: it has no conversation of its own."""
+    if request.series_context is not None:
+        return request
+    earlier = [message.content for message in history if message.role == "user"]
+    question = completed_question(request.question, earlier, game_state)
+    return request if question == request.question else request.model_copy(update={"question": question})
 
 
 def remember_turn(memory: ConversationMemory, request: AnalysisRequest, answer: str) -> None:
@@ -440,8 +538,14 @@ def build_result(
     provider: str,
     agent_tool_calls: Sequence[AgentToolInvocation] = (),
     regulation_warnings: Sequence[str] = (),
+    understood: str = "",
 ) -> AnalysisResult:
-    """The UI DTO for one completed analysis turn."""
+    """The UI DTO for one completed analysis turn. The free-text notice and how a follow-up was ``understood`` are added
+    only here, so they never enter memory."""
+    if understood and understood != request.question:
+        answer = f"*Understood from the conversation as: {understood}*\n\n{answer}"
+    if evidence.mode is ExplanationMode.BO1_FREE_TEXT:
+        answer += f"\n\n{FREE_TEXT_NOTICE}"
     return AnalysisResult(
         session_id=request.session_id,
         question=request.question,
@@ -459,4 +563,7 @@ def build_result(
         provider=provider,
         regulation=evidence.regulation,
         regulation_warnings=list(regulation_warnings),
+        mode=evidence.mode,
+        review_catalog=evidence.review_catalog,
+        llm_usage=list(current_calls()),
     )

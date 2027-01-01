@@ -75,6 +75,7 @@ class _ScriptedCalc:
         return SpeedComparison(
             faster=fast[0], slower=fast[1], faster_speed=slow[0], slower_speed=slow[1],
             is_tie=a == d, trick_room=request.field.trick_room,
+            attacker_first=None if a == d else (a > d) != request.field.trick_room,
         )
 
     def move_info(self, gen: int, move: str) -> MoveInfo:
@@ -188,3 +189,64 @@ def test_status_moves_are_classified_by_the_engine_not_a_hardcoded_list():
     # Protect an attack, so it is treated as one — no local override list.
     assert protect_turn.note == ""
     assert {a.move for a in protect_turn.best_alternatives} >= {"Protect"}
+
+
+class _TableCalc(_ScriptedCalc):
+    """The scripted calc with some damage figures replaced."""
+
+    def __init__(self, overrides: dict[tuple[str, str, str], float]) -> None:
+        self._table = {**_DAMAGE, **overrides}
+
+    def calculate(self, request: CalcRequest) -> DamageResult:
+        key = (request.attacker.species, request.defender.species, request.move)
+        result = super().calculate(request)
+        pct = self._table.get(key, 10.0)
+        return result.model_copy(update={"max_percent": pct, "min_percent": round(pct * 0.85, 1)})
+
+
+def _switches(log: str, overrides: dict[tuple[str, str, str], float]) -> list[str]:
+    state = ShowdownReplayParser().parse(log)
+    checks = TurnReplaySimulator(_TableCalc(overrides)).simulate(state, MetaContext())
+    return [o.switch_to for o in _talonflame_turn(checks, 3).decision_options if o.kind == DecisionKind.SWITCH]
+
+
+def test_a_switch_in_that_would_lose_half_its_hp_is_not_suggested():
+    assert _switches(_LOG_ATTACKED, {}) == ["Amoonguss"]  # takes 20%
+    assert _switches(_LOG_ATTACKED, {("Garchomp", "Amoonguss", "Rock Slide"): 50.0}) == []
+    assert _switches(_LOG_ATTACKED, {("Garchomp", "Amoonguss", "Rock Slide"): 49.0}) == ["Amoonguss"]
+
+
+def test_the_switch_in_is_judged_against_the_other_opponent_too():
+    """Rillaboom never threatened Talonflame, but it hits Amoonguss for 55%: the switch is not safe."""
+    log = _LOG_ATTACKED.replace("|turn|2\n", "|move|p2b: Rillaboom|Wood Hammer|p1b: Incineroar\n"
+                                             "|-damage|p1b: Incineroar|60/100\n|turn|2\n")
+    assert _switches(log, {}) == ["Amoonguss"]
+    assert _switches(log, {("Rillaboom", "Amoonguss", "Wood Hammer"): 55.0}) == []
+    # 20% + 35%: each hit alone is fine, but both opponents can aim at the switch-in on the same turn (ADR-144)
+    assert _switches(log, {("Rillaboom", "Amoonguss", "Wood Hammer"): 35.0}) == []
+    (option,) = [o for o in _talonflame_turn(TurnReplaySimulator(_TableCalc({})).simulate(
+        ShowdownReplayParser().parse(log), MetaContext()), 3).decision_options if o.kind == DecisionKind.SWITCH]
+    assert option.max_percent_taken == 30.0  # 20% + 10%
+    assert "Garchomp's Rock Slide and Rillaboom's Wood Hammer" in option.summary
+
+
+def _mirror_checks(tailwind_side: str) -> list[TurnCheck]:
+    return _checks("\n".join([
+        "|player|p1|Ash|", "|player|p2|Gary|", "|start",
+        "|switch|p1a: Garchomp|Garchomp, L50|100/100", "|switch|p1b: Incineroar|Incineroar, L50|100/100",
+        "|switch|p2a: Garchomp|Garchomp, L50|100/100", "|switch|p2b: Rillaboom|Rillaboom, L50|100/100",
+        "|turn|1", f"|-sidestart|{tailwind_side}|move: Tailwind",
+        "|move|p1a: Garchomp|Rock Slide|p2a: Garchomp", "|-damage|p2a: Garchomp|90/100",
+        "|move|p2a: Garchomp|Rock Slide|p1a: Garchomp", "|-damage|p1a: Garchomp|90/100", "|turn|2",
+    ]))[1]
+
+
+def test_a_mirror_match_knows_which_copy_moves_first():
+    """Names cannot tell two Garchomp apart, so the order used to be unknown (ADR-093)."""
+    for tailwind_side, faster in (("p1: Ash", "p1"), ("p2: Gary", "p2")):
+        for check in _mirror_checks(tailwind_side):
+            assert check.speed is not None
+            assert (check.speed.faster_player, check.speed.slower_player) == (faster, "p2" if faster == "p1" else "p1")
+            (threat,) = [t for t in check.incoming_threats if t.attacker == "Garchomp"]
+            assert threat.attacker_player != check.actor_player
+            assert threat.moves_first is (threat.attacker_player == faster)

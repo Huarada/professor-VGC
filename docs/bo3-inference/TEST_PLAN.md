@@ -1,6 +1,6 @@
 # Recorded BO3 deterministic validation plan
 
-Scope: the testProfessor/Huarada series with user-supplied reference spreads.
+Scope: the own-account series (players shown as Player A and Player B) with user-supplied reference spreads.
 This plan validates damage compatibility and conservative public inference. It
 does not require exact recovery of an unidentifiable spread.
 
@@ -46,7 +46,7 @@ embeddings, database writes or live replay downloads.
 | D08 | BO3 chronology | After-game observation counts are 10 / 28 / 44. Before-game checkpoints contain earlier games only. Existing bounds do not widen within this registered series. |
 | D09 | Identity invariance | Swapping every game's sides, swapping only game 2, renaming actors, and combining swaps/renames preserve canonical causal requests and series score. |
 | D10 | Public truth retention | Every reported bound contains the supplied true point value. A wrong known spread, unsupported projection or uncertified narrowing fails the report. |
-| D11 | Useful public inference | At least one certified bound narrows. Under the saved 12,000-projection work cap, Gholdengo HP points narrow 0-30 / 2-30 / 4-30, retaining the true 27. |
+| D11 | Useful public inference | At least one certified bound narrows. Under the saved 12,000-projection work cap, Gholdengo HP points narrow 0-30 / 4-29 / 4-29, retaining the true 27. |
 | D12 | Honest uncertainty | Public Floette SpA remains unresolved (HP 0-13 and Def 0-11 after game 2); unplayed Charizard stays at 0-32. Unsupported candidates are unresolved, not certified exclusions. |
 | D13 | Conditional Floette oracle | Fixing other supplied attributes for validation gives SpA 17-32 / 27-32 / 27-32. True 32 survives; no exact identification is claimed. |
 | D14 | Repetition / resources | Two identical native batches produce identical support. Projection caps are respected; a game cannot consume later games' reserved budget. |
@@ -113,7 +113,8 @@ Start the local app:
 1. Open `http://localhost:8502`, choose BO3, and supply the three replays in order.
    If live links are unavailable, paste each archived game's `log` value. Keep the
    public perspective and do not enter the known hidden point allocations.
-2. Check score **Huarada 2 / testProfessor 1** and three game reviews. The import
+2. Check score **Player B 2 / Player A 1** and three game reviews. Live replays show
+   the accounts' real names; Player A is p1 in game 1. The import
    should identify 12 registered Pokemon and declared natures.
 3. Inspect each game's inference checkpoint. Verify accumulation 10 / 28 / 44,
    no future evidence in earlier reviews, no conflict with supplied true points,

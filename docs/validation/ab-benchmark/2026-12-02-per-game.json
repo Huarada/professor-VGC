@@ -1,0 +1,606 @@
+{
+ "2026-10-history": {
+  "note": "The stored per-claim run of the A/B benchmark (git history, removed from the tree in #46). The later re-run behind 251/410 vs 190/364 (p = 0.013) did not keep its per-claim data.",
+  "result": {
+   "games": 40,
+   "games_judged_in_both": 33,
+   "A": "229/382",
+   "B": "191/374",
+   "difference_points": 8.9,
+   "bootstrap_95ci_points": [
+    -0.7,
+    18.1
+   ],
+   "permutation_p_two_sided": 0.081546,
+   "games_A_higher": 20,
+   "games_B_higher": 12,
+   "games_equal": 1,
+   "resamples": 20000,
+   "seed": 20261202
+  },
+  "per_game": [
+   {
+    "game": "g01",
+    "A_correct": 5,
+    "A_judged": 5,
+    "B_correct": 6,
+    "B_judged": 9
+   },
+   {
+    "game": "g02",
+    "A_correct": 3,
+    "A_judged": 6,
+    "B_correct": 3,
+    "B_judged": 5
+   },
+   {
+    "game": "g03",
+    "A_correct": 9,
+    "A_judged": 14,
+    "B_correct": 5,
+    "B_judged": 10
+   },
+   {
+    "game": "g04",
+    "A_correct": 0,
+    "A_judged": 0,
+    "B_correct": 0,
+    "B_judged": 0
+   },
+   {
+    "game": "g05",
+    "A_correct": 8,
+    "A_judged": 13,
+    "B_correct": 12,
+    "B_judged": 16
+   },
+   {
+    "game": "g06",
+    "A_correct": 6,
+    "A_judged": 9,
+    "B_correct": 7,
+    "B_judged": 12
+   },
+   {
+    "game": "g07",
+    "A_correct": 12,
+    "A_judged": 14,
+    "B_correct": 4,
+    "B_judged": 7
+   },
+   {
+    "game": "g08",
+    "A_correct": 9,
+    "A_judged": 14,
+    "B_correct": 4,
+    "B_judged": 7
+   },
+   {
+    "game": "g09",
+    "A_correct": 2,
+    "A_judged": 12,
+    "B_correct": 2,
+    "B_judged": 5
+   },
+   {
+    "game": "g10",
+    "A_correct": 13,
+    "A_judged": 14,
+    "B_correct": 0,
+    "B_judged": 0
+   },
+   {
+    "game": "g11",
+    "A_correct": 17,
+    "A_judged": 19,
+    "B_correct": 8,
+    "B_judged": 15
+   },
+   {
+    "game": "g12",
+    "A_correct": 10,
+    "A_judged": 15,
+    "B_correct": 4,
+    "B_judged": 16
+   },
+   {
+    "game": "g13",
+    "A_correct": 5,
+    "A_judged": 8,
+    "B_correct": 2,
+    "B_judged": 6
+   },
+   {
+    "game": "g14",
+    "A_correct": 0,
+    "A_judged": 5,
+    "B_correct": 6,
+    "B_judged": 13
+   },
+   {
+    "game": "g15",
+    "A_correct": 4,
+    "A_judged": 5,
+    "B_correct": 9,
+    "B_judged": 14
+   },
+   {
+    "game": "g16",
+    "A_correct": 2,
+    "A_judged": 2,
+    "B_correct": 10,
+    "B_judged": 13
+   },
+   {
+    "game": "g17",
+    "A_correct": 5,
+    "A_judged": 6,
+    "B_correct": 8,
+    "B_judged": 9
+   },
+   {
+    "game": "g18",
+    "A_correct": 4,
+    "A_judged": 4,
+    "B_correct": 0,
+    "B_judged": 0
+   },
+   {
+    "game": "g19",
+    "A_correct": 4,
+    "A_judged": 8,
+    "B_correct": 9,
+    "B_judged": 14
+   },
+   {
+    "game": "g20",
+    "A_correct": 6,
+    "A_judged": 15,
+    "B_correct": 5,
+    "B_judged": 12
+   },
+   {
+    "game": "g21",
+    "A_correct": 0,
+    "A_judged": 0,
+    "B_correct": 6,
+    "B_judged": 12
+   },
+   {
+    "game": "g22",
+    "A_correct": 10,
+    "A_judged": 18,
+    "B_correct": 4,
+    "B_judged": 8
+   },
+   {
+    "game": "g23",
+    "A_correct": 5,
+    "A_judged": 6,
+    "B_correct": 5,
+    "B_judged": 8
+   },
+   {
+    "game": "g24",
+    "A_correct": 7,
+    "A_judged": 7,
+    "B_correct": 0,
+    "B_judged": 0
+   },
+   {
+    "game": "g25",
+    "A_correct": 5,
+    "A_judged": 12,
+    "B_correct": 5,
+    "B_judged": 11
+   },
+   {
+    "game": "g26",
+    "A_correct": 4,
+    "A_judged": 5,
+    "B_correct": 4,
+    "B_judged": 8
+   },
+   {
+    "game": "g27",
+    "A_correct": 12,
+    "A_judged": 23,
+    "B_correct": 6,
+    "B_judged": 15
+   },
+   {
+    "game": "g28",
+    "A_correct": 3,
+    "A_judged": 4,
+    "B_correct": 1,
+    "B_judged": 3
+   },
+   {
+    "game": "g29",
+    "A_correct": 6,
+    "A_judged": 17,
+    "B_correct": 5,
+    "B_judged": 15
+   },
+   {
+    "game": "g30",
+    "A_correct": 9,
+    "A_judged": 16,
+    "B_correct": 8,
+    "B_judged": 10
+   },
+   {
+    "game": "g31",
+    "A_correct": 0,
+    "A_judged": 0,
+    "B_correct": 3,
+    "B_judged": 10
+   },
+   {
+    "game": "g32",
+    "A_correct": 4,
+    "A_judged": 7,
+    "B_correct": 3,
+    "B_judged": 9
+   },
+   {
+    "game": "g33",
+    "A_correct": 6,
+    "A_judged": 12,
+    "B_correct": 4,
+    "B_judged": 10
+   },
+   {
+    "game": "g34",
+    "A_correct": 1,
+    "A_judged": 15,
+    "B_correct": 6,
+    "B_judged": 11
+   },
+   {
+    "game": "g35",
+    "A_correct": 12,
+    "A_judged": 17,
+    "B_correct": 1,
+    "B_judged": 11
+   },
+   {
+    "game": "g36",
+    "A_correct": 1,
+    "A_judged": 3,
+    "B_correct": 4,
+    "B_judged": 7
+   },
+   {
+    "game": "g37",
+    "A_correct": 16,
+    "A_judged": 23,
+    "B_correct": 8,
+    "B_judged": 20
+   },
+   {
+    "game": "g38",
+    "A_correct": 1,
+    "A_judged": 4,
+    "B_correct": 5,
+    "B_judged": 7
+   },
+   {
+    "game": "g39",
+    "A_correct": 3,
+    "A_judged": 5,
+    "B_correct": 3,
+    "B_judged": 5
+   },
+   {
+    "game": "g40",
+    "A_correct": 0,
+    "A_judged": 0,
+    "B_correct": 6,
+    "B_judged": 11
+   }
+  ]
+ },
+ "2026-12-02-current": {
+  "note": "Re-run on the current product (code-written answers for condition A), gpt-4o-mini, the same 40 games.",
+  "result": {
+   "games": 40,
+   "games_judged_in_both": 33,
+   "A": "135/135",
+   "B": "221/370",
+   "difference_points": 40.3,
+   "bootstrap_95ci_points": [
+    33.9,
+    47.0
+   ],
+   "permutation_p_two_sided": 5e-05,
+   "games_A_higher": 32,
+   "games_B_higher": 0,
+   "games_equal": 1,
+   "resamples": 20000,
+   "seed": 20261202
+  },
+  "per_game": [
+   {
+    "game": "g01",
+    "A_correct": 3,
+    "A_judged": 3,
+    "B_correct": 6,
+    "B_judged": 8
+   },
+   {
+    "game": "g02",
+    "A_correct": 3,
+    "A_judged": 3,
+    "B_correct": 5,
+    "B_judged": 5
+   },
+   {
+    "game": "g03",
+    "A_correct": 4,
+    "A_judged": 4,
+    "B_correct": 5,
+    "B_judged": 6
+   },
+   {
+    "game": "g04",
+    "A_correct": 6,
+    "A_judged": 6,
+    "B_correct": 6,
+    "B_judged": 8
+   },
+   {
+    "game": "g05",
+    "A_correct": 3,
+    "A_judged": 3,
+    "B_correct": 3,
+    "B_judged": 5
+   },
+   {
+    "game": "g06",
+    "A_correct": 4,
+    "A_judged": 4,
+    "B_correct": 7,
+    "B_judged": 8
+   },
+   {
+    "game": "g07",
+    "A_correct": 3,
+    "A_judged": 3,
+    "B_correct": 6,
+    "B_judged": 8
+   },
+   {
+    "game": "g08",
+    "A_correct": 3,
+    "A_judged": 3,
+    "B_correct": 6,
+    "B_judged": 13
+   },
+   {
+    "game": "g09",
+    "A_correct": 3,
+    "A_judged": 3,
+    "B_correct": 9,
+    "B_judged": 10
+   },
+   {
+    "game": "g10",
+    "A_correct": 5,
+    "A_judged": 5,
+    "B_correct": 10,
+    "B_judged": 12
+   },
+   {
+    "game": "g11",
+    "A_correct": 7,
+    "A_judged": 7,
+    "B_correct": 9,
+    "B_judged": 15
+   },
+   {
+    "game": "g12",
+    "A_correct": 4,
+    "A_judged": 4,
+    "B_correct": 6,
+    "B_judged": 14
+   },
+   {
+    "game": "g13",
+    "A_correct": 3,
+    "A_judged": 3,
+    "B_correct": 5,
+    "B_judged": 10
+   },
+   {
+    "game": "g14",
+    "A_correct": 4,
+    "A_judged": 4,
+    "B_correct": 8,
+    "B_judged": 11
+   },
+   {
+    "game": "g15",
+    "A_correct": 5,
+    "A_judged": 5,
+    "B_correct": 8,
+    "B_judged": 13
+   },
+   {
+    "game": "g16",
+    "A_correct": 3,
+    "A_judged": 3,
+    "B_correct": 10,
+    "B_judged": 13
+   },
+   {
+    "game": "g17",
+    "A_correct": 4,
+    "A_judged": 4,
+    "B_correct": 6,
+    "B_judged": 8
+   },
+   {
+    "game": "g18",
+    "A_correct": 3,
+    "A_judged": 3,
+    "B_correct": 2,
+    "B_judged": 4
+   },
+   {
+    "game": "g19",
+    "A_correct": 3,
+    "A_judged": 3,
+    "B_correct": 8,
+    "B_judged": 12
+   },
+   {
+    "game": "g20",
+    "A_correct": 3,
+    "A_judged": 3,
+    "B_correct": 11,
+    "B_judged": 15
+   },
+   {
+    "game": "g21",
+    "A_correct": 4,
+    "A_judged": 4,
+    "B_correct": 8,
+    "B_judged": 13
+   },
+   {
+    "game": "g22",
+    "A_correct": 0,
+    "A_judged": 0,
+    "B_correct": 5,
+    "B_judged": 7
+   },
+   {
+    "game": "g23",
+    "A_correct": 3,
+    "A_judged": 3,
+    "B_correct": 3,
+    "B_judged": 7
+   },
+   {
+    "game": "g24",
+    "A_correct": 5,
+    "A_judged": 5,
+    "B_correct": 0,
+    "B_judged": 0
+   },
+   {
+    "game": "g25",
+    "A_correct": 0,
+    "A_judged": 0,
+    "B_correct": 3,
+    "B_judged": 10
+   },
+   {
+    "game": "g26",
+    "A_correct": 3,
+    "A_judged": 3,
+    "B_correct": 5,
+    "B_judged": 7
+   },
+   {
+    "game": "g27",
+    "A_correct": 3,
+    "A_judged": 3,
+    "B_correct": 2,
+    "B_judged": 12
+   },
+   {
+    "game": "g28",
+    "A_correct": 6,
+    "A_judged": 6,
+    "B_correct": 1,
+    "B_judged": 3
+   },
+   {
+    "game": "g29",
+    "A_correct": 3,
+    "A_judged": 3,
+    "B_correct": 7,
+    "B_judged": 15
+   },
+   {
+    "game": "g30",
+    "A_correct": 0,
+    "A_judged": 0,
+    "B_correct": 9,
+    "B_judged": 12
+   },
+   {
+    "game": "g31",
+    "A_correct": 4,
+    "A_judged": 4,
+    "B_correct": 3,
+    "B_judged": 6
+   },
+   {
+    "game": "g32",
+    "A_correct": 4,
+    "A_judged": 4,
+    "B_correct": 11,
+    "B_judged": 16
+   },
+   {
+    "game": "g33",
+    "A_correct": 0,
+    "A_judged": 0,
+    "B_correct": 3,
+    "B_judged": 7
+   },
+   {
+    "game": "g34",
+    "A_correct": 7,
+    "A_judged": 7,
+    "B_correct": 1,
+    "B_judged": 4
+   },
+   {
+    "game": "g35",
+    "A_correct": 4,
+    "A_judged": 4,
+    "B_correct": 6,
+    "B_judged": 12
+   },
+   {
+    "game": "g36",
+    "A_correct": 3,
+    "A_judged": 3,
+    "B_correct": 2,
+    "B_judged": 13
+   },
+   {
+    "game": "g37",
+    "A_correct": 3,
+    "A_judged": 3,
+    "B_correct": 0,
+    "B_judged": 0
+   },
+   {
+    "game": "g38",
+    "A_correct": 3,
+    "A_judged": 3,
+    "B_correct": 5,
+    "B_judged": 8
+   },
+   {
+    "game": "g39",
+    "A_correct": 0,
+    "A_judged": 0,
+    "B_correct": 7,
+    "B_judged": 9
+   },
+   {
+    "game": "g40",
+    "A_correct": 4,
+    "A_judged": 4,
+    "B_correct": 4,
+    "B_judged": 11
+   }
+  ]
+ }
+}

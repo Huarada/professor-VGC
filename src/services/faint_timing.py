@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 
 from src.domain.models import GameState
+from src.services.battle_context import forme_bases
 from src.services.side_attribution import MARK, alternation, canonical, owners_by_species
 
 _TURN = re.compile(r"(?<![\w-])turns?\s+(\d+(?:\s*(?:,|and|&|-|–|to)\s*\d+)*)(?![\w-])", re.I)
@@ -18,14 +19,9 @@ _VERBS = (r"(?<![A-Za-z])(?:KO(?:'d|’d|s|ing)?|knock(?:s|ed|ing)?\s+out|faint(
 # Counterfactuals ("would have KO'd", "guaranteed OHKO") describe alternatives, not what happened.
 _HYPOTHETICAL = re.compile(
     r"\b(?:would|could|might|may|should|can|if|instead|guaranteed|chance|threat|potential|possible|likely)\b", re.I)
-_THIS_TURN = re.compile(r"\b(?:this|that|the same)\s+turn\b", re.I)
+_CLAUSE_END = re.compile(r"[,;:()—–]|\s-\s")
+_THIS_TURN = re.compile(r"\b(?:this|that|the same)\s+(?:\w+\s+)?turn\b", re.I)
 _MASK = "․"  # one-dot leader: keeps "Mr. Rime" from being split as a sentence end
-
-
-def _forme_bases(game_state: GameState) -> dict[tuple[str, str], str]:
-    """(player, forme) -> the species the side brought, so a Mega shares its base Pokemon's faint."""
-    return {(side.player, forme): mon.species
-            for side in game_state.sides for mon in side.team for forme in mon.battle_formes}
 
 
 def _faint_turns(game_state: GameState, base: dict[tuple[str, str], str]) -> dict[tuple[str, str], set[int]]:
@@ -36,6 +32,14 @@ def _faint_turns(game_state: GameState, base: dict[tuple[str, str], str]) -> dic
     for ko in game_state.outcome.kos:
         turns.setdefault((ko.player, base.get((ko.player, ko.fainted), ko.fainted)), set()).add(ko.turn)
     return turns
+
+
+def clause_around(sentence: str, start: int, end: int) -> str:
+    """The clause holding sentence[start:end]: a counterfactual word elsewhere in the sentence ("...decreasing their
+    offensive potential") must not hide a factual claim from the checks (ADR-084)."""
+    left = max((m.end() for m in _CLAUSE_END.finditer(sentence, 0, start)), default=0)
+    right = next((m.start() for m in _CLAUSE_END.finditer(sentence, end)), len(sentence))
+    return sentence[left:right]
 
 
 def turn_groups(sentence: str) -> list[tuple[int, int, set[int]]]:
@@ -66,8 +70,13 @@ def faint_timing_issues(answer: str, game_state: GameState) -> list[str]:
     holder, species = alternation(list(who)), alternation(list(owners))
     possessive = rf"(?:\*{{0,2}}(?P<who>{holder})\*{{0,2}}(?:'s|’s)\*{{0,2}}\s+)?"
     after = re.compile(rf"{_VERBS}\s+(?:of\s+)?{MARK}{possessive}{MARK}(?P<mon>{species})(?![\w-])", re.I)
-    before = re.compile(rf"(?<![\w-]){possessive}{MARK}(?P<mon>{species}){MARK}\s+(?:\w+\s+)?(?:fainted|was\s+knocked\s+out|was\s+KO(?:'|’)?d)", re.I)
-    base = _forme_bases(game_state)
+    # "Hippowdon fainted Player A's Toxicroak" uses "fainted" as "knocked out": the victim follows it (ADR-089).
+    victim = rf"(?!\s+\*{{0,2}}(?:(?:{holder})\*{{0,2}}(?:'s|’s)\*{{0,2}}\s+)?{MARK}(?:{species})(?![\w-]))"
+    before = re.compile(rf"(?<![\w-]){possessive}{MARK}(?P<mon>{species}){MARK}\s+(?:\w+\s+)?(?:fainted{victim}|was\s+knocked\s+out|was\s+KO(?:'|’)?d)", re.I)
+    # "... on Dragonite, which had 2% left, causing a faint": the relative clause belongs to the victim.
+    clause = re.compile(rf"(?<![\w-]){possessive}{MARK}(?P<mon>{species}){MARK},?\s+(?:which|who|that)\b[^.;!?]{{0,80}}?"
+                        r"(?:caus|result|lead)\w*\s+(?:in\s+|to\s+)?(?:a\s+|its\s+|the\s+)?(?:faint|KO)", re.I)
+    base = forme_bases(game_state)
     faints = _faint_turns(game_state, base)
     issues: list[str] = []
     previous: set[int] = set()
@@ -77,17 +86,19 @@ def faint_timing_issues(answer: str, game_state: GameState) -> list[str]:
         inherited = not numbers and bool(_THIS_TURN.search(sentence))
         current = previous if inherited else numbers
         previous = numbers
-        if len(current) != 1 or _HYPOTHETICAL.search(sentence):
+        if len(current) != 1:
             continue
         (turn,) = current
-        for pattern in (after, before):
+        for pattern in (after, before, clause):
             for match in pattern.finditer(sentence):
+                if _HYPOTHETICAL.search(clause_around(sentence, match.start(), match.end())):
+                    continue
                 mon = canonical(match.group("mon"), owners)
                 claimed = who.get((match.groupdict().get("who") or "").casefold())
                 players = [claimed] if claimed else sorted(owners.get(mon, frozenset()))
                 seen = sorted({t for p in players for t in faints.get((p, base.get((p, mon), mon)), set())})
                 if turn in seen:
                     continue
-                where = f"on turn {', '.join(map(str, seen))}" if seen else "at all in the log"
-                issues.append(f'"{match.group(0)}" (turn {turn}): {mon} fainted {where}.')
+                fact = f"fainted on turn {', '.join(map(str, seen))}" if seen else "never fainted in this game"
+                issues.append(f'"{match.group(0)}" (turn {turn}): {mon} {fact}.')
     return list(dict.fromkeys(issues))

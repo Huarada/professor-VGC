@@ -8,6 +8,8 @@ speed-control options. One ``TurnCheck`` per action.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 from src.domain.exceptions import CalcEngineError
 from src.domain.interfaces import CalcEngineAdapter
 from src.domain.models import (
@@ -25,8 +27,9 @@ from src.domain.models import (
 )
 from src.domain.names import to_id
 from src.domain.regulation import calc_generation
-from src.services.battle_moment import BoostLedger, Combatant, MoveMoment
-from src.services.decision_review import DecisionReviewer
+from src.services.battle_moment import BoostLedger, Combatant, MoveMoment, protected_by_turn
+from src.services.decision_review import DecisionReviewer, TurnDanger
+from src.services.game_log_answers import team_species
 from src.services.matchup_evaluator import MatchupEvaluator
 
 _BEST_ALTERNATIVES_KEPT = 4
@@ -50,6 +53,7 @@ class _MemoizedCalc:
         self._speed: dict[str, SpeedComparison | CalcEngineError] = {}
         self._moves: dict[tuple[int, str], MoveInfo] = {}
         self._formes: dict[tuple[int, str], bool] = {}
+        self._abilities: dict[tuple[int, str], str] = {}
 
     def calculate(self, request: CalcRequest) -> DamageResult:
         key = request.model_dump_json()
@@ -86,6 +90,12 @@ class _MemoizedCalc:
         if key not in self._formes:
             self._formes[key] = self._engine.forme_resolves(gen, species)
         return self._formes[key]
+
+    def forme_ability(self, gen: int, species: str) -> str:
+        key = (gen, species)
+        if key not in self._abilities:
+            self._abilities[key] = self._engine.forme_ability(gen, species)
+        return self._abilities[key]
 
     def close(self) -> None:
         self._engine.close()
@@ -137,28 +147,48 @@ class TurnReplaySimulator:
         gen = calc_generation(game_state.format_id, self._gen)  # Champions has its own rules
         evaluator = MatchupEvaluator(calc, gen)
         reviewer = DecisionReviewer(calc, gen)
-        sets = evaluator.index_sets(game_state)
-        checks: list[TurnCheck] = []
+        eaten = _items_eaten_per_move(game_state.outcome.events)
+        protected = protected_by_turn(game_state.outcome.events)
+        return [self._check(moment, calc, evaluator, reviewer, eaten.get(index, {}), protected.get(moment.turn, set()))
+                for index, moment in self._indexed_moments(game_state, meta, evaluator, gen)]
 
+    def moments(self, game_state: GameState, meta: MetaContext) -> Iterator[MoveMoment]:
+        """The battle at each move used. Read each one before asking for the next: the stat stages are shared."""
+        gen = calc_generation(game_state.format_id, self._gen)
+        for _, moment in self._indexed_moments(game_state, meta, MatchupEvaluator(self._engine, gen), gen):
+            yield moment
+
+    def danger(self, game_state: GameState, meta: MetaContext, who: Combatant, turn: int) -> TurnDanger | None:
+        """What ``who`` faced when the turn was chosen, with only the moves shown before it; None when it was not there."""
+        gen = calc_generation(game_state.format_id, self._gen)
+        evaluator = MatchupEvaluator(self._engine, gen)
+        shown: dict[Combatant, set[str]] = {}
+        for _, moment in self._indexed_moments(game_state, meta, evaluator, gen):
+            if moment.turn == turn:
+                known = {mon: found.model_copy(update={"moves": [move for move in found.moves if to_id(move) in shown.get(mon, ())]})
+                         for mon, found in evaluator.index_sets(game_state).items()}
+                start = moment.seen_by(who, known)
+                return DecisionReviewer(self._engine, gen).danger(start) if start is not None else None
+            shown.setdefault((moment.actor[0], team_species(game_state, *moment.actor)), set()).add(to_id(moment.event.move))
+        return None
+
+    def _indexed_moments(
+        self, game_state: GameState, meta: MetaContext, evaluator: MatchupEvaluator, gen: int,
+    ) -> Iterator[tuple[int, MoveMoment]]:
+        sets = evaluator.index_sets(game_state)
         # Stat stages per (player, species), replayed in event order: a switch
         # resets them, boosts accumulate, each move reads the current value.
         boosts: BoostLedger = {}
-
-        eaten = _items_eaten_per_move(game_state.outcome.events)
-        for index, event in enumerate(game_state.outcome.events):
+        for index, event in enumerate(game_state.outcome.events if game_state.outcome else []):
             if event.kind == "switch":
                 boosts[(event.actor_player, event.actor)] = {}
             elif event.kind == "boost":
                 self._apply_boost_event(boosts, event)
             elif event.kind == "move" and event.move:
-                moment = MoveMoment(
+                yield index, MoveMoment(
                     game_state=game_state, event=event, meta=meta, sets=sets,
                     evaluator=evaluator, boosts=boosts, gen=gen,
                 )
-                checks.append(
-                    self._check(moment, calc, evaluator, reviewer, eaten.get(index, {}))
-                )
-        return checks
 
     def _check(
         self,
@@ -167,12 +197,14 @@ class TurnReplaySimulator:
         evaluator: MatchupEvaluator,
         reviewer: DecisionReviewer,
         eaten: dict[Combatant, set[str]],
+        protected: set[Combatant],
     ) -> TurnCheck:
         event = moment.event
         damaging = evaluator.is_damaging(event.move)
         targets = moment.targets()
-        threats = reviewer.threats(moment)
-        first_target = targets[0] if targets else None
+        threats = reviewer.threats(moment, exclude=protected)
+        # The speed line compares against an opponent: a spread move may list the partner first (ADR-083).
+        first_target = next((t for t in targets if t[0] != moment.actor[0]), None)
         return TurnCheck(
             turn=event.turn,
             actor=event.actor,
@@ -182,7 +214,7 @@ class TurnReplaySimulator:
             effects=list(event.effects),
             conditions=moment.conditions(),
             damage_checks=self._damage_checks(moment, calc, targets, eaten) if damaging else [],
-            best_alternatives=self._best_alternatives(moment, calc, evaluator),
+            best_alternatives=self._best_alternatives(moment, calc, evaluator, protected),
             incoming_threats=threats,
             decision_options=reviewer.options(moment, threats),
             speed=self._speed_for(moment, calc, first_target),
@@ -236,11 +268,14 @@ class TurnReplaySimulator:
             actual_text, actual_remaining = actual.get(target) or actual.get(
                 ("", target[1]), ("", None)
             )
+            before = moment.hp(target)
             checks.append(
                 TurnDamageCheck(
                     target=target[1],
                     target_player=target[0],
-                    target_hp_before_percent=moment.hp(target),
+                    target_hp_before_percent=before,
+                    actual_damage_percent=(round(before - actual_remaining, 1)
+                                           if before is not None and actual_remaining is not None else None),
                     projected_min_percent=dmg.min_percent,
                     projected_max_percent=dmg.max_percent,
                     projected_ko_text=dmg.ko_chance_text,
@@ -252,13 +287,13 @@ class TurnReplaySimulator:
         return checks
 
     def _best_alternatives(
-        self, moment: MoveMoment, calc: _MemoizedCalc, evaluator: MatchupEvaluator
+        self, moment: MoveMoment, calc: _MemoizedCalc, evaluator: MatchupEvaluator, protected: set[Combatant],
     ) -> list[OptimalMoveOption]:
-        """Every confirmed damaging move into every opposing active Pokemon, so a
-        better move and a better target both surface.
+        """Every confirmed damaging move into every opposing active Pokemon that was not behind Protect that turn, so a
+        better move and a better target both surface (a move into a Protect would have done nothing).
         """
         candidates: list[OptimalMoveOption] = []
-        opponents = moment.opponents()
+        opponents = [target for target in moment.opponents() if target not in protected]
         for move in dict.fromkeys(moment.attacker.moves):
             if not evaluator.is_damaging(move):
                 continue
@@ -271,6 +306,7 @@ class TurnReplaySimulator:
                     OptimalMoveOption(
                         move=move,
                         target=target[1],
+                        target_player=target[0],
                         min_percent=dmg.min_percent,
                         max_percent=dmg.max_percent,
                         ko_chance_text=dmg.ko_chance_text,
@@ -288,7 +324,8 @@ class TurnReplaySimulator:
         if target is None:
             return None
         try:
-            return calc.compare_speed(moment.request(moment.actor, target, "Tackle"))
+            speed = calc.compare_speed(moment.request(moment.actor, target, "Tackle"))
+            return speed.owned_by(moment.actor[0], target[0])
         except CalcEngineError:
             return None
 
@@ -342,11 +379,13 @@ class TurnReplaySimulator:
         reads: list[ProtectRead] = []
         for check in checks:
             for dmg in check.damage_checks:
-                if not dmg.actual_result.startswith("blocked ("):
+                # A Protect against the partner's own spread move is team coordination, not a read (ADR-083).
+                if not dmg.actual_result.startswith("blocked (") or dmg.target_player == check.actor_player:
                     continue
                 other_targets_hit = [
                     d for d in check.damage_checks
                     if d is not dmg and not d.actual_result.startswith("blocked (")
+                    and (not d.target_player or d.target_player != check.actor_player)
                 ]
                 is_spread_move = "spread" in check.effects
                 was_immediate_ko_threat = "OHKO" in dmg.projected_ko_text

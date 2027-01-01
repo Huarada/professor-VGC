@@ -1,4 +1,4 @@
-# React/FastAPI beta. The existing Dockerfile still deploys Streamlit.
+# The React app and its API/worker: the image to publish (scripts/deploy_web.sh). The other Dockerfile is Streamlit.
 FROM node:20-bookworm-slim AS node-build
 WORKDIR /build
 COPY docker/extra-ca-certs/ /tmp/extra-ca-certs/
@@ -10,7 +10,8 @@ RUN bundle="$(find /tmp/extra-ca-certs -maxdepth 1 \( -name '*.pem' -o -name '*.
 COPY web/index.html web/tsconfig.json web/vite.config.ts web/
 COPY web/src/ web/src/
 COPY web/public/ web/public/
-RUN cd web && npm run build
+ARG PRIVACY_CONTACT=""
+RUN cd web && VITE_PRIVACY_CONTACT="$PRIVACY_CONTACT" npm run build
 
 FROM python:3.12-slim-bookworm AS runtime
 WORKDIR /app

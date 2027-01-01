@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
+from src.adapters.memory.conversation_memory import InMemoryConversationMemory
 from src.adapters.memory.sqlite_conversation_memory import SqliteConversationMemory
 from src.api.app import create_app
 from src.api.jobs import SqliteJobStore
@@ -71,7 +74,8 @@ class _Container:
             def analyze(self, request: Any) -> AnalysisResult:
                 return AnalysisResult(session_id=request.session_id, question=request.question,
                                       answer="Verified BO1 explanation", selection=SelectionPlan(),
-                                      meta_context=MetaContext())
+                                      meta_context=MetaContext(),
+                                      regulation_warnings=["This game used 1 custom rule: + past."])
         return Pipeline()
 
     def build_bo3_pipeline(self, provider: str, orchestrator: str, regulation: str, **kwargs: Any) -> Any:
@@ -142,6 +146,7 @@ def test_bo1_http_result_idempotency_and_job_ownership(tmp_path: Path) -> None:
         result = client.get(f"/api/v1/analyses/{job_id}/result")
         assert result.status_code == 200
         assert result.json()["answer"] == "Verified BO1 explanation"
+        assert result.json()["game"]["warnings"] == ["This game used 1 custom rule: + past."]  # shown above the answer
         assert result.json()["game"]["replay"]["snapshots"][0]["active"]["p1"] == ["Gengar"]
         again = client.post("/api/v1/analyses", json=_body(), headers={"Idempotency-Key": "one-click-001"})
         assert again.json()["id"] == job_id
@@ -168,8 +173,63 @@ def test_bo3_preview_survives_provider_failure(tmp_path: Path) -> None:
         finding = preview["inference"]["checkpoints"][0]["pokemon"][0]
         assert finding["constrained_native_bounds"]["atk"] == {"minimum": 30, "maximum": 32}
         assert finding["range_reductions"]["atk"]["reduction_percent"] == 90.9
+        assert finding["bound_evidence"]["atk"].startswith("Joint inference")  # ADR-123 label and hits, as in Streamlit
+        assert "Dragon Claw" in finding["bound_evidence"]["atk"]
         assert preview["inference"]["damage_citations"][0]["move"] == "Dragon Claw"
         assert client.get(f"/api/v1/analyses/{job_id}/result").status_code == 202
+
+
+def test_a_job_reports_its_queue_wait_and_run_time(tmp_path: Path) -> None:
+    """ADR-129: queue wait, time to verified evidence and worker time, from both stores' timestamps."""
+    from datetime import datetime, timezone
+
+    from src.api.jobs import job_timing
+
+    app = _app(tmp_path)
+    with TestClient(app) as client:
+        job_id = client.post("/api/v1/analyses", json=_body("bo3"), headers={"Idempotency-Key": "timed-001"}).json()["id"]
+        assert client.get(f"/api/v1/analyses/{job_id}").json()["timing"]["queued_seconds"] is None  # not started yet
+        app.state.runner.run(job_id)
+        timing = client.get(f"/api/v1/analyses/{job_id}").json()["timing"]
+    assert 0 <= timing["preview_seconds"] <= timing["run_seconds"]
+    assert timing["total_seconds"] == pytest.approx(timing["queued_seconds"] + timing["run_seconds"], abs=0.02)
+    start = datetime(2026, 12, 2, 12, 0, 0, tzinfo=timezone.utc)  # Firestore returns datetimes
+    cloud = {"created_at": start, "started_at": start.replace(second=7), "finished_at": start.replace(second=37)}
+    assert job_timing(cloud) == {"queued_seconds": 7.0, "preview_seconds": None, "run_seconds": 30.0, "total_seconds": 37.0}
+
+
+def test_a_worker_reuses_its_container_until_a_job_fails(tmp_path: Path) -> None:
+    """ADR-129: a fresh container cost ~10 s per job; a failed job must not hand a broken one to the next."""
+    made: list[Any] = []
+
+    class _Counted(_Container):
+        closed = False
+
+        def __init__(self) -> None:
+            made.append(self)
+
+        def shutdown(self) -> None:
+            self.closed = True
+
+    _Container.quota = _Quota()
+    app = create_app(store=SqliteJobStore(tmp_path / "jobs.sqlite3"), container_factory=_Counted, background=False)
+
+    client = TestClient(app)  # no context manager: leaving one runs the app's shutdown, which closes containers
+
+    def analyse(key: str, mode: str = "bo1") -> None:
+        app.state.runner.run(client.post("/api/v1/analyses", json=_body(mode), headers={"Idempotency-Key": key}).json()["id"])
+
+    analyse("reuse-001")
+    analyse("reuse-002")
+    assert sum(not c.closed for c in made) == 1  # one live container served both jobs (submit's are closed)
+    _Container.fail_explanation = True
+    analyse("reuse-003", "bo3")
+    _Container.fail_explanation = False
+    assert all(c.closed for c in made)  # the failed job discarded it
+    analyse("reuse-004")
+    assert sum(not c.closed for c in made) == 1
+    app.state.runner.shutdown()
+    assert all(c.closed for c in made)
 
 
 def test_invalid_input_does_not_consume_quota(tmp_path: Path) -> None:
@@ -180,6 +240,17 @@ def test_invalid_input_does_not_consume_quota(tmp_path: Path) -> None:
         response = client.post("/api/v1/analyses", json=body, headers={"Idempotency-Key": "invalid-001"})
         assert response.status_code == 422
         assert _Container.quota.claims == 0
+
+
+def test_a_refused_input_is_explained_without_sending_it_back(tmp_path: Path) -> None:
+    with TestClient(_app(tmp_path)) as client:
+        headers = {"Idempotency-Key": "invalid-002", "Content-Type": "application/json"}
+        long = client.post("/api/v1/analyses", json=_body() | {"question": "z" * 4001}, headers=headers)
+        assert long.status_code == 422 and "zzz" not in long.text and "4000" in long.json()["detail"][0]["msg"]
+        empty = client.post("/api/v1/analyses", json=_body() | {"replay": " "}, headers=headers)
+        assert empty.json()["detail"][0]["msg"].startswith("BO1 requires one replay")
+        broken = client.post("/api/v1/analyses", content=json.dumps(_body() | {"question": "why \ud800"}), headers=headers)
+        assert broken.status_code == 422 and "not valid Unicode" in broken.json()["detail"][0]["msg"]
 
 
 def test_bo3_import_is_free_and_returns_ordered_games(tmp_path: Path) -> None:
@@ -219,6 +290,92 @@ def test_local_conversation_survives_restart_and_reset_rotates_session(tmp_path:
         assert client.get(f"/api/v1/analyses/{started.json()['id']}").status_code == 404
 
 
+def test_a_reset_deletes_the_visitors_analyses(tmp_path: Path) -> None:
+    app = _app(tmp_path)
+    with TestClient(app) as client:
+        job_id = client.post("/api/v1/analyses", json=_body(), headers={"Idempotency-Key": "to-delete-001"}).json()["id"]
+        app.state.runner.run(job_id)
+        assert client.delete("/api/v1/conversation").status_code == 204
+    assert app.state.store.get(job_id) is None
+
+
+def test_each_replay_has_its_own_conversation() -> None:
+    """ADR-143: the answer about one game must not see the questions about another."""
+    from src.api.jobs import conversation_id
+
+    first = json.dumps({"log": "|player|p1|A\n|turn|1", "views": 3})
+    assert conversation_id("me", first) == conversation_id("me", json.dumps({"log": "|player|p1|A\n|turn|1", "views": 9}))
+    assert conversation_id("me", first) == conversation_id("me", "|player|p1|A\r\n|turn|1\n")
+    assert conversation_id("me", first) != conversation_id("me", "|player|p1|B\n|turn|1")
+    assert conversation_id("me", first) != conversation_id("you", first)
+    assert conversation_id("me", first).startswith("me:")  # what clearing the visitor matches
+
+
+def test_oversized_games_and_bodies_are_refused(tmp_path: Path, monkeypatch: Any) -> None:
+    import src.api.app as web
+
+    with TestClient(_app(tmp_path)) as client:
+        body = {**_body("bo3"), "games": ["x" * 2_000_001]}
+        assert client.post("/api/v1/analyses", json=body, headers={"Idempotency-Key": "too-long-001"}).status_code == 422
+    monkeypatch.setattr(web, "_MAX_BODY_BYTES", 1_000)
+    with TestClient(_app(tmp_path)) as client:
+        def chunks() -> Any:  # no Content-Length
+            yield from [b"x" * 600] * 3
+        assert client.post("/api/v1/bo3/import", content=chunks()).status_code == 413
+        assert client.post("/api/v1/bo3/import", json={"source": "example room"}).status_code == 200
+    assert _Container.quota.claims == 0
+
+
+def test_one_visitor_cannot_flood_imports(tmp_path: Path, monkeypatch: Any) -> None:
+    import src.api.app as web
+    from src.api.limits import RateLimiter
+
+    monkeypatch.setattr(web, "_CALLS_PER_MINUTE", 2)
+    with TestClient(_app(tmp_path)) as client:
+        def call(address: str) -> int:
+            return client.post("/api/v1/bo3/import", json={"source": "room"},
+                               headers={"X-Forwarded-For": address}).status_code
+        assert [call("8.8.8.8") for _ in range(3)] == [200, 200, 429]
+        assert call("1.1.1.1") == 200
+        client.cookies.clear()
+        assert call("8.8.8.8") == 429  # a new cookie is not a new visitor
+        assert client.post("/api/v1/analyses", json=_body(), headers={
+            "Idempotency-Key": "flood-001", "X-Forwarded-For": "8.8.8.8"}).status_code == 429
+    now = [0.0]
+    limiter = RateLimiter(1, clock=lambda: now[0])
+    assert [limiter.allow("v"), limiter.allow("v")] == [True, False]
+    now[0] = 60.0
+    assert limiter.allow("v")
+
+
+def test_imports_have_a_concurrency_bound(tmp_path: Path, monkeypatch: Any) -> None:
+    import threading
+
+    import src.api.app as web
+
+    entered, release = threading.Event(), threading.Event()
+
+    class _Slow(_Container):
+        def import_bo3_replays(self, source: str) -> SeriesImportResult:
+            entered.set()
+            assert release.wait(10)
+            return super().import_bo3_replays(source)
+
+    monkeypatch.setattr(web, "_CONCURRENT_IMPORTS", 1)
+    app = create_app(store=SqliteJobStore(tmp_path / "jobs.sqlite3"), container_factory=_Slow, background=False)
+    with TestClient(app) as client:
+        codes: list[int] = []
+        slow = threading.Thread(target=lambda: codes.append(
+            client.post("/api/v1/bo3/import", json={"source": "room"}).status_code))
+        slow.start()
+        assert entered.wait(10)
+        assert client.post("/api/v1/bo3/import", json={"source": "room"}).status_code == 503
+        release.set()
+        slow.join(10)
+        assert codes == [200]
+        assert client.post("/api/v1/bo3/import", json={"source": "room"}).status_code == 200  # the slot came back
+
+
 def test_quota_visitor_ignores_client_supplied_forwarded_for(monkeypatch: Any) -> None:
     from types import SimpleNamespace
 
@@ -234,16 +391,76 @@ def test_quota_visitor_ignores_client_supplied_forwarded_for(monkeypatch: Any) -
     assert visitor("8.8.8.8, 1.1.1.1, 9.9.9.9") == "1.1.1.1"
 
 
-def test_cloud_worker_rejects_unauthenticated_and_foreign_tokens(monkeypatch: Any) -> None:
+def _cloud_env(monkeypatch: Any, role: str) -> None:
     import src.api.app as web
 
-    monkeypatch.setattr(web, "CloudJobStore", lambda *a, **k: _Store())
-    monkeypatch.setattr(web, "FirestoreConversationMemory", lambda *_: None)
-    for key, value in {"PROFESSORVGC_WEB_BACKEND": "cloud", "PROFESSORVGC_WEB_ROLE": "worker",
+    monkeypatch.setattr(web.Container, "firestore_memory", lambda *_: InMemoryConversationMemory())
+    for key, value in {"PROFESSORVGC_WEB_BACKEND": "cloud", "PROFESSORVGC_WEB_ROLE": role,
                        "PROFESSORVGC_FIRESTORE_PROJECT_ID": "p", "PROFESSORVGC_WEB_ARTIFACT_BUCKET": "b",
                        "PROFESSORVGC_WEB_WORKER_URL": "https://worker.example",
                        "PROFESSORVGC_WEB_TASK_SERVICE_ACCOUNT": "tasks@p.iam.gserviceaccount.com"}.items():
         monkeypatch.setenv(key, value)
+
+
+_LIMITS = {"PROFESSORVGC_GEMINI_DAILY_ANALYSIS_LIMIT": "5", "PROFESSORVGC_OPENAI_DAILY_ANALYSIS_LIMIT": "5",
+           "PROFESSORVGC_TOTAL_DAILY_ANALYSIS_LIMIT": "100", "PROFESSORVGC_USAGE_QUOTA_SECRET": "secret"}
+
+
+@pytest.mark.parametrize("missing", list(_LIMITS))
+def test_the_public_cloud_api_refuses_to_start_without_a_spending_limit(monkeypatch: Any, missing: str) -> None:
+    _cloud_env(monkeypatch, "api")
+    for key, value in _LIMITS.items():
+        monkeypatch.setenv(key, "0" if key == missing and key.endswith("LIMIT") else "" if key == missing else value)
+    with pytest.raises(RuntimeError, match=missing):
+        create_app(background=False)
+
+
+def test_the_cloud_api_and_worker_share_one_job(monkeypatch: Any) -> None:
+    """Submit on the public service, deliver to the private one, read the result back, then delete it."""
+    import src.api.app as web
+    from src.api.cloud_jobs import CloudJobStore
+    from src.services.usage_quota import UsageQuotaService
+    from tests.fake_firestore import FakeBucket, FakeFirestore
+    from tests.test_usage_quota import InMemoryQuotaStore
+
+    store = CloudJobStore("p", "b", "d", db=FakeFirestore(), bucket_client=FakeBucket())
+    quota = UsageQuotaService(InMemoryQuotaStore(), {"gemini": 1}, total_limit=100, secret="s")
+
+    class _Cloud(_Container):
+        def usage_quota(self) -> Any:
+            return quota
+
+    for key, value in _LIMITS.items():
+        monkeypatch.setenv(key, value)
+    sent: list[str] = []
+    monkeypatch.setattr(web, "CloudTaskDispatcher",
+                        lambda **_: type("D", (), {"dispatch": lambda _self, job_id: sent.append(job_id)})())
+    monkeypatch.setattr(web, "verify_task_token", lambda *a, **k: True)
+    _cloud_env(monkeypatch, "worker")
+    worker = TestClient(create_app(store=store, container_factory=_Cloud))
+    monkeypatch.setenv("PROFESSORVGC_WEB_ROLE", "api")
+    api = TestClient(create_app(store=store, container_factory=_Cloud), base_url="https://testserver")
+
+    def submit(key: str) -> Any:
+        return api.post("/api/v1/analyses", json=_body(), headers={"Idempotency-Key": key})
+
+    job_id = submit("cloud-click-001").json()["id"]
+    assert sent == [job_id]
+    assert store.claim(job_id)
+    assert worker.post(f"/internal/run/{job_id}").status_code == 503  # held elsewhere: Cloud Tasks must retry
+    store.jobs.docs[job_id]["state"] = "queued"
+    assert worker.post(f"/internal/run/{job_id}").status_code == 204
+    assert api.get(f"/api/v1/analyses/{job_id}/result").json()["answer"] == "Verified BO1 explanation"
+    assert submit("cloud-click-002").status_code == 429
+    assert api.delete("/api/v1/conversation").status_code == 204
+    assert store.jobs.docs == {} and store.bucket.files == {}
+
+
+def test_cloud_worker_rejects_unauthenticated_and_foreign_tokens(monkeypatch: Any) -> None:
+    import src.api.app as web
+
+    _cloud_env(monkeypatch, "worker")
+
     def reject(*_a: Any, **_k: Any) -> None:
         raise ValueError("bad token")
 
@@ -260,3 +477,46 @@ def test_cloud_worker_rejects_unauthenticated_and_foreign_tokens(monkeypatch: An
 
 class _Store:
     pass
+
+
+def test_warm_up_runs_a_lookup_keeps_the_container_and_forgets_the_turn(tmp_path: Path) -> None:
+    """ADR-134: a new process pays its first-job costs before any visitor waits for them."""
+    from src.api.runner import AnalysisRunner
+    from src.services.lookup_questions import parse_lookup
+    from src.adapters.parsers.showdown_parser import ShowdownReplayParser
+    from src.domain.lookups import LookupKind
+
+    seen: list[Any] = []
+    cleared: list[str] = []
+
+    class _Warm:
+        closed = False
+
+        def build_pipeline(self, provider: str) -> Any:
+            class Pipeline:
+                def analyze(self, request: Any) -> None:
+                    seen.append(request)
+            return Pipeline()
+
+        def memory(self) -> Any:
+            return type("Memory", (), {"clear": lambda _, session: cleared.append(session)})()
+
+        def shutdown(self) -> None:
+            self.closed = True
+
+    runner = AnalysisRunner(SqliteJobStore(tmp_path / "jobs.sqlite3"), _Warm)  # type: ignore[arg-type]
+    runner.warm_up()
+    (request,) = seen
+    assert cleared == [request.session_id] and not runner._containers[0].closed
+    state = ShowdownReplayParser().parse(request.replay_raw_text)
+    lookup = parse_lookup(request.question, state, [], [])
+    assert lookup is not None and lookup.kind is LookupKind.TEAM_CHANGE  # no model call
+    assert "Player A" in request.replay_raw_text  # the stored game is anonymized
+
+    class _Broken(_Warm):
+        def build_pipeline(self, provider: str) -> Any:
+            raise RuntimeError("Firestore unreachable")
+
+    broken = AnalysisRunner(SqliteJobStore(tmp_path / "jobs2.sqlite3"), _Broken)  # type: ignore[arg-type]
+    broken.warm_up()  # never raises: the first job just starts cold
+    assert broken._containers == []

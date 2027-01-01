@@ -27,12 +27,19 @@ from src.domain.models import (
 )
 from src.services.battle_context import candidate_species, outcome_summary, rosters
 from src.services.bo3_review_telemetry import current_review, langchain_handler
+from src.services.bo3_review_telemetry import langchain_usage_handler
+from src.domain.telemetry import llm_stage, recording
 from src.services.evidence_prefetch import prefetch_during_selection
-from src.services.ground_truth import (
-    GroundTruthAssembler,
+from src.services.explanation import (
+    MODEL_MODES,
     build_explanation_input,
     explanation_system_prompt,
+    explanation_tools,
+)
+from src.services.ground_truth import (
+    GroundTruthAssembler,
     build_result,
+    in_context,
     load_champions_history,
     remember_turn,
 )
@@ -67,7 +74,6 @@ class LangChainAnalysisOrchestrator:
         provider_name: str = "langchain",
         max_matchups: int = 6,
         agent_max_steps: int = 20,
-        series: bool = False,
     ) -> None:
         self._parser = parser
         self._evidence = evidence
@@ -79,14 +85,12 @@ class LangChainAnalysisOrchestrator:
         self._agent_max_steps = agent_max_steps
 
         self._selection_system = prompts.get("selection_system")
-        explanation_system = (
-            f"{explanation_system_prompt(prompts, series=series)}\n\n"
-            f"{prompts.get('explanation_agent_addendum')}"
-        )
         self._selection_chain = self._build_selection_chain(chat_model)
-        self._explanation_agent = self._build_explanation_agent(
-            chat_model, list(tools), explanation_system
-        )
+        self._explanation_agents = {
+            mode: self._build_explanation_agent(
+                chat_model, explanation_tools(mode, tools), explanation_system_prompt(prompts, mode, tools=True))
+            for mode in MODEL_MODES
+        }
 
     def _build_selection_chain(self, chat_model: BaseChatModel) -> Runnable[Any, Any]:
         from langchain_core.output_parsers import JsonOutputParser
@@ -113,22 +117,28 @@ class LangChainAnalysisOrchestrator:
         ]
 
     def analyze(self, request: AnalysisRequest) -> AnalysisResult:
+        with recording():  # model-call telemetry for this analysis (ADR-127); build_result reads it
+            return self._analyze(request)
+
+    def _analyze(self, request: AnalysisRequest) -> AnalysisResult:
         profile = current_review()
         history = load_champions_history(self._memory, request.session_id)
         with profile.stage("selection") if profile else nullcontext():
             game_state = self._evidence.prepare(self._parser, request)
-        with prefetch_during_selection(self._evidence, request, game_state) as pending:
-            with profile.stage("selection") if profile else nullcontext():
-                selection = self._select(request, game_state, history)
+            asked = in_context(request, history, game_state)
+        with prefetch_during_selection(self._evidence, asked, game_state) as pending:
+            with profile.stage("selection") if profile else nullcontext(), llm_stage("selection"):
+                selection = (self._evidence.selection_without_model(asked, game_state)
+                             or self._select(asked, game_state, history))
             with profile.stage("evidence") if profile else nullcontext():
                 prefetched = pending.result() if pending is not None else None
                 evidence = self._evidence.assemble(
-                    request=request, game_state=game_state, selection=selection,
+                    request=asked, game_state=game_state, selection=selection,
                     history=history, prefetched=prefetched)
         tool_calls: list[AgentToolInvocation] = []
 
         def explain(correction: str) -> str:
-            answer, calls = self._explain(request, history, evidence, correction)
+            answer, calls = self._explain(asked, history, evidence, correction)
             tool_calls.extend(calls)
             return answer
 
@@ -142,6 +152,7 @@ class LangChainAnalysisOrchestrator:
             provider=self._provider_name,
             agent_tool_calls=tool_calls,
             regulation_warnings=warnings,
+            understood=asked.question,
         )
 
     def _explain(
@@ -159,10 +170,10 @@ class LangChainAnalysisOrchestrator:
         ]
         try:
             profile = current_review()
-            agent_result = self._explanation_agent.invoke(
+            agent_result = self._explanation_agents[evidence.mode].invoke(
                 {"messages": messages},
                 config={"recursion_limit": self._agent_max_steps,
-                        **({"callbacks": [langchain_handler(profile)]} if profile else {})},
+                        "callbacks": [langchain_usage_handler(), *([langchain_handler(profile)] if profile else [])]},
             )
         except Exception as exc:  # noqa: BLE001 - many SDK exception types
             raise LLMProviderError(
@@ -189,7 +200,7 @@ class LangChainAnalysisOrchestrator:
         history: Sequence[ChatMessage],
     ) -> SelectionPlan:
         species = candidate_species(game_state)
-        side_of = game_state.side_of()
+        sides = rosters(game_state)
         try:
             profile = current_review()
             raw = self._selection_chain.invoke(
@@ -197,16 +208,16 @@ class LangChainAnalysisOrchestrator:
                     "history": history,
                     "input": build_selection_input(
                         game_state.format_id,
-                        rosters(game_state),
+                        sides,
                         request.question,
                         outcome_summary(game_state),
                     ),
-                }, config={"callbacks": [langchain_handler(profile)]} if profile else None
+                }, config={"callbacks": [langchain_usage_handler(), *([langchain_handler(profile)] if profile else [])]}
             )
         except Exception:  # noqa: BLE001 - parser/model failure -> deterministic fallback
             raw = "{}"
-        plan = parse_selection(raw, species, side_of)
-        return sanitize_plan(plan, species, self._max_matchups, side_of)
+        plan = parse_selection(raw, species, sides)
+        return sanitize_plan(plan, species, self._max_matchups, sides)
 
 
 def _as_lc_messages(history: Sequence[ChatMessage]) -> list[_LcMessage]:

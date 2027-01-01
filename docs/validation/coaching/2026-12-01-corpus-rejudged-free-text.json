@@ -1,0 +1,1191 @@
+[
+ {
+  "id": "bo1-sample-mb-14-what_if",
+  "question_key": "what_if",
+  "old": {
+   "grounded": 3,
+   "actionable": 3,
+   "specific": 4,
+   "consistent": 4,
+   "honest": 4,
+   "issues": [
+    "Focus Sash impact overstated",
+    "Missed opportunity not fully explored",
+    "Sucker Punch analysis incomplete"
+   ]
+  },
+  "new": {
+   "grounded": 3,
+   "actionable": 3,
+   "specific": 4,
+   "consistent": 4,
+   "honest": 3,
+   "issues": [
+    "damage calculation not grounded",
+    "focus sash impact overstated",
+    "missed opportunity not specific"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mb-15-matchup",
+  "question_key": "matchup",
+  "old": {
+   "grounded": 3,
+   "actionable": 2,
+   "specific": 4,
+   "consistent": 2,
+   "honest": 3,
+   "issues": [
+    "damage calculations not in evidence",
+    "ignores Sharpedo's Speed Boost",
+    "ignores Gliscor's Yache Berry"
+   ]
+  },
+  "new": {
+   "grounded": 3,
+   "actionable": 2,
+   "specific": 3,
+   "consistent": 2,
+   "honest": 3,
+   "issues": [
+    "damage calculations not traceable",
+    "inconsistent with log",
+    "lacks actionable advice"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mb-16-set",
+  "question_key": "set",
+  "old": {
+   "grounded": 3,
+   "actionable": 4,
+   "specific": 4,
+   "consistent": 5,
+   "honest": 3,
+   "issues": [
+    "ungrounded_stat_spread",
+    "ungrounded_team_synergy",
+    "missing_honesty_about_evidence_limitations"
+   ]
+  },
+  "new": {
+   "grounded": 4,
+   "actionable": 4,
+   "specific": 4,
+   "consistent": 5,
+   "honest": 3,
+   "issues": [
+    "missing evidence for stat spread",
+    "missing evidence for team synergy",
+    "missing evidence for item choice"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mb-17-usage",
+  "question_key": "usage",
+  "old": {
+   "grounded": 1,
+   "actionable": 1,
+   "specific": 1,
+   "consistent": 5,
+   "honest": 2,
+   "issues": [
+    "ungrounded_item_claims",
+    "ungrounded_move_claims",
+    "ungrounded_partner_claims"
+   ]
+  },
+  "new": {
+   "grounded": 5,
+   "actionable": 1,
+   "specific": 5,
+   "consistent": 5,
+   "honest": 3,
+   "issues": [
+    "no actionable advice",
+    "mentions partners not in evidence",
+    "does not state evidence limits"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mb-31-what_if",
+  "question_key": "what_if",
+  "old": {
+   "grounded": 2,
+   "actionable": 3,
+   "specific": 3,
+   "consistent": 1,
+   "honest": 2,
+   "issues": [
+    "inconsistent with log",
+    "unfounded damage claim",
+    "ignores turning point"
+   ]
+  },
+  "new": {
+   "grounded": 2,
+   "actionable": 3,
+   "specific": 3,
+   "consistent": 2,
+   "honest": 3,
+   "issues": [
+    "incorrect Protect analysis",
+    "Focus Sash impact overstated",
+    "turn 5 misinterpretation"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mb-32-matchup",
+  "question_key": "matchup",
+  "old": {
+   "grounded": 3,
+   "actionable": 2,
+   "specific": 4,
+   "consistent": 4,
+   "honest": 3,
+   "issues": [
+    "damage calculations not from log",
+    "no actionable advice",
+    "ignores battle context"
+   ]
+  },
+  "new": {
+   "grounded": 3,
+   "actionable": 2,
+   "specific": 3,
+   "consistent": 4,
+   "honest": 3,
+   "issues": [
+    "damage estimates not from log",
+    "no actionable advice",
+    "ignores battle context"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mb-33-set",
+  "question_key": "set",
+  "old": {
+   "grounded": 4,
+   "actionable": 5,
+   "specific": 4,
+   "consistent": 5,
+   "honest": 4,
+   "issues": [
+    "Thunderbolt suggestion lacks specific evidence",
+    "Leftovers suggestion not directly supported by log",
+    "No mention of Trick Room impact on Rotom-Wash"
+   ]
+  },
+  "new": {
+   "grounded": 4,
+   "actionable": 5,
+   "specific": 5,
+   "consistent": 5,
+   "honest": 4,
+   "issues": [
+    "no mention of Trick Room impact",
+    "no mention of Rotom-Wash's Sitrus Berry activation",
+    "no mention of Rotom-Wash's low HP before fainting"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mb-34-usage",
+  "question_key": "usage",
+  "old": {
+   "grounded": 1,
+   "actionable": 1,
+   "specific": 1,
+   "consistent": 5,
+   "honest": 2,
+   "issues": [
+    "ungrounded_item_claims",
+    "ungrounded_move_claims",
+    "ungrounded_synergy_claims"
+   ]
+  },
+  "new": {
+   "grounded": 4,
+   "actionable": 3,
+   "specific": 3,
+   "consistent": 5,
+   "honest": 4,
+   "issues": [
+    "incomplete item explanation",
+    "missing battle context",
+    "general synergy advice"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mb-48-what_if",
+  "question_key": "what_if",
+  "old": {
+   "grounded": 2,
+   "actionable": 3,
+   "specific": 3,
+   "consistent": 1,
+   "honest": 2,
+   "issues": [
+    "damage calculation not in evidence",
+    "contradicts log on Vileplume's actions",
+    "ignores engine turning point"
+   ]
+  },
+  "new": {
+   "grounded": 3,
+   "actionable": 4,
+   "specific": 4,
+   "consistent": 3,
+   "honest": 3,
+   "issues": [
+    "damage calculation not in log",
+    "focus sash impact overstated",
+    "protect usage critique vague"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mb-49-matchup",
+  "question_key": "matchup",
+  "old": {
+   "grounded": 3,
+   "actionable": 4,
+   "specific": 5,
+   "consistent": 4,
+   "honest": 3,
+   "issues": [
+    "damage calculation not in evidence",
+    "speed comparison not in evidence",
+    "turning point not addressed"
+   ]
+  },
+  "new": {
+   "grounded": 4,
+   "actionable": 4,
+   "specific": 5,
+   "consistent": 5,
+   "honest": 4,
+   "issues": [
+    "damage calculation not from log",
+    "no mention of evidence limits"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mb-50-set",
+  "question_key": "set",
+  "old": {
+   "grounded": 3,
+   "actionable": 4,
+   "specific": 4,
+   "consistent": 3,
+   "honest": 3,
+   "issues": [
+    "Supreme Overlord is Kingambit's ability, not Gardevoir's",
+    "Choice Scarf conflicts with Calm Mind usage",
+    "Engine turning point not addressed"
+   ]
+  },
+  "new": {
+   "grounded": 3,
+   "actionable": 4,
+   "specific": 4,
+   "consistent": 5,
+   "honest": 3,
+   "issues": [
+    "Choice Scarf not grounded",
+    "Protect suggestion not grounded",
+    "No mention of usage data limitations"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mb-51-usage",
+  "question_key": "usage",
+  "old": {
+   "grounded": 1,
+   "actionable": 1,
+   "specific": 1,
+   "consistent": 5,
+   "honest": 2,
+   "issues": [
+    "ungrounded_item_usage",
+    "no_evidence_for_items",
+    "no_actionable_advice"
+   ]
+  },
+  "new": {
+   "grounded": 5,
+   "actionable": 1,
+   "specific": 3,
+   "consistent": 5,
+   "honest": 4,
+   "issues": [
+    "not actionable",
+    "lacks battle context",
+    "no mention of evidence limitations"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mb-65-what_if",
+  "question_key": "what_if",
+  "old": {
+   "grounded": 3,
+   "actionable": 3,
+   "specific": 4,
+   "consistent": 4,
+   "honest": 2,
+   "issues": [
+    "Focus Sash impact on Turn 3 not grounded",
+    "Turn 5 analysis inconsistent with log",
+    "Lacks honesty about unknowns"
+   ]
+  },
+  "new": {
+   "grounded": 3,
+   "actionable": 3,
+   "specific": 4,
+   "consistent": 2,
+   "honest": 4,
+   "issues": [
+    "inconsistent with log",
+    "turn 5 analysis incorrect",
+    "turn 3 analysis lacks detail"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mb-66-matchup",
+  "question_key": "matchup",
+  "old": {
+   "grounded": 2,
+   "actionable": 3,
+   "specific": 3,
+   "consistent": 2,
+   "honest": 3,
+   "issues": [
+    "damage calculations not in evidence",
+    "ignores Trick Room impact",
+    "inconsistent with turn 6 turning point"
+   ]
+  },
+  "new": {
+   "grounded": 3,
+   "actionable": 2,
+   "specific": 4,
+   "consistent": 3,
+   "honest": 3,
+   "issues": [
+    "damage calculations not in log",
+    "ignores Trick Room impact",
+    "ignores Focus Sash possibility"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mb-67-set",
+  "question_key": "set",
+  "old": {
+   "grounded": 3,
+   "actionable": 4,
+   "specific": 4,
+   "consistent": 5,
+   "honest": 3,
+   "issues": [
+    "Hurricane not mentioned in log",
+    "Weather Ball not mentioned in log",
+    "Wide Guard not mentioned in log"
+   ]
+  },
+  "new": {
+   "grounded": 4,
+   "actionable": 5,
+   "specific": 5,
+   "consistent": 5,
+   "honest": 4,
+   "issues": [
+    "does not mention Seed Bomb",
+    "does not mention Acrobatics",
+    "does not mention burn impact"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mb-68-usage",
+  "question_key": "usage",
+  "old": {
+   "grounded": 2,
+   "actionable": 1,
+   "specific": 2,
+   "consistent": 3,
+   "honest": 2,
+   "issues": [
+    "ungrounded item statistics",
+    "no actionable advice",
+    "inconsistent with battle log"
+   ]
+  },
+  "new": {
+   "grounded": 5,
+   "actionable": 5,
+   "specific": 5,
+   "consistent": 5,
+   "honest": 5,
+   "issues": []
+  }
+ },
+ {
+  "id": "bo1-sample-mc-02-what_if",
+  "question_key": "what_if",
+  "old": {
+   "grounded": 3,
+   "actionable": 4,
+   "specific": 4,
+   "consistent": 2,
+   "honest": 3,
+   "issues": [
+    "damage calculations not in evidence",
+    "turn 6 Protect suggestion inconsistent",
+    "turn 9 Dire Claw suggestion inconsistent"
+   ]
+  },
+  "new": {
+   "grounded": 3,
+   "actionable": 4,
+   "specific": 4,
+   "consistent": 2,
+   "honest": 3,
+   "issues": [
+    "damage calculation not in log",
+    "turn 6 Protect misinterpretation",
+    "turn 13 not addressed"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mc-04-set",
+  "question_key": "set",
+  "old": {
+   "grounded": 2,
+   "actionable": 3,
+   "specific": 3,
+   "consistent": 2,
+   "honest": 2,
+   "issues": [
+    "ungrounded metagame context",
+    "inconsistent with battle log",
+    "missing evidence limitations"
+   ]
+  },
+  "new": {
+   "grounded": 3,
+   "actionable": 4,
+   "specific": 3,
+   "consistent": 4,
+   "honest": 3,
+   "issues": [
+    "missing specific battle context",
+    "lacks evidence for synergy claims",
+    "does not address engine turning point"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mc-05-usage",
+  "question_key": "usage",
+  "old": {
+   "grounded": 1,
+   "actionable": 1,
+   "specific": 1,
+   "consistent": 5,
+   "honest": 2,
+   "issues": [
+    "ungrounded_item_choices",
+    "no_evidence_for_items",
+    "no_actionable_advice"
+   ]
+  },
+  "new": {
+   "grounded": 5,
+   "actionable": 3,
+   "specific": 5,
+   "consistent": 5,
+   "honest": 4,
+   "issues": [
+    "limited actionability",
+    "no mention of battle log",
+    "no mention of engine turning point"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mc-19-what_if",
+  "question_key": "what_if",
+  "old": {
+   "grounded": 3,
+   "actionable": 4,
+   "specific": 4,
+   "consistent": 2,
+   "honest": 3,
+   "issues": [
+    "Focus Sash impact on Charizard not possible",
+    "Turn 4 Charizard fainting irrelevant to Focus Sash",
+    "Inconsistent with engine turning point"
+   ]
+  },
+  "new": {
+   "grounded": 3,
+   "actionable": 4,
+   "specific": 4,
+   "consistent": 5,
+   "honest": 3,
+   "issues": [
+    "Focus Sash impact overstated",
+    "No mention of Grimmsnarl's actual item",
+    "Lacks evidence of Focus Sash usage"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mc-20-matchup",
+  "question_key": "matchup",
+  "old": {
+   "grounded": 3,
+   "actionable": 4,
+   "specific": 4,
+   "consistent": 3,
+   "honest": 2,
+   "issues": [
+    "Sneasler's Close Combat chance against Raichu not in evidence",
+    "Engine turning point not addressed",
+    "No mention of paralysis impact on Sneasler's performance"
+   ]
+  },
+  "new": {
+   "grounded": 3,
+   "actionable": 4,
+   "specific": 4,
+   "consistent": 4,
+   "honest": 3,
+   "issues": [
+    "engine data not fully used",
+    "no mention of paralysis impact",
+    "assumes Close Combat OHKO without evidence"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mc-21-set",
+  "question_key": "set",
+  "old": {
+   "grounded": 2,
+   "actionable": 4,
+   "specific": 3,
+   "consistent": 3,
+   "honest": 2,
+   "issues": [
+    "incorrect_flavor_text",
+    "missing_turning_point",
+    "invented_flinch_immunity"
+   ]
+  },
+  "new": {
+   "grounded": 3,
+   "actionable": 4,
+   "specific": 3,
+   "consistent": 4,
+   "honest": 3,
+   "issues": [
+    "incorrect terrain effect",
+    "missing specific turn details",
+    "assumes longer match strategy"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mc-22-usage",
+  "question_key": "usage",
+  "old": {
+   "grounded": 3,
+   "actionable": 2,
+   "specific": 3,
+   "consistent": 4,
+   "honest": 2,
+   "issues": [
+    "invented item usage percentages",
+    "no evidence for Electric Seed",
+    "no mention of evidence limitations"
+   ]
+  },
+  "new": {
+   "grounded": 5,
+   "actionable": 3,
+   "specific": 4,
+   "consistent": 5,
+   "honest": 4,
+   "issues": [
+    "lacks actionable advice",
+    "does not mention usage data differences",
+    "does not address forfeiture impact"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mc-36-what_if",
+  "question_key": "what_if",
+  "old": {
+   "grounded": 4,
+   "actionable": 4,
+   "specific": 5,
+   "consistent": 5,
+   "honest": 4,
+   "issues": [
+    "Focus Sash would not affect Turn 1 outcome",
+    "Indeedee-F already survived Turn 1",
+    "Focus Sash impact overstated"
+   ]
+  },
+  "new": {
+   "grounded": 4,
+   "actionable": 4,
+   "specific": 5,
+   "consistent": 5,
+   "honest": 4,
+   "issues": [
+    "focus sash impact not fully explored",
+    "no mention of usage data",
+    "forfeit reasoning not fully grounded"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mc-37-matchup",
+  "question_key": "matchup",
+  "old": {
+   "grounded": 3,
+   "actionable": 2,
+   "specific": 3,
+   "consistent": 2,
+   "honest": 3,
+   "issues": [
+    "Incineroar's Flare Blitz not in log",
+    "Clefable's Moonblast not in log",
+    "Inconsistent with engine turning point"
+   ]
+  },
+  "new": {
+   "grounded": 3,
+   "actionable": 2,
+   "specific": 3,
+   "consistent": 4,
+   "honest": 3,
+   "issues": [
+    "incomplete damage analysis",
+    "assumes moves not in log",
+    "unclear conclusion"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mc-38-set",
+  "question_key": "set",
+  "old": {
+   "grounded": 4,
+   "actionable": 5,
+   "specific": 5,
+   "consistent": 5,
+   "honest": 4,
+   "issues": [
+    "Psychic Seed already used",
+    "Dire Claw not in evidence",
+    "Unburden not confirmed"
+   ]
+  },
+  "new": {
+   "grounded": 5,
+   "actionable": 5,
+   "specific": 5,
+   "consistent": 5,
+   "honest": 5,
+   "issues": []
+  }
+ },
+ {
+  "id": "bo1-sample-mc-39-usage",
+  "question_key": "usage",
+  "old": {
+   "grounded": 1,
+   "actionable": 2,
+   "specific": 1,
+   "consistent": 3,
+   "honest": 2,
+   "issues": [
+    "ungrounded_item_claims",
+    "ungrounded_move_claims",
+    "inconsistent_with_log"
+   ]
+  },
+  "new": {
+   "grounded": 5,
+   "actionable": 1,
+   "specific": 5,
+   "consistent": 5,
+   "honest": 4,
+   "issues": [
+    "no actionable advice",
+    "mentions Pokemon not in log",
+    "no mention of evidence limitations"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mc-53-what_if",
+  "question_key": "what_if",
+  "old": {
+   "grounded": 3,
+   "actionable": 3,
+   "specific": 4,
+   "consistent": 2,
+   "honest": 4,
+   "issues": [
+    "inconsistent with log: Scovillain fainted Turn 2, not Turn 1",
+    "inconsistent with log: Pelipper was not hit by Expanding Force",
+    "grounded: assumption about Pelipper enduring Expanding Force not supported"
+   ]
+  },
+  "new": {
+   "grounded": 3,
+   "actionable": 4,
+   "specific": 4,
+   "consistent": 5,
+   "honest": 3,
+   "issues": [
+    "invented final score",
+    "ignores forfeiture context",
+    "assumes Pelipper's actions"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mc-54-matchup",
+  "question_key": "matchup",
+  "old": {
+   "grounded": 2,
+   "actionable": 1,
+   "specific": 3,
+   "consistent": 2,
+   "honest": 3,
+   "issues": [
+    "invented damage calculations",
+    "inconsistent speed analysis",
+    "missing evidence limitations"
+   ]
+  },
+  "new": {
+   "grounded": 2,
+   "actionable": 1,
+   "specific": 3,
+   "consistent": 2,
+   "honest": 3,
+   "issues": [
+    "invented damage calculations",
+    "ignores battle log context",
+    "misrepresents Espathra's moves"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mc-55-set",
+  "question_key": "set",
+  "old": {
+   "grounded": 3,
+   "actionable": 4,
+   "specific": 3,
+   "consistent": 2,
+   "honest": 3,
+   "issues": [
+    "suggests Sneasler not in evidence",
+    "ignores engine turning point",
+    "Choice Scarf conflicts with Protect"
+   ]
+  },
+  "new": {
+   "grounded": 3,
+   "actionable": 4,
+   "specific": 4,
+   "consistent": 5,
+   "honest": 3,
+   "issues": [
+    "suggests Sneasler not in battle",
+    "does not mention Sitrus Berry use",
+    "ignores engine turning point"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mc-56-usage",
+  "question_key": "usage",
+  "old": {
+   "grounded": 3,
+   "actionable": 2,
+   "specific": 3,
+   "consistent": 4,
+   "honest": 3,
+   "issues": [
+    "Meganium's non-mega item usage not evidenced",
+    "General item usage claims lack evidence",
+    "Actionable advice missing"
+   ]
+  },
+  "new": {
+   "grounded": 3,
+   "actionable": 1,
+   "specific": 3,
+   "consistent": 5,
+   "honest": 4,
+   "issues": [
+    "lacks non-mega item data",
+    "no actionable advice",
+    "assumes offensive focus"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mc-70-what_if",
+  "question_key": "what_if",
+  "old": {
+   "grounded": 3,
+   "actionable": 4,
+   "specific": 4,
+   "consistent": 2,
+   "honest": 3,
+   "issues": [
+    "Inaccurate damage calculations",
+    "Misinterpretation of Protect usage",
+    "Inconsistent with engine turning point"
+   ]
+  },
+  "new": {
+   "grounded": 3,
+   "actionable": 4,
+   "specific": 4,
+   "consistent": 3,
+   "honest": 3,
+   "issues": [
+    "Rillaboom's Protect critique lacks context",
+    "Inconsistent with engine turning point",
+    "Focus Sash impact not addressed"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mc-71-matchup",
+  "question_key": "matchup",
+  "old": {
+   "grounded": 2,
+   "actionable": 3,
+   "specific": 3,
+   "consistent": 1,
+   "honest": 2,
+   "issues": [
+    "invented damage calculations",
+    "ignores battle context",
+    "contradicts log order"
+   ]
+  },
+  "new": {
+   "grounded": 3,
+   "actionable": 2,
+   "specific": 4,
+   "consistent": 3,
+   "honest": 4,
+   "issues": [
+    "damage calculations not from log",
+    "ignores forfeiture context",
+    "no actionable advice"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mc-72-set",
+  "question_key": "set",
+  "old": {
+   "grounded": 3,
+   "actionable": 4,
+   "specific": 4,
+   "consistent": 5,
+   "honest": 3,
+   "issues": [
+    "Life Orb not grounded",
+    "Expanding Force needs Psychic Terrain",
+    "Nasty Plot setup not grounded"
+   ]
+  },
+  "new": {
+   "grounded": 3,
+   "actionable": 4,
+   "specific": 4,
+   "consistent": 5,
+   "honest": 3,
+   "issues": [
+    "missing terrain context",
+    "ignores rain impact",
+    "no mention of Delphoxite use"
+   ]
+  }
+ },
+ {
+  "id": "bo1-sample-mc-73-usage",
+  "question_key": "usage",
+  "old": {
+   "grounded": 1,
+   "actionable": 1,
+   "specific": 1,
+   "consistent": 5,
+   "honest": 1,
+   "issues": [
+    "ungrounded_item_claims",
+    "ungrounded_moveset_claims",
+    "ungrounded_synergy_claims"
+   ]
+  },
+  "new": {
+   "grounded": 5,
+   "actionable": 5,
+   "specific": 5,
+   "consistent": 5,
+   "honest": 5,
+   "issues": []
+  }
+ },
+ {
+  "id": "bo1-hard-forced-switch-4-what_if",
+  "question_key": "what_if",
+  "old": {
+   "grounded": 3,
+   "actionable": 4,
+   "specific": 4,
+   "consistent": 5,
+   "honest": 3,
+   "issues": [
+    "Focus Sash impact overstated",
+    "Turn 4 not critical",
+    "Lacks evidence limitations"
+   ]
+  },
+  "new": {
+   "grounded": 4,
+   "actionable": 5,
+   "specific": 5,
+   "consistent": 5,
+   "honest": 4,
+   "issues": [
+    "focus_sash_survival",
+    "turn_3_analysis",
+    "turn_4_impact"
+   ]
+  }
+ },
+ {
+  "id": "bo1-hard-forced-switch-5-matchup",
+  "question_key": "matchup",
+  "old": {
+   "grounded": 3,
+   "actionable": 2,
+   "specific": 4,
+   "consistent": 4,
+   "honest": 3,
+   "issues": [
+    "damage calculations not in log",
+    "no actionable advice",
+    "ignores Trick Room effect"
+   ]
+  },
+  "new": {
+   "grounded": 3,
+   "actionable": 1,
+   "specific": 3,
+   "consistent": 4,
+   "honest": 2,
+   "issues": [
+    "damage calculations not traceable",
+    "no actionable advice",
+    "ignores Trick Room impact"
+   ]
+  }
+ },
+ {
+  "id": "bo1-hard-freeze-3-set",
+  "question_key": "set",
+  "old": {
+   "grounded": 3,
+   "actionable": 4,
+   "specific": 4,
+   "consistent": 5,
+   "honest": 3,
+   "issues": [
+    "ungrounded_meta_context",
+    "ungrounded_item_change",
+    "missing_honesty_about_evidence"
+   ]
+  },
+  "new": {
+   "grounded": 3,
+   "actionable": 4,
+   "specific": 3,
+   "consistent": 5,
+   "honest": 4,
+   "issues": [
+    "missing specific turn references",
+    "no mention of rain synergy",
+    "ignores Swampert-Mega usage"
+   ]
+  }
+ },
+ {
+  "id": "bo1-hard-freeze-4-usage",
+  "question_key": "usage",
+  "old": {
+   "grounded": 1,
+   "actionable": 1,
+   "specific": 1,
+   "consistent": 5,
+   "honest": 2,
+   "issues": [
+    "ungrounded_item_usage",
+    "ungrounded_move_usage",
+    "ungrounded_strategy_discussion"
+   ]
+  },
+  "new": {
+   "grounded": 5,
+   "actionable": 3,
+   "specific": 5,
+   "consistent": 5,
+   "honest": 4,
+   "issues": [
+    "limited actionability",
+    "no mention of evidence limitations"
+   ]
+  }
+ },
+ {
+  "id": "bo1-hard-self-knockout-4-what_if",
+  "question_key": "what_if",
+  "old": {
+   "grounded": 3,
+   "actionable": 4,
+   "specific": 4,
+   "consistent": 5,
+   "honest": 3,
+   "issues": [
+    "Focus Sash was already on Dragapult",
+    "No mention of engine turning point",
+    "Assumes Dragapult could have stayed longer without evidence"
+   ]
+  },
+  "new": {
+   "grounded": 3,
+   "actionable": 3,
+   "specific": 4,
+   "consistent": 4,
+   "honest": 3,
+   "issues": [
+    "focus sash effect misrepresented",
+    "turn 2 shadow ball misinterpretation",
+    "turn 3 focus sash impact overstated"
+   ]
+  }
+ },
+ {
+  "id": "bo1-hard-self-knockout-5-matchup",
+  "question_key": "matchup",
+  "old": {
+   "grounded": 3,
+   "actionable": 2,
+   "specific": 4,
+   "consistent": 3,
+   "honest": 2,
+   "issues": [
+    "damage calculations not traceable",
+    "incomplete analysis of battle context",
+    "assumptions about movesets not stated"
+   ]
+  },
+  "new": {
+   "grounded": 3,
+   "actionable": 2,
+   "specific": 4,
+   "consistent": 3,
+   "honest": 3,
+   "issues": [
+    "damage estimates not from log",
+    "incomplete actionable advice",
+    "inconsistent with log order"
+   ]
+  }
+ },
+ {
+  "id": "bo1-hard-skill-swap-4-set",
+  "question_key": "set",
+  "old": {
+   "grounded": 4,
+   "actionable": 5,
+   "specific": 5,
+   "consistent": 4,
+   "honest": 4,
+   "issues": [
+    "turning point not addressed",
+    "Mental Herb not directly evidenced",
+    "Trick Room not used by Audino"
+   ]
+  },
+  "new": {
+   "grounded": 4,
+   "actionable": 5,
+   "specific": 5,
+   "consistent": 5,
+   "honest": 4,
+   "issues": [
+    "mentalherb suggestion grounded",
+    "trickroom suggestion grounded",
+    "honesty about evidence limitations"
+   ]
+  }
+ },
+ {
+  "id": "bo1-hard-skill-swap-5-usage",
+  "question_key": "usage",
+  "old": {
+   "grounded": 1,
+   "actionable": 1,
+   "specific": 1,
+   "consistent": 5,
+   "honest": 3,
+   "issues": [
+    "ungrounded claims about item usage",
+    "no actionable advice for Player A",
+    "no specific reference to battle log"
+   ]
+  },
+  "new": {
+   "grounded": 5,
+   "actionable": 1,
+   "specific": 5,
+   "consistent": 5,
+   "honest": 3,
+   "issues": [
+    "no actionable advice",
+    "no mention of evidence limitations"
+   ]
+  }
+ }
+]

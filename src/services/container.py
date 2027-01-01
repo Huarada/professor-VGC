@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from src.adapters.calc.candidate_projection import SmogonCandidateProjectionAdapter
 from src.adapters.calc.smogon_calc_adapter import SmogonCalcAdapter
 from src.adapters.chaos.chaos_adapter import ChaosAdapter
 from src.adapters.chaos.chaos_repository import (
+    ChaosRepository,
     ChaosRepositoryLike,
     StrictRegulationRepository,
 )
@@ -43,11 +45,13 @@ from src.adapters.usage.firestore_usage_quota import FirestoreUsageQuotaStore
 from src.config import Settings, load_settings
 from src.domain.bo3_inference.models import Bo3InferenceEvidence
 from src.domain.champions import forbidden_references, require_champions_format
-from src.domain.exceptions import ConfigurationError, UnsupportedRulesError
+from src.domain.exceptions import ChaosDataError, ConfigurationError, UnsupportedRulesError
 from src.domain.interfaces import (
     AnalysisPipeline,
     Bo3AnalysisPipeline,
     ConversationMemory,
+    CountersSource,
+    TeamFitSource,
     EmbeddingProvider,
     LLMProvider,
     ProgressReporter,
@@ -66,6 +70,7 @@ from src.services.ground_truth import GroundTruthAssembler, parse_replay
 from src.services.langchain_orchestrator import LangChainAnalysisOrchestrator
 from src.services.regulation_guard import RegulationGuard
 from src.services.selection_service import LLMSelectionService
+from src.services.question_language import require_english
 from src.services.series_analysis import Bo3AnalysisService, prepare_series
 from src.services.series_import import SeriesReplayImporter
 from src.services.usage_quota import UsageQuotaService
@@ -77,6 +82,7 @@ if TYPE_CHECKING:
 
 _PROVIDERS = {"openai", "gemini"}
 _ORCHESTRATORS = {"native", "langchain", "adk"}
+_FETCH_COMMAND = "python -m scripts.fetch_usage_data"
 
 
 class Container:
@@ -89,10 +95,11 @@ class Container:
         self._calc: SmogonCalcAdapter | None = None
         self._dex: SmogonDexAdapter | None = None
         # One repository shared by chaos() and _chaos_strategy(), so reads aren't doubled.
-        self._chaos_repo: FirestoreChaosRepository | None = None
+        self._chaos_repo: ChaosRepository | FirestoreChaosRepository | None = None
         # One retriever per provider used, keeping its per-species embedding cache.
         self._semantic_retrievers: dict[str, SemanticStrategyRetriever] = {}
         self._usage_quota: UsageQuotaService | None = None
+        self._quota_store: FirestoreUsageQuotaStore | None = None
 
     @property
     def settings(self) -> Settings:
@@ -115,6 +122,20 @@ class Container:
             self._memory = InMemoryConversationMemory()
         return self._memory
 
+    @staticmethod
+    def firestore_memory(project: str, database: str) -> ConversationMemory:
+        """Conversation memory shared by the cloud web instances."""
+        from src.adapters.memory.firestore_conversation_memory import FirestoreConversationMemory
+
+        return FirestoreConversationMemory(project, database)
+
+    @staticmethod
+    def sqlite_memory(path: Path) -> ConversationMemory:
+        """Conversation memory of the local web server."""
+        from src.adapters.memory.sqlite_conversation_memory import SqliteConversationMemory
+
+        return SqliteConversationMemory(path)
+
     def calc_engine(self) -> SmogonCalcAdapter:
         if self._calc is None:
             self._calc = SmogonCalcAdapter(
@@ -126,9 +147,17 @@ class Container:
         return self._calc
 
     def chaos_repository(self) -> ChaosRepositoryLike:
-        """The Chaos data source: Firestore, always (no local fallback; DATA.md).
-        Built once and shared by the Chaos adapters.
+        """The configured Chaos data source (DATA.md), built once and shared by the Chaos adapters.
+
+        Raises:
+            ChaosDataError: The local source has no usable file.
         """
+        if self._chaos_repo is None and self._settings.chaos_source == "local":
+            try:
+                self._chaos_repo = ChaosRepository(self._settings.project_root / "data" / "chaos-cache",
+                                                   reg_fallback_depth=self._settings.reg_fallback_depth)
+            except ChaosDataError as exc:
+                raise ChaosDataError(f"The Smogon usage data is missing or cannot be read. Run: {_FETCH_COMMAND} ({exc})") from exc
         if self._chaos_repo is None:
             self._chaos_repo = FirestoreChaosRepository(
                 self._settings.firestore_project_id or "",
@@ -139,6 +168,15 @@ class Container:
                 reg_fallback_depth=self._settings.reg_fallback_depth,
             )
         return self._chaos_repo
+
+    def _require_local_data(self, regulation: Regulation | None) -> None:
+        """Refuse a game whose regulation was never downloaded: its answer would have no usage data."""
+        if self._settings.chaos_source != "local":
+            return
+        metagames = self.chaos_repository().metagames()
+        if regulation is not None and regulation.format_id not in metagames:
+            raise ChaosDataError(f"There is no {regulation.label} usage data on this computer. Run: {_FETCH_COMMAND} "
+                                 f"--format {regulation.format_id} and then restart the app.")
 
     def _scoped_repository(self, strict: bool) -> ChaosRepositoryLike:
         repository = self.chaos_repository()
@@ -286,6 +324,11 @@ class Container:
             regulation_catalog=chaos,
             guard=RegulationGuard(calc, self._settings.calc_gen),
             prefetch_enabled=self._settings.bo3_prefetch_context,
+            dex=calc,
+            counters_source=chaos if isinstance(chaos, CountersSource) else None,
+            fit_source=chaos if isinstance(chaos, TeamFitSource) else None,
+            analysis_source=self.smogon_dex(),
+            reference_formats=self._settings.smogon_reference_formats,
         )
 
     def build_native_pipeline(
@@ -307,7 +350,7 @@ class Container:
 
     def build_langchain_pipeline(
         self, provider: str | None = None, regulation: str | None = None,
-        *, thinking_level: str | None = None, series: bool = False,
+        *, thinking_level: str | None = None,
     ) -> AnalysisPipeline:
         """Assemble the LangChain LCEL orchestrator."""
         name = self._resolve_provider(provider)
@@ -319,12 +362,12 @@ class Container:
             memory=self.memory(),
             prompts=self.prompts(),
             tools=build_langchain_tools(self.evidence_tools(name, scope)),
-            provider_name=f"langchain:{name}", series=series,
+            provider_name=f"langchain:{name}",
         )
 
     def build_adk_pipeline(
         self, provider: str | None = None, regulation: str | None = None,
-        *, thinking_level: str | None = None, series: bool = False,
+        *, thinking_level: str | None = None,
     ) -> AnalysisPipeline:
         """Assemble the Google ADK orchestrator (default backend)."""
         name = self._resolve_provider(provider)
@@ -338,7 +381,7 @@ class Container:
             tools=build_adk_tools(self.evidence_tools(name, scope)),
             provider_name=f"adk:{name}",
             agent_timeout_seconds=self._settings.agent_timeout_seconds,
-            thinking_level=thinking_level, series=series,
+            thinking_level=thinking_level,
         )
 
     def build_pipeline(
@@ -346,7 +389,7 @@ class Container:
         provider: str | None = None,
         orchestrator: str | None = None,
         regulation: str | None = None,
-        *, thinking_level: str | None = None, series: bool = False,
+        *, thinking_level: str | None = None,
     ) -> AnalysisPipeline:
         """Assemble the configured pipeline (orchestrator-agnostic entrypoint).
 
@@ -359,16 +402,18 @@ class Container:
                 f"Unknown orchestrator '{backend}'. Available: {sorted(_ORCHESTRATORS)}"
             )
         if backend == "adk":
-            return self.build_adk_pipeline(provider, regulation, thinking_level=thinking_level, series=series)
+            return self.build_adk_pipeline(provider, regulation, thinking_level=thinking_level)
         if backend == "langchain":
-            return self.build_langchain_pipeline(provider, regulation, thinking_level=thinking_level, series=series)
+            return self.build_langchain_pipeline(provider, regulation, thinking_level=thinking_level)
         return self.build_native_pipeline(provider, regulation, thinking_level=thinking_level)
 
     def validate_series(self, request: Bo3AnalysisRequest, regulation: str | None = None) -> Bo3Evidence:
         """Validate the entire ordered series before consuming quota or calling an LLM."""
+        require_english(request.question)
         evidence, games = prepare_series(ShowdownReplayParser(), request, self.regulation(regulation))
         if request.inference_options.enabled:
             self.bo3_inference().validate(request, evidence, games)
+        self._require_local_data(Regulation.from_format(evidence.format_id))
         return evidence
 
     def bo3_inference(self, *, progress: ProgressReporter | None = None) -> Bo3InferenceCoordinator:
@@ -395,11 +440,9 @@ class Container:
         return Bo3AnalysisService(
             parser=ShowdownReplayParser(),
             pipeline_factory=lambda: self.build_pipeline(provider, orchestrator, regulation,
-                                                         thinking_level=level, series=True),
+                                                         thinking_level=level),
             llm=self.build_llm(provider, thinking_level=level), prompts=self.prompts(),
             pinned=self.regulation(regulation),
-            regulation_catalog=self.chaos(strict=self.regulation(regulation) is not None),
-            guard=RegulationGuard(self.calc_engine()),
             memory=self.memory(),
             inference=self.bo3_inference(progress=progress), progress=progress,
             parallel_reviews=self._settings.bo3_parallel_reviews,
@@ -408,17 +451,18 @@ class Container:
         )
 
     def usage_quota(self) -> UsageQuotaService:
-        """The per-visitor daily quota (ADR-036); a no-op without a limit.
+        """The daily quota per visitor and for the site (ADR-036, ADR-140); a no-op without a limit.
 
         Raises:
             ConfigurationError: A limit is set without a usage_quota_secret,
                 or the Firestore client cannot be built.
         """
         if self._usage_quota is None:
-            limits = {"openai": self._settings.openai_daily_analysis_limit}
-            store: FirestoreUsageQuotaStore | None = None
+            limits = {"gemini": self._settings.gemini_daily_analysis_limit,
+                      "openai": self._settings.openai_daily_analysis_limit}
+            total = self._settings.total_daily_analysis_limit
             secret = self._settings.usage_quota_secret or ""
-            if any(limits.values()):
+            if total or any(limits.values()):
                 if not secret:
                     raise ConfigurationError(
                         "PROFESSORVGC_USAGE_QUOTA_SECRET is required when a daily "
@@ -430,10 +474,10 @@ class Container:
                     self._settings.firestore_credentials_path,
                     self._settings.firestore_grpc_ca_bundle_path,
                 )
-                store = FirestoreUsageQuotaStore(
+                self._quota_store = FirestoreUsageQuotaStore(
                     client, collection=self._settings.usage_quota_collection
                 )
-            self._usage_quota = UsageQuotaService(store, limits, secret=secret)
+            self._usage_quota = UsageQuotaService(self._quota_store, limits, secret=secret, total_limit=total)
         return self._usage_quota
 
     def data_warnings(self) -> list[str]:
@@ -441,9 +485,10 @@ class Container:
         once the repository has been built by an analysis)."""
         if self._chaos_repo is None:
             return []
+        command = (_FETCH_COMMAND if self._settings.chaos_source == "local"
+                   else "scripts/sync_smogon_chaos_to_firestore.py")
         return [
-            f"Chaos tier '{tier}' was ignored: it {reason}. Re-sync it from Smogon "
-            "(scripts/sync_smogon_chaos_to_firestore.py)."
+            f"Chaos tier '{tier}' was ignored: it {reason}. Get it again from Smogon ({command})."
             for tier, reason in self._chaos_repo.rejected_tiers.items()
         ]
 
@@ -470,17 +515,20 @@ class Container:
         quota is spent, so an unusable input never costs an analysis.
 
         Raises:
+            UnsupportedLanguageError: The question is not in English.
             LogParsingError: The replay cannot be read.
             RegulationMismatchError: Pinned regulation and replay disagree.
+            ChaosDataError: Local usage data is missing for this regulation.
         """
+        require_english(request.question)
         game_state = parse_replay(ShowdownReplayParser(), request)
         require_champions_format(game_state.format_id)
         if forbidden_references(request.question):
             raise UnsupportedRulesError("Only Pokemon Champions coaching with Mega Evolution is supported.")
         has_replay = request.replay_json is not None or request.replay_raw_text is not None
-        RegulationScope(self.regulation(regulation)).bind(
+        self._require_local_data(RegulationScope(self.regulation(regulation)).bind(
             game_state.format_id, has_replay=has_replay
-        )
+        ))
 
     @staticmethod
     def parse_replay_for_viewer(text: str) -> BattleReplay:
@@ -501,3 +549,7 @@ class Container:
         if self._chaos_repo is not None:
             self._chaos_repo.close()
             self._chaos_repo = None
+        if self._quota_store is not None:
+            self._quota_store.close()
+            self._quota_store = None
+            self._usage_quota = None

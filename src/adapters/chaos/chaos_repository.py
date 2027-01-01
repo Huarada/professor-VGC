@@ -173,6 +173,10 @@ class ChaosRepository:
         """Files refused because their own info.metagame names another format."""
         return dict(self._rejected)
 
+    def close(self) -> None:
+        """Drop the parsed files from memory."""
+        self._cache.clear()
+
     def legal_species(self, metagame: str) -> frozenset[str]:
         """Normalized names of every species with data in ANY tier of
         ``metagame`` (never another format's)."""

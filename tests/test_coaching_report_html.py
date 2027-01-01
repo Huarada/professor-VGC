@@ -48,7 +48,7 @@ def test_group_filters_errors_and_script_in_a_replay_log_are_safe() -> None:
                                                           "log": "</pre><script>x</script>", "timeline": "t"}]),
             {"id": "bo3-s-coach_series", "mode": "bo3", "error": "boom <b>"}]
     page = render_html({"provider": "openai", "model": "m", "date": "d", "commit": "c", "rows": rows})
-    assert group_of("bo1sim-x") == "bo1-sim" and group_of("bo3-x") == "bo3" and group_of("bo1-x") == "bo1"
+    assert [group_of({"id": i}) for i in ("bo1sim-x", "bo3-x", "bo1-x")] == ["bo1-sim", "bo3", "bo1"]
     assert 'data-filter="bo1-sim"' in page and 'data-filter="bo3"' in page and "Error: boom &lt;b&gt;" in page
     assert "<script>x</script>" not in page and "&lt;/pre&gt;&lt;script&gt;" in page
 

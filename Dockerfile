@@ -1,4 +1,7 @@
-# ProfessorVGC — the real app (Streamlit UI + Python orchestration core +
+# ProfessorVGC — the DEPRECATED Streamlit UI. To publish the React app, use
+# Dockerfile.web through scripts/deploy_web.sh (docs/web-deployment.md).
+#
+# Contents (Streamlit UI + Python orchestration core +
 # the Node @smogon/calc / @pkmn/smogon IPC subsystem it shells out to).
 # Build from the REPO ROOT:
 #

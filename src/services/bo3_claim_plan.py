@@ -4,22 +4,12 @@ import hashlib
 import json
 import re
 from collections.abc import Sequence
-from typing import Any, cast
+from typing import cast
 
 from src.domain.bo3_inference.citations import bound_evidence, describe_hit
 from src.domain.bo3_inference.interpretation import interpret_checkpoint
 from src.domain.bo3_inference.models import DamageCitation, InferenceCheckpoint
 from src.domain.narrative_claims import NarrativeClaim, NarrativeClaimPlan
-
-
-def prompt_claim_plan(plan: NarrativeClaimPlan) -> dict[str, Any]:
-    """Share checkpoint/identity scope instead of repeating it in every source."""
-    result = plan.model_dump(mode="json")
-    for claim in result["claims"]:
-        source = claim.pop("source")
-        claim["source_ref"] = source["basis"] + ":" + source["field"]
-    result["source_scope"] = "Each source_ref uses this plan's game/checkpoint_id and its claim's pokemon_id."
-    return result
 
 
 def build_claim_plan(checkpoint: InferenceCheckpoint, question: str,
@@ -67,7 +57,7 @@ def build_claim_plan(checkpoint: InferenceCheckpoint, question: str,
                     mandatory=True, basis="checkpoint_result",
                     baseline=(reduction.baseline.minimum, reduction.baseline.maximum)
                     if reduction and reduction.removed_integer_values else None,
-                    evidence=tuple(describe_hit(hit) for hit in hits), evidence_label=label)
+                    evidence=tuple(describe_hit(hit, (mon.pokemon_id, stat)) for hit in hits), evidence_label=label)
         narrowed = any(change.removed_integer_values for change in mon.range_reductions.values())
         status = ("known_within_supplied_model" if mon.complete_spread_known else
                   "partially_narrowed" if narrowed else "original_spread_unresolved")
@@ -85,14 +75,9 @@ def build_claim_plan(checkpoint: InferenceCheckpoint, question: str,
         claims=tuple(claims), required_claim_ids=tuple(required), limitations=tuple(limitations))
 
 
-def render_claim_plan(plan: NarrativeClaimPlan, selected: tuple[str, ...], analysis: str = "", *, fallback: bool = False) -> str:
-    """Render fact values from the approved catalog, never the model's prose."""
-    lines = []
-    if fallback:
-        lines.append("The generated explanation did not pass evidence validation. The verified findings are shown below.")
-    if analysis.strip():
-        lines.extend(["**Strategic interpretation**", analysis.strip()])
-    lines.append("**Verified teamsheet and spread findings**")
+def render_claim_plan(plan: NarrativeClaimPlan, selected: tuple[str, ...]) -> str:
+    """Render fact values from the approved catalog (ADR-112, ADR-114)."""
+    lines = ["**Verified teamsheet and spread findings**"]
     wanted = set(selected)
     grouped: dict[str, list[str]] = {}
     names = {}
@@ -109,7 +94,7 @@ def render_claim_plan(plan: NarrativeClaimPlan, selected: tuple[str, ...], analy
                 reduction = round(100 * (initial_count - remaining) / initial_count, 1)
                 detail += f" (initial {claim.baseline[0]}-{claim.baseline[1]}; {reduction}% fewer possibilities)"
             if claim.evidence:
-                detail += "; " + claim.evidence_label.lower() + ": " + "; ".join(claim.evidence)
+                detail += f". {claim.evidence_label}: " + "; ".join(claim.evidence)
         elif claim.kind == "spread_status":
             detail = {"original_spread_unresolved": "no original stat-point interval narrowed here; the full spread remains unresolved",
                       "partially_narrowed": "some stat-point intervals narrowed; other values and the joint spread remain open",

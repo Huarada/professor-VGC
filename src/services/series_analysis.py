@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import json
 import time
 import uuid
@@ -11,7 +12,6 @@ from threading import Condition
 
 from src.domain.bo3_inference.interpretation import interpret_checkpoint
 from src.domain.bo3_inference.models import Bo3InferenceEvidence
-from src.domain.bo3_inference.narration import coaching_context
 from src.domain.champions import forbidden_references, require_champions_format
 from src.domain.exceptions import (
     LLMProviderError,
@@ -25,7 +25,6 @@ from src.domain.interfaces import (
     LogParser,
     ProgressReporter,
     PromptRepository,
-    RegulationCatalog,
 )
 from src.domain.models import (
     AnalysisEvidence,
@@ -35,7 +34,7 @@ from src.domain.models import (
     GameState,
 )
 from src.domain.narrative_claims import NarrativeClaimPlan
-from src.domain.regulation import Regulation, RegulationScope, normalize_species
+from src.domain.regulation import Regulation, RegulationScope, custom_rules_notice, normalize_species
 from src.domain.series import (
     Bo3AnalysisRequest,
     Bo3AnalysisResult,
@@ -43,17 +42,22 @@ from src.domain.series import (
     Bo3ReviewTiming,
     SeriesGameEvidence,
 )
-from src.services.bo3_claim_plan import build_claim_plan, prompt_claim_plan
+from src.services.bo3_claim_plan import (
+    build_claim_plan,
+    render_claim_plan,
+)
 from src.services.bo3_evidence_publication import publish_to
 from src.services.bo3_inference.coordinator import Bo3InferenceCoordinator
-from src.services.bo3_prompt_context import (
-    checked_bo3_message,
-    compact_bo3_context,
-    encode_context,
-)
 from src.services.bo3_review_telemetry import ReviewProfiler, active_review
-from src.services.ground_truth import build_result, explain_champions_only, parse_replay
-from src.services.regulation_guard import RegulationGuard
+from src.domain.telemetry import LLMCall, llm_stage, recording
+from src.services.explanation import review_input
+from src.services.asked_facts import narrowed_series, series_facts
+from src.services.review_answer import review_answer
+from src.services.series_facts import build_series_catalog
+from src.services.ground_truth import build_result, parse_replay
+
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def _identity(name: str) -> str:
@@ -146,6 +150,9 @@ def prepare_series(
             score[winner] += 1
         else:
             limitations.append(f"Game {number} has no recorded winner; its result remains unknown.")
+        notice = custom_rules_notice(state.custom_rules, current.label)
+        if notice:
+            limitations.append(f"Game {number}: {notice}")
         brought = {names[s.player]: list(s.brought()) for s in state.sides}
         if any(len(s.team) > 6 or len(s.brought()) > 4 for s in state.sides):
             raise SeriesValidationError("Champions teams have at most six Pokemon and bring at most four.")
@@ -189,8 +196,6 @@ class Bo3AnalysisService:
 
     def __init__(self, *, parser: LogParser, pipeline_factory: Callable[[], AnalysisPipeline],
                  llm: LLMProvider, prompts: PromptRepository, pinned: Regulation | None = None,
-                 regulation_catalog: RegulationCatalog | None = None,
-                 guard: RegulationGuard | None = None,
                  memory: ConversationMemory | None = None,
                  inference: Bo3InferenceCoordinator | None = None,
                  progress: ProgressReporter | None = None, parallel_reviews: int = 1,
@@ -203,10 +208,8 @@ class Bo3AnalysisService:
         self._overlap_synthesis = overlap_synthesis
         self._pipeline_factory = pipeline_factory
         self._llm = llm
-        self._system = prompts.get("series_system")
+        self._system = prompts.get("explanation_bo1_review")  # the same fact-id contract (ADR-114)
         self._pinned = pinned
-        self._catalog = regulation_catalog
-        self._guard = guard or RegulationGuard(None)
         self._memory = memory
         self._inference = inference
         self._progress = progress
@@ -253,8 +256,6 @@ class Bo3AnalysisService:
                 if checkpoint is not None:
                     game_request = game_request.model_copy(update={"bo3_claim_plan": build_claim_plan(
                         checkpoint, request.question, inferred.damage_citations)})
-            if game_request.series_context is not None:
-                game_request = game_request.model_copy(update={"series_context": compact_bo3_context(game_request.series_context)})
             prepared.append((game.number, game_request))
 
         published: dict[int, AnalysisResult] = {}
@@ -288,6 +289,7 @@ class Bo3AnalysisService:
         workers = min(self._parallel_reviews, count)
         reviews_started = time.perf_counter()
         summary: tuple[str, NarrativeClaimPlan | None] | None = None
+        summary_calls: tuple[LLMCall, ...] = ()
         synthesis_seconds = 0.0
         if workers == 1:
             results = []
@@ -316,7 +318,9 @@ class Bo3AnalysisService:
                         future.result()  # Surface a known review failure before paying for synthesis.
                 if all_evidence_ready and self._overlap_synthesis:
                     started = time.perf_counter()
-                    summary = self._summarize(request, evidence, inferred, previews)
+                    with recording() as ledger, llm_stage("series_summary"):
+                        summary = self._summarize(request, evidence, states, inferred, previews)
+                    summary_calls = ledger.calls
                     synthesis_seconds = time.perf_counter() - started
                     if any(not future.done() for future in futures):
                         self._report("Stage 3 of 3 — Finishing the remaining game explanations...")
@@ -326,60 +330,39 @@ class Bo3AnalysisService:
         games = [game_result for game_result, _, _ in results]
         if summary is None:
             started = time.perf_counter()
-            summary = self._summarize(request, evidence, inferred, games)
+            with recording() as ledger, llm_stage("series_summary"):
+                summary = self._summarize(request, evidence, states, inferred, games)
+            summary_calls = ledger.calls
             synthesis_seconds = time.perf_counter() - started
         answer, plan = summary
-        return Bo3AnalysisResult(session_id=request.session_id,
+        return Bo3AnalysisResult(summary_llm_usage=list(summary_calls),session_id=request.session_id,
                                  answer=answer, evidence=evidence, games=games, inference=inferred, bo3_claim_plan=plan,
                                  review_timings=review_timings, inference_seconds=inference_seconds,
                                  reviews_wall_seconds=reviews_wall_seconds,
                                  synthesis_seconds=synthesis_seconds)
 
     def _summarize(
-        self, request: Bo3AnalysisRequest, evidence: Bo3Evidence,
+        self, request: Bo3AnalysisRequest, evidence: Bo3Evidence, states: list[GameState],
         inferred: Bo3InferenceEvidence | None, games: list[AnalysisResult],
     ) -> tuple[str, NarrativeClaimPlan | None]:
-        """Explain typed series evidence without waiting for game narration."""
-        payload = {
-            "question": request.question, "series": evidence.model_dump(mode="json"),
-            "set_inference": inferred.model_dump(mode="json") if inferred else None,
-            "trusted_stat_spread_findings": [interpret_checkpoint(checkpoint).model_dump(mode="json")
-                for checkpoint in inferred.checkpoints] if inferred else [],
-            "game_evidence": [result.model_dump(mode="json", exclude={
-                "answer", "session_id", "question", "agent_tool_calls", "bo3_claim_plan",
-                "regulation_warnings", "provider",
-            }) for result in games],
-        }
-        final_checkpoint = next((entry for entry in reversed(inferred.checkpoints) if entry.phase == "after_game"), None) if inferred else None
-        plan = build_claim_plan(final_checkpoint, request.question, inferred.damage_citations) if final_checkpoint is not None and inferred else None
-        if plan is not None:
-            payload["verified_claim_plan"] = prompt_claim_plan(plan)
-        compact_payload = compact_bo3_context(dict(coaching_context(payload)))
+        """Code writes the summary from the series' facts; the model only chooses their ids (ADR-114)."""
+        catalog = narrowed_series(request.question, build_series_catalog(
+            evidence, states, [game.review_catalog for game in games]), len(states))
+        final = next((entry for entry in reversed(inferred.checkpoints) if entry.phase == "after_game"), None) if inferred else None
+        plan = build_claim_plan(final, request.question, inferred.damage_citations) if final is not None and inferred else None
 
         def explain(correction: str) -> str:
-            self._report("Stage 3 of 3 — Revising the series explanation against the battle evidence..." if correction else
-                         "Stage 3 of 3 — AI comparing games: lead changes, revealed moves, stat-range findings and adaptations...")
+            self._report("Stage 3 of 3 — AI choosing the series facts that answer the question...")
+            text = f"User question: {request.question or '(general analysis)'}\n\n{review_input(catalog)}"
             try:
-                answer = self._llm.complete(
-                    system=self._system, messages=[ChatMessage(role="user", content=(
-                        checked_bo3_message(encode_context(compact_payload) + "\n" + correction)
-                    ))], temperature=0.2, json_mode=plan is not None,
-                )
+                return self._llm.complete(system=self._system, messages=[ChatMessage(role="user", content=(
+                    f"{text}\n\n{correction}" if correction else text))], temperature=0.0, json_mode=True)
             except LLMProviderError as exc:
                 raise LLMProviderError(f"BO3 series summary: {exc}") from exc
-            if not answer.strip():
-                raise LLMProviderError("The BO3 explanation was empty.")
-            return answer
 
-        answer = explain_champions_only(explain, bo3=True, plan=plan)
-        self._report("Stage 3 of 3 — Checking the final explanation against Champions rules and the registered teams...")
-        if self._catalog is not None:
-            roster = self._catalog.roster(evidence.format_id)
-            violations = self._guard.violations(answer, roster)
-            if violations:
-                answer = explain_champions_only(
-                    explain, self._guard.correction_note(violations, evidence.format_id), bo3=True, plan=plan,
-                )
-                if self._guard.violations(answer, roster):
-                    raise SeriesValidationError("The series summary included Pokemon outside its regulation.")
-        return answer, plan
+        facts = series_facts(request.question, states)
+        parts = [*([facts] if facts else []), review_answer(explain, catalog)]
+        if plan is not None:
+            parts.append(render_claim_plan(plan, plan.required_claim_ids))
+        parts += evidence.limitations
+        return "\n\n".join(parts), plan

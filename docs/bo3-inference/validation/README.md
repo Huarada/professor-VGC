@@ -1,5 +1,11 @@
 # BO3 validation snapshot
 
+**Anonymized labels (2026-11-30).** The series fixtures and these reports now use "Player A" and "Player B". Only
+labels changed in the reports, and the validation was not rerun. The `fixture_sha256`, `public_sha256` and `truth_sha256`
+values in the recorded series reports therefore identify the original files, and do **not** match the anonymized
+fixtures. For all 60 games, the parsed battle is the same except for the labels. The reference spreads and team
+order are unchanged.
+
 Run: 2026-10-21T21:13:40.984993+00:00. Engine: `0.12.0`.
 Rule profile: `champions-stat-points-66-32-v1`. Python 3.12.10.
 
@@ -38,8 +44,8 @@ Corpus SHA-256 (canonical Pydantic JSON): `42ec36a4c2db176fa7ae2d6bf0bd1c8edc4a5
 
 ## User-reported real series 2702605271
 
-The [public-series regression report](sauron-public-regression.json) records
-sauronMobile vs miro kart ds, final score 1-2. The uploaded games' metadata
+The [public-series regression report](public-series-2702605271-regression.json) records
+a public series, final score 1-2. The uploaded games' metadata
 confirms the exact BO3 room and game order. Twelve natures are declared in every
 game; hidden investment is unavailable. Spectator chat is removed from the
 versioned battle fixture.
@@ -59,7 +65,7 @@ on one installation, not a timing guarantee. No model calls were used.
 To run the fast offline real-protocol regressions:
 
 ```bash
-python -m pytest -q tests/test_public_teamsheets.py tests/test_bo3_inference_engine.py -k sauron
+python -m pytest -q tests/test_public_teamsheets.py tests/test_bo3_inference_engine.py -k reported
 ```
 
 The original live room had expired. Importing an uploaded seed populates the local

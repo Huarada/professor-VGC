@@ -1,19 +1,21 @@
 # Import a Showdown BO3 in one action
 
-In **Best of three**, paste any of these into the main import field:
+**Did the same opening work twice?** Compare the leads and the Pokémon each player brought, then revisit the turn that changed the series.
+
+In **Compare a series**, paste any of these into the main import field:
 
 - The Showdown series room URL (`https://play.pokemonshowdown.com/game-bestof3-...`).
 - One uploaded game replay from that series, including game 2 or game 3.
 - Several replay URLs together, separated by newlines or spaces.
 
 Click **Import BO3**. The application fills the individual game fields using the
-official game numbers. Review the imported links, select the applicable teamsheet
-and HP mode, then click **Analyze BO3**. Importing does not consume an analysis slot
+official game numbers. Review the imported links, add an optional teamsheet,
+then click **Analyze the series**. Importing does not consume an analysis slot
 or call a model. BO1 keeps its existing single-replay input.
 
 The individual JSON/log/URL fields remain under **Review or paste individual
 games**. Import failures leave those fields unchanged. Successful imports replace
-the previous inputs and clear the old BO3 analysis. Unavailable games leave their
+the previous game inputs. Submit the imported series for a new review. Unavailable games leave their
 original slot empty; game 2 is never renamed game 1 to hide missing history.
 
 ## How discovery works
@@ -67,8 +69,8 @@ Every Analyze submission still validates the final edited inputs before quota us
 The room `game-bestof3-gen9championsvgc2026regmcbo3-2707033960` exposed games
 `2707033961` and `2707034665`. Both published replay endpoints returned HTTP 404,
 but the corresponding public finished battle rooms remained readable. Read-only
-import recovered both games, public teamsheets and the result **abcde0 0-2
-Glucosa-6P**, with no missing game 3. Availability is transient; no login, model
+import recovered both games, public teamsheets and the **0-2** result, with no
+missing game 3. Availability is transient; no login, model
 request or replay upload was performed.
 
 ## User-reported example, verified 2026-10-22

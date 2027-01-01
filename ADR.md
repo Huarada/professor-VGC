@@ -1,9 +1,32 @@
 # Architecture Decision Records — Determinism & Anti-Hallucination Hardening
 
+**Why did the coach say that?** Start with a question below to see the evidence, the decision and its limits. For a walkthrough without code, [open a recorded battle](docs/demo.md).
+
+## Selected decisions
+
+| Question | Decision |
+|---|---|
+| How can a review cite the exact turn? | [ADR-097](#decision-097) |
+| Where do the replay test cases come from? | [ADR-102](#decision-102) |
+| Which questions can code answer directly? | [ADR-105](#decision-105) |
+| Does the model choose better facts? | [ADR-118](#decision-118) |
+| What went wrong on the frozen cases? | [ADR-119](#decision-119) |
+| Which damage events help narrow hidden stats? | [ADR-121](#decision-121) |
+| Why group claims by game? | [ADR-124](#decision-124) |
+| Where does the waiting time come from? | [ADR-129](#decision-129) |
+| Why is React the main interface? | [ADR-131](#decision-131) |
+| How does a hosted job end or expire? | [ADR-141](#decision-141) |
+| How do follow-up questions work? | [ADR-143](#decision-143) |
+| How does the coach explain a decision? | [ADR-148](#decision-148) |
+| Which model changed after the benchmark? | [ADR-157](#decision-157) |
+| How does a replacement fit the rest of a team? | [ADR-159](#decision-159) |
+
 > Companion to [CLAUDE.md](.claude/CLAUDE.md). CLAUDE.md states the invariants; this
-> file records **why** thirteen specific changes were made, what alternatives were
-> considered, and what trade-offs remain. Written in English per the project's
-> language policy (see the header of `.claude/CLAUDE.md`). Session date: 2026-07-24/25.
+> file records **why** each architectural change was made, what alternatives were
+> considered, and what trade-offs remain. It began with ADR-001 to ADR-014 (2026-07-24/25)
+> and grows with the project; later ADRs correct earlier ones. Written in English per the
+> project's language policy (see the header of `.claude/CLAUDE.md`). The BO1 coaching bug
+> register is ADR-089.
 
 ---
 
@@ -160,12 +183,16 @@ aware (tested only as a no-op: no real game has both).
 
 ## How to read this document
 
-Each ADR follows the same shape: **Context** (the reported symptom and its
+New ADRs use this shape: **Context** (the reported symptom and its
 root cause), **Decision** (what was changed and, critically, *why that layer*
 and *why that shape*), **Alternatives considered**, **Consequences**
-(including honestly-stated residual limitations), and **Files touched**.
+(including honestly-stated residual limitations), and **Files touched**. Some
+older entries are shorter. ADR-076 to ADR-088 were written without the last two
+headings; on 2026-11-30 "Files touched" was rebuilt from their commits, and
+"Alternatives considered" lists only options their text or history records.
+"None recorded" means exactly that; no reason was reconstructed afterwards.
 
-All thirteen specific-change decisions were constrained by the same
+The founding decisions (ADR-001 to ADR-014) were constrained by the same
 non-negotiable: the project's Clean Architecture boundary (`domain` →
 `adapters`/`services` → `ui`, all wiring through `src/services/container.py`).
 None of them introduce a new dependency direction, a new orchestration
@@ -176,8 +203,8 @@ the guarantee as far downstream into deterministic code as it will go, and
 only asks the LLM to *faithfully report* what determinism already
 guarantees. That single principle — **push correctness into the
 domain/service layer; only ask the LLM to not contradict it** — is the
-thread connecting all fourteen ADRs (ADR-010 names it explicitly as its own
-synthesis record).
+thread connecting those ADRs and the later ones (ADR-010 names it explicitly as
+its own synthesis record).
 
 ---
 
@@ -1668,9 +1695,8 @@ of HEAD calls as the first visit; after the fix, it makes zero.
 
 ### Context
 The user asked to remove every reference to "Oracle"/"OracleVGC" from the
-product: "o produto open source que estamos programando agora é
-definitivamente Professor VGC" (the open-source product we're building now
-is definitively Professor VGC). This is a breaking change for anyone with an
+product, because the open-source product being built now
+is definitively Professor VGC. This is a breaking change for anyone with an
 existing `.env` (the settings' env-var prefix is part of the change), so
 before touching code the user was asked, via `AskUserQuestion`, what the new
 env-var prefix should be — confirmed: `PROFESSORVGC_`.
@@ -4248,7 +4274,7 @@ regression tests. Raw `data/chaos` dumps are unchanged.
 
 ---
 
-## ADR-044 ? BO3-only joint stat-point and nature inference
+## ADR-044 — BO3-only joint stat-point and nature inference
 
 **Status:** Accepted (direct-damage core). **Date:** 2026-10-21.
 
@@ -4338,7 +4364,7 @@ No independent recorded-game corpus or paid explanation benchmark is claimed.
 
 ---
 
-## ADR-045 ? Import a BO3 from one series/replay URL or a batch of links
+## ADR-045 — Import a BO3 from one series/replay URL or a batch of links
 
 **Status:** Accepted. **Date:** 2026-10-22.
 
@@ -4409,7 +4435,7 @@ validation, dependency declarations, documentation and acquisition/UI tests.
 
 ---
 
-## ADR-046 ? Retrieve public BO3 sheets and preserve useful local inference
+## ADR-046 — Retrieve public BO3 sheets and preserve useful local inference
 
 **Status:** Accepted. **Date:** 2026-10-22.
 
@@ -4482,7 +4508,7 @@ root, explanation prompts, regression fixtures/tests and documentation.
 
 ---
 
-## ADR-047 ? Remember verified public BO3 links across live-room expiry
+## ADR-047 — Remember verified public BO3 links across live-room expiry
 
 **Status:** Accepted. **Date:** 2026-10-22.
 
@@ -4642,7 +4668,7 @@ Portuguese/EV notation. No paid explanation benchmark is run; the original full
 analysis text is still needed to assess its other claims.
 
 
-## ADR-049 ? Roll-only inverse calculation and independent-component search
+## ADR-049 — Roll-only inverse calculation and independent-component search
 
 **Status:** Accepted. **Date:** 2026-10-24.
 
@@ -4689,7 +4715,7 @@ roll-only and full integer support over declared natures/items and causal states
 These checks do not establish held-out inference accuracy or portable latency.
 
 
-## ADR-050 ? Preserve BO3 evidence when model investment prose cannot be validated
+## ADR-050 — Preserve BO3 evidence when model investment prose cannot be validated
 
 **Status:** Accepted. **Date:** 2026-10-25.
 
@@ -4738,7 +4764,7 @@ logging and continued rejection of foreign mechanics. Full offline validation an
 isolated-environment dependency checks are recorded in troubleshooting guidance.
 
 
-## ADR-051 ? Engine-derived ranges for all six BO3 attributes
+## ADR-051 — Engine-derived ranges for all six BO3 attributes
 
 **Status:** Accepted. **Date:** 2026-10-26.
 
@@ -4780,8 +4806,8 @@ remain explicit, with no foreign-generation fallback.
 
 Tests cover engine endpoints against native profiles, a fully declared 66-point
 spread, remaining-budget caps, invalid inputs, request caching, engine failure,
-source immutability, public Mega availability and six-column UI rendering. A real
-sauronMobile fixture verifies the 150-182 Mega Gengar interval after transformation
+source immutability, public Mega availability and six-column UI rendering. The
+real 2702605271 fixture verifies the 150-182 Mega Gengar interval after transformation
 and absence of that forme in the before-game checkpoint. No paid model evaluation
 or held-out hidden-set accuracy is claimed.
 
@@ -5110,7 +5136,7 @@ sources, idempotence, optional-omission markers, lossless caveat references and
 UTF-8 limits. No paid model quality/faithfulness evaluation is claimed.
 
 
-## ADR-062 ? Certified marginal boundary search and grounded spread narration
+## ADR-062 — Certified marginal boundary search and grounded spread narration
 
 **Date:** 2026-10-31. **Status:** Accepted.
 
@@ -5158,7 +5184,7 @@ neither a full original spread nor measured real-world inference accuracy. No
 paid model evaluation was performed.
 
 
-## ADR-063 ? Lossless BO3 evidence encoding before the context guard
+## ADR-063 — Lossless BO3 evidence encoding before the context guard
 
 **Date:** 2026-10-31. **Status:** Accepted.
 
@@ -5211,7 +5237,7 @@ shrunk from 229,739 to 55,324 UTF-8 bytes with exact independent reconstruction.
 No OpenAI/Gemini generation requests or paid faithfulness evaluation were made.
 
 
-## ADR-064 ? Analysis-local indexed BO3 damage evidence
+## ADR-064 — Analysis-local indexed BO3 damage evidence
 
 **Date:** 2026-11-01. **Status:** Accepted.
 
@@ -5259,7 +5285,7 @@ Retrieval does not guarantee additional narrowing on every real replay or a
 complete original spread. No paid explanation/embedding calls were made.
 
 
-## ADR-065 ? Verified BO3 claim catalog and structured narration boundary
+## ADR-065 — Verified BO3 claim catalog and structured narration boundary
 
 **Date:** 2026-11-01. **Status:** Accepted.
 
@@ -5486,7 +5512,7 @@ was checked with mocks/fake clocks; no paid validation call was requested.
 
 **Date:** 2026-11-10. **Status:** Accepted. Replaces ADR-062's endpoint search as the default.
 
-**Context:** On the recorded testProfessor/Huarada series the ADR-062 search
+**Context:** On the recorded 2709311277 series the ADR-062 search
 enumerated whole joint products per endpoint, so its budget certified one hit per
 game and narrowed one stat at the 12,000-projection benchmark cap (eleven in the
 app). A user-reported Whimsicott HP lower bound equal to the true value (2) looked
@@ -5524,7 +5550,7 @@ exhaustive enumeration still runs whenever its space fits. Bounds remain only as
 trustworthy as the per-hit model: a single-observation bound is flagged, not hidden.
 BO1 is unchanged.
 
-**Found by the complete tables:** on the public Sauron series, three Mega Garchomp-Z
+**Found by the complete tables:** on the public 2702605271 series, three Mega Garchomp-Z
 Earth Power hits in game 3 were impossible under every spread, producing a false
 conflict. The attacker read 50%y, which is exactly half HP and needs an even
 maximum; its HP points were not a variable, so zero points (odd maximum) rejected
@@ -5547,7 +5573,7 @@ index and array into the new optional `rolls`/`build` parameters and every batch
 projection failed; dispatch now passes only the request (Node regression test).
 The prompt-context regression test's artificial limit rose from 80 KB to 90 KB:
 more certified bounds reach `trusted_stat_spread_findings` (85,153 bytes on the
-Sauron series). The 100 KB production context and 110 KB message caps are unchanged.
+2702605271 series). The 100 KB production context and 110 KB message caps are unchanged.
 
 **Recorded checks (2026-11-10):** Python 914 passed, 1 skipped (two existing
 warnings); Node 40 passed; strict mypy 131 files; Ruff F and Vulture clean; CI green
@@ -5944,6 +5970,12 @@ The original Streamlit Dockerfile and workflows remain available for rollback.
 Cloud infrastructure and live provider parity are rollout gates. See
 `docs/react-migration.md`.
 
+**Alternatives considered:** None recorded.
+
+**Files touched:** PR #86 (shared with ADR-077): `src/api/`, `web/`, `Dockerfile.web`, `scripts/{run_web_local,web_runtime}.py`,
+`src/adapters/memory/{firestore,sqlite}_conversation_memory.py`, `src/config.py`,
+`src/services/{container,usage_quota}.py`, `docs/{react-migration,architecture}.md`, CI and tests.
+
 ## ADR-077 - Validate BO3 inference against simulated and real series
 
 **Status:** accepted, 2026-11-18. Extends ADR-044 and ADR-068; changes no runtime behavior.
@@ -6007,6 +6039,14 @@ Security hardening (web API): the cloud worker route `/internal/run/{job_id}` no
 The usage-quota visitor is the X-Forwarded-For entry added by our own proxy (`PROFESSORVGC_TRUSTED_PROXY_HOPS`, default 1),
 not the last public address in a client-controlled header.
 
+**Alternatives considered:** Changing the Double Shock calculation was tried and reverted: it compared against plain Gen 9 data. The mean
+fraction of range removed was replaced as the KPI by strong, sound claims.
+
+**Files touched:** PRs #86, #91-#94: `tools/bo3_sim/`, `scripts/{bo3_truth_corpus,bo3_public_series_check,bo3_real_series_benchmark}.py`,
+`src/adapters/parsers/showdown_log/{state,reader}.py` and `handlers/{actions,conditions}.py`,
+`node_calc/test/championsMoveData.test.js`, `docs/bo3-inference/CORPUS.md`, fixtures and tests. Security hardening:
+`src/api/{app,cloud_queue}.py`.
+
 ## ADR-078 - Keep BO3 rules out of BO1 explanation calls and give BO1 a fixed answer structure
 
 Status: accepted. The explanation prompt had grown to 34.5 KB, of which about 30% was BO3-only text sent on every BO1
@@ -6022,6 +6062,12 @@ ADR-075/076 on four replays. A live check with gpt-4o-mini (3 replays, 1 questio
 prompt 33.9 KB to 27.3 KB, every answer followed the structure, percentages cited per answer rose from 0-2 to 2-6 and every
 cited percentage appears in the supplied context. The small model still mislabels sides in some advice (for example
 suggesting a switch to a Pokemon on the opposing team) both before and after, so side attribution is not solved by the prompt.
+
+**Alternatives considered:** None recorded.
+
+**Files touched:** PR #95: `src/adapters/llm/prompts/{explanation_system,explanation_bo3_addendum}.txt`,
+`src/services/{ground_truth,analysis_service,adk_orchestrator,langchain_orchestrator,container}.py` and tests. ADR-081
+later moved the BO1 structure to `explanation_bo1_structure.txt`.
 
 ## ADR-079 - Compute the BO1 turning point in the engine and check side attribution after the answer
 
@@ -6051,6 +6097,12 @@ It shares the single correction retry with the side check. Against 15 stored liv
 error (a turn-12 KO of Dragonite placed on turn 11), and nothing else; one false positive (an Altaria-Mega) was found and
 fixed first. It misses claims that are less explicit than these patterns, so it raises the chance that the narration
 is right without proving it.
+
+**Alternatives considered:** Letting the model choose the turning point was the previous behavior; it chose the KO of a Pokemon at 2% HP. A
+correction loop was ruled out: one retry, then a warning.
+
+**Files touched:** PR #96: `src/services/{turning_point,side_attribution,ground_truth}.py`, `src/domain/models.py`,
+`explanation_system.txt`. PR #97 (addendum): `src/services/{faint_timing,side_attribution,ground_truth}.py`. Tests in both.
 
 ## ADR-080 - A coaching-quality testbench driven by the OpenAI API
 
@@ -6088,6 +6140,13 @@ correction retry of `narration_issues` (BO3 answers are not checked). The testbe
 check found 36 of 36 presenting the engine's turn, so the judge's remaining "inconsistent with engine turning point"
 remarks do not come from naming another turn; the guard now protects against regressions.
 
+**Alternatives considered:** A judge on the run's own model was the first default; it scored every BO1 answer 4-5. The
+`mentions_turning_point` column was replaced because it only showed that the number appeared somewhere.
+
+**Files touched:** PR #98: `scripts/coaching_testbench.py`. PR #99: `scripts/{bo1_engine_sweep,coaching_testbench}.py`. PR #100:
+`src/services/{turning_claim,faint_timing,side_attribution}.py`, `scripts/coaching_testbench.py`. Tests and stored reports
+in `docs/validation/coaching/`.
+
 ## ADR-081 - Stop BO3 narrative-validation rejections that were format errors, and add a human validation report
 
 Status: accepted. The coaching testbench (ADR-080) showed 33 narrative-validation rejections over 5 BO3 cases with gpt-4o-mini
@@ -6114,3 +6173,3536 @@ simulated ones, whose ids contain "sim"; a best-effort "watch in Showdown viewer
 own replay pages, which needs internet and was not tested in a browser here; the engine timeline). `--rebuild-html JSON` rewrites
 the HTML of a stored run from the same cases, because the JSON reports omit the replays.
 
+**Alternatives considered:** Rejecting a draft for wrong claim IDs was the previous behavior; repairing the list is safe because facts are
+rendered from the catalog, never from model text.
+
+**Files touched:** PR #101: `src/adapters/llm/prompts/{explanation_agent_addendum,explanation_bo1_structure,explanation_bo3_addendum,explanation_system,series_system}.txt`,
+`src/services/{analysis_service,bo3_narrative_validation,ground_truth,series_analysis}.py`,
+`scripts/{coaching_report_html,coaching_testbench}.py`. PR #102 (replay links): the same two scripts. Tests in both.
+
+## ADR-082 - Name the owner of every Pokemon in BO1, list wasted actions, check who used what on which turn
+
+Status: accepted. A human reviewer (five of the stored coaching answers, two near-mirror games where both teams bring
+Basculegion, Froslass, Kingambit and Sneasler) found the errors the automatic checks missed: a failed Sucker Punch of one side's
+Kingambit credited to the other side's, Protect "allowing" an opponent to protect, an Aqua Jet aimed at the wrong target, a
+Fake Out into an immune Ghost not noticed, "best" and "worst" decisions swapped, and an opening "Turning Point" section written for
+questions that did not ask for it. The side, faint and turning-point validators of ADR-079 stay silent on mirror species by design
+and the model had to map "p1" onto "Player A" itself.
+
+Changes (BO1 only; BO3 keeps p1/p2 and its claim contract):
+
+- Every side marker is rendered with the player's name: timeline lines ("Ana's Kingambit used Sucker Punch"), every `*_player` field
+  and every p1/p2 token of the explanation context (`services/side_labels.py`), and `OptimalMoveOption` gained `target_player`.
+  `AnalysisEvidence.battle_result` therefore differs between BO1 and a BO3 game review; the backend parity test excludes that field.
+- A hit in the timeline reads "Ana's Dragonite left at 2% HP" (it was `Dragonite->2%`, read as damage) and a damage check carries
+  `actual_damage_percent`. The explanation prompt says only that field is damage dealt. The earlier claim that the log-grounded
+  damage checker was wrong on "47%" was itself wrong: the answers said "dealing 47%" for a hit that left 47% (it dealt 53%).
+- `wasted_actions` (`services/wasted_actions.py`): every move the log marks `-immune`, `-fail`, `-miss` or blocked by Protect, per
+  turn, with the owner and target. The parser records the target of an immune or missed move (`BattleEvent.unaffected_targets`).
+- `action_claim_issues` (`services/action_claims.py`), part of `narration_issues` and its one correction retry: a sentence that
+  names exactly one turn, a Pokemon (with its owner if written) and "used <move>" must match a logged action of that Pokemon on that
+  turn, and the target written right after the move must be one the log ties to it. Counterfactual sentences and "instead of ..."
+  clauses are skipped. It runs on mirror species too: "Bob's Kingambit used Sucker Punch" is flagged when only Ana's did.
+  The faint check also reads "..., which had 2% HP, causing a faint" and "this pivotal turn" continues the previous sentence's turn.
+- The BO1 prompt asks for a Turning point section only when the question asks what decided the game; best and worst decisions must not
+  be swapped and advice must still have been possible at that moment (`explanation_bo1_structure.txt`).
+
+On the five reviewed answers the new check flags the wrong Sucker Punch attribution in all three answers of that game and flags
+nothing in the six other recorded BO1 answers. It does not read vague phrasing, or an action described without its turn.
+
+Addendum (HP left versus damage dealt): `remaining_hp_as_damage_issues` (`services/damage_wording.py`, part of `narration_issues`)
+flags "dealing 47% to Scovillain" when 47% is the HP the target had left after a logged hit that dealt 53%; it is silent when the
+figure matches the real damage or the wording is "left at 47%". On 9 recorded BO1 answers it flags 1, a true error. The log-grounded
+damage checker (`percent_classifier.py`) read "left Player B's Scovillain at 47%" as damage once player names lengthened the
+phrase past its 20-character window, and a second "at 79%" of the same list; both are fixed, so named sides do not turn correct
+remaining-HP wording into false "incorrect" claims.
+
+Correction (judge comparison): the 2026-11-25 BO1 run was graded by gpt-4o-mini (the grader defaulted to the run model) and the
+2026-11-24 run by gpt-4o, so the rise first reported for ADR-082 compared two judges. Re-graded with gpt-4o, the 2026-11-25
+answers show NO judge improvement: recorded games (12) grounded 3.08 to 2.83, actionable 3.75 to 3.67, specific 4.0 to 3.83,
+consistent 3.08 to 2.83, honest 2.58 to 2.83; simulated (24) 3.21/3.75/4.12/3.0/2.96 to 3.12/3.58/4.0/3.0/3.17. What ADR-082 did
+change is what its deterministic checks and the section count measure. The testbench now defaults the OpenAI grader to gpt-4o.
+
+**Alternatives considered:** Making the model map `p1`/`p2` to player names was the previous behavior; it confused mirror teams.
+
+**Files touched:** PR #105: `src/services/{side_labels,wasted_actions,action_claims,damage_wording,faint_timing,side_attribution,battle_context,turn_simulator,ground_truth}.py`,
+`src/adapters/parsers/showdown_log/handlers/actions.py`, `src/domain/models.py`, both BO1 prompts,
+`scripts/coaching_testbench.py`, `scripts/faithfulness_benchmark/percent_classifier.py` and tests. Judge correction: PR #106.
+
+## ADR-083 - A partner is never an opponent: ally synergies, opponent-only wasted actions and Protect reads
+
+Status: accepted. A human review found the worst answer of a set came from our own evidence (ADR-082): `wasted_actions` listed a
+Sludge Wave whose immune "target" was the user's own Tinkaton, and the prompt called every entry a verified lost action, so the
+model named a good spread-move synergy as the worst decision. `protect_reads` counted a Protect against the partner's own
+Discharge as a read, and nothing said that Discharge was feeding the partner's Lightning Rod.
+
+Changes:
+
+- The parser records on each move what happened to the user's partner (`BattleEvent.ally_effects`: immune, protected, ability,
+  boosted, healed). The move's lines end at the next move, switch, turn, upkeep or blank line, so a switch-in's Intimidate or an
+  end-of-turn heal is not credited to it.
+- `wasted_actions` lists only what was lost against the opponent: partner targets are never listed, and a move that damaged an
+  opponent (or triggered something useful in the partner) is not a lost action.
+- `ally_synergies` (BO1) lists the partner effects; each move entry carries `own_partner_synergy` and its partner damage checks
+  `own_partner`. The timeline marks "[its own partner]" and names who was immune or missed.
+- `protect_reads` omits blocks of the partner's move, and partner damage is not counted in `other_targets_hit` (BO1 and BO3).
+- The speed line of a move compares against an opponent; a spread move could list the partner first.
+
+Checked on 378 stored games (50 public replays, 268 simulated, 60 public series games): the recorded partner effects agree turn by
+turn with a separate reading of the raw protocol lines in all of them (201 effects), no wasted action or Protect read involves a
+partner, wasted actions fell from 2680 to 2209 (43 had a partner as target; the rest were moves that did damage an opponent) and 13
+partner blocks left the reads.
+
+With gpt-4o-mini, "best and worst decisions" on four real games with partner interactions, four answers each before and after,
+read by hand: answers that called a partner synergy a mistake or confused partner with opponent fell from 8/16 to 3/16 (small
+sample, one reader). A gpt-4o checker was tried and rejected as unreliable here: it flagged correct sentences about opponents.
+Not covered: damage the partner really took stays visible and may fairly be criticised; BO3 gets no synergy list.
+
+**Alternatives considered:** A gpt-4o checker was tried and rejected: it flagged correct sentences about opponents.
+
+**Files touched:** PR #107: `src/adapters/parsers/showdown_log/{state,reader,timeline}.py` and `handlers/actions.py`, `src/domain/models.py`,
+`src/services/{wasted_actions,turn_simulator,side_labels,ground_truth}.py`, both BO1 prompts and tests.
+
+## ADR-084 - Effectiveness lines belong to their target; counterfactual words are read per clause
+
+Status: accepted. After ADR-083, 3 of 16 answers still erred about partners or turns. Two causes were traced to our code:
+
+- A Showdown effectiveness line (`-immune`, `-miss`, `-resisted`, `-supereffective`) names ONE target, but the parser turned it into
+  a flag of the whole move. Garchomp's Earthquake that damaged both opponents while its Levitate partner was immune reached the
+  model as `effects: ["spread", "immune"]`, and the answer called the Earthquake wasted. A line about the user's own partner now
+  goes to `BattleEvent.partner_effects`, not `effects`; the timeline says "<partner> [its own partner] immune". Stomping Tantrum's
+  failed-move rule reads both lists, so `after_failed_move` is unchanged in all 378 stored games (49 partner flags left `effects`).
+- The faint and action checks skipped a whole sentence when any counterfactual word appeared in it. "(Turn 2): ... it fainted
+  Rotom-Fan, significantly decreasing ... offensive potential" (Rotom-Fan fainted on turn 3) was skipped for "potential". The
+  guard now reads only the clause holding the claim (`clause_around`, split at , ; : ( ) and dashes). On 68 stored BO1 answers
+  this adds exactly that one flag and removes none.
+
+With gpt-4o-mini, the same four games x four "best and worst decisions" answers, read by hand: partner mistakes 0/16 (ADR-083:
+3/16), and every answer on that game puts the Sludge Wave KO of Manectric on turn 2. Small sample, one reader. The model can still
+make other errors; the faint check now reaches more sentences, so its correction retry may run more often.
+
+**Alternatives considered:** The two previous behaviors were replaced: one effectiveness flag for the whole move, and skipping a whole
+sentence for one counterfactual word.
+
+**Files touched:** PR #108: `src/adapters/parsers/showdown_log/handlers/actions.py`, `src/domain/models.py`,
+`src/services/{faint_timing,action_claims,side_labels}.py` and tests.
+
+## ADR-085 - Suggest a switch only when the switch-in keeps more than half its HP against either opponent
+
+Status: accepted. A human review rejected "switch Grimmsnarl to Venusaur, taking at most 91.7% from Pelipper's Hurricane": a
+switch-in left at a sliver is not an answer. `decision_options` offered any bench Pokemon that would survive, and judged it only
+against the threats that could KO the actor, so the other opponent's hit on the switch-in was ignored.
+
+A switch option is now listed only when the strongest confirmed hit of EITHER opponent on the field leaves the switch-in more than
+half the HP it came in with (`_SAFE_SWITCH_SHARE`); `max_percent_taken` and the summary name that hit. Double-targeting the
+switch-in (two hits in one turn) is still not modelled.
+
+On the 50 public Reg M-B replays with the real calculator: switch options 347 to 114; options costing 50% or more 187 to 0
+(maximum taken 97.2% to 49.5%); 46 more were removed because the other opponent hit the switch-in harder; no option was added.
+gpt-4o-mini, two reviewed games x three answers, old and new code: the Venusaur switch advice appeared 6 times in the old answers
+and 0 in the new. The model can still advise a switch that is not listed (seen once); a check for that belongs to the validators.
+
+**Alternatives considered:** Offering any switch-in that survives, judged only against the threats to the actor, was the previous behavior.
+
+**Files touched:** PR #109: `src/services/decision_review.py`, `explanation_system.txt`, `tests/test_decision_review.py`.
+
+## ADR-086 - Check BO1 advice against the engine: KO claims, switches, presence, Protect targets and the loser
+
+Status: accepted. The user asked to apply their manual review (8 answers) to games they did not review and fix the causes in bulk.
+Their findings became checkable error classes; each was confirmed on 38 unreviewed public replays (one question each) before it
+was fixed, and every validator flag on those answers was read against the log.
+
+Evidence fixes:
+- A Pokemon behind its own Protect that turn is never a `best_alternatives` target and never an `incoming_threats` attacker (it
+  could not be hit and did not attack); `_protected_by_turn` reads the log (Wide Guard and the like are excluded).
+- The named BO1 timeline states the loser ("Loser: <name>. Coaching 'the losing player' means coaching <name>.") and the answer
+  structure keeps loser coaching on that player's own choices.
+- The shared prompt no longer calls projected damage "damage dealt" (it contradicted the BO1 rule to quote actual_damage_percent).
+
+New checks (`services/advice_claims.py`, joined to the BO1 correction retry, and to the testbench contradictions):
+- `ko_claim_issues`: a categorical KO claim ("guaranteed OHKO", "2HKO") about the move named last before it and the Pokemon named
+  closest before it must match a KO text the engine computed for that pair ON THAT TURN (the same move is a 2HKO into a full-HP
+  target and an OHKO later), or a one-hit KO the log shows. Hedged wording ("potential", "risk") and probabilities are not judged.
+- `switch_advice_issues`: an advised switch must be one of the engine's `decision_options` (ADR-085), on the named turn if any;
+  narrated switches are skipped. The model still advised unlisted switches after ADR-085 (2 of 4 answers on one game).
+- `presence_issues`: advice about turn N must not name a Pokemon that was not on the field that turn, tell a Pokemon to Protect when
+  it did, or suggest attacking a target that was behind Protect. Switch-ins, suggested leads and attackers ("from X", "X's move")
+  are not subjects; only a sentence naming its own turn is read.
+- `action_claim_issues` checks both Pokemon of "X and Y used M".
+
+Precision, read by hand: on the 38 baseline answers the checks flag 10 sentences, all real errors (wrong side, wrong turn, move not
+used, a Pokemon not on the field, Protect already used, two unlisted switches, an invented guaranteed OHKO). Earlier drafts flagged
+switch-ins, narration and a Pokemon's own Protect; those rules were tightened and pinned by tests. An LLM auditor (gpt-4o, the
+user's categories, the engine evidence) was used only to find candidate classes: on the user's three reviewed answers it found the
+main errors but also flagged sentences the user accepted, so its counts are not reported as error rates.
+
+The testbench now replaces player names in the replay before analysis, so the model never sees them; the two names that leaked in
+the 2026-11-26 report files (written by the model in other spellings) were removed.
+
+Result on the same 38 replays, rerun with these changes (gpt-4o-mini, one answer each): errors the checks can see that remain in the
+final answers fell from 10 to 5 (each remaining one is now shown to the user as a warning after the one correction retry). Judge
+means (gpt-4o) did not move beyond noise (grounded 3.34 to 3.16, consistent 3.16 to 3.37, honest 3.39 to 3.18), and the auditor's
+broad counts stayed flat (114 to 112 flags): most of what it flags are strategic judgments these checks do not reach. The run is
+stored as `docs/validation/coaching/2026-11-27-*-fresh38.*` for human validation.
+
+Addendum (names): the first version of the testbench anonymizer ran on JSON text, where a name after a line break follows the "n"
+of "\n" and was skipped; it now rewrites decoded strings. Every stored coaching report was re-checked against the players of its
+cases; remaining real names (in spellings the model changed, including in the 2026-11-24 reports) were replaced.
+
+**Alternatives considered:** An LLM auditor as the error measure was rejected for low precision (used for triage only). Anonymizing only the
+report, after the analysis, was the previous behavior; it missed names the model respelled.
+
+**Files touched:** PR #110: `src/services/{advice_claims,action_claims,side_attribution,battle_context,decision_review,turn_simulator,ground_truth}.py`,
+both BO1 prompts, `scripts/coaching_testbench.py`, tests and stored reports.
+
+## ADR-087 - Tell the model in code when a BO1 question does not ask for a turning point
+
+Status: accepted (2026-11-27)
+
+After ADR-086, answers to coaching and decision questions carried a "Turning point" section in 4 of 25 cases (1 of 25 before),
+although the BO1 structure prompt asks for it only when the question asks what decided the game. A probe on the same 25 questions,
+two answers each, recorded the first answer and the correction retry separately: 0 of 50 first answers had the section, 3 of the 10
+retried answers did. The cause was the side-attribution correction note, which told the model to "present turning_point.turn as the
+turning point" on every retry; ADR-086 added more checks, so more answers were retried.
+
+Decision: `asks_turning_point(question)` (services/turning_point.py) decides the intent in code (what decided or turned the game,
+why it was won or lost, a general review, in English and Portuguese; an empty question is a general review). When a BO1 question
+does not ask, the explanation input says so explicitly. The correction note now says only that any turning point named is
+turning_point.turn. The evidence is unchanged: turning_point stays in the context for a one-sentence mention.
+
+Result (gpt-4o-mini, same probe): unasked questions 0 of 50 answers with the section (7 retried), against 3 of 50 before; the 13
+turning-point questions kept the section in 13 of 13 (2 retried). The samples are small; the probe is a targeted check, not a rate.
+
+**Alternatives considered:** Relying only on the prompt's "ONLY when the question asks" rule was the previous behavior. The input line and the
+new correction note shipped together, so their separate effects were not measured.
+
+**Files touched:** PR #111: `src/services/{turning_point,ground_truth,side_attribution}.py`, `tests/test_turning_point.py`.
+
+## ADR-088 - A pass/fail checkup of the six BO1 coaching fixes over every downloaded game
+
+Status: accepted (2026-11-28)
+
+The user cannot read every answer, so `scripts/coaching_checkup.py` checks each fix (ADR-083 to ADR-087) on its own, on
+every game in a replay folder, in two layers. The evidence layer needs no model: no lost action or Protect read against the
+actor's own partner, every switch option keeps more than half the switch-in's HP, no alternative or threat aimed at a Pokemon
+the raw log shows behind Protect that turn (read from `-singleturn`, not from the simulator under test), the timeline names
+the loser, and no real player name reaches the model. The answer layer checks the final OpenAI answer with the production
+validators (side, switch, presence, KO, action, faint and damage-wording checks), two text heuristics (a partner synergy
+called a waste; a loser-coaching answer coaching the winner) and the turning-point rule. Tests make some checks fail,
+not all of them (see the correction below).
+
+Real public Reg M-C games are downloaded with `replay_corpus --format gen9championsvgc2026regmc` into
+`data/replays/cache/regmc` (git-ignored). On a machine whose Python does not trust the local issuer, the command fails with a certificate error:
+`replay_corpus` does not call `configure_trust`. These games were downloaded by calling its `download` function after
+`configure_trust` (system trust store); TLS was never disabled.
+
+What the first run found, and fixed here:
+- Names: a Showdown rename line (`|n|`) carried a player's id (lowercase, no spaces) past the testbench anonymizer, and
+  join, leave and chat lines named spectators. The anonymizer now also replaces each player's id and drops those social
+  lines (the parser reads none of them). The four stored HTML reports embedded such lines; they were rebuilt, and only the
+  social lines changed (turn, faint and answer counts are identical).
+- Validator rules changed as false positives (two of the five had no observed case, see the correction below): a narrated Protect ("used
+  Protect while it could have used Moonblast") read as advice; another Pokemon's Protect ("should have seen Sneasler use
+  Protect against Excadrill") credited to the target; a lead pair ("lead with Sneasler and Whimsicott"); a switch the log
+  shows on that turn read as advice; and a KO claim about an uncomputed move attributed to an earlier computed move (only
+  computed moves were recognized). The faint check also told the model "X fainted at all in the log" when X never fainted.
+
+Result (gpt-4o-mini answers, one per game; 107 Reg M-C and 38 Reg M-B games; answers re-scored with the final checks,
+generated before the last three validator fixes): the evidence layer passed in 145 of 145 games for every item after the
+anonymizer fix (one name leak in 107 games before it). Final answers failing a check: allies 1, switches 3, alternatives 2,
+validators 6, coaching 1, names 0, turning point 0; 10 of 145 answers (6.9%, 95% CI 3.8-12.2%) fail at least one. These
+checks see only claims the log, the engine or our own rules can settle: strategic quality is not measured.
+
+**Correction (2026-11-30).** The first version of this ADR, the PR #113 description and its commit message claimed more than
+was verified:
+
+- "Every check has a test that makes it fail" was false. No test makes the answer checks for switches (2) or validators (4)
+  fail, and the evidence test of item 1 covers Protect reads, not wasted actions or synergies. The production validators have
+  their own tests, with the gaps listed in ADR-089. The missing tests were added later (ADR-089, open item 2).
+- "Every remaining failure was read against the log and is a real error" was false when written. The logs of all 10 answers
+  were read on 2026-11-30 and none contradicts its flag, but they settle only part of them: 5 rest on logged facts (one is
+  ambiguous: "a defensive play with either Whimsicott or Gholdengo" may mean a switch-in), 4 on the engine's numbers or the
+  ADR-085 switch rule, and 1 on a text heuristic.
+- The run did not store warnings, so "reached the user as a warning" was not measured. The coach-the-winner heuristic exists
+  only in the checkup, so that failure cannot produce a warning.
+- **10 is an undercount.** Comparing the #110 and #113 advice checks on the same 145 answers, #113 removes 5 flags: 2 on one
+  narrated switch and 2 on narrated Protects (correct removals), and 1 real error: "in Turn 2, Protect could have saved
+  Kingambit", when Kingambit did use Protect on turn 2. Requiring the Pokemon to come before the advice hides this word
+  order. At least 11 of 145 answers (7.6%, 95% CI 4.3-13.1%) fail, with alternatives 3 instead of 2. Open: ADR-089, 3.7.
+- Two of the five "false positives" were misattributed while debugging. The lead-pair flag came from another sentence (the
+  Whimsicott one above) and the KO flag from a real error ("Weather Ball ... guaranteed 2HKO", engine: 47.3%). Those rules
+  change no flag on the 145 answers. They have tests but no observed case.
+- The rules were adjusted on the answers they were then scored on. The rate is not an estimate for new games; that needs
+  games no rule was tuned on, with the rules frozen before the run.
+
+**Alternatives considered:** Human review of every answer is not feasible. Reusing the simulator's Protect reading was rejected as circular.
+After the last three rule changes, the stored answers were re-scored instead of generated again.
+
+**Files touched:** PR #113: `scripts/{coaching_checkup,coaching_testbench}.py`, `src/services/{advice_claims,faint_timing}.py`, tests, stored
+reports. PR #112 (`--fresh-dir`): `scripts/coaching_testbench.py`.
+
+## ADR-089 — Register of the BO1 coaching bugs, fixes and improvements (six review points)
+
+Status: accepted (2026-11-30); kept up to date. The first version was documentation only.
+
+### Context
+The user reviewed five answers of the 2026-11-24 report and three of the 2026-11-26 report. The second review led to six work
+items: allies, switches,
+alternatives, validators, coaching and names. Their bugs and fixes are spread over ADR-082 to ADR-088, pull requests and tests.
+Some were in our evidence, some in the checks written to catch errors, and some in how we measured or reported results.
+
+### Decision
+Keep one register with the cause, fix and guard of each bug. The earlier ADRs keep the reasoning and measurements. Update this
+register when a BO1 coaching bug is found, including one in a check or report. "None" in the Guard column means that no dedicated
+regression test exists. Tests are named without their `test_` prefix.
+
+### 1. Allies
+
+| # | Bug and cause | Fix | Guard |
+|---|---|---|---|
+| 1.1 | A spread move was called wasted because the user's own immune partner counted as a target (Sludge Wave, Tinkaton). | `wasted_actions` lists only losses against the opponent (#107, ADR-083). | `immune_partner_of_a_spread_move_is_a_synergy_not_a_lost_action` |
+| 1.2 | A Protect against the partner's own move counted as a Protect read. | Partner blocks leave `protect_reads` (#107). | `partner_protect_against_own_spread_move_is_not_a_read` |
+| 1.3 | Nothing said what a move did for the partner (Discharge into Lightning Rod). | The parser records `ally_effects`; BO1 evidence lists `ally_synergies` (#107). | `ability_and_boost_triggered_in_the_partner_are_listed`, `healing_the_partner_is_a_synergy_even_if_it_does_nothing_to_the_opponent` |
+| 1.4 | A spread move's speed line could compare the user with its partner. | It compares against an opponent (#107). | `the_speed_line_of_a_spread_move_compares_with_an_opponent_not_the_partner_hit_first` |
+| 1.5 | One target's effectiveness line became a flag of the whole move, so an Earthquake that hit both opponents read as "immune" because of its partner. | Lines about the partner go to `partner_effects`; the failed-move rule reads both lists (#108, ADR-084). | `effectiveness_lines_about_the_partner_are_not_the_moves_effects`, `a_move_only_its_partner_was_immune_to_still_counts_as_failed_for_stomping_tantrum` |
+| 1.6 | In mirrors, the model had to map `p1`/`p2` to players and credited moves to the wrong side. | Every Pokemon in the BO1 context carries its owner's name (#105, ADR-082). | `label_text_and_fields_use_the_player_name`, `action_claim_credits_a_move_to_the_side_that_used_it` |
+
+### 2. Switches
+
+| # | Bug and cause | Fix | Guard |
+|---|---|---|---|
+| 2.1 | A switch-in that would barely survive was suggested (Venusaur taking up to 91.7%). | It must keep more than half the HP it came in with (#109, ADR-085). | `a_switch_in_that_would_lose_half_its_hp_is_not_suggested` |
+| 2.2 | Only threats to the Pokemon leaving were considered, not the other opponent. | The strongest confirmed hit of either opponent decides (#109). | `the_switch_in_is_judged_against_the_other_opponent_too` |
+| 2.3 | The model advised switches the engine did not list. | `switch_advice_issues` joins the correction retry (#110, ADR-086). | `only_switches_the_engine_lists_may_be_advised` |
+| 2.4 | Check bug: a review of a switch that happened was read as advice. | A switch of that species logged on the named turn is narration (#113). | `a_switch_the_log_shows_on_that_turn_is_narration` |
+| 2.5 | Check bug: listed and logged switches were compared by species, so in a mirror one player's switch could hide bad advice to the other. | They are compared by player. The player comes from the owner or from "Ana should ... switching to X"; if neither is written, both count. | `in_a_mirror_one_sides_switch_does_not_hide_advice_to_the_other` |
+
+### 3. Alternatives
+
+| # | Bug and cause | Fix | Guard |
+|---|---|---|---|
+| 3.1 | Alternatives targeted a Pokemon behind its own Protect. | Protected Pokemon are not alternative targets (#110, ADR-086). | `no_alternative_or_threat_points_at_a_pokemon_behind_protect` |
+| 3.2 | A Pokemon that used Protect was listed as a threat that turn. | It is not an incoming threat (#110). | Same test |
+| 3.3 | Advice named a Pokemon off the field, a Protect already used or a protected target. | `presence_issues` joins the correction retry (#110). | `presence_advice_names_only_pokemon_that_could_follow_it` |
+| 3.4 | Check bug: "used Protect while it could have used ..." was read as Protect advice. | A narrated Protect is not advice (#113). | Case added to the test in 3.3 |
+| 3.5 | Check bug: "Sneasler use Protect against Excadrill" was credited to Excadrill. | The Pokemon must come before the advice; "Protect against X" is not an attack on X (#113). **This caused 3.7.** | Case added to the test in 3.3 |
+| 3.6 | Preventive, no observed case: the second Pokemon of a suggested lead pair could be read as a presence claim. | Lead pairs are excluded (#113). | `a_lead_pair_is_not_a_presence_claim` |
+| 3.7 | Regression from #113: "Protect could have saved Kingambit" was missed although Kingambit used Protect that turn. | That word order has its own rule, with "instead of", "rather than" and "not" excluded. | `protect_advice_is_read_in_both_word_orders` |
+| 3.8 | Check bug: presence and Protect facts were kept by species, so in a mirror one copy's Protect was charged to the other. | Facts are kept by player. If no owner is written, both copies must match; Protect advice uses the one player named earlier on the line, if any. | `in_a_mirror_presence_is_read_for_the_named_side` |
+| 3.9 | Check bug: a Pokemon switched out during a turn counted as off the field, so advice about its choice that turn was flagged. | The Pokemon a switch replaces counts as on the field that turn. | `a_pokemon_switched_out_on_a_turn_was_on_the_field_for_its_choices` |
+
+### 4. Validators and figures
+
+| # | Bug and cause | Fix | Guard |
+|---|---|---|---|
+| 4.1 | Moves were placed on the wrong side, turn or target. | `action_claim_issues` checks them against the log (#105, ADR-082). | `action_claim_checks_turn_and_target_but_not_counterfactuals` |
+| 4.2 | Only the first Pokemon of "X and Y used M" was checked. | Both are checked (#110). | `both_pokemon_of_an_x_and_y_used_claim_are_checked` |
+| 4.3 | The model claimed KOs stronger than the calculation. | `ko_claim_issues` compares move, target and turn (#110). Review of its drafts added three rules: use that turn's result, take the Pokemon closest before the claim, and treat a possessive as the attacker. | `a_guaranteed_ohko_the_engine_computed_as_a_2hko_on_that_turn_is_flagged`, `the_target_is_the_pokemon_named_closest_before_the_claim`, `the_attacker_named_with_a_possessive_is_not_taken_as_the_target`, `hedged_or_probability_ko_wording_and_unknown_pairs_are_left_alone` |
+| 4.4 | HP remaining was written as damage dealt. | The timeline says "left at N% HP", checks carry `actual_damage_percent`, and `damage_wording.py` flags the error (#105). | `named_timeline_has_owners_and_remaining_hp_wording`, `remaining_hp_written_as_damage_is_flagged_but_damage_and_remaining_wording_are_not` |
+| 4.5 | The shared prompt still called projected damage "damage dealt". | Wording corrected (#110). | `the_prompts_call_only_the_actual_damage_damage_dealt` |
+| 4.6 | Faints in relative clauses were not read. | The faint check reads them (#105). | `faint_in_a_relative_clause_is_placed_on_its_turn` |
+| 4.7 | One counterfactual word hid every claim in its sentence. | Only the claim's clause is checked for such words (#108, ADR-084). | `wrong_faint_turn_is_flagged_despite_a_counterfactual_word_later_in_the_sentence`, `a_counterfactual_word_in_another_clause_does_not_hide_a_wrong_faint` |
+| 4.8 | Preventive, no observed case: a KO claim about an uncomputed move could be matched to an earlier computed move. | Every move of the game is recognized; an uncomputed pair is not judged (#113). | `a_claim_about_an_uncomputed_move_does_not_fall_back_to_an_earlier_move` |
+| 4.9 | Check bug: for a Pokemon that never fainted, the correction sent to the model said it "fainted at all in the log". | It now says "never fainted in this game" (#113). | `a_pokemon_that_never_fainted_is_said_to_have_never_fainted` |
+| 4.10 | Benchmark bug: longer player names made the damage checker read remaining HP as damage. | Wider window and list continuation (#105). | `percent_classifier_reads_remaining_hp_after_a_long_player_name` |
+
+### 5. Coaching focus
+
+| # | Bug and cause | Fix | Guard |
+|---|---|---|---|
+| 5.1 | The evidence did not name the loser, and answers coached the winner. | The BO1 timeline has a "Loser:" line and the prompt uses it (#110, ADR-086). One checkup answer still coached the winner; production has no check for this. | `the_named_timeline_states_the_loser` (evidence only) |
+| 5.2 | Answers swapped a side's best and worst decisions. | Prompt rule only (#105). | None |
+| 5.3 | Questions that did not ask for a turning point got that section. | The prompt limits it (#105). Intent is now decided in code, and the correction note no longer asks for the section on every retry (#111, ADR-087). | `turning_point_intent`, `a_question_that_does_not_ask_what_decided_the_game_is_told_to_skip_the_section` |
+
+### 6. Player names
+
+| # | Bug and cause | Fix | Guard |
+|---|---|---|---|
+| 6.1 | Names were replaced only in the report, so spellings the model had changed were missed. | The testbench anonymizes the replay before analysis (#110, ADR-086). | `games_are_anonymized_before_analysis_without_touching_move_names` |
+| 6.2 | The first version processed JSON text and missed a name after `\n`. | Decoded strings are processed (fixed within #110). | `a_name_right_after_a_line_break_is_anonymized` |
+| 6.3 | A rename line carried a player's id. | Player ids are replaced too (#113, ADR-088). | `player_ids_and_spectators_never_reach_the_model` |
+| 6.4 | Join, leave and chat lines put spectator names in the stored HTML reports. | Social lines are dropped; four reports were rebuilt (#113). | Same test |
+| 6.5 | Pokemon nicknames, which can contain personal text or a player's name, stayed in the replay logs of the stored HTML reports. | The anonymizer replaces each nickname with the species it entered the field as, before it replaces player names. All four HTML reports were regenerated; two of them changed. | `pokemon_nicknames_become_species_without_changing_the_battle` |
+| 6.6 | The 23 tracked BO3 series fixtures (60 games) had real player names, nicknames and social lines. The names also appeared in tests, scripts, docs and validation reports. | The testbench anonymizer was applied to the fixtures, and the other references were relabelled. Each parsed battle is unchanged except for the labels. The truth file keeps the same spreads and team order. The reference validation was not rerun. | `series_fixtures_are_already_anonymous` |
+
+This anonymization is for the testbench and checkup. Normal product analyses use the names in the submitted replay.
+
+### Measurement and reporting bugs
+
+| # | Bug | Correction |
+|---|---|---|
+| M.1 | The judge was not given the engine's turning point and flagged correct answers. | It receives the turning point (ADR-080). |
+| M.2 | A reported judge improvement compared gpt-4o-mini with gpt-4o. | Re-graded with gpt-4o: no improvement. The OpenAI grader now defaults to gpt-4o (#106, ADR-082). |
+| M.3 | The damage checker was first blamed for flagging "dealing 47%", which was a real error. | Corrected in ADR-082. The separate 4.10 bug was real. |
+| M.4 | Three checkup heuristics gave false positives: waste wording near a partner, an unowned mirror name and a passive sentence about the winner. | Narrowed and tested (#113). |
+| M.5 | ADR-088 and PR #113 overstated test coverage, manual verification and warnings, and gave two wrong causes. | Corrected in ADR-088. The PR description was corrected on 2026-11-30; the commit message cannot be changed. |
+| M.6 | Rules were adjusted and scored on the same answers, which hid regression 3.7. | Failures corrected from 10 to at least 11; a run on new games is open. |
+
+### Feature improvements
+
+- **Evidence:** named sides, `actual_damage_percent`, `target_player`, `wasted_actions`, `ally_synergies`, partner marks, safe switch
+  options, Protect-aware alternatives and threats, and the "Loser:" line.
+- **Answer checks:** actions, faints, damage wording, KO claims, switches and presence share one correction retry with the existing
+  side and turning-point checks. Issues that remain become warnings. BO3 keeps its claim contract.
+- **Question intent:** the turning-point section is decided in code, in English and Portuguese, by keyword.
+- **Validation:** unseen replays (`--fresh`, `--fresh-dir`), a fixed OpenAI grader, anonymized inputs, 150 downloaded Reg M-C
+  replays (107 eligible) and the six-point checkup.
+
+### Latest result (145 answers, development data)
+
+| Point | Evidence failures | Answers with a known error | What they are |
+|---|---|---|---|
+| 1. Allies | 0 of 145 | 1 | A Pokemon credited to the wrong side |
+| 2. Switches | 0 of 145 | 3 | Switches the engine did not list |
+| 3. Alternatives | 0 of 145 | 3 (the stored report says 2) | An attack into Protect; a Pokemon off the field (ambiguous, no longer flagged since 3.8-3.9); a Protect already used (3.7, missed by #113) |
+| 4. Validators | not checked | 6 | KO claims that are too strong; moves or faints on the wrong turn or side |
+| 5. Coaching | 0 of 145 | 1 | Advice for the winner (text heuristic) |
+| 6. Names | 0 of 145 (1 of 107 Reg M-C games before 6.3) | 0 | |
+
+One answer can fail several points: at least 11 of 145 answers (7.6%, 95% CI 4.3-13.1%) have a known error. "0 of 145" means no
+violation of the rules the checkup tests, not proof that the evidence is correct. ADR-088 lists the limits of this run. The JSON
+reports keep the original count of 10.
+
+### Open items
+1. (Done: 3.7.) An unowned mirror species can still hide an error. In the ambiguous Whimsicott answer, the context suggests the
+   loser's copy, which was off the field, but the winner's copy had started the turn on it. The old rule flagged the answer only
+   because of bug 3.9.
+2. (Done.) Tests now cover 1.4, 4.2, the wording in 4.5 and the checkup gaps listed in ADR-088. Ten rules they cover were
+   broken one at a time, and a test failed each time. The checks for side and for a missing turning-point section were
+   added after that and not checked this way.
+3. (Done: ADR-092.) 14 of 145 new answers fail a check, but all 12 unflagged answers that were read also contain errors.
+4. A first-run flag on "should have aimed to target Sylveon ... earlier in the match" looked like a false positive because the
+   advice was not about the flagged turn. That answer was not stored, so it was not settled or fixed.
+5. (Done: 2.5.) A mirror switch with no owner or advised player written is still compared with both players.
+6. (Nicknames done: 6.5. In 531 replays, 49 with nicknames, no nickname remained in a Pokemon reference and the parsed battle
+   was unchanged. In the two changed reports, only Pokemon references differ.) The tracked BO3 fixtures were anonymized
+   next: see 6.6. Player names and nicknames remain in earlier commits. On 2026-11-30 the owner decided to **keep the git
+   history**: rewriting it would change commit hashes and disrupt clones and pull requests, without removing existing copies.
+7. Coaching the winner has no production check. Swapped decisions (5.2) and other strategic judgments have no deterministic check.
+8. Not modelled: both opponents hitting the switch-in in the same turn; likely unrevealed moves (such as Weather Ball) and usual
+   bring order (such as Kingambit last), which need usage data.
+9. (Done.) `replay_corpus` calls `configure_trust`. It downloaded 220 replays on the machine from ADR-088, with TLS verification on.
+10. Found by ADR-092 and not fixed: the six false positives (two suggested switch-ins and a Pokemon mentioned for later turns
+    read as presence claims; "X fainted Y", fixed by ADR-095; a KO text with a chance to OHKO not accepted as a certain 2HKO; and "from Player B
+    could have"), the kinds of error missed in the 12 answers, and the regulation guard's missing battle formes.
+11. Found by ADR-094 and not fixed: replays with custom rules can carry an official format name. The product accepts most of them
+    and does not say that their legality may differ from the official regulation.
+12. Each text rule can add false positives or hide real errors. Prefer fixing the evidence (ADR-010), and compare old and new
+    rules on stored answers before merging a rule change.
+
+### Alternatives considered
+- Leaving this history in separate ADRs and pull requests: rejected because bugs in the checks, such as 3.7, were easy to miss.
+- Fixing 3.7 in the first version: left for its own change, so that version remained documentation only.
+- For 3.8, staying silent whenever a mirror owner is unwritten: rejected because it hid a real error (an unowned Basculegion on a
+  line about Player A).
+
+### Rule comparison for 2.5 and 3.7-3.9 (2026-11-30)
+Old and new checks were compared on 300 stored BO1 answers (recorded, public and simulated games). The report files can hold more than
+one answer about the same game. There were four differences, all checked against the logs. The 3.7 error is flagged again.
+Three "not on the field" flags are gone: two Pokemon had started the turn on the field, and the third is the mirror case in
+open item 1. The other checks did not change. Two draft rules were corrected because of this comparison: one flagged "switching ...
+instead of using Protect would have preserved Charizard", and one hid the Basculegion error above. At least two of the answers no
+longer flagged contain other errors that no check detects.
+
+### Consequences
+The register shows which fixes lack a guard and which rules have no observed case. It must be kept up to date; the linked ADRs and
+tests remain the detailed record.
+
+### Files touched
+`ADR.md`, `.claude/CLAUDE.md`, `.claude/skills/professorvgc-architect/` (skill and references), `README.md`,
+`docs/architecture.md`, `docs/diagrams/bo1-architecture.mmd`, `docs/architecture-blueprint.html`. Fixes 2.5 and 3.7-3.9:
+`src/services/advice_claims.py`, `tests/test_advice_claims.py`.
+
+## ADR-090 — One entry point for the BO1 answer checks and one Protect rule
+
+Status: accepted (2026-11-30). Refactor; no behavior change.
+
+### Context
+`side_attribution.narration_issues` imported other checks inside the function because two of them, `faint_timing` and
+`action_claims`, import `side_attribution`. "Who was behind Protect this turn" was implemented in both `turn_simulator.py` and
+`advice_claims.py`, so the engine and the check on its advice could drift apart. `_forme_bases` was private but imported by two
+other modules.
+
+### Decision
+- `services/answer_checks.py` holds `narration_issues` and `correction_note`. It imports the checks, and none of them imports it.
+- `battle_moment.protected_by_turn` is the only production Protect rule. The simulator uses it directly, and the advice checks
+  convert its result to base species.
+- `battle_context.forme_bases` is public, next to the other roster queries.
+- `scripts/coaching_checkup.py` keeps its own reading of the raw log, so the checkup stays independent.
+
+### Alternatives considered
+- Sharing only the list of Protect moves: rejected because the rule around it would still be duplicated.
+- Moving the advice checks into `answer_checks.py`: not needed to remove the cycle. Their callers already combine the two results.
+
+### Consequences
+The flags on 300 stored answers are identical before and after. So are the turn checks, Protect reads and timelines of 98 real
+games (same hash). No runtime import cycle remains among the `src/services/*.py` modules (subpackages were not checked);
+`evidence_prefetch` imports `ground_truth` only for type checking.
+
+### Files touched
+`src/services/{answer_checks,side_attribution,faint_timing,action_claims,advice_claims,battle_context,battle_moment,turn_simulator,ground_truth}.py`,
+`scripts/coaching_testbench.py`, `tests/test_bo1_side_labels_and_actions.py`, `.claude/CLAUDE.md`, the skill's
+`architecture-debt.md`, `docs/architecture.md`.
+
+## ADR-091 — The API gets its conversation memory from the container; a test enforces the layers
+
+Status: accepted (2026-11-30). No behavior change.
+
+### Context
+`src/api/app.py` (ADR-076) imported and created the Firestore and SQLite conversation memories. This broke the rule that only
+`services/container.py` knows the adapters. No test checked that rule.
+
+### Decision
+- `Container.firestore_memory(project)` and `Container.sqlite_memory(path)` create the memories and return the
+  `ConversationMemory` port. The API still chooses which one to use, because that depends on its deployment settings. Each method
+  imports its adapter only when called, so the Streamlit app does not load either one.
+- `tests/test_layer_boundaries.py` reads every import in `src/{domain,adapters,services,ui,api}`, including imports inside
+  functions. It fails if a layer imports one it must not know. `container.py` is the only exception.
+
+### Alternatives considered
+- Moving the local/cloud choice into `Settings` and `Container.memory()`: rejected because only the API uses that choice.
+- An import-linter dependency: unnecessary for a check this small.
+
+### Consequences
+The job store and task queue remain in `src/api`. They belong to the API, so `JobStore` also stays there for now (debt list, P3).
+
+### Files touched
+`src/services/container.py`, `src/api/app.py`, `tests/{test_layer_boundaries,test_web_api}.py`, `CONTRIBUTING.md`,
+`.claude/CLAUDE.md`, the architect skill and `docs/architecture.md`.
+
+## ADR-092 — Measure the BO1 answers on new games with frozen rules
+
+Status: accepted (2026-11-30); results added 2026-11-30. The protocol below was written before any answer was generated
+(#120) and has not been changed.
+
+### Context
+The 145-answer result in ADR-088 was measured on answers that had also been used to adjust the rules, so it says nothing
+reliable about new games (ADR-089, M.6). That run did not store warnings either.
+
+### Decision: the protocol
+- **Games:** the most recent public replays on 2026-11-30, 110 Reg M-B and 110 Reg M-C, in `data/replays/cache/holdout`
+  (git-ignored). No replay id appears in the earlier caches, test fixtures or stored reports, and no battle repeats a cached one.
+  The testbench rule (a winner, no forfeit, at least 6 turns) leaves 145 games: 88 Reg M-B and 57 Reg M-C. Every eligible game
+  is used, with one question each. SHA-256 of the sorted case sources, first 16 digits: `2a7887c2c2f83d88`. Before the run, only
+  eligibility, format, rating and duplicates were checked.
+- **Run:** one answer per game, gpt-4o-mini with the configured orchestrator, at the commit that merges this ADR. The report
+  stores the commit, model, orchestrator, answers and warnings. Failed calls are counted and not repeated.
+- **Frozen rules:** prompts, evidence, checks and checkup rules do not change between this commit and the published result. If
+  the run finds a bug, it is fixed afterwards and the published numbers stay the same.
+- **Main result:** the share of answers that fail at least one check, with a Wilson 95% interval, plus the result for each
+  point. Also reported: how many of those answers have a "may contradict the log" warning. Such a warning is counted per answer,
+  so it may be about a different error.
+- **Flag precision:** every flag is compared with the raw log and, where needed, the engine's evidence. It is classified as
+  confirmed, false positive or ambiguous. Flags that depend on our switch rule or a text heuristic are counted separately.
+- **Missed errors:** 12 answers with no flag, 4 per question type, are compared with the timeline. They are chosen with
+  `random.Random(20261130).sample` from the sorted case ids of each question type, in the order turning, coach_loser, decisions.
+  This sample can show which errors the checks miss, but it is too small to estimate their rate.
+- **Reader:** Claude, the assistant that wrote the checks, not an independent human expert. Strategic quality is not scored.
+
+### Alternatives considered
+- Comparing these games with the 145 old ones as before and after: rejected because the games and the rules both differ.
+- An LLM judge as the main measure: rejected for low precision (ADR-086).
+- Several answers per game: more expensive, and answers about the same game are not independent.
+
+### Results (commit `a4a020e`, every flag read)
+Full tables: `docs/validation/coaching/2026-11-30-checkup-holdout-145.md`. The protocol was followed, and no call failed.
+
+- **Main result:** 14 of 145 answers fail at least one check (9.7%, 95% CI 5.8-15.6%): allies 2, switches 4, alternatives 5,
+  validators 2, coaching 2, names 0, turning-point section 1. Of those 14, 11 have a log warning. The other three failed only
+  checks that production does not run. The evidence rules passed in all 145 games.
+- **Flag precision:** of 17 flags, 11 are confirmed: 6 by the log, 3 by our switch rule, 1 by a text heuristic and 1 by the
+  turning-point rule. Six are false positives. Ten of the 145 answers (6.9%) have at least one confirmed flag.
+- **Missed errors:** **all 12 unflagged answers that were read contain at least one error.** Examples are advice about the other
+  side's Pokemon, moves never shown, advice that was already followed, and wrong causes, KO claims, battle state or turns. The
+  sample is too small for a rate, but it shows that 9.7% is the share the checks flag, not the share of answers with errors.
+- **Refused answer:** the model refused one custom-rules game because of a Mega used in it. The regulation guard's in-game list
+  leaves out battle formes, so it can flag a Mega that was used. The step that caused the refusal was not recorded.
+- **Decision:** do not respond by adding a pattern for each phrase. Link each factual claim to evidence before delivery.
+
+### Consequences
+Failing a check does not prove an error, and passing every check does not prove an answer is correct. The games are recent
+public uploads, not a random sample of all players. After this result, these games count as development data.
+
+### Files touched
+`scripts/coaching_checkup.py` (warnings, commit, model, failed calls and overall summary),
+`scripts/faithfulness_benchmark/replay_corpus.py` (system trust store), `tests/test_coaching_checkup.py`. Results:
+`docs/validation/coaching/2026-11-30-checkup-holdout-145.{json,md}`.
+
+## ADR-093 — Matchups and speed order identify a Pokemon by player and species
+
+Status: accepted (2026-11-30). First P0 finding of the 2026-11-30 audit.
+
+### Context
+Both sides brought the same species in 75 of 200 development games (38%). Matchup selection used `GameState.side_of()`, which
+gives each species to one player. When both sides had a Garchomp, only p1's counted:
+
+- Garchomp against Garchomp was dropped because the names were equal.
+- p2's Garchomp against p1's other Pokemon was dropped as a same-side pair. In the 39 mirror games of a 98-game comparison, 482
+  of the 1,224 real cross-side matchups (39%) could not be selected.
+- A verdict did not say which player owned each Pokemon.
+- Speed results only named the two Pokemon. In a mirror, the decision review could not tell which would move first, so it left
+  the order unknown and could miss speed-control options. It did not report a wrong order.
+
+With a replay, the per-move facts already identified Pokemon by player and species.
+
+### Decision
+- `Matchup` (attacker player, attacker, defender player, defender) replaces pairs of names in `SelectionPlan`. `MatchupVerdict`
+  and the speed results also say who owns each Pokemon.
+- The selection model writes each Pokemon's side ("p1 Garchomp"). If it does not, every cross-side pair the names can mean is
+  kept. A Pokemon is never given to a player who did not bring it. The existing matchup limit still applies.
+- `SpeedComparison.attacker_first` comes from the calculator adapter, which knows both speeds. It is empty for a tie.
+  `owned_by()` adds the players after the calculation, so cached results can be reused safely.
+- **Roster slot:** the audit proposed player + slot + Pokemon. Within one game, player + species is enough: none of 936 recorded
+  or simulated teams repeats a species, and battle slots change during a game. BO3 inference, which follows Pokemon across
+  games, keeps participant + roster slot.
+- `side_of()` remains for input without player data. Its docstring says that it keeps only one owner for a mirrored species.
+
+### Alternatives considered
+- Changing `side_of()` to return several owners: rejected because each caller would still have to choose one.
+- Dropping a mirrored name without a side: rejected because it would still lose valid matchups.
+- Comparing speed by name plus speed value: rejected because the values can be equal, and the adapter already knows the order.
+
+### Consequences
+Evidence before and after, on 98 development games with the real calculator and no model calls (the new fields were ignored):
+
+- **59 games without a mirror:** turn checks, Protect reads and timelines are identical.
+- **39 games with a mirror:** all 1,224 cross-side matchups can be selected, up from 742. The speed order of 34 threats is now
+  known; none was lost or reversed. One speed-control option was added. Nothing else changed.
+
+Tests cover mirrors, p1/p2 swaps, nicknames, names without a side, and the real calculator (including Trick Room and ties). The
+selection prompt changed, but its effect on answers was not measured. This does not fix the text errors found in ADR-092, such
+as advice about the other side's Pokemon.
+
+### Files touched
+`src/domain/models.py`, `src/adapters/calc/smogon_calc_adapter.py`,
+`src/services/{selection_logic,selection_service,adk_orchestrator,langchain_orchestrator,matchup_evaluator,turn_simulator,decision_review}.py`,
+`src/adapters/llm/prompts/{selection_system,explanation_system}.txt`, `src/ui/results.py`,
+`scripts/faithfulness_benchmark/damage_error_metrics.py`, tests, `.claude/CLAUDE.md` and the architect skill's `ddd-map.md`.
+
+## ADR-094 — A frozen reference set with an independent answer key and labelled claims
+
+Status: accepted (2026-11-30). Step 1 of the audit plan; needed before the coaching-fidelity work.
+
+### Context
+ADR-092 showed that the checks miss many errors: all 12 unflagged answers that were read had at least one. Its 145 games are
+now development data. The next fidelity work needs two separate things: known errors to build on, and new games for the final
+measurement.
+
+### Decision
+- **Frozen cases** (`tests/fixtures/reference/cases`): 38 cases with 50 new games: 30 BO1 games and 8 complete BO3 series, split
+  evenly between Reg M-B and M-C. The selection rules were set first and used only logs and metadata. No answer was generated.
+  The manifest stores hashes of each case and its answer key. Any later run is listed in the reference README. If someone reads
+  its answers to guide a change, or changes a rule because of its results, version 1 becomes development data.
+- **Independent answer key** (`scripts/reference_set/log_facts.py`): it reads the raw log without importing the product. It
+  covers actions, switches, faints, the board and main field effects at each move, and observed damage.
+- **Labelled claims** (`claims.json`): 55 exact quotes from stored development answers, each with its evidence. There are 35
+  errors (32 BO1, 3 BO3) and 20 correct statements. The 22 BO1 games behind them are stored too.
+- **Shared error categories for BO1 and BO3:** attribution, calculation, causality, certainty and advice. A claim gets the first
+  category, in that order, that explains the error. BO1 and BO3 keep their own rules.
+- **Separation:** the testbench and checkup game picker (`fresh_cases`) leaves frozen games out. A test confirms that no frozen
+  replay number appears in the other JSON files under `tests/fixtures` or `docs/validation`.
+
+### Cross-check
+Across the whole download pool, the key and the product's parser were compared on 1,212 games that the product accepts and that
+have no `replace` line, covering 27,029 moves. They agree on 1,211 games: the winner, turns, Pokemon brought, moves, switches,
+faints, board, weather, terrain, Trick Room and Tailwind. The other game has an Illusion user that is never revealed. The parser
+resolves it and the key does not, so selection leaves out teams with Zoroark or Zorua. In CI, a test compares these facts, apart
+from the switch list, in every frozen game. Move targets and observed damage were not compared with the parser.
+
+**Also found:** 115 of the 1,223 pool games checked use custom rules under an official format name. The product rejects 11 of them for
+unsupported mechanics and accepts the other 104, whose legality may differ from the official regulation. The selection leaves
+them all out. ADR-089 lists this as open.
+
+### Alternatives considered
+- Reusing the 145 games from ADR-092: rejected because their results are already known.
+- Using the product's parser as the answer key: rejected because a parser bug would also be in the key.
+- Storing each full answer key: rejected because it can be rebuilt from the stored log. The stored hash shows any change.
+- Labelling only errors: rejected because a check that flags everything would look perfect.
+- Labels from an LLM judge: rejected for low precision (ADR-086).
+
+### Consequences
+Claim checks can now be tested on known errors and correct statements without using the frozen games. The labels were not
+sampled at random, so their proportions are not error rates. The assistant wrote them, and the user has not reviewed them yet.
+Calculation and certainty have one error each, and BO3 has three, which is too few to measure a check on those groups. The key
+does not cover abilities, items, status, stat changes or screens. No frozen case has known spreads. This does not change the
+product's answers.
+
+### Files touched
+`scripts/reference_set/`, `tests/fixtures/reference/`, `tests/test_reference_set.py`, `scripts/coaching_testbench.py`,
+`.claude/CLAUDE.md` and the architect skill.
+
+## ADR-095 — A BO1 sentence that still contradicts the log is removed, not delivered
+
+Status: accepted (2026-12-01). First step of the coaching-fidelity work (audit P0-2b).
+
+### Context
+After the one correction retry, a BO1 answer that still failed a check was delivered unchanged, with a warning. The user could
+read the wrong statement before the warning. `claims.json` (ADR-094) makes it possible to measure the checks on known errors
+and known correct statements without the frozen cases.
+
+### Decision
+- After the retry, `without_flagged` (`services/answer_checks.py`) removes every sentence that a remaining issue quotes. It keeps
+  the list marker of a line, and drops a line left with only markdown. Each removal is listed in the warnings as "Removed from the
+  answer because it contradicts the log: ...". An issue that quotes no text, such as the turning turn, or whose quote is not found
+  stays as the old "may contradict the log" warning. All three backends use this shared step.
+- The "not on the field" issue now quotes the whole clause, not only the Pokemon's name, so the removal finds the right sentence.
+- The faint check no longer reads "Hippowdon fainted Player A's Toxicroak" as Hippowdon fainting (ADR-089, item 10). Across 364
+  stored BO1 answers, this was the only change in its flags.
+- `scripts/reference_set/score_claims.py` scores the checks on `claims.json`: a claim counts as flagged when the product would
+  remove its sentence. It calls no model; the engine evidence needs Node.
+
+### Results on the labelled claims (development data)
+| | Before | After |
+|---|---|---|
+| Errors removed | 8 of 35 flagged, but delivered with a warning | 8 of 35 |
+| Correct claims flagged | 1 of 20 | 0 of 20 |
+
+By category, 6 of 13 advice errors and 2 of 15 attribution errors are caught. None of the causality, calculation, certainty or
+BO3 errors are caught: BO3 reviews do not run these checks. The claims were not sampled at random, so these are not rates.
+
+### Alternatives considered
+- Keeping the warning only: rejected because the wrong statement still reached the user first.
+- A second retry: rejected; the checks must never loop, and each call is paid.
+- Replacing the sentence with the checker's explanation: rejected for now because a false positive would then add a wrong
+  statement. The warning names what was removed and why.
+- Removing the whole paragraph: rejected because it removes correct content as well.
+
+### Consequences
+A known contradiction no longer reaches the user as a statement. A false positive now removes a correct sentence, so the cost of
+each false positive is higher. ADR-092 found 6 among 17 flags, and one of those is fixed here. Removing a sentence can leave the
+next sentence without its subject. Coverage is still the main gap: 27 of the 35 labelled errors pass every check. The next steps
+are checks for advice about the other side's Pokemon, moves never shown and plays already made, then BO3.
+
+### Files touched
+`src/services/{answer_checks,ground_truth,advice_claims,faint_timing}.py`, `scripts/reference_set/score_claims.py`,
+`scripts/coaching_checkup.py`, tests, `tests/fixtures/reference/README.md`, `.claude/CLAUDE.md`.
+
+## ADR-096 — BO1 advice must be for the advised player's own Pokemon and moves the log shows
+
+Status: accepted (2026-12-01). Second step of the coaching-fidelity work (audit P0-2b).
+
+### Context
+After ADR-095, 27 of the 35 labelled errors in `claims.json` still passed every check. The most common kind was advice for a
+Pokemon the advised player could not control, such as "Player B should have switched out Farigiraf" when Player A brought
+Farigiraf. Advice with a move the Pokemon never used came next: CLAUDE.md §8 already limits advice to confirmed moves.
+
+### Decision
+- `services/advice_scope.py`:
+  - `own_side_advice_issues` flags advice telling a player to switch out, or Protect with, a Pokemon that only the other player
+    brought. The advised player is the last player named before the action, if a modal verb follows the name, or else the player
+    in a header such as "Player B should have:" above a list. A mirrored species is never flagged.
+  - `unshown_move_issues` flags "X could have used M", "X had the option to set up M" and "using Protect on X" when X never
+    used M in the game. Only moves that some Pokemon used in the game are recognized. In the first form, X must come right before
+    the advice word: in "Diggersby, whereas it could have used Freeze-Dry", the move belongs to someone else.
+- `presence_issues` now also reads "should have used Protect on X" (ADR-089, 3.7 style) when X did Protect on that turn.
+- `advice_issues` moved to `answer_checks.py`, the single entry point (ADR-090). The correction note asks for moves the log shows.
+- The checkup counts the new issues under items 1 and 3.
+
+### Results
+On `claims.json` (development data), the checks now remove 14 of 35 errors, up from 8, and still flag 0 of 20 correct claims:
+advice 8 of 13, attribution 6 of 15. On 361 stored BO1 answers, the changed rules add 14 flags and remove none. All 14 were checked
+against the log: 9 wrong-side switches, 4 moves never used and 1 Protect already used. (The 4 moves and one
+advised player were confirmed independently only after the merge. The conclusion did not change.) A first draft also bound a move to the last
+Pokemon before it; on the stored answers this gave 10 false positives, so it was narrowed as described. An existing test caught a
+false positive of the new Protect form ("consider replacing Protect on X"), so it requires "use Protect on X".
+
+### Alternatives considered
+- Leaving moves to the prompt rule only: rejected because the stored answers break it.
+- Any move a Pokemon can learn: rejected because BO1 has no team sheet; the rule is moves the log shows.
+- Binding a move to the nearest Pokemon before it: rejected for the false positives above.
+
+### Consequences
+"Using Protect with X" is flagged when X never used Protect, even though most Pokemon carry it. That is the product's rule, not
+a fact about the battle. A move no Pokemon used, such as an unseen Tailwind, is not recognized, so that advice still passes.
+Causality, calculation, certainty and BO3 errors are still not caught.
+
+### Files touched
+`src/services/{advice_scope,advice_claims,answer_checks,ground_truth}.py`, `scripts/{coaching_checkup,coaching_testbench}.py`,
+`scripts/reference_set/score_claims.py`, tests, `.claude/CLAUDE.md`.
+
+<a id="decision-097"></a>
+
+## ADR-097 — BO1 reviews are written by code; the model only selects the facts
+
+Status: accepted (2026-12-01). The user chose this format. Third step of the coaching-fidelity work (audit P0-2b).
+
+### Context
+After ADR-096, 21 of the 35 labelled errors still passed every check. Their wording varies too much for one rule per phrase
+(ADR-010, ADR-092). Two prototypes on the 22 development games (gpt-4o-mini, one run each) let the model select facts from a
+catalog and add a comment:
+
+- **Comments limited to names and numbers in the facts:** of 85 points, 23 were flagged automatically (possibly with false
+  alarms). Reading found at least 20 more with clear errors, such as "secure a KO" next to a guaranteed 2HKO, swapped sides and
+  plays already made.
+- **Comments with no names, numbers or KO claims:** of 135 points, 67 comments were rejected. Most of the rest were generic.
+
+Only the text written by code was reliable. The user chose facts and reasons written by code, with no free comment.
+
+### Decision
+- **Catalog** (`services/review_facts.py`): key plays, lost actions, changes, the result, the turning point and the leads. Each
+  fact has a computed reason. The advice is for the players the question names. Otherwise it is for both players if the question
+  says so, or else for the loser.
+- **The model only selects:** it returns `{"fact_ids": [...]}`. Unknown ids are dropped. An unusable reply gets one correction, then
+  the most important facts are used. `review_answer.py` writes the whole answer. It always shows the turning turn's main play when
+  the question asks about it, and the top advice if there is any. With no facts, the model is not called.
+- **Advice rules:** an engine alternative is not advice by itself. Without these rules, the 22 games had 129 defensive options
+  and 1,515 alternatives.
+  - *Another move or target:* only if the engine's KO text is exactly "guaranteed OHKO", the move used knocked out no opponent
+    and was not a guaranteed OHKO itself. It is left out if:
+    - the move is conditional, delayed, below 80% accuracy without the right weather, or could hit its own partner;
+    - the target fainted, was hit earlier or had used Substitute, or an opponent switched in, redirected or guarded that turn;
+    - the Pokemon may have been locked or restricted, or held a Choice item;
+    - the replacement could change who acts first. A status or priority move is replaced only if no opponent acted later.
+  - *Protect:* only if it would have blocked the exact move that knocked the Pokemon out later that turn, and the Pokemon had not
+    used a Protect-type move on the turn before. *Switch:* only if the Pokemon was knocked out later that turn, was not known to be
+    trapped, and the projected damage is above 0%. 0% only means that no move able to hit the switch-in was shown.
+  - Neither a move nor an option is advised when the action itself knocked out an opponent.
+  - *Speed control:* never on the last turn or for a Pokemon that fainted that turn, and each piece of advice appears once.
+  - *Leads:* a turn-1 switch option with all four leads on the field, no field conditions and the lead at full HP.
+  - *Main threat:* the opposing Pokemon whose moves made at least two knockouts.
+- **Routing** (`reviews_this_game`): questions about the game are the default. Only questions clearly about something else
+  (hypotheticals, matchups, sets or the metagame) keep free text, the agents' tools (ADR-028) and the checks from ADR-095 and 096.
+- **Prompt leak fixed:** `explanation_agent_addendum.txt`, used in every mode, held a copy of the BO3 contract. It was removed. The BO3
+  file already had the same text. `explanation_system_prompt` now puts the tool rules before the mode's rules, so each mode's
+  contract still comes last.
+
+### Validation (development data; the frozen cases were not used)
+- **Independent log reader:** in 260 games, it checked 3,287 moves, 1,299 knockouts and 1,257 loss counts in the facts. It also
+  checked 58 replaced moves and 65 later knockouts in the advice. All 21 disagreements are in 4 games whose log reveals a
+  Zoroark's Illusion, which the reader cannot resolve (ADR-094). They do not show which side is right. The other 256 games have
+  none. This does not check damage, reasons based on engine projections, or whether advice is good.
+- **Reading the advice:** the first rules gave 40 suggestions in the 22 games. Reading them showed bad advice, such as replacing
+  Protect with a slower attack. The stricter rules left 19, and 11 games had none. With the main-threat fact, all 22 have at least
+  one. In 100 games, reading the advice (not the main threats) led to the 0%, full-HP and accuracy rules. Of the 260 games, 245
+  have at least one change, in a run where advice could be for either player.
+- **Full product (ADK, gpt-4o-mini) on the 22 games:** before the prompt fix, only 1 of 22 first replies was usable, because 21
+  used the BO3 key `claim_ids`. The other 21 needed a second paid call. After it, all 22 were usable on the first call. No run
+  used the fallback. The turning-turn rule was added after these runs and is covered by tests. The existing text checks, without
+  the KO and switch checks, found nothing in the 22 answers.
+- **BO3 after the prompt change:** one live series had no contract rejection and no fallback. This shows that the contract works.
+  It does not show that quality is unchanged.
+
+### Alternatives considered
+- Verified facts plus an "Interpretation (not verified)" section: rejected by the user, because it could still be wrong.
+- Keeping free text and adding checks: rejected by the user and for the reasons in ADR-092.
+- Code selects everything, with no model: kept only as the fallback, because it cannot follow the question.
+- Falling back to free text when the catalog fails: rejected because it would bring the errors back without notice.
+- Using code-written reviews for every question: rejected because it would remove hypotheticals, sets and metagame questions.
+
+### Consequences
+A BO1 review cannot contain a claim made up by the model. It can still be wrong if the parser, the engine, an assumed set or a
+rule is wrong, and the model can select facts that are less useful. Selection was read in some answers but not scored.
+
+- **Language:** these answers are in English even when the question is not. Free text answered in the question's language.
+- **Style and coverage:** answers are less conversational. Many sound plans have no rule, so they are not suggested.
+- **Not modelled:** the list of priority moves does not cover every ability that changes priority (such as Gale Wings or
+  Triage). Unrevealed items, such as Focus Sash, can still make a projected KO wrong.
+- **Routing uses keywords**, so a mixed or unusual question can take the wrong path. Free text can still contain errors.
+- **`claims.json`** labels model prose, so `score_claims` now measures only free-text checks. The checkup and testbench also
+  read prose and need to be redesigned for this format (next task).
+- BO3 free text is unchanged.
+
+### Files touched
+`src/domain/{review_facts,models}.py`, `src/services/{review_facts,review_answer,ground_truth,analysis_service}.py`,
+`src/services/{adk_orchestrator,langchain_orchestrator,bo3_narrative_validation}.py`, the BO1 and agent prompts, tests, README,
+architecture docs and the BO1 diagram, `.claude/CLAUDE.md` and the architect skill.
+
+## ADR-098 — One explanation mode per request, chosen in one place
+
+Status: accepted (2026-12-01). The user approved splitting the modes before the BO3 free-text work.
+
+### Context
+The explanation stage has three output contracts: fact ids for BO1 reviews (ADR-097), prose for other BO1 questions, and
+verified claims for BO3 game reviews. No single value said which one applied. ADK and LangChain fixed the prompt when the
+pipeline was built (`series=True`), while the input, validation and native backend checked `series_context`, `review_catalog` or
+`bo3_claim_plan`. Nothing ensured that they agreed. Mixed contracts had already caused a real bug: a BO3 contract in the BO1
+prompt doubled the paid calls (ADR-097).
+
+### Decision
+- **One choice:** `explanation_mode(request, game_state)` returns `BO1_REVIEW`, `BO1_FREE_TEXT` or `BO3_REVIEW`. It needs the game as
+  well as the question, because a team without a log has no game to review.
+- **Checked data:** `AnalysisEvidence.mode` is required. Evidence whose series data or review catalog does not match its mode is
+  rejected when it is built.
+- **One module:** `services/explanation.py` holds the choice, prompts, inputs and text validation. They were moved out of
+  `ground_truth.py`, which still runs the regulation and log checks. `explain_champions_only(bo3=...)` became
+  `explain_champions_only` for BO1 free text and `explain_bo3` for BO3.
+- **Agents:** ADK and LangChain build one explanation agent per mode and pick it with `evidence.mode`. The `series` flag was removed
+  from both backends and the container. The number of model calls does not change.
+- **Still shared:** the parser, engine, evidence, regulation check and all three backends.
+
+### Validation
+- **Same requests and answers:** a fake model recorded each backend before and after the change. For each backend, it covered the
+  22 development games (reviews), 12 free-text runs on 4 games, one team without a log, and one BO3 series with and without
+  inference. Most first replies were deliberately invalid, to trigger corrections. All 111 runs and 357 calls were
+  identical: system prompts, messages, tool names, the native backend's JSON flag, answers and warnings. No paid calls were
+  made. This does not cover inputs outside that set or tool calls made by a real model.
+- **Build time** (median of 15, test fakes): ADK went from 4.8 to 5.4 ms and LangChain from 11.1 to 22.5 ms.
+- New tests check the choice of mode, reject mismatched evidence, and check that one ADK or LangChain pipeline sends the right
+  prompt in all three modes. Full suite: 1247 passed, 1 skipped.
+
+### Alternatives considered
+- Separate BO1 and BO3 pipelines: rejected because every engine, parser and evidence fix would be needed twice.
+- Inferring the mode from the evidence fields: rejected because building those fields already needs the choice.
+- A class per mode: not needed for three small sets of functions.
+
+### Consequences
+Adding a mode means adding its rules, input and validation. A missing rules or input entry raises an error, but a new mode without
+its own validation would use the BO1 free-text checks. All three BO1 and BO3 agents are built for each pipeline, even though a
+request uses only one.
+BO1 reviews still use the long shared prompt; the next change gives them their own.
+
+### Files touched
+`src/domain/models.py`, `src/services/{explanation,ground_truth,evidence_prefetch,review_facts,series_analysis,container}.py`, the three
+backends, tests, `docs/architecture.md`, `.claude/CLAUDE.md` and the architect skill.
+
+## ADR-099 — BO1 reviews have their own short prompt and no tools
+
+Status: accepted (2026-12-01). Second part of the mode split (ADR-098).
+
+### Context
+A BO1 review only asks the model for fact ids. Even so, agents received about 35 KB of instructions, almost all for writing prose and
+using tools. The review contract came last and told the model to ignore them. This cost tokens on every call, and the
+instructions could conflict again (ADR-097).
+
+### Decision
+- BO1 reviews use only `explanation_bo1_review.txt` (1.6 KB), in all three backends. The shared rules, the tool rules and the
+  free-text answer structure are left out, and the review contract was removed from the free-text prompt.
+- `explanation_tools` gives the BO1 review agent no tools. BO1 free text and BO3 still share the common and tool rules.
+- The prompt says that ids come only from `review_catalog.facts`, that the result, turning point and leads have no id, and that a
+  coaching answer also needs the plays and lost actions that show what went wrong.
+
+### Validation (the 22 development games; the frozen cases were not used)
+Full product, ADK and gpt-4o-mini. Each prompt was run twice on the 22 games, because the same prompt gives different choices from
+run to run. Scores use the model's first reply. All runs had the same catalogs, with no tool calls or second model calls.
+
+Before any run, the checks were fixed: each choice must fit its question type, wherever the catalog allows it. A new prompt
+would pass if every first reply was valid and it met at least as many checks as the lower old run.
+
+**The first draft passed but was worse.** It met 38 of 40 checks in both runs, against 36 for the old prompt. But coaching answers
+fell from 4.3-4.7 facts to 1.5-1.7 and the model chose no key plays for them. It also used ids that do not exist 4 and 5 times,
+mostly `turning_point`. The prompt was corrected, and two requirements were added **after seeing these results**: at least one key
+play in coaching answers (10 more checks) and no unknown ids.
+
+| | Old prompt | First draft | Final prompt |
+|---|---|---|---|
+| Valid first replies | 22, 22 | 22, 22 | 22, 22 |
+| Original checks met, of 40 | 36, 36 | 38, 38 | 37, 38 |
+| All checks met, of 50 | 45, 45 | 38, 38 | 47, 48 |
+| Unknown ids (code drops them) | 0, 0 | 4, 5 | 0, 1 |
+| Facts shown per coaching answer | 4.3, 4.7 | 1.5, 1.7 | 5.3, 5.0 |
+| Replies over a section limit (code trims them) | 6, 5 | 4, 4 | 6, 7 |
+| Typical first reply (median, seconds) | 1.69, 1.63 | 1.39, 1.37 | 1.61, 1.64 |
+
+The final prompt meets the original rule but **not** the no-unknown-ids requirement: one run had one unknown id. It was not tuned
+again for that single case.
+
+- **More lost actions:** coaching answers show 10 or 11 of the advised side's 12 lost actions, up from 4 to 6. They also show 4 to 6
+  of the other side's, up from 2 or 3. Turning-point answers show 8 to 10 of the other side's, up from 4 or 5. These help the
+  loser less.
+- **Speed:** there was no clear gain. Token use was not measured.
+- **Reading:** six pairs of old and new answers were read in full.
+- **Other backends:** LangChain and native were each run once on 6 games with the final prompt. All first replies were valid.
+- **Requests** (the same fake-model recording as ADR-098): BO3 is byte-identical in all three backends. In free text, only the
+  review contract and the blank lines around it are gone from the prompt. Review messages are unchanged, and their system prompt
+  is at most 1.7 KB. Review agents have no tools. All 111 fake-model answers are the same.
+
+These are small counts from games used during development, so they do not prove that the choices improved. Two runs of the same
+prompt also do not cover all of its variation. The checks measure whether the choice fits the question, not whether it is good
+coaching. Other models, including Gemini, and other question wordings were not tested.
+
+### Alternatives considered
+- Keep the long prompt and only remove the tools: rejected because the prose rules would still conflict with the contract.
+- Shipping the first draft because it passed the rule: rejected after looking at what the answers showed.
+
+### Consequences
+Changes to the free-text rules no longer affect BO1 reviews. Rules that should apply to both must be added to both. Checks of
+selection quality must look at what each answer shows, not only at whether it meets a minimum. The testbench redesign needs to
+include this.
+
+### Files touched
+`src/adapters/llm/prompts/{explanation_bo1_review,explanation_bo1_structure}.txt`, `src/services/{explanation,adk_orchestrator,
+langchain_orchestrator}.py`, tests, `docs/architecture.md`, `.claude/CLAUDE.md` and the architect skill.
+
+## ADR-100 — The turning point reads HP once the turn is really over
+
+Status: accepted (2026-12-01). Found by the independent log audit for the testbench work, and corrects ADR-079.
+
+### Context
+ADR-079 says each side's HP is read at the end of every turn. In practice, it used the HP recorded before the turn's last move,
+plus that move's direct hits. Everything after that was missing: recoil, healing moves, berries, weather, poison and other
+residual effects. Some of it was counted on the next turn instead, and the last turn never counted it. The error could change
+both the printed HP and the turn chosen. No earlier check saw this, because the testbench used the engine's own turning point as
+its reference.
+
+### Decision
+- The parser already saved HP at the end of each turn for the replay panel. `BattleOutcome.hp_by_turn` now exposes it. The last
+  turn uses the final HP in the log.
+- `turning_point.py` reads `hp_by_turn`, and the partial reconstruction was removed. The rule and its 50% margin do not change.
+
+### Validation
+- **Independent reading:** a separate reader, which imports nothing from `src`, recomputed the HP totals, the number of Pokemon left
+  and the chosen turn. It used 1,149 cached public games, with no frozen game and none of the players in those games. 12 use
+  mechanics the product refuses. Of the other 1,137, 1,045 have a turning point.
+  - **Before:** the turn was wrong in 89 games (8.5%). In 323 more, the turn was right but at least one HP total was wrong.
+  - **After:** 5,225 checks, no differences.
+- Four disputed games were checked by hand in the raw log, and the independent reading was right in all four. The causes were recoil,
+  `Recover`, a Sitrus Berry and a turn just below the 50% margin.
+- New tests cover recoil, end-of-turn damage, berries, healing moves, a changed turn and the last turn.
+- These are public games, not a random sample of all games, so 8.5% is not a rate for every user.
+
+### Consequences
+- BO1 reviews, BO1 free text and the turning-point check now use the corrected turn. BO3 reviews do not use it.
+- Turning-point figures and scores from earlier reports were measured against the old turn. Do not compare them with new runs.
+- `hp_by_turn` is not added to any prompt.
+
+### Files touched
+`src/domain/models.py`, `src/adapters/parsers/showdown_log/state.py`, `src/services/turning_point.py` and
+`tests/test_turning_point.py`.
+
+## ADR-101 — A blocked knockout shows the blocker's HP
+
+Status: accepted (2026-12-01). Found by the same log audit as ADR-100.
+
+### Context
+A block can avoid a knockout even when the projected damage is far below 100%, if the blocker's HP is low. The review left out that
+HP, so "44.1-51.6% damage (guaranteed OHKO)" looked like an error. The engine's result was based on the right HP. Only the text
+left it out. In the audited games, 649 blocks in 444 of 1,137 games had this problem.
+
+### Decision
+A block that avoided a possible knockout now starts with the blocker's HP, such as "Pelipper had 40% HP." The HP comes from
+`target_hp_before_percent`, which the engine already used.
+
+### Validation
+- The same independent audit was run on 1,137 games with the real engine. All 649 blocks now show the HP, and it matches the log
+  within one point. With ADR-100 included, the audit makes 103,727 checks on 18,156 facts. It went from 1,186 differences to none.
+- It checks engine figures for consistency only, not whether the projected damage or the advice is right.
+- A new test checks the exact text.
+
+### Files touched
+`src/services/review_facts.py` and `tests/test_review_facts.py`.
+
+<a id="decision-102"></a>
+
+## ADR-102 — A testbench of real games that audits every fact
+
+Status: accepted (2026-12-01). The user asked for more real games, with names hidden, and for better tests.
+
+### Context
+The testbench missed errors for three reasons:
+- **Size and variety:** it used 3 recorded BO1 games, game 1 of 3 series, and 4 of the 23 public series already stored. Its unseen
+  games left out forfeits and games shorter than 6 turns, and it had only three BO1 questions.
+- **Wrong target:** its checks looked for mistakes in model prose. Since ADR-097, code writes BO1 reviews, so those checks had
+  almost nothing to find.
+- **No independent reference:** it used the engine's own turning point as the right answer, so it could not see ADR-100's error. In
+  ADR-099, an answer met minimum checks while showing far fewer useful facts.
+
+### Decision
+- **Real games** (`scripts/testbench_corpus.py`, `tests/fixtures/testbench`): 249 public games in 220 cases. The random `sample` is the only
+  group used for rates. `hard` covers rare situations, including mechanics the product must refuse. `series` has complete BO3
+  series. Frozen games, and all other games by their players, are left out.
+- **Privacy:** only an allow-list of battle lines is stored. Names, nicknames, replay numbers, links, avatars and real times
+  are removed or replaced. The build stops if it finds a private string from the originals. Older fixtures still have replay
+  numbers: removing them now would not remove them from the git history, which is kept.
+- **Fact audit** (`scripts/review_audit.py`, `battle_log.py`): its own log reader checks every fact in the catalog, shown or not, as
+  well as the result, leads and turning point. It imports nothing from `src`. A text it does not recognize is reported as `unread`.
+- **Selection** (`scripts/review_selection.py`): 17 questions, 4 of them free text. For each one, the testbench compares what the model
+  chose with what the answer shows. Needs that no catalog fact can meet are reported as `unavailable`.
+- **Judge** (`scripts/review_testbench.py`): it compares the real selection with a deliberately worse one, in an order that
+  varies by case. How often it prefers the real one says whether the judge can be trusted, not whether the advice is good.
+- **Reports and checkup:** groups and answer types never share a rate, and answers in the wrong mode are counted. Text checks
+  apply only to text the model wrote. The checkup uses the stored sample by default and adds items 8 (facts) and 9 (selection).
+  It skips the names item for stored games, where it could never fail. Those games are checked by tests instead.
+
+### Validation
+- **Finding errors:** in 1,137 public games, the audit found ADR-100 and ADR-101's errors (1,186 differences). After both fixes, its
+  103,727 checks found none, and it read all 18,156 facts. Four of the disputed turning points were also checked by hand.
+- **The audit can fail:** tests change each kind of fact to make it wrong, and all 28 wrong versions are caught. One change that
+  stays true is accepted. Unknown texts are reported.
+- **The audit was wrong first:** it did not recognize an Illusion in two games, and it did not allow for knockouts that also need
+  damage after the hit, such as a sandstorm. Both were fixed in the audit, and the product did not change.
+- **Anonymization:** it did not change any move, HP value, knockout or result in 263 games of an earlier, larger selection, and the
+  build found no private string. Tests check every stored line, that no game is repeated, and that none is in the frozen set
+  or in older fixtures.
+- **In CI:** the tests check the facts of every stored BO1 game with a fake damage engine, so checks on engine figures are
+  skipped. They also check that refused games are refused and that all series are valid. With the real engine, the checkup
+  found no failures in the sample or in the hard games.
+- **First live run (14 answers):** it already found two things the old testbench could not: a play the model chose was cut from the
+  answer, and one question had no facts about speed control. The full run is reported separately.
+
+### Alternatives considered
+- Only adding more games: rejected because prose checks would still find almost nothing in code-written reviews.
+- Keeping replay numbers so readers can open the original: rejected because the page shows the players' names.
+- Downloading the games at test time: rejected because tests would need a network and public replays can disappear.
+- Scoring selections from 1 to 5 with a judge: rejected because there would be no way to check the judge.
+
+### Consequences
+- A new or reworded fact needs a matching audit format, or the corpus tests fail.
+- The stored games add about 1.4 MB of text. Changing them makes earlier runs impossible to compare.
+- The audit cannot judge strategy or the engine's projected damage. The questions are ours, not real users' questions.
+- These are development games. They do not replace the final measurement on the frozen cases.
+
+### Files touched
+`scripts/{battle_log,review_audit,review_selection,review_testbench,testbench_corpus}.py`, `scripts/coaching_{testbench,checkup,report_html}.py`,
+`tests/fixtures/testbench`, tests, README, `docs/architecture.md`, `.claude/CLAUDE.md` and the architect skill.
+
+## ADR-103 — Judges get the model's evidence, and code decides whether a claim is wrong
+
+Status: accepted (2026-12-01). Corrects the testbench after its first full run (ADR-102).
+
+### Context
+Reading the answers from that run against the logs showed that some results came from the testbench, not the product:
+- **Missing evidence:** the 1-5 judge did not receive the usage data that the model had. It gave the 11 answers about common items
+  a mean of 1.45 for `grounded`. But all 22 item percentages that could be extracted, from 8 of those answers, match the usage
+  files.
+- **Wrong comparison:** in BO1 free text, damage for hypothetical situations was compared with the damage in the log.
+- **Missed errors:** 11 answers said what would change if a Pokemon had held a Focus Sash. The Sash works only from full HP. Checked
+  by hand against the logs, 10 claim a benefit that the log rules out, and the other does not say what the Sash would do. A Sash
+  would not have prevented any knockout in these games. The text checks found nothing, and the judge's mean `grounded` score was 2.91.
+- **Lost replies:** the report did not keep the model's replies. It also did not separate a valid empty choice ("no fact answers
+  this") from an unusable reply.
+
+### Decision
+- The judge now also receives the usage data for both tiers and the stored summaries of tool results. BO1 free-text damage is no
+  longer compared with the log.
+- **Focus Sash check:** the log says whether a Sash could have helped (`sash_reference`). The grader model only reports what the
+  answer says and quotes it. Code checks that the quote is in the answer, then decides whether the log rules it out
+  (`check_sash_claim`). A missing or changed quote is `unverified`, never an error.
+- Reports keep the model's replies and count `chose_nothing` apart from unusable replies.
+
+### Validation
+- **Usage:** regrading the same 11 answers raised their mean `grounded` score from 1.45 to 4.73. Stored answers had no tool results,
+  so the new judge did not see any.
+- **A first attempt failed:** given the log's proof and asked whether the answer agreed, gpt-4o said "yes" for 10 of the 11 answers and
+  matched only 1 hand label. This verdict was removed.
+- **Focus Sash:** the new check matches all 11 hand labels, made before it existed. It flagged none of 11 control answers with the
+  right conclusion. The controls were easy, because they copy the proof almost word for word. All 11 games have the same truth (the
+  Sash does not help), so this is not an accuracy rate, and the check has not been tested on real answers where the Sash does help.
+- **The 1-5 scores still miss errors:** after the fix, the same Focus Sash answers got a mean `grounded` score of 3.09, higher than
+  before, although 10 were wrong. Do not use this score to decide whether facts are right.
+- Full suite: 1793 passed, 1 skipped.
+
+### Alternatives considered
+- Asking the judge to compare the answer with the proof: rejected, because it failed as described above.
+- Regular expressions for the Sash claims: rejected because the wording varies too much (ADR-092).
+- Generating the 43 answers again: not needed, because only their grades were wrong.
+
+### Consequences
+Scores from before this change are not comparable for BO1 free text. Each Focus Sash answer needs one more grader call. Other
+free-text facts still have no such check.
+
+### Files touched
+`scripts/{coaching_testbench,review_selection,review_testbench}.py`, tests and `.claude/CLAUDE.md`.
+
+## ADR-104 — A move's usage is the share of sets that have it
+
+Status: accepted (2026-12-01). Found while building the code-written answers for usage questions.
+
+### Context
+In the usage files, each set counts once in abilities and items, but four times in moves, because it has four moves. `ChaosAdapter`
+divided each move by the total of all moves, so every move showed **a quarter of its real usage**. For example, 96.4% of Infernape sets
+have Fake Out at the top Reg M-B tier, but the product used 24.1%. Items and abilities were right. The old test could not catch this,
+because its data was impossible: Fake Out had a weight of 3,000 with only 1,000 sets.
+
+### Decision
+Divide moves by the weight of all sets, which is the abilities total. Items and abilities do not change. Nothing in `data/chaos` was
+edited.
+
+### Validation
+- **Raw files:** for both regulations, at the top and lowest tiers, every Pokemon with data has four move slots per set. In all
+  four files, only empty slots go above 100% of sets. They were already left out.
+- The corrected test uses four move slots per set and fails with the old code.
+
+### Consequences
+- The order of each Pokemon's moves and the damage calculations do not change, because neither uses these percentages.
+- Move percentages in the model's context and tools are now four times higher, so earlier answers and reports that quote them are
+  wrong. The 22 item percentages checked in the 2026-12-01 report are still right.
+- `smogon_dex_adapter` reads its shares from another source and was not changed or checked.
+
+### Files touched
+`src/adapters/chaos/chaos_adapter.py`, `src/domain/models.py` and `tests/test_chaos_adapter.py`.
+
+<a id="decision-105"></a>
+
+## ADR-105 — Item, matchup and usage questions are answered by code
+
+Status: accepted (2026-12-01). First fix from the 2026-12-01 validation, approved by the user: code decides what can be proved.
+
+### Context
+In that run, 10 of 11 Focus Sash answers claimed a benefit the log rules out, and the product's checks found none. Reading the other
+free-text answers showed the same kind of problem:
+- **Sets:** a Choice Scarf next to Protect or Calm Mind, and "256 HP / 256 SpA", although Champions allows at most 32 per stat.
+- **Matchups:** a Pokemon that needs three hits would win "before" the other can respond, 67-80% damage had a "62.5% chance to OHKO",
+  and a winner was named with no figure for its damage.
+
+There are too many ways to word these mistakes for one text rule each (ADR-092). But all four kinds of question in that run can be
+answered from the log, the engine or the usage data.
+
+### Decision
+- **New mode, `BO1_LOOKUP`:** `parse_lookup` recognizes three kinds of question: another item, a one-on-one matchup, and usage or sets.
+  The whole question must match. Any extra condition, such as "with Tailwind up", sends it to free text. `LookupAnswers` writes
+  the whole answer and the explanation model is not called. The earlier matchup-selection call still happens.
+- **Item:** a Focus Sash is checked against the HP before the knockout. For other items, the engine recalculates each action. If the
+  Pokemon's item is unknown, the comparison starts from no item, and other Pokemon never get an assumed Berry. Otherwise, a
+  difference could come from the assumption. A Choice item lists the moves it would have blocked. Items that can be used up,
+  a Mega Stone holder, and items missing from the engine's Champions list (such as Choice Band) are explained, not calculated.
+- **Matchup:** code shows each side's damage, hits and speed. It names a winner only when the faster one surely knocks out the other
+  before it acts, and no priority move, item or ability that the rules know about can stop it. Otherwise, it can only say who is
+  ahead by the numbers. It leaves out hit counts when a one-time effect, such as a Berry, is part of the calculation.
+- **Usage:** code shows the real shares, and each Mega separately. Data for a base form is never shown as its Mega. It says that common
+  does not mean best, and shows what the Pokemon revealed in this game.
+- **Engine names:** the new `dexNames` command lists the engine's items and abilities, because an unknown item could change nothing
+  without any error.
+- **Other questions** still use free text, with a notice that only some claims are checked. The notice is added to the result, so it
+  never enters the conversation memory.
+- **Testbench:** `scripts/lookup_audit.py` checks the answers without importing `src`. The four old free-text questions are now
+  lookups, and two open questions were added so that free text is still measured. Results include the mode.
+
+### Validation
+- **Every Pokemon:** for all 1,505 Pokemon in the 197 stored BO1 games that can be analyzed, the Focus Sash answer agrees with the
+  independent reading of the log.
+- **Real engine, no model:** all four testbench questions, wherever a game could answer them, gave 777 questions. All were recognized.
+  There were 8,364 checks, no problems and no unread answers.
+- **Full product** (ADK, gpt-4o-mini, 37 hard games): every lookup and review used the expected mode. The 8 lookups passed all 80
+  checks and took 2.8 s on average. The free-text answers (4 of them to the new questions) are not measured by this change.
+- **Reading the answers found problems the audit could not:**
+  - The first version named 32 winners. Their arithmetic was right, but several conclusions were wrong. Snarl weakens the next hit,
+    Kingambit often has Sucker Punch, "no move to compare" was read as no damage, and Rage Fist was left out because the engine
+    could not calculate it. Only a sure first-hit knockout now names a winner: 1 of 176 matchups, which was read by hand.
+  - When the item was unknown, a comparison could start from an assumed item, and the base form's usage could appear as a Mega.
+- **Checks that cover more cases found more:** Ditto copying Scrafty-Mega needed no Mega Stone, and Meowstic becomes Meowstic-M-Mega,
+  which the first Mega fix missed. A usage question asked for a player's name when both had the Pokemon. The audit also skipped some
+  usage lists without saying so; now it must read all of them.
+- Full suite: 2045 passed, 1 skipped. All 42 Node tests pass.
+
+### Alternatives considered
+- More text checks: rejected for the reason above.
+- Letting the model comment on the code's answer: rejected, because comments were wrong or empty before (ADR-097).
+- Naming the winner of a longer exchange with a list of abilities to avoid: tried and removed. It missed moves, and the list
+  would never be complete.
+
+### Consequences
+- These answers are in English, less conversational and often say that the numbers do not settle the question. They need one
+  fewer model call.
+- The engine can still be wrong, for example about type changes (the next fix). Details the log does not show are assumed, and the
+  answer says so.
+- The questions must be in English and use one of the known wordings. Others still use free text, where mistakes remain possible.
+- "Moves that it could not have chosen" follows the logged moves. It does not cover moves called by other moves or an item lost
+  or received during the battle.
+- The questions changed, so this testbench is not comparable with the 2026-12-01 run.
+
+### Files touched
+`src/domain/{lookups,models,interfaces}.py`, `src/services/{lookup_questions,lookup_answers,explanation,ground_truth,turn_simulator,
+review_facts,container}.py`, the ADK and LangChain backends, the calculator and its adapter, the testbench scripts, tests, README,
+architecture docs, the BO1 diagram, `.claude/CLAUDE.md` and the architect skill.
+
+## ADR-106 — The engine uses types changed during the battle
+
+Status: accepted (2026-12-01). Second fix from the 2026-12-01 validation.
+
+### Context
+Protean, Libero, Soak, Reflect Type and other effects can change a Pokemon's type. The engine always used its original types. In one
+game, Protean had made Meowscarada Electric, so Aura Sphere was no longer super effective. The engine projected 77.8-91.5%, but the
+log shows 44%. The fact audit only checks engine figures for consistency, so it could not find this.
+
+### Decision
+- **Parser:** `MonState` records changed types at each move. Switching, a new forme or Transform restores the Pokemon's own types.
+  After Reflect Type, the types are `unknown` until the log shows them at the end of the turn. An added third type is also `unknown`.
+- **Protean and Libero:** their bonus ends once they change the type. It comes back when the Pokemon enters, Mega Evolves or
+  transforms. Their first move still gets the bonus, because it starts before the type changes.
+- **Engine:** the changed types replace both of the Pokemon's own types. `@smogon/calc` merges the override into its own type list, so
+  `["Electric"]` alone became `["Electric", "Dark"]`. A single type is now padded with `???`, which is neutral to every move.
+  `unknown`, three or misspelled types are refused, never guessed, so that calculation is left out.
+
+### Validation
+- **Against observed damage** (real engine, every usable downloaded game with a type change): 100 games, one of them refused for other
+  mechanics. Of the 1,615 earlier damage checks in the other 99, 96 projections changed and one is no longer calculated. Of those 96, 41
+  can be compared; the rest were knockouts, blocks, critical hits or had no damage to compare.
+
+  | | Old | New |
+  |---|---|---|
+  | Within 2 points of the observed damage | 0 of 41 | 26 of 41 |
+  | Closer to the observed damage than the other version | 2 | 39 |
+
+- **The hits where the new version is farther** (2): for Play Rough, White Herb had removed an Attack drop, but the parser
+  does not apply that yet (fixed separately). Two errors had partly canceled each other out. The Bellibolt hit was not explained.
+- **In the same games, Protean or Libero worked once per stay on the field in 81 of 84 stays.** In the other 3, Greninja Mega Evolved
+  between the two activations. The first version of this fix, and its test, wrongly kept the ability used after a Mega.
+- New Python tests cover each log format, when types and abilities are restored, and whether the types reach the engine. New Node tests
+  cover replacing both types, the attacker's bonus and refused types.
+- Observed damage also depends on assumed sets, so the old and new versions can both be wrong for other reasons.
+
+### Consequences
+- Damage checks, alternatives, incoming threats and Protect reads use the changed types, and so does the advice built on them.
+- BO3 spread inference still leaves out hits after a type change, as before. Matchup lookups start from each Pokemon's own types.
+- Protean's type change is only known after the log shows it, so projections of a future move do not include it.
+
+### Files touched
+`src/domain/models.py`, the Showdown log parser, `src/services/battle_moment.py`, `src/adapters/calc/smogon_calc_adapter.py`,
+`node_calc/src/calcEngine.js` and tests.
+
+## ADR-107 — Stat stages that are cleared, set, swapped or inverted are applied
+
+Status: accepted (2026-12-01). Found while checking ADR-106 against observed damage.
+
+### Context
+The parser read normal stat changes and Psych Up, but ignored every other line that changes stages: White Herb (68 of the 1,149
+downloaded games), Belly Drum (3), Curious Medicine (3), Haze, Clear Smog, Power Swap, Heart Swap, Topsy-Turvy and Spectral Thief.
+For example, the engine kept an Intimidate drop after White Herb had removed it, and never used Belly Drum's +6 Attack.
+
+### Decision
+Each line becomes the stage changes it causes. Psych Up now uses the same rule. The log state and the damage calculations read
+these changes, so they stay the same as each other. Haze affects every Pokemon on the field.
+
+### Validation
+- **Against observed damage** (real engine, 80 downloaded games with one of these lines; 1,324 damage checks): 102 projections
+  changed. 40 can be compared. The rest were knockouts, blocks, critical hits or had no damage to compare.
+
+  | | Old | New |
+  |---|---|---|
+  | Within 2 points of the observed damage | 2 of 40 | 24 of 40 |
+  | Closer to the observed damage than the other version | 4 | 36 |
+
+- Play Rough, farther after ADR-106, is now closer than it was before this fix (37.2-44.2% against 35% observed). The 4 hits where the
+  new version is farther were not traced. Observed damage also depends on assumed sets.
+- Tests cover every command, both in the log state and in the calculation. The downloaded games only have White Herb, Belly Drum, Psych
+  Up and Curious Medicine, so the others are only covered by these tests.
+
+### Consequences
+Damage checks, advice and Protect reads use the correct stages. The model's timeline also lists these changes, like any other stat
+change. Stages passed by Baton Pass are still not tracked. BO3 spread inference still leaves out hits after most of these lines.
+
+### Files touched
+`src/adapters/parsers/showdown_log/handlers/conditions.py` and tests.
+
+## ADR-108 — A long BO3 series still gets an answer
+
+Status: accepted (2026-12-01). Third fix from the 2026-12-01 validation. Extends ADR-061 and ADR-063.
+
+### Context
+One of the 18 stored series failed: its summary was 188 bytes over the 100,000-byte limit after every reduction, so the user got
+no answer. After the recent fixes, it was 234 bytes over. Three other summaries were above 90,000 bytes, so other long series
+could fail too. The largest part was the spread findings before and after every game: 52 KB in the series that failed. The
+last checkpoint already has every interval narrowed so far.
+
+### Decision
+- **Only when nothing else fits,** leave out earlier spread checkpoints: first the ones before each game, then all but the last.
+  Battle text, turns and the last checkpoint stay complete, and the limit does not change.
+- **Declared:** the context says how many were left out. The prompt says that this does not mean nothing was known then, and that
+  the last checkpoint also uses later games, so it cannot be used to judge earlier decisions.
+- **If it still does not fit,** the summary shows the verified findings and the real reason. Before, this was an error. The old
+  notice, "did not pass evidence validation", would have been false. Without verified findings (inference off), the error stays,
+  because there is nothing to show instead.
+- `ContextTooLargeError` tells this limit apart from provider errors.
+
+### Validation
+- **All 158 contexts from the 18 series** (real inference and engine, fake model): all fit. Only the failing summary needed the new
+  reduction. It left out 3 of 6 checkpoints and has 93,933 bytes. The others use the same path as before.
+- **With the real model** (ADK, gpt-4o-mini): the series that failed now gets its analysis in 86 s, with no rejected draft. Its text was
+  not checked for accuracy. BO3 free text is still an open item.
+- Tests cover each reduction, what is always kept, what is declared, an unchanged source, the final error, and the summary notice.
+
+### Alternatives considered
+- Raising the limit: rejected, because it only moves the failure closer to the model's own limit (ADR-063).
+- Always leaving out earlier checkpoints: rejected, because most series fit with all of them.
+- Cutting turns or asking a model to summarize them: rejected, as in ADR-061 and ADR-063.
+
+### Consequences
+In the longest series, the model cannot compare every step of how the spread ranges narrowed. Full tables are still in the results.
+A game review that does not fit still fails. The largest of the 94 game contexts had 71,814 bytes.
+
+### Files touched
+`src/domain/exceptions.py`, `src/services/{bo3_prompt_context,bo3_claim_plan,explanation,series_analysis}.py`, the series prompt, the
+testbench and tests.
+
+## ADR-109 — Choosing no fact is an answer, not an error
+
+Status: accepted (2026-12-02). Fifth fix from the 2026-12-01 validation. Extends ADR-097.
+
+### Context
+Both review fallbacks in the 2026-12-01 run were questions about Protect in games with no facts about blocks. Each case was run twice
+more. All 8 replies, two per run, were a valid `{"fact_ids": []}`: the model correctly said that nothing fit. The product treated
+that as an unusable reply. It paid for a correction call, then showed the most important plays as if they answered the question.
+
+### Decision
+- An empty list is a valid choice. The answer shows the result, the turning point and the leads when asked for, then says that no fact
+  the app checked answers the question. There is no correction call and no fallback.
+- Ids that are all unknown, or a reply that is not the JSON object, are still unusable: one correction, then the most important facts.
+- The prompt is unchanged, so the model is not encouraged to choose nothing more often.
+- The testbench counts these answers apart from fallbacks.
+
+### Validation
+Tests cover an empty list (one call, no plays, the note), unknown ids and prose (one correction, then the fallback), and how the
+testbench counts them. The 2026-12-01 replies above are the only live evidence. How often the model chooses nothing when a fact
+does fit was not measured.
+
+### Consequences
+Answers no longer show plays that do not answer the question. If the model wrongly chooses nothing, the answer has no plays. The
+testbench's `chose_nothing` count should be watched for that.
+
+### Files touched
+`src/services/review_answer.py`, `scripts/{review_selection,review_testbench}.py` and tests.
+
+## ADR-110 — Speed control facts, and the play limit keeps each player
+
+Status: accepted (2026-12-02). Sixth and seventh fixes from the 2026-12-01 validation. Extends ADR-097.
+
+### Context
+- **Speed control had no facts.** For questions about speed control, none of the 11 catalogs had a fact that answered them,
+  though 6 of those logs had Tailwind or Trick Room. The parser already recorded the turns each one was up.
+- **The play limit could hide a player.** All 4 missed needs were in questions about both players. In 2, the model chose a play
+  by the missing player, and code kept the first three plays, all by the other player.
+
+### Decision
+- New key plays: "X set up Tailwind for turns A-B.", "X set up Trick Room for turns A-B." and "X ended Trick Room.". The turns
+  come from the parser's field windows, and the setter from the move on the first turn. A window still up when the game ended
+  ends on the last turn. A window with no matching move gets no fact.
+- The reasons are fixed rules: Tailwind doubles the side's Speed; under Trick Room, slower Pokemon move first within the same
+  priority.
+- These facts come after the hits, so a fallback still shows the biggest plays first.
+- The limit stays at three plays. If the model chose a play by a player who has none in the first three, that play replaces the
+  least important play of a player who has more than one. The turning turn's play, which comes first, stays.
+- The independent auditor reads the windows from the log itself and checks each new format.
+
+### Validation
+- **Catalogs of 1,137 development games** (real parser and engine, no model): 784 speed facts in 579 games. The auditor found 0
+  problems and 0 unread facts in 106,090 checks, including 767 setups and 17 Trick Rooms ended early.
+- Tests cover the facts and their audit (true and wrong), and the limit.
+- Not measured: whether the model now chooses these facts for speed questions, which needs a paid run.
+
+### Consequences
+Speed questions can now be answered with checked facts. The facts do not say whether the speed order changed who moved first.
+A Tailwind or Trick Room set by something other than its move (none seen) gets no fact.
+
+### Files touched
+`src/services/{review_facts,review_answer}.py`, `scripts/review_audit.py` and tests.
+
+## ADR-111 — BO3 summary rejections, read one by one
+
+Status: accepted (2026-12-02). Fourth problem from the 2026-12-01 validation. Extends ADR-061.
+
+### Context
+On 2026-12-01, 8 of 17 BO3 summaries lost their analysis, and no rejected text was saved. On 2026-12-02 the 18 series were run
+again (ADK, gpt-4o-mini) and every draft was recorded with its rejection reasons: 81 drafts, 20 rejected. 4 of 18 answers lost
+their analysis, all to spread questions.
+
+Each rejection was read:
+- **The 4 lost analyses were right to be rejected.** In each one, both drafts copied the whole table of natures, items, abilities
+  and intervals into the prose, with errors such as "HP: 50" and the wrong ability. The verified table is already shown.
+- **The coaching drafts were recovered by the correction.** 4 of 7 were rejected only because they used "ability to" as a plain
+  phrase ("its bulk and ability to sponge hits"). The rest suggested other items or moves, which the evidence does not support.
+
+### Decision
+- "ability to" no longer counts as a trait claim. Every other rule stays.
+- No other filter changes: the recorded rejections do not show them being too strict.
+
+### Validation
+On the 13 recorded trait rejections, 3 are no longer rejected and 10 still are. A test covers the plain phrase and two real trait
+claims.
+
+### Consequences
+Fewer paid corrections in coaching answers. Spread answers that try to retype the table still fall back to the verified
+findings. Not measured: how often the plain word "item" or "moveset" in valid advice is rejected.
+
+### Files touched
+`src/services/bo3_narrative_validation.py` and tests.
+
+## ADR-112 — Each game of a BO3 is written by code
+
+Status: accepted (2026-12-02). Applies ADR-097 to the games of a series. The user decided that BO3 answers work like BO1.
+
+### Context
+Each game of a series was explained by the model in prose, checked by regular expressions (ADR-061, ADR-111). On 2026-12-02 the
+BO3 answers of 4 series were read against the logs: 2 had factual errors the checks cannot see, such as advice to "keep"
+a lead the player never used. The BO1 review has had no such errors since code wrote it (ADR-097).
+
+### Decision
+- A game in a series gets the same fact catalog as a BO1 review. The model returns only fact ids, with the short review prompt
+  and no tools, in every backend. Code writes the answer.
+- When the game has a verified spread plan, code prints its required findings after the review. The model writes no
+  "strategic interpretation" any more.
+- The BO3 prompt addendum and the per-game prose input are removed. The series summary is unchanged here (see ADR-114).
+
+### Consequences
+A game review in a series can no longer state a lead, item or move the log does not show. It also no longer compares the game
+with the other games: that belongs to the series summary. A series game is reviewed for the players the question names, or both.
+
+### Files touched
+`src/domain/models.py`, `src/services/{explanation,ground_truth}.py`, the removed `explanation_bo3_addendum.txt`,
+`.claude/CLAUDE.md` and tests.
+
+## ADR-113 — Paid check of the fact choice; the model's order decides the cut
+
+Status: accepted (2026-12-02). Validates ADR-110 with paid runs. The user allowed paid runs with the OpenAI key only.
+
+### Context
+ADR-110 added speed control facts without measuring whether the model chooses them. The other backends and repeated runs had
+not been measured either.
+
+### Validation
+Each of the 197 sample and hard games got two questions ("How did speed control affect this game?" and the coaching question)
+through the real pipeline: ADK twice, LangChain and native, all with gpt-4o-mini. That is 393 answers per run, with no judge.
+- 0 errors and 0 fact audit problems in the 1,572 answers. The first reply was valid in 389 or 390 of 393 in every run.
+- Speed question: 106 games have speed facts. The model chose one in 105 of them in every backend.
+- Coaching question: every answer that could show advice and key plays showed them, in every backend.
+- Repeated ADK run: the same ids in 75 of 393 answers (mean Jaccard 0.67). The facts that answer the question are kept; the
+  extra facts change between runs.
+
+### Problem found and decision
+A speed fact the model chose was missing from 2 to 5 of the 106 answers, depending on the run. The model chose more than three
+plays, with the speed fact first. Code cut the list in the catalog's order, which ranks knockouts higher, so the speed fact was
+dropped. Now the model's order decides which chosen facts stay within a section's limit. The answer is still printed in turn
+order, and the turning turn's play and one play per player (ADR-110) still come first.
+
+### Consequences
+The answer keeps what the model put first for this question. The model's order is not checked: a model that lists facts at
+random gets a random cut, as before.
+
+### Files touched
+`src/services/review_answer.py`, `ADR.md` and tests.
+
+## ADR-114 — The BO3 series summary is written by code
+
+Status: accepted (2026-12-02). Completes ADR-112. The user decided that BO3 answers work like BO1.
+
+### Context
+After ADR-112 only the series summary was still model prose. The two factual errors found by hand on 2026-12-02 were both
+in it: advice to "keep" Kangaskhan as a lead it never was, and "Farigiraf and Mawile" as leads when Mawile never led.
+
+### Decision
+- `series_facts.build_series_catalog` builds one catalog for the series. Its result, always printed, gives the score and
+  each game's winner, leads and Pokemon brought. Its facts are every game's facts, tagged with their game, plus, for each
+  advised player, the opposing Pokemon that made the most knockouts against them across the series (at least two).
+- The model gets the same short review prompt and returns fact ids. Code prints the answer, then the required findings of
+  the final verified claim plan and the series limitations.
+- A series fact names its player, not p1/p2, because the sides can swap between games. Facts print as "Game N, turn T".
+- Removed with the prose: the series prompt, the BO3 draft validator, the BO3 context compaction (which could fail a whole
+  series, ADR-108), the allocation and spread prose checks, and the regulation check of the summary. A code-written answer
+  names only Pokemon from the logs.
+- `scripts/series_audit.py` reads the raw logs, without importing `src`, and checks the score, each game's winner, leads and
+  Pokemon brought, and the knockout counts. Game facts in the summary are checked by the review auditor on their own game.
+  The coaching testbench now audits BO3 answers instead of extracting claims from prose.
+
+### Validation
+- Without a model, on the 18 corpus series: 47 games, 4,256 checks, 0 problems and 0 unread facts. The tests change a
+  score, a winner, a lead (the error found by hand), a Pokemon brought and a knockout count; the auditor catches each one.
+- Paid run (ADK, gpt-4o-mini, OpenAI key only), the 18 series with their testbench questions: 8,380 checks of the
+  printed facts (summary and game reviews), 0 problems, 0 unread. Series mb-09, whose prose named leads that never
+  happened, now lists each game's real leads.
+- Not measured: whether the chosen facts are the best ones for the question (no judge was run).
+
+### Consequences
+A series answer can no longer state a lead, move or result that the logs do not show. It also cannot explain why a player
+changed plans: the facts say what changed, not why. Lead changes between games are visible in the result lines, not
+judged. With no fact to choose, as with a series of forfeits, no model call is made.
+
+### Files touched
+`src/services/{series_facts,series_analysis,review_answer,explanation,bo3_claim_plan,container}.py`,
+`src/domain/{review_facts,models,narrative_claims}.py`, removed `src/services/{bo3_prompt_context,bo3_context_encoding,
+bo3_narrative_validation}.py`, `src/domain/bo3_inference/narration.py` and `series_system.txt`, new
+`scripts/series_audit.py`, `scripts/{coaching_testbench,review_testbench}.py`, `.claude/CLAUDE.md` and tests.
+
+## ADR-115 — Validation record of 2026-12-02 and what stays open
+
+Status: accepted (2026-12-02). Records the checks run after the seven fixes of ADR-104 to ADR-111, and the user's decisions,
+so that nothing found is lost. The code changes are in ADR-112 to ADR-114.
+
+### Checks without a model
+- **Gliscor Earthquake (sample-mb-15), explained, not a bug.** The engine projected 53.9-63.8% against 78% in the log. The
+  assumed set has only 2 Attack points. With maximum Attack the range is 78.6-93.1%, which contains the observed hit. The
+  answer states the assumed set, so nothing was changed.
+- **All 43 free-text questions** of the testbench now get code-written lookups (ADR-105). Each was read by hand: no wrong
+  conclusion. The only mismatch is cosmetic: our percentage can differ by 0.1 from the floored figure in `@smogon/calc`'s own
+  description. It was left as is.
+- **BO3 prose, 4 series read against the logs:** 2 had factual errors the prose checks could not see (a lead "kept" that
+  never happened, and leads "Farigiraf and Mawile" when Mawile never led). This led to ADR-112 and ADR-114.
+
+### Paid checks (OpenAI key only, gpt-4o-mini)
+- Fact choice on 197 games, two questions each, with ADK twice, LangChain and native: see ADR-113. This found the cut that
+  ignored the model's order, which is now fixed.
+- The 18 corpus series with code-written answers: 8,380 checks, 0 problems (ADR-114).
+
+### Decisions by the user
+- BO3 answers work like BO1: code writes the facts, the model picks ids (done in ADR-112 and ADR-114).
+- The replay numbers kept in 89 older tracked fixtures stay. `frozen_numbers()` relies on them to keep the frozen games out of
+  development work. New fixtures still store no names, nicknames, replay numbers or links, and the git history is not
+  rewritten.
+- Paid runs use only the OpenAI key. No Gemini runs were made, so the Gemini provider is not validated by these runs.
+
+### Still open
+- Regulation guard without battle formes (Megas), and replays with custom rules accepted under an official format name with no
+  notice (ADR-089 items 10 and 11).
+- Five check false positives, which now affect only BO1 free text (ADR-092).
+- Selection quality is not scored: no judge was run on the BO3 answers or on the ADR-113 runs. The checks prove the printed
+  facts are true, not that they are the best for the question.
+- The paid BO3 run used ADK only. LangChain and native were not run on series.
+- Unexplained engine gap: Bellibolt's Parabolic Charge (ADR-106).
+- The registered final measurement on the frozen reference cases, and the P1 items: spread inference (the part that needs new
+  real series is paused), evidence clarity and the statistics of the A/B benchmark (p = 0.013 is provisional).
+
+### Files touched
+`ADR.md`.
+
+## ADR-116 — Megas used in the game are legal in it, and custom rules get a notice
+
+Status: accepted (2026-12-02). Closes ADR-089 items 10 (the battle formes part) and 11.
+
+### Context
+- ADR-092: the model refused one custom-rules game because of a Mega used in it. The regulation guard compares the answer
+  with the regulation's legal list and lets through every species in the game itself. That list came from
+  `GameState.involved_species()`, which left out battle formes. So a Mega that was used, but that the regulation's usage
+  data does not list, counted as a violation, and the model was told to remove it.
+- ADR-094: 115 of 1,223 pool games use custom rules under an official format name. The product accepted most of them with
+  no notice, although their legality may differ from the official regulation.
+
+### Decision
+- `involved_species()` includes each Pokemon's battle formes. Its other callers only gain the formes too: the BO1
+  lookup check and the benchmark's list of real species.
+- The parser reads Showdown's custom rules box (`|raw|... N custom rules: ...`, singular for one rule) into
+  `GameState.custom_rules`.
+- `regulation.legality_rules` leaves out rules that only change how the match is played: best of N and open team sheets,
+  in each spelling seen. Any other rule (`+ past`, `+ all items`, `+Absol-Mega`, `evasion clause`, a list of bans) leads to a
+  notice. It names up to six rules and says that the usage data and legality checks used are those of the official
+  regulation. In BO1 and each game of a series it is the first regulation warning. In the series summary it is a
+  limitation, "Game N: ...".
+- Custom-rules games are still accepted. Rejecting them would refuse games whose only change is the best-of or team sheet
+  rule, and users do play these rooms.
+
+### Validation
+- Regression tests: a Mega used in the game is not flagged (the test fails without the fix); rules are read, also in the
+  singular form; format-only rules give no notice; the notice is capped at six rules; BO1 warnings and the series limitation.
+- On the 153 cached games with a custom rules box: 124 get the notice, 17 only change best-of or team sheets and get none,
+  and 12 are rejected by the parser for unsupported mechanics, as before. No corpus series has custom rules.
+
+### Consequences
+A game whose custom rules allow Pokemon outside the regulation is still analyzed with the official usage data, but the user is
+told. The guard still flags a Pokemon that is not in the game and not in the regulation, even if the room's rules allowed it.
+
+### Files touched
+`src/domain/{models,regulation}.py`, `src/adapters/parsers/showdown_log/{reader,state}.py`,
+`src/services/{ground_truth,series_analysis}.py`, `.claude/CLAUDE.md` and tests.
+
+## ADR-117 — The five remaining check false positives
+
+Status: accepted (2026-12-02). Closes the false positives of ADR-092 (ADR-089 item 10). Since ADR-097 and ADR-105 these checks
+read only open BO1 free text, plus the coaching checkup script.
+
+### Context
+ADR-092 classified 17 flags on 145 holdout answers. Six were false positives; "X fainted Y" was fixed in ADR-095. The other
+five:
+1. Presence: "switching X for either Y or Scovillain". A suggested switch-in was read as a Pokemon on the field. The words
+   before it were longer than the rule's 40-character window and its one-word gap after "for".
+2. Presence: "a more offensive pivot like Metagross", after "switched Incineroar out for". The same gap, and "pivot like"
+   was not known.
+3. Presence: "countering Player B's Hippowdon in later turns". It is about the turns to come, not the turn named.
+4. KO claim: the move does 60.9-72.1%, so two hits always KO, but the engine's text said only "18.8% chance to OHKO". A
+   "guaranteed 2HKO" claim had no text to match.
+5. Coaching (checkup script): "moves from Player B could have mitigated..." was read as coaching Player B, the winner.
+
+### Decision
+- Presence: the window before the Pokemon is 60 characters. After "switch/swap/bring/brought/go ... to/into/for/in/with",
+  up to five words without a comma may come before the Pokemon. "pivot like" and "switch-in such as" mark a switch-in. A
+  clause that says "for later", "later turns", "later in the game" or "in the back" is not read as a claim about that turn.
+- KO claims: each damage range also gives the guaranteed KO it proves, when the minimum damage times the number of hits
+  covers the HP. The HP before the hit is used when it is known. For the engine's alternatives, whose HP is not stored, full
+  HP is assumed, so a stronger claim is never accepted by mistake.
+- Checkup: a player name after "from", "by", "of" or "against" is not the one coached.
+
+### Validation
+- Regression tests built from each quoted sentence. Sentences that are real errors are still flagged: "On turn 1, Venusaur
+  should have used Protect" and a second clause after a comma.
+- On the 361 stored BO1 answers of earlier validation runs, the presence check now raises exactly 3 fewer flags: the
+  Scovillain, Hippowdon and Metagross sentences. It raises no new flag, and the confirmed presence errors are still flagged.
+  The KO and checkup changes were not re-run on stored answers, because the stored rows do not keep the engine's checks.
+
+### Consequences
+A sentence that both suggests a switch-in and wrongly places that Pokemon on the field in the same clause is no longer
+flagged. These checks are text heuristics and still prove nothing about an answer they pass.
+
+### Files touched
+`src/services/advice_claims.py`, `scripts/coaching_checkup.py`, `ADR.md` and tests.
+
+<a id="decision-118"></a>
+
+## ADR-118 — Selection quality is scored against the product without a model; the final measurement is registered
+
+Status: accepted (2026-12-02). Part of P0-2b. The user allowed paid runs with the OpenAI key only.
+
+### Context
+Since ADR-097, ADR-112 and ADR-114, the model only chooses which code-written facts to show. The audits prove that every fact
+is true, but nothing scored the choice. The only judge (ADR-102) compared the real selection with a deliberately worse one,
+which tests the judge, not the choice. The final measurement on the frozen cases (ADR-094) had never been run, and its
+protocol must be registered first.
+
+### Decision
+- **Selection quality:** the judge compares the model's selection with what the product shows without a model: its
+  fallback, the catalog's most important facts within the section limits. Each pair is asked in both orders; only a verdict
+  that survives the swap counts ("split" otherwise). Identical selections are "same", without a call. The comparison with
+  the worse control stays, as the check that the judge can tell selections apart. The BO3 series summary is judged too.
+- **Final measurement:** `coaching_testbench --reference-final-measurement` runs the 38 frozen cases with their registered
+  questions. The protocol below is written in `tests/fixtures/reference/README.md` before the run.
+
+### Development results (2026-12-02, ADK, gpt-4o-mini choosing, gpt-4o judging)
+- Sample, 160 games: 0 crashes, 112 reviews, 0 fact problems. Judge against the worse control: real 82, control 18, tie 4
+  (sign test p = 1e-9), so the judge is valid on BO1. **Model against no model: better in 51, worse in 7**, tie 5, split by
+  the order 34, same selection 11, nothing shown 4 (sign test on 51 to 7, p = 1e-9).
+- By question, the model was never better for "decisions" (worse 2, split 4, same 3). It was better in most "why_lost",
+  "protect", "turn" and "pokemon" answers. The groups are small (8 or 9 answers).
+- Series, 18 cases: 8,380 checks, 0 problems. 9 spread questions show no chosen fact (the verified spread findings answer
+  them). On the 9 others, the judge did not prefer the real selection to the worse control (5 to 4), so its model against
+  no model result (3 to 4, 2 split) says nothing.
+- Reports: `docs/validation/coaching/2026-12-02-selection-quality-corpus-{sample,series}.{md,json}`.
+
+### Registered protocol of the final measurement
+- **What runs:** the 38 frozen cases of version 1, each with its registered question (30 BO1: 10 turning, 10 coach_loser,
+  10 decisions; 8 BO3 coach_series). Command: `python -m scripts.coaching_testbench --reference-final-measurement
+  --orchestrator adk --out docs/validation/reference`. Product model: the configured OpenAI model (gpt-4o-mini). Judge:
+  gpt-4o, temperature 0. OpenAI key only. Commit: the merge commit of the pull request that adds this protocol.
+- **Once:** one run. A case that crashes is run once more, and both attempts are reported. No change to the product, the
+  questions, the audits or the judge between registering and running.
+- **Primary outcomes, reported whatever they are:**
+  1. Fact fidelity: problems and unread facts found by the independent audits (`review_audit` on every BO1 catalog fact,
+     `series_audit` plus `review_audit` on every BO3 summary and game fact). Expected: 0 problems.
+  2. BO1 needs met in the answer (`review_selection`), per question type.
+  3. BO1 selection quality: the model's selection against the product's selection without a model, judged in both orders.
+     Only verdicts that survive the swap count. One-sided sign test on "model better" against "no model better", alpha
+     0.05. The result counts only if the judge is valid on the same cases: it must prefer the real selection to the worse
+     control more often than the reverse, with a one-sided sign test at alpha 0.05. Otherwise it is "inconclusive".
+- **Secondary outcomes:** crashes, answers in the wrong mode, first replies that are valid, advice for the right player,
+  and BO3 selection verdicts. BO3 verdicts are descriptive only, because the judge failed its control check on series
+  during development (5 to 4).
+- **Not measured:** strategic quality judged by people. The engine's projected damage. Free text (no frozen question is
+  answered in free text).
+- **After the run:** the answers will be read to write the report, so version 1 becomes development data. A later
+  measurement needs version 2 with new games.
+
+### Alternatives considered
+- Scoring each selection from 1 to 5: rejected in ADR-102, because nothing checks such scores.
+- One order per pair, varied by case: rejected for this comparison, because 34 of 112 verdicts changed with the order.
+- Dropping the model and always showing the fallback: rejected for BO1 by the 51 to 7 result. It may still be right for
+  "decisions" questions, which need more data.
+
+### Consequences
+The model's choice is now measured, not assumed. The judge is one model, so "better" means better in its opinion; the
+control check only shows that it can tell clearly worse selections apart. No judge was found valid for series summaries.
+
+### Files touched
+`scripts/{review_testbench,coaching_testbench}.py`, `tests/fixtures/reference/README.md`, `docs/validation/coaching/`,
+`ADR.md` and tests.
+
+<a id="decision-119"></a>
+
+## ADR-119 — Result of the registered final measurement, and the Instruct fact error it found
+
+Status: accepted (2026-12-02). Runs the protocol registered in ADR-118 on the 38 frozen cases of ADR-094.
+
+### Results
+- **Run:** commit 9d6cbfd (the registered one), ADK, gpt-4o-mini choosing, gpt-4o judging, OpenAI key only. One run;
+  no case crashed, so none was run again. Case ids in the stored report are replaced by `ref-bo1-NN` and `ref-bo3-NN`,
+  because the original ids contain replay numbers; the HTML page, which embeds the replays, is not stored.
+- **Primary 1, fact fidelity:** BO1, 30 reviews: 3,083 checks, 0 problems, 0 unread facts. BO3, 8 series: 3,722 checks,
+  **1 problem** (counted twice, in the summary and in game 2), 0 unread. A "could have aimed Play Rough at Raichu" fact said
+  "The move used knocked out no opponent", but an Instructed repeat of that Play Rough knocked out Archaludon the same turn.
+  Fixed after the run (ADR-119).
+- **Primary 2, needs met in the answer (BO1):** turning 29/29, coach_loser 20/20, decisions 27/33. The six misses: for a
+  question about both players' decisions, the model chose no key play of one player (4) or no lost action of one player (2).
+- **Primary 3, selection quality (BO1):** the judge is valid on these cases: it preferred the real selection to the worse
+  control 22 times and the control 8 times (sign test p = 0.008). Model against no model: better 2, worse 0, tie 0, changed
+  with the order 24, same selection 4. Sign test on 2 to 0: p = 0.25. **The model's choice was not shown to be better than
+  the product without a model.** In development the advantage came mostly from other question types; for these three
+  types the development verdicts were also mostly split or same.
+- **Secondary:** 0 answers in the wrong mode, 30/30 first replies valid, advice for the right player 20/20 (10 questions
+  advise both). BO3 judge: real 4, control 4 against the worse control, so its model against no model verdicts (2 better,
+  3 worse, 2 split, 1 same) are not interpretable, as registered.
+
+### Decision
+- A "sure knockout" option is not offered when any move of the same Pokemon knocked out an opponent that turn. An Instructed
+  or Dancer repeat is a second move event; only the first one's damage checks were read. Regression test in
+  `tests/test_review_facts.py` (fails without the fix).
+- Version 1 of the reference set is now development data. Its answers were read, and the fix above was made because of them.
+
+### Open after this measurement
+- The model's selection beat the product without a model on development data (51 to 7), but not on the frozen cases (2 to
+  0, with 24 verdicts that changed with the order). For turning, coach_loser and decisions questions, the fallback may be as
+  good; this is not decided.
+- For decisions questions about both players, the model sometimes chooses nothing about one of them (6 of 33 needs).
+- No judge was found valid for BO3 series summaries.
+- The next final measurement needs reference version 2 with new games and a new registered protocol.
+
+### Files touched
+`src/services/review_facts.py`, `tests/test_review_facts.py`, `tests/fixtures/reference/README.md`,
+`docs/validation/reference/`, `ADR.md`.
+
+## ADR-120 — Spread inference keeps hits after stage lines, type changes and entry hazards
+
+Status: accepted (2026-12-02). Part of P1-1 (spread inference), the part that needs no new real series.
+
+### Context
+A damage hit is used by the BO3 spread search only when everything that affects its damage is modeled. Some effects stop
+inference for the rest of the game once they appear. `scripts/bo3_exclusion_frequency.py` now counts the reasons over every
+public series we hold, without opening a truth file. On the 23 public fixture series, 262 of 784 hits (33%) were excluded.
+The main reasons were a copied or changed ability (94 hits), `-clearnegativeboost` from White Herb (78), Roost (59), Toxic
+Spikes (48) and a type change (31). Two of them were already modeled elsewhere: the parser applies every stage line since
+ADR-107, and the engine takes changed types since ADR-106. Entry hazards act on switch-in, not on a hit's damage.
+
+### Decision
+- Stage lines (`-setboost`, `-swapboost`, `-invertboost`, `-clearboost`, `-clearallboost`, `-clearpositiveboost`,
+  `-clearnegativeboost`) no longer exclude later hits. `-endability` and `-transform` still do.
+- Baton Pass now excludes later hits. It passes stages with no stage line, so the parser cannot see them; before this change
+  nothing excluded it.
+- `typechange` and `typeadd` no longer exclude hits. The Pokemon's current types are passed to the engine. A hit whose
+  changed types the log does not show (`["unknown"]`) is excluded with its own reason.
+- Spikes, Stealth Rock, Toxic Spikes and Sticky Web no longer exclude hits.
+
+### Validation
+| Set | Usable hits before | After | Soundness after | Narrowed stats before | After |
+|---|---|---|---|---|---|
+| 23 public fixture series | 522 | 598 | 0 conflicts (22 checked) | 170 | 195 |
+| 110 simulated series, real teams | 3,175 | 3,347 | 7,920/7,920; narrowed 688/688 | 663 | 688 |
+| 160 simulated series | 5,739 | 6,141 | 11,520/11,520; narrowed 905/905 | 840 | 905 |
+| Recorded series 2709311277 | | | 72/72 | 21 | 21 |
+
+Tests: each newly kept effect keeps the hit, Baton Pass and unknown types exclude it, and the changed type reaches the engine
+(7 tests, all failing before the change).
+
+### Still excluded (largest first, public fixtures after this change)
+Copied or changed ability (94 hits, 5 series), Roost (59), Flash Fire (25), a global or ally effect holder fainting during a
+multi-target move (6). In the simulated sets, confusion, Focus Punch, Uproar, Imprison, Disguise and Future Sight also
+exclude many hits; simulated games choose moves at random, so their frequencies are not those of real play.
+
+### Consequences
+About 15% more public hits reach the search, and narrowing grows a little (2.1% of the range removed instead of 1.9% on the
+160 simulated series). Almost every narrowed stat still rests on one hit (96.5%). This does not change what is shown as
+certain: ranges stay marginal bounds.
+
+### Files touched
+`src/adapters/parsers/showdown_log/reader.py`, `src/services/bo3_inference/observations.py`, new
+`scripts/bo3_exclusion_frequency.py`, `ADR.md` and tests.
+
+<a id="decision-121"></a>
+
+## ADR-121 — Trace, Roost and Flash Fire no longer hide the rest of a game from spread inference
+
+Status: accepted (2026-12-02). Continues ADR-120 (P1-1).
+
+### Context
+After ADR-120 the largest remaining exclusions on the public fixtures were a copied or changed ability (94 hits), Roost (59) and
+Flash Fire (25). Every copied ability in the public and simulated logs came from Trace, plus two Receiver lines. Roost and the
+ability lines stopped inference for the rest of the game, although Roost changes types for one turn only.
+
+### Decision
+- Trace, Receiver and Power of Alchemy no longer exclude later hits. Their `-ability` line shows the copied ability, which the
+  parser already keeps as the holder's current ability until it switches out; its original ability stays the copier. Other
+  ability changes (Mummy, Role Play, Skill Swap between allies, which does not announce the abilities) still exclude.
+- Roost no longer excludes later turns. A hit whose attacker or target used Roost earlier in the same turn is excluded.
+- Flash Fire and Trace leave the list of unmodeled active abilities: Trace itself does nothing to damage, and an activated Flash
+  Fire still excludes later hits through its `-start` line.
+
+### Validation
+| Set | Usable hits after ADR-120 | After | Soundness | Narrowed stats after ADR-120 | After |
+|---|---|---|---|---|---|
+| 23 public fixture series | 598 | 764 (97% of 784) | 0 conflicts | 195 | 238 |
+| 110 simulated series, real teams | 3,347 | 4,297 | 7,920/7,920; narrowed 892/892 | 688 | 892 |
+| 160 simulated series | 6,141 | 6,511 | 11,520/11,520; narrowed 975/975 | 905 | 975 |
+| Recorded series 2709311277 | | | 72/72 | 21 | 21 |
+
+Tests: Trace keeps the hit; Mummy and Role Play still exclude; Roost excludes only its own turn; an activated Flash Fire still
+excludes. The Trace and earlier-turn Roost cases fail before the change.
+
+### Still excluded on the public fixtures
+A Skill Swap between allies (9 hits), a global or ally effect holder fainting during a multi-target move (6), Roost in the
+same turn (3), Protean (1) and one unsupported move.
+
+### Files touched
+`src/adapters/parsers/showdown_log/reader.py`, `src/services/bo3_inference/observations.py`, `ADR.md` and tests.
+
+## ADR-122 — The value of one more hit
+
+Status: accepted (2026-12-02). Part of P1-1: how much a newly usable hit narrows a spread.
+
+### Decision
+`scripts/bo3_hit_value.py` reads the scored final checkpoints of a simulated corpus (`bo3_truth_corpus`) and the public logs.
+It reports two views: points removed against the number of usable hits that can bound each stat (HP: hits taken; Def/SpD:
+physical/special hits taken; Atk/SpA: physical/special hits dealt), and, between two runs, the points removed gained per hit
+gained. It never reads a truth file itself.
+
+### Results (before ADR-120 against after ADR-121)
+| | 160 simulated series | 110 simulated series, real teams |
+|---|---|---|
+| New usable hits | 772 | 1,122 |
+| Points removed gained / lost | 1,273 / 0 | 2,838 / 85 |
+| Points per new hit | 1.65 | 2.53 |
+| Series with new hits that narrowed more | 22 of 28 | 28 of 39 |
+
+Points removed per stat (of 33), by usable hits that can bound it:
+
+| Hits | 0 | 1 | 2 | 3-4 | 5-8 | 9+ |
+|---|---|---|---|---|---|---|
+| 160 simulated | 0.01 | 0.62 | 1.23 | 1.79 | 2.68 | 3.39 |
+| Real teams | 0.06 | 1.38 | 1.86 | 3.45 | 4.35 | 5.97 |
+| Share narrowed, real teams | 0.4% | 10.8% | 15.9% | 29.5% | 40.5% | 48.6% |
+
+### Consequences
+Each extra hit is worth about two points of one stat on average, with diminishing but continuing returns; no stat gets close to
+being identified. The curve is correlational: Pokemon that take or deal more hits also stay longer in games. The 85 points lost
+on real teams come from series whose larger set of hits made the bounded search certify fewer endpoints; every bound stayed
+sound. Simulated games choose moves at random, so these values are not those of human play.
+
+### Files touched
+`scripts/bo3_hit_value.py`, `ADR.md` and tests.
+
+## ADR-123 — Each narrowed bound shows its hits, turns, HP lost and constraint chain
+
+Status: accepted (2026-12-02). P1-2 (evidence clarity).
+
+### Context
+A narrowed stat-point bound listed up to three related hits as "game N event K", with the move, the two Pokemon and the HP
+readings, under a long label. The event index is internal, the HP lost had to be worked out, nothing said which other stats
+the hit depends on, and the label did not say plainly whether the bound rests on one hit or on several together.
+
+### Decision
+- Every observation and citation keeps its turn. A hit reads "game 2, turn 6: Grassy Glide by Rillaboom into Floette-Eternal,
+  97% -> 32% (65% lost)". Results saved before this change have no turn and keep "event K".
+- Each hit names its constraint chain: the other stats its damage calculation depends on, such as "jointly with Gholdengo
+  Def, Kingambit Atk". The bounded stat itself is not repeated.
+- The evidence is marked as one of: "Direct observation" (each listed hit is needed on its own: without it the bound would be
+  looser), "Joint inference" (the hits constrain the interval together, no single one proves it) or "Joint inference,
+  budget-limited" (the hits exclude endpoint values together). The rules are the same as before; only the wording changed.
+- The same text reaches the BO3 answer's verified findings, the Streamlit spread summary and range table ("Evidence" column),
+  and the React list of logged damage (turn instead of event).
+
+### Example (recorded series 2709311277, final checkpoint)
+"Gholdengo (Player A), HP: 0-32 -> 4-29 native points. Direct observation: each listed hit is needed on its own ...: game 1,
+turn 5: Sucker Punch by Kingambit into Gholdengo, 100% -> 20% (80% lost); jointly with Gholdengo Def, Kingambit Atk; game 2,
+turn 4: ..."
+
+### Consequences
+A reader can find each hit in the replay and see what else it assumes. The HP lost is a logged reading, not exact damage, as
+before. No bound changed.
+
+### Files touched
+`src/domain/bo3_inference/{models,citations}.py`, `src/services/bo3_inference/observations.py`,
+`src/services/bo3_claim_plan.py`, `src/ui/{series,spread_summary}.py`, `web/src/{App.tsx,types.ts}`, `ADR.md` and tests.
+
+<a id="decision-124"></a>
+
+## ADR-124 — The A/B benchmark is analysed per game
+
+Status: accepted (2026-12-02). P1-3 (statistics). Replaces the provisional p = 0.013 of ADR-035's follow-up.
+
+### Context
+The log-grounded A/B benchmark reported 61.2% against 52.2% of damage claims consistent with the log, odds ratio 1.45, Fisher
+p = 0.013. Fisher's test counts every claim as independent, but one answer about one game makes many claims, and a model that
+misreads a game makes several wrong ones at once. The audit asked for a per-game re-analysis.
+
+### Decision
+- `scripts/faithfulness_benchmark/clustered_stats.py` treats the game as the unit: the pooled difference of rates, a 95%
+  interval from a bootstrap that resamples whole games (20,000 resamples, fixed seed), a paired permutation test that swaps A
+  and B within games, and the count of games where each condition did better.
+- The per-claim data behind 251/410 against 190/364 was never kept (generated reports left the tree in #46, and that later
+  re-run was not saved). The stored run of the same 40 games (git history) is analysed instead, and the benchmark was re-run
+  on the current product.
+
+### Results
+| Run | A | B | Difference (95% CI, per game) | Permutation p | Games A higher / B higher / equal |
+|---|---|---|---|---|---|
+| Stored free-text run (October 2026) | 229/382 | 191/374 | 8.9 points (−0.7 to 18.1) | 0.08 | 20 / 12 / 1 |
+| Current product (2026-12-02, gpt-4o-mini) | 135/135 | 221/370 | 40.3 points (33.9 to 47.0) | < 0.0001 | 32 / 0 / 1 |
+
+Seven games have no judged claim in one condition. In the current run A's answers are the code-written reviews (ADR-097), so
+every damage figure in them comes from the log; its 22 claims "not in the log" are hypothetical options ("would have taken at
+most 38.2%") or knockouts without the move, which the claim matcher cannot tie to one hit.
+
+### Consequences
+The historical free-text advantage is **not significant** once claims are grouped by game; the p = 0.013 is withdrawn from the
+README and the evidence page. The current product's advantage is large and holds per game, because its figures are copied
+from the log by code rather than written by the model; this measures the answer format as much as grounding. Both runs use
+one model and 40 games; the judge that extracts claims is a model too.
+
+### Files touched
+`scripts/faithfulness_benchmark/clustered_stats.py`, `docs/validation/ab-benchmark/2026-12-02-per-game.json`, `README.md`,
+`docs/validation-evidence.md`, `ADR.md` and tests.
+
+## ADR-125 — How the P1 work of 2026-12-02 was done, and the bugs found on the way
+
+Status: accepted (2026-12-02). Companion to ADR-119 to ADR-124: it records the method and the reasons behind each change,
+and every defect found while doing them, including process mistakes.
+
+### How each change was made, and why
+- **Instruct knockout (ADR-119).** Found by the registered final measurement: the independent series audit flagged a "could
+  have aimed Play Rough" fact that said the move knocked out no opponent. Reading the log showed an Instructed repeat of the
+  same move did. Why the product missed it: `_sure_ko` read only the damage checks of the first move event, and an Instructed
+  or Dancer repeat is a second event. Fix: no sure-knockout advice when any move of the same Pokemon knocked out an opponent
+  that turn. A regression test fails without it. After the fix the 38 reference cases were run again end to end (ADK,
+  gpt-4o-mini): 0 problems in 3,083 BO1 and 3,706 BO3 checks, and the wrong advice is gone.
+- **Exclusion frequency (ADR-120).** Why: the audit asked which effects keep hits out of spread inference, to model what
+  unlocks the most. How: `scripts/bo3_exclusion_frequency.py` reuses `collect` (the public-only observation step), groups the
+  reasons, and counts "alone" (hits that one fix would free). It never opens a truth file, so it can run on any public series.
+  It showed that most exclusions were not unmodeled mechanics but stale rules: the parser had applied stage lines since
+  ADR-107 and the engine had taken changed types since ADR-106, yet inference still dropped every later hit of the game.
+- **Soundness first (ADR-120, ADR-121).** Why: a bound that excludes the true spread is worse than no bound. How: every
+  change was validated on the simulated corpora with known spreads (160 random-team series and 110 real-team series, 19,440
+  stats), on 22 public series (a conflict would show a mechanic modeled wrongly) and on the recorded real series, before and
+  after. Every stat and every narrowed stat stayed sound.
+- **Baton Pass (ADR-120).** Found by reading ADR-107's limits while removing the stage-line exclusion: Baton Pass hands
+  stages over with no stage line, and nothing excluded it. Once inference trusts the parser's stages this would become a
+  wrong input, so it now excludes later hits.
+- **Unknown types (ADR-120).** Found while passing types to the engine: the parser stores `["unknown"]` when a type change is
+  not shown, and the engine rejects it. Such a hit is now excluded with its own reason instead of failing.
+- **Trace, Roost, Flash Fire (ADR-121).** How: the logs were searched for every `-ability ... [from]` line (all were Trace and
+  Receiver) and every Flash Fire activation, and the parser's handling was read: the copied ability is the holder's current
+  one until it switches out. Roost was scoped to its own turn and user, because that is all it changes.
+- **Value of one more hit (ADR-122).** Why: to decide whether modeling more effects is worth it. How: the scored final
+  checkpoints of the simulated corpora were joined with the public hit counts per stat, and runs before and after the changes
+  were compared per series.
+- **Evidence clarity (ADR-123).** Why: a narrowed bound must say what it rests on in a way a player can check in the replay.
+  How: the turn was added to observations and citations; the rest is wording built from data the search already kept
+  (leave-one-out dependencies and dependent stat axes).
+- **Per-game statistics (ADR-124).** Why: claims from one answer are not independent, so a test that counts each claim
+  overstates the evidence. How: a bootstrap over games and a permutation test within games, on the stored run and on a new run.
+
+### Bugs and mistakes found on the way
+1. **Merged before CI (process).** PR #153 was merged before any check had started. The command watched the checks, piped the
+   output through `tail` and chained the merge with `&&`; with "no checks reported" the pipeline still succeeded. CI on master
+   then passed on the merged commit, so no broken code landed. Fix: merges now wait until the pull request lists its checks,
+   and the merge depends on the watch's own exit code. PRs #154 to #156 used it.
+2. **`run_log_grounded` could not reach OpenAI on Windows.** Every call failed with "Connection error" because the benchmark
+   container never trusted the Windows certificate store; only scripts that called `configure_trust` themselves worked. The
+   P1-3 re-run first used a wrapper. Fix: `bench_container.build_container`, which every model benchmark uses, configures it.
+   Certificate verification stays on. Test: `tests/test_bench_container.py`.
+3. **Contaminated baseline in the hit-value measurement.** The first "before" count loaded the old log reader but the new
+   observation rules, so it was too high (6,055 instead of 5,739 usable hits on the 160 series). Caught because it did not
+   match the totals measured before the change. Fix: both files were loaded from commit 1ccce7a; the totals then matched.
+4. **Contradictory evidence label.** The first wording said "one logged hit sets this bound" while listing two hits. Caught by
+   printing the text for the recorded series. Each listed leave-one-out hit is needed on its own, possibly for a different end
+   of the interval; the label now says so.
+5. **A test that encoded the old rule.** `test_copied_ability_is_runtime_state_not_the_original_set` required Trace to
+   exclude later hits. Its other assertions (current ability is the copied one, original stays Trace) still hold; the last one
+   now requires the exclusion only for Skill Swap.
+6. **Lost data.** The per-claim data behind the 251/410 A/B result was never stored, so that exact run cannot be re-analysed.
+   The stored run of the same games and a new run were analysed instead (ADR-124). Per-game counts are now kept in
+   `docs/validation/ab-benchmark/`.
+
+### Files touched
+`scripts/faithfulness_benchmark/bench_container.py`, `tests/test_bench_container.py`, `ADR.md`.
+
+## ADR-126 — A short README with screenshots of the app, and the team-tray icon fix
+
+Status: accepted (2026-12-02). Requested by the user: a README that people can read quickly, with screenshots at the top.
+
+### Context
+The README had grown to 461 lines of architecture, diagrams and measurement tables, and parts were out of date: it still
+described the BO3 series summary as model prose checked by a validator, which ADR-112 and ADR-114 replaced with code-written
+answers. Its two screenshots showed real player names, which new material must not contain.
+
+### Decision
+- The README keeps only what a reader needs: what the app does, why its answers can be trusted (one diagram and a table of
+  current measured results with links to their ADRs), how to run it, how to test it, and where the documentation is.
+- Nothing was dropped: the stat-point notes moved to `docs/bo3-inference/README.md`, the architecture text and diagrams to
+  `docs/architecture.md` (with a note that diagram nodes about a series LLM summary describe the earlier design), and the
+  Low/Medium depth benchmark and the earlier spread table to `docs/validation-evidence.md`. Their relative links were fixed and
+  checked.
+- New screenshots are taken from the running Streamlit app with Playwright and the local Chrome (Playwright is not a project
+  dependency), on an anonymized corpus game, with OpenAI. The old images with real names were removed from the tree; the
+  git history is kept.
+
+### Bug found while taking the screenshots
+The team tray showed a broken image for Grimmsnarl. Tray icons came only from Showdown's `sprites/dex` folder, which has no
+Pokemon from Generation 8 on (`dex/grimmsnarl.png` is a 404, `gen5/grimmsnarl.png` exists). Fix: the static battle sprite is
+added after the dex icon in the browser's fallback cascade. A test covers it, and the new screenshot shows the icon.
+
+### Files touched
+`README.md`, `docs/images/`, `docs/architecture.md`, `docs/validation-evidence.md`, `docs/bo3-inference/README.md`,
+`src/ui/battle_panel.py`, `tests/test_bo3_loading.py`, `ADR.md`.
+
+## ADR-127 — Model-call telemetry by stage, for every backend
+
+Status: accepted (2026-12-02). P2 (telemetry), needed before comparing orchestrators.
+
+### Context
+Only BO3 game reviews had timings (`Bo3ReviewTiming`: seconds and call counts, no tokens). Nothing recorded tokens, retries
+or which stage a call belonged to, so the cost and latency of ADK, LangChain and native could not be compared, and a slow
+or failing stage could not be found without reading logs.
+
+### Decision
+- `src/domain/telemetry.py` keeps one ledger per analysis (a context variable). Each model call becomes an `LLMCall`: stage,
+  backend, model, input and output tokens, seconds, attempts and whether it succeeded. It holds counts and names only: no
+  prompt, message, tool argument, answer or player data. A test checks the field list.
+- Calls are reported where each backend sees them: the OpenAI and Gemini providers (native; Gemini also reports its own
+  retry attempts and counts thinking tokens as output), an ADK after-model callback (usage metadata; timed by invocation id,
+  because ADK passes a different context object before and after a call), and a LangChain callback attached to every
+  selection and explanation call.
+- Stages are named in shared code: `selection` in each backend, `fact_choice` or `explanation` in
+  `explain_within_regulation` (so all three backends label it the same way), and `series_summary` for BO3.
+- `AnalysisResult.llm_usage` lists the calls of one analysis; a BO3 game keeps its own, and `Bo3AnalysisResult` adds
+  `summary_llm_usage`. The coaching testbench stores them per row.
+- Prices are not in the product, because they change: `scripts/orchestrator_report.py` holds a dated price table.
+
+### Validation
+Unit tests for the ledger, OpenAI tokens, Gemini retries and tokens, the LangChain callback and a full native analysis. A live
+OpenAI run on 3 games per backend recorded the selection and fact-choice calls with tokens and seconds in all three backends.
+The first ADK run had no seconds, which led to the invocation-id key above.
+
+### Not covered
+Queue time before an analysis starts (the web job queue) is not measured here, and SDK-internal retries of OpenAI and
+LiteLLM are invisible: only the product's own retries count as attempts.
+
+### Files touched
+`src/domain/{telemetry,models,series}.py`, `src/adapters/llm/{openai_provider,gemini_provider}.py`,
+`src/services/{adk_orchestrator,langchain_orchestrator,analysis_service,ground_truth,series_analysis,bo3_review_telemetry}.py`,
+`scripts/{coaching_testbench,orchestrator_report}.py`, `ADR.md` and tests.
+
+## ADR-128 — Orchestrators compared; context chosen from the question
+
+Status: accepted (2026-12-02). P2: compare ADK, LangChain and native on the same cases before changing orchestration, and
+select context from the question and the planned facts (no permanent spread memory, no global vector store).
+
+### Comparison (before any change)
+The 160 sample games and 18 series of the testbench, gpt-4o-mini, OpenAI key only, one run per backend, with the telemetry
+of ADR-127 (`scripts/orchestrator_report.py`; reports in `docs/validation/orchestrators/`):
+- Quality is the same in all three: 0 errors, 0 fact problems, needs met 139/144, valid first replies 108/111, 0 issues left
+  in the 16 free-text answers. Median answer time 3.1 s (LangChain) to 3.8 s (native); cost $0.186-0.189 per 160 answers. ADK
+  sends about 13% more selection tokens (its own prompt wrapping). Same facts shown: Jaccard 0.81-0.92 between backends.
+- Decision: keep all three backends and the ADK default; the data gives no reason to change orchestration. The cost was
+  not in the backend but in two stages, below.
+
+### Where the tokens went, and the decisions
+1. **Selection the answer never used.** Every BO1 answer started with a model call that picks matchups (1,200-2,200 input
+   tokens, up to 11 s). Reviews are built from every turn's checks and lookups from the question, and the context already
+   covers every Pokemon in play, so the choice changed nothing: on 144 review and lookup answers, the catalog, the lookup
+   answer and the turn checks were identical under three very different selections (no model call). Now
+   `GroundTruthAssembler.selection_without_model` gives those modes a deterministic plan (every cross-side matchup, with a
+   rationale that says so), in all three backends. Free text still asks the model. The verdicts panel is still filled.
+2. **Free-text context.** It averaged about 87,000 characters (about 34,000 input tokens per call with the prompt), 58% of
+   it the checks of every turn, even for a question about the metagame. Now `turns_for_question` keeps the turns with a
+   knockout and the turning turn, plus every turn the question names and every turn a Pokemon it names took part in; the
+   ordered timeline still covers the whole game. JSON sent to the model is compact (no indentation), for free text and for
+   review catalogs. Measured on the 16 free-text cases: 87,058 to 45,616 characters per case.
+
+### Result (after, same cases and settings)
+| | Before | After |
+|---|---|---|
+| BO1 model calls per answer | 1.82 | 0.93-0.94 |
+| BO1 tokens per answer | 7,261-7,389 | 4,237-4,545 |
+| BO1 cost per 160 answers | $0.186-0.189 | $0.109-0.117 |
+| BO1 median / p90 seconds | 3.1-3.8 / 9.6-10.9 | 1.6-2.2 / 7.5-9.3 |
+| BO1 quality | 0 fact problems, needs 139/144, 0 free-text issues | 0 fact problems, needs 140-142/144, 0 free-text issues |
+| Series tokens per answer | 14,361-14,882 | 8,430-8,472 |
+| Series cost per 18 answers | $0.041-0.043 | $0.023 |
+| Series median seconds | 18.5-20.4 | 19.7-19.9 (the spread search dominates) |
+
+### Consequences
+Answers cost about 40% less and BO1 answers arrive about twice as fast, with no measured loss. The free-text checks are text
+heuristics, so "0 issues" is a weak signal there; no judge was run on free text. A free-text question about a turn that had
+no knockout and that it does not name loses that turn's detailed checks (the timeline still has it). Retries inside the
+OpenAI SDK are still invisible (ADR-127).
+
+### Files touched
+`src/services/{ground_truth,explanation,adk_orchestrator,langchain_orchestrator,analysis_service}.py`,
+`scripts/orchestrator_report.py`, `docs/validation/orchestrators/`, `ADR.md` and tests.
+
+<a id="decision-129"></a>
+
+## ADR-129 — Web job timing, and one reused container per worker
+
+Status: accepted (2026-12-02). Asked by the user: measure the queue wait of web jobs (left unmeasured in ADR-127/128) and
+check whether ADR-128's speed-up is real for a user of the web version.
+
+### What was missing
+Web jobs (`src/api`) had no timestamps: nothing could say how long a job waited for a worker or ran. The testbench measures
+the pipeline alone, not the job around it.
+
+### Decisions
+1. **Timestamps on every job.** Both stores record `created_at`, `started_at` (claimed by a worker), `preview_at` (first
+   verified BO3 evidence) and `finished_at` (complete or failed, including the restart and lost-lease failures). SQLite adds
+   the columns on start-up if they are missing; Firestore stores datetimes. `job_timing()` turns them into queue, preview,
+   worker and total seconds. The status response carries them as `timing`, and the runner logs one line per job (seconds
+   only, no content), so Cloud Run logs give production queue times.
+2. **`scripts/web_job_timing.py`.** Starts the real local API (two workers, real pipeline, OpenAI, local Chaos dumps),
+   submits anonymized corpus games from one browser session each and polls them. It runs a sequential round (no queue) and
+   a burst round (15 jobs on two workers). The rounds use different games, so a reused container cannot answer from a
+   cache. Times are taken on the client, so the same script runs on older commits.
+3. **One container per worker thread, reused.** A first measurement found web BO1 jobs taking 8-17 s when the testbench
+   took about 2 s. A profile of one lookup (no model call) on a fresh container showed:
+   - 4.9 s loading the Chaos tiers;
+   - 2.2 s starting the Node dex worker and its strategy search;
+   - about 1.5 s starting the calculator.
+
+   With a reused container the same lookup took 0.8 s. `AnalysisRunner` now keeps one container per worker thread
+   (`threading.local`) and uses it for one job at a time. That is the reuse the Streamlit app already makes of a session's
+   container, so no container is shared between threads. A job that fails discards its container, so the next job starts
+   clean. The app's shutdown closes all of them.
+
+### Measurement bug found and fixed
+The first timing run used the same games in both rounds. With a reused container the burst round's series reached their
+verified evidence in 4 s instead of 32 s, because the container had cached the same games. That run was discarded. The
+script now gives each round different games (checked: no shared case id), and all three commits were measured again.
+
+### Result (same script and games; median seconds; one run per commit)
+| | before ADR-128 | ADR-128 | ADR-129 |
+|---|---|---|---|
+| Sequential, worker time: review / lookup / free text / series | 9.7 / 9.2 / 17.0 / 46.2 | 9.4 / 8.2 / 15.9 / 43.3 | 3.1 / 2.1 / 13.1 / 37.2 |
+| Sequential round, 15 jobs | 290.8 s | 275.1 s | 186.2 s |
+| Burst, queue wait: review / lookup / free text / series | 26.6 / 38.8 / 44.5 / 116.9 | 19.1 / 26.1 / 33.1 / 80.4 | 7.9 / 10.0 / 11.2 / 39.7 |
+| Burst round, 15 jobs | 178.8 s | 171.9 s | 98.9 s |
+
+The report is in `docs/validation/web-jobs/`.
+
+### Consequences
+- ADR-128 was real but small on the web, about 5% of the sequential round. The container built for each job hid it.
+- ADR-129 cuts a BO1 review or lookup from about 9 s to 2-3 s, and the burst round by 45%. Queue waits fall by the same
+  ratio, because a queued job waits for the jobs ahead of it.
+- The first job of a new process still pays about 24 s of imports (ADK, LiteLLM, pydantic schemas). Cloud Run pays this
+  on every new instance. It is not addressed here.
+- One run per commit on one machine with real OpenAI latency, so 1-2 s differences are noise. Cloud Tasks, Firestore and
+  Storage were not measured, and production reads Chaos from Firestore, not from local dumps.
+
+### Files touched
+`src/api/{jobs,cloud_jobs,runner,app}.py`, `scripts/web_job_timing.py`, `docs/validation/web-jobs/`,
+`tests/test_web_api.py`.
+
+## ADR-130 — A claim-by-claim judge for free text, and summary-only turns
+
+Status: accepted (2026-12-02). Asked by the user: run a judge on the free-text answers if it makes sense for the
+architecture. ADR-128 had said "no judge was run on free text".
+
+### Where the judge lives
+`scripts/free_text_judge.py` is testbench tooling. It reads `coaching_testbench` JSON reports and calls a stronger model
+(gpt-4o, temperature 0, OpenAI key only) than the one that answers (gpt-4o-mini). The product does not call it, because a
+model checking a model at run time would add cost and latency without a guarantee. The product's guarantees stay in code.
+The existing 1-5 rubric judge was not reused, because a score cannot say which sentence is wrong.
+
+### How it judges
+- **Full evidence.** For each free-text answer, the judge rebuilds the whole-game trusted context from the anonymized
+  replay, with no model call: every turn's checks, the result and the usage data. That is the context before ADR-128, so
+  the judge can see what a trimmed context left out.
+- **Claim by claim.** It lists each factual claim about the game and marks it supported, contradicted or unsupported.
+  Advice and hypotheticals are not claims. "Partly supported" counts as unsupported.
+- **Validated before use.** A copy of each answer gets one planted false claim: a Pokemon that never fainted "was knocked
+  out on turn 1". A judge that misses it would make "no contradictions" meaningless. Each contradiction it reports on a
+  real answer is listed in full for a person to check.
+
+### Results (16 free-text answers per version, ADK, sample corpus)
+| | before ADR-128 | ADR-128 | with summary-only turns |
+|---|---|---|---|
+| Planted false claims caught | 15/15 (45/45 for all three) | | |
+| Claims checked | 118 | 121 | 131 |
+| Contradicted | 3 (2.5%) | 4 (3.3%) | 1 (0.8%) |
+| Unsupported | 18.6% | 14.9% | 21.4% |
+| Answers with a contradiction | 3 | 3 | 1 |
+
+A first pass over all six runs (three backends, before and after ADR-128) agreed: contradictions in 2 of 45 answers before
+and 5 of 46 after. It lost 11 answers to unusable replies (the "partly supported" label), which is now mapped.
+
+### Bug found: ADR-128 dropped turns the model then invented
+Two contradictions after ADR-128 traced to the trimmed context:
+- an answer gave Gliscor "Tailwind and Protect" when it used Toxic: the full context has 4 of Gliscor's turns, the trimmed
+  one had 1;
+- an answer called a failed Parting Shot a safe pivot: that turn's check had been dropped.
+
+The deterministic text checks saw neither. This was the risk ADR-128 named.
+**Fix:** every move stays in `turn_by_turn_checks`, in order. Turns the question does not need are reduced to who used
+what on whom and what the log recorded, marked `summary_only`, and the prompt says to cite no engine figures for them. The
+prompt's promise that the list is exhaustive is true again.
+**Cost:** BO1 tokens per answer went from 4,336 to 4,690 (+8%), and the cost per 160 answers from $0.111 to $0.120. That is
+still 37% below the cost before ADR-128. Median time stayed 1.8 s, and quality was unchanged (0 fact problems, needs met
+142/144; `docs/validation/orchestrators/2026-12-02-sample-summary-only.md`).
+
+### Consequences
+- The judge's sensitivity to a planted knockout is high: 45 of 45.
+- The other contradictions are game-knowledge or reading errors (a score written as 2-4, Bug Buzz called a spread move,
+  a team member credited to the wrong player) that no context choice explains.
+- With 16 answers per version the differences are not statistically significant. The judge shows that the cause is gone,
+  not that the rate is now lower.
+- The judge rarely says the metagame questions are fully answered ("yes" in 0-1 of 16). One game cannot show a metagame,
+  and the answers say so.
+
+### Files touched
+`scripts/free_text_judge.py`, `src/services/explanation.py`, `src/adapters/llm/prompts/explanation_system.txt`,
+`docs/validation/free-text-judge/`, `docs/validation/orchestrators/2026-12-02-sample-summary-only.md`,
+`tests/test_free_text_judge.py`, `tests/test_llm_telemetry.py`, README (speed and cost), CLAUDE.md, `docs/validation-evidence.md`.
+
+<a id="decision-131"></a>
+
+## ADR-131 — The React app is the product; P0/P1/P2 parity fixes
+
+Status: accepted (2026-12-03). User decision: the React app (`web/` with `src/api`) is the version we always prioritize,
+because it carries the visual identity we want. The Streamlit UI (`src/ui`) is deprecated.
+
+### Decision (a guardrail to follow to the letter)
+- Every user-visible change must reach the React app: the API projection (`src/api/projection.py`) carries it, `web/src`
+  renders it, `npm --prefix web run build` passes, and someone has seen it in a browser on `scripts/run_web_local.py`
+  (port 8503). Only then is it done.
+- Do not launch Streamlit to test or demo. It gets no new features, only fixes that keep it running.
+- Screenshots and documentation show the React app.
+- Recorded in `.claude/CLAUDE.md` (top rule, the layers table and §25), the `professorvgc-architect` skill (hard
+  constraint 5 and the review checklist), `CONTRIBUTING.md` and the README.
+
+### Validation: does every P0/P1/P2 change reach React?
+Most changes live in the shared services, so both UIs get them through the answer text: mirror identity (P0-1),
+code-written BO1 and BO3 answers, lookups and fact checks (P0-2), the custom-rules notice in BO3 series limitations
+(ADR-116), the free-text context (ADR-128/130), telemetry (ADR-127) and job timing (ADR-129). Three gaps showed only in
+React:
+1. **BO1 warnings were not shown.** `regulation_warnings` never reached the API. That list holds the custom-rules and
+   regulation notices (ADR-116) and the sentences removed for contradicting the log (ADR-095), so a React user never saw
+   them. Now `game_view` sends `warnings`, and React shows them above each game's answer.
+2. **Narrowed bounds had no evidence.** React listed baseline → current only. ADR-123's label (direct observation or
+   joint inference) and the hits behind each bound, with turn and HP lost, were Streamlit-only. Now `checkpoint_view`
+   adds `bound_evidence` per stat, computed by the same `bound_evidence` and `describe_hit`, and React prints it under
+   each narrowed interval.
+3. **Team-tray icons (ADR-126):** no gap. The React viewer already falls back to the gen5 sprites.
+
+Checked in a browser with Playwright and OpenAI: a BO1 review of an anonymized corpus game, and a BO3 series
+(`series-mb-07`) with 27 evidence lines under its narrowed bounds. Not covered there: no on-screen warning was triggered,
+because that game has none. The warning path is covered by a test.
+
+### README
+New screenshots from the React app: landing, a BO1 review, and the BO3 stat-point inference with bound evidence. All
+use anonymized games. "Run locally" now starts the React app.
+
+### Files touched
+`src/api/projection.py`, `web/src/{App.tsx,types.ts,style.css}`, `tests/test_web_api.py`, `docs/images/`, README,
+`CONTRIBUTING.md`, `.claude/CLAUDE.md`, `.claude/skills/professorvgc-architect/SKILL.md`.
+
+## ADR-132 — Key-play reasons that add something, and team questions routed out of the review
+
+Status: accepted (2026-12-03). User feedback on a real game: the fixed review format (key plays, lost actions, what the
+loser could change) is the expected behaviour and is wanted, but:
+1. a knockout's reason was weak: "It was a knockout. By the end of turn 7, A had lost 1 and B had lost 2 Pokemon."
+   If a Pokemon fainted, the count went up; the reason repeated the fact;
+2. "which pokemon the loser team should change beforehand, to increase their chances of winning?" got the standard
+   play review, which does not answer a team-building question.
+
+### Decisions
+1. **A knockout's reason says how sure it was and what it changed.** Both parts come from code:
+   - the engine's range against the HP the target had: "The engine projected 115.1-137% against 90% HP: every roll
+     knocks it out" ("only some rolls knock it out"; "it took more damage than projected for the assumed sets"; or "the
+     engine had no projection");
+   - the position, only when the knockout changed it: who it put ahead ("It put A ahead on knockouts, 2-1"), a tie
+     ("It evened the knockouts at 1-1"), or "B had one Pokemon left". Otherwise nothing; a plain count is not shown.
+
+   A big hit without a knockout now compares the damage with the engine ("The engine projected 40-48% for Pelipper: 49%
+   is within the projection"), with the old sentence kept only when there is no projection.
+2. **Team-building questions leave the review.** Questions that replace, swap out or substitute a Pokemon, ask which
+   Pokemon to change or bring instead, or ask what to change "beforehand" or "before the game" count as beyond the
+   recorded game (`_BEYOND_GAME`). Coaching questions ("coach", "should have", "decision") still win. Routing of the 17
+   testbench questions and of the 160 corpus questions is unchanged (112 of 160 reviews before and after); only the new
+   team-change phrasings moved.
+
+### Checks
+- The independent auditor (`scripts/review_audit.py`, which never imports `src`) reads every new sentence. It checks
+  the stated HP against the log, the roll verdict against the stated range, the lead, tie and last-Pokemon claims
+  against the log's faints, and the big-hit damage against the log. Anything else is reported as unread. It passes on
+  every stored corpus game. A bug found on the way: splitting reasons into sentences at ". " broke "Mr. Rime"; the
+  split now only cuts before a known sentence start.
+- Checked on the user's game through the React API (OpenAI). The review shows the new reasons. The team question gets
+  an answer about which Pokemon to change.
+
+### Consequences and open item
+The team-change answer is BO1 free text, which the model writes. It addresses the question but is not deterministic,
+and the app checks only some of its claims. On the user's game it suggested a fast Pokemon "while still supporting Trick
+Room". A code-written team-change lookup could answer it the way reviews are answered: which of the loser's Pokemon did
+little, which opposing Pokemon decided the game, and which legal options resist it. That is left for the user to decide.
+
+### Files touched
+`src/services/review_facts.py`, `scripts/review_audit.py`, `tests/test_review_facts.py`, `tests/test_review_audit.py`.
+
+## ADR-133 — A code-written answer to "which Pokemon should I replace?", with Smogon quotes
+
+Status: accepted (2026-12-03). The user asked for it after ADR-132 sent team-building questions out of the review. They
+suggested calling the Smogon wiki through tool calling to support the "why" and the suggested swaps, even at some cost in
+time.
+
+### Why not the model with a Smogon tool
+The free-text answer to this question (ADR-132) suggested a fast Pokemon "while still supporting Trick Room". A model that
+calls a Smogon tool still chooses what to say. The user also wants answers to stay deterministic. So code calls the Smogon
+lookup, the same source the agent tool uses, and code writes the answer. The model is not called at all.
+
+### What the answer contains (new `LookupKind.TEAM_CHANGE`, `services/team_change.py`)
+1. **What decided the game.** The opposing Pokemon with the most knockouts against the player, then the most damage.
+   Megas and other formes count under their team entry.
+2. **A table of the player's Pokemon.** From the log: moves used, damage dealt, knockouts and moves with no effect. From
+   the engine: each one's best hit into that Pokemon, that Pokemon's best hit back, and who moves first.
+3. **Which of them lose one on one.** The threat needs fewer hits, or as many while moving first. The answer says damage
+   does not show support moves, so it never says which Pokemon "did least".
+4. **Options.** They come from the usage data's Checks and Counters table for the threat:
+   - ranked by Smogon's own score, p − 4d, so small samples rank low;
+   - at least 20 weighted encounters and more than 50.0% won;
+   - legal in the regulation, and not already on the team (Megas and formes included).
+
+   Each option gets an engine one-on-one. The top rating tier usually has no table, so `ChaosAdapter.get_counters` reads
+   the highest tier of the same format that has one (a new `CountersSource` port). Other regulations are never read.
+5. **Smogon quotes.** Smogon had no analyses for Champions (it does now, and they are quoted first: ADR-159). So the answer quotes, word for word, the first sentence of the
+   option's own analysis that names the threat. It takes the first format that has one, among the Scarlet/Violet VGC
+   formats in `smogon_reference_formats`, and labels it with that format. The footer says it is a different game and that
+   the quotes are not checked. Quotes come only from the option's own analysis; one from the threat's analysis named the
+   option as a teammate ("Sneasler can also threaten Fairy-types"). A new `SmogonAnalysisSource` port fetches them; it
+   is the existing dex adapter.
+
+The player is the one the question names, else the winner when it asks about the winner, else the loser. With no
+winner, there is no lookup.
+
+### Independent audit and bugs it found
+`scripts/lookup_audit.audit_team_change` never imports `src`. It re-reads every figure from the raw log and the usage
+files: the knockout count, each Pokemon's moves, damage and knockouts, and each option's encounters and share. It also
+checks that each option is new and above 50%, and confirms the "never hit" and "hit them the most" cases. Run with the
+real engine on all 196 stored games: from 400 problems to 0, and 0 unread. Along the way it found:
+- **Weighted encounters.** Checks and Counters `n` is rating-weighted (97.16), not a count. The answer truncated it to
+  "97 encounters" and rounded 50.5% to "50%". It now says "about 97 weighted encounters" and gives one decimal.
+- **The engine's checks skip targets it cannot calculate** (a Vivillon-Garden knockout was missing). Damage and
+  knockouts are now read from the log's events.
+- **HP colour letters (pre-existing bug).** The log adds a colour letter at the 50% and 20% boundaries ("50/100g").
+  `damage_wording._percent`, now `logged_percent`, returned no HP for those hits, so the "remaining HP written as damage"
+  check skipped them too. Fixed at the source.
+- **Formes and Megas.** Aegislash-Blade was not mapped to Aegislash. Floette-Mega was offered to a team with
+  Floette-Eternal.
+- **Wrong wording.** "Its knockouts came from…" appeared for a threat with no knockouts.
+- **Judgments the data cannot support.** A first "did the least" line named a support Pokemon (Whimsicott, 0% damage)
+  and was replaced by the one-on-one rule. Options that won 39% were shown as beating the threat.
+
+### Time
+Measured warm, with code only and no model: 0.5 s median and 0.7 s p90 per answer. The first Smogon lookup of a format
+costs about 1.2 s, and later ones are cached.
+
+### Validation
+`tests/test_team_change.py` (208 tests, no network) covers:
+- question routing and player choice;
+- option filtering;
+- quoting;
+- the HP colour letter;
+- the counters tier;
+- every stored game's answer, audited.
+
+Checked in the React app on an anonymized game and on the user's game (OpenAI selected, no model call made). The answer's
+table scrolls sideways inside the card.
+
+### Limits
+- Checks and Counters ignores the rest of each team.
+- The engine uses common sets at full HP with no field.
+- The app does not judge roles or synergy, and the answer says so.
+- A quoted sentence names the threat but may not be about beating it.
+- Smogon text describes another game.
+
+### Files touched
+`src/domain/{lookups,models,interfaces}.py`, `src/config.py`, `src/adapters/chaos/chaos_adapter.py`,
+`src/services/{team_change,lookup_questions,lookup_answers,review_facts,ground_truth,container,damage_wording}.py`,
+`scripts/lookup_audit.py`, `tests/test_team_change.py`, README, `.claude/CLAUDE.md`.
+
+## ADR-134 — Warm up a new web process before its first visitor
+
+Status: accepted (2026-12-03). Asked by the user: fix the open item "cold start, about 24 s for the first job of each
+new process" left by ADR-129.
+
+### Context
+A profile of a cold BO1 lookup, outside the server, split the cost in two:
+- About 13 s of imports while building the pipeline: ADK and LiteLLM (about 6 s), the OpenAI SDK for the embedding
+  provider (about 4 s), and the Firestore client (about 4.5 s).
+- About 12 s in the first analysis: opening the Firestore gRPC channel and the first Chaos reads (about 7 s), starting
+  the Node calculator and dex workers, and the first Smogon read.
+
+The second analysis of the same game took 1 s. Everything slow is paid once per process, or once per container.
+
+### Decision
+When the local server starts, one job thread runs a warm-up: a code-written team-change lookup on a stored anonymized
+game (`src/api/warm_up_replay.json`, testbench game sample-mc-72). It makes no model call, and it keeps that thread's
+container (ADR-129). The turn it writes to the conversation memory is cleared. The warm-up session id cannot match a
+visitor's, because owner cookies are random 43-character tokens. A failed warm-up is logged, and its container is
+discarded, so the first job only starts cold, as before.
+
+Only one thread warms up. `ThreadPoolExecutor` starts its second thread only when the first is busy, so:
+- a job sent during the warm-up runs at once on the second thread;
+- an idle server's first job lands on the warm thread.
+
+The first measurement warmed both threads. A job sent at startup then waited 22.7 s in the queue and took 30 s in all,
+so that version was dropped.
+
+The cloud worker runs Cloud Tasks requests on server threads, so it warms up in its own thread and then discards the
+container. Only the process-wide imports carry over. The cloud API role runs no jobs and does not warm up. Tests never
+start the warm-up: it is attached to the server's startup event, and the tests' clients do not run it.
+
+### Result
+Method: a fresh server process on a spare port, and one BO1 team-change lookup (OpenAI, ADK) on a game other than the
+warm-up's. The time is the job's total from the API. Master is compared with this change, on 2026-12-03, one run each.
+
+| First job | master | warm-up |
+|---|---|---|
+| 60 s after start, game sample-mb-15 | 20.1 s | 6.6 s |
+| 60 s after start, game sample-mc-23 | 16.0 s | 4.0 s |
+| Sent as soon as the server answers, sample-mb-15 | 20.1 s (above) | 22.8 s |
+
+The 4-7 s left are reads of the species that are new to this process: every new game pays them, warm or not. A job sent
+at startup pays about 3 s more, because the warm-up's imports compete for the CPU.
+
+The first attempt reported a 0.8 s first job. A server from an earlier run was still answering on the port, because
+`terminate()` on Windows stops only the launcher. The measurement now ends the whole process tree, and those runs were
+discarded.
+
+### Consequences
+- A server that has been up for a minute answers its first BO1 lookup in seconds. That is the usual case locally.
+- Cloud Run throttles the CPU outside requests unless CPU is always allocated, so the cloud worker's warm-up may not
+  finish before its first task. This was not measured. Cloud Tasks, Firestore and Storage were not measured either.
+- One run per case on one machine with real Firestore latency, so differences of 1-2 s are noise.
+
+### Files touched
+`src/api/{app,runner}.py`, `src/api/warm_up_replay.json`, `tests/test_web_api.py`,
+`docs/validation/web-jobs/README.md`, README, `.claude/CLAUDE.md`.
+
+## ADR-135 — A review about both players covers each one in every section the model chose
+
+Status: accepted (2026-12-03). Asked by the user as item P4 of a new priority list: questions about both players'
+decisions must cover each player when pertinent facts exist, and nothing unsupported may be added to fill a section.
+
+### Context
+In the registered final measurement (ADR-119), "decisions" questions ("Which decisions by each player were the best and
+the worst, and why?") met 27 of 33 needs. In all six misses, the model chose key plays or lost actions, but only for
+one player: 4 misses in key plays and 2 in lost actions, while the catalog had facts for the other player too. The limit
+rule of ADR-110 only kept a player's fact the model had chosen. It could not add one the model left out.
+
+### Decision
+When the answer is for both players (`catalog.advised` has two names), a section the model chose for one player also
+gets the other player's most important fact in that section, if the catalog has one (`_missing_players` in
+`review_answer.py`). The ADR-110 limit rule then keeps one fact per player.
+
+- A section the model did not choose stays out, so code never adds a section to fill the answer.
+- Added facts come from the same verified catalog (`scripts/review_audit.py` checks every one), so nothing unsupported
+  is added.
+- Questions about one player are unchanged.
+
+The ADR-110 test that asserted the old behaviour (three plays by p1 only, for a question about both players) now
+expects p2's play.
+
+### Result (no model calls)
+The 30 frozen BO1 cases were rebuilt with the same evidence stage, and the model's stored replies were used instead of
+new calls. The old rule reproduced the stored "shown" facts in 30 of 30 cases.
+
+| Needs met in the answer | before | after |
+|---|---|---|
+| decisions (10 cases) | 27/33 | 33/33 |
+| turning + coach_loser (20 cases) | 49/49 | 49/49 |
+
+Reference version 1 is development data since ADR-119, so this is not a new final measurement. In the React app, a
+decisions question on an anonymized game showed key plays of both players.
+
+### Consequences
+- An answer about both players can now show a fact the model did not choose. It is the other player's most important
+  fact in a section the model judged relevant, not a judgement that it is that player's best or worst decision.
+- The section limits are unchanged, so another fact of the first player can be dropped to make room.
+
+### Files touched
+`src/services/review_answer.py`, `tests/test_review_facts.py`, `.claude/CLAUDE.md`.
+
+## ADR-136 — Each piece of advice says what it would change on its turn, or that it cannot be evaluated
+
+Status: accepted (2026-12-03). Asked by the user as item P5: advice such as "should have protected, attacked or
+switched" must be checked against the state at that moment, tell "would avoid a knockout" apart from "would raise the
+chance of winning" (the second needs an extra strategic reason), point to its turn and evidence, and state when the
+alternative cannot be evaluated instead of recommending it with certainty.
+
+### Context
+The code-written advice (ADR-097) already used the state at that move: the confirmed moves and the bench, the target,
+the target's HP, the projected damage, and the speed order from the engine. The "Why" gave the evidence. Two things
+were missing:
+- what the alternative would change, and what it would cost;
+- for speed control, that the effect cannot be judged on the turn it is used.
+
+The answer's footer said only that an option "does not predict what the opponent would have done next". No fact
+claimed a better chance of winning, but no fact said so either.
+
+### Decision
+`ReviewFact.effect` (new, empty by default) holds what the advice would change on its turn. It is written by code and
+printed as **Effect:** after the **Why:**.
+
+| Advice | Effect |
+|---|---|
+| A sure knockout with another move or target | It would have knocked out X this turn, if the move hit. |
+| Protect, or a switch, before a knockout | It would have avoided this knockout this turn, but X would not have used its move. |
+| Speed control | Not evaluated for this turn: the new order applies from the next turn, and the threat could still knock X out first. |
+| Lead option | X would have stayed out of turn 1's KO range, but the opposing leads could have chosen other moves. |
+| Plan for the main threat | none: a strategic point whose reason gives the knockouts and their turns |
+
+No effect claims a better chance of winning. The footer now says that an option's effect is only for its turn, and
+that the app does not predict what the opponent would have done next or whether the game would have been won.
+
+`scripts/review_audit.py` rebuilds each effect from the fact's own text, without importing `src`. A missing or changed
+effect is a problem. New wrong versions that the tests must catch:
+- "and win the game" in place of "this turn, if the move hit";
+- "would still have used" in place of "would not have used".
+
+### Result (no model calls)
+- 197 stored games with the test engine: 17,915 checks, 0 problems, 0 unread.
+- The 30 BO1 reference games (development data) with the real engine and Firestore: 3,621 checks, 0 problems. Advice
+  kinds found: 18 better moves, 6 Protect, 7 switches, 3 speed control, 2 leads and 42 plans, each with the effect in
+  the table above.
+- In the React app, a coaching question showed the switch option with its effect and the new footer.
+
+### Consequences
+- Speed control advice still appears, labelled as not evaluated for its turn. Dropping it would hide a real option; the
+  label keeps it from reading as a sure fix.
+- The effect does not weigh what is lost beyond the move not used, such as a Swords Dance boost later in the game.
+- A paid run was not needed: the model still only picks fact ids.
+
+### Files touched
+`src/domain/review_facts.py`, `src/services/{review_facts,review_answer}.py`, `scripts/review_audit.py`,
+`tests/test_review_audit.py`, `.claude/CLAUDE.md`.
+
+## ADR-137 — BO3 advice for the next game, from the earlier games only
+
+Status: accepted (2026-12-03). Asked by the user as item P6:
+- compare the leads, choices and reveals of earlier games to suggest an adaptation for the next game, using only what
+  the player would know by then;
+- describe observed changes without stating the opponent's intent as fact;
+- prove with tests that swap the games and add information revealed later that no advice uses future data.
+
+### Context
+The series summary (ADR-114) printed each game's leads and Pokemon brought, plus one whole-series "Plan for X next
+time" fact. Nothing compared one game with the one before it. Nothing was advice before a game: the only series advice
+used every game, including the last.
+
+### Decision
+- **Changes in each game's line.** After game 1, each game line ends with "Changes since game N-1:". It lists each
+  player whose lead differs from the game before ("led A and C instead of A and B") and the Pokemon a player brought for
+  the first time. It only states what happened and gives no reason for it.
+- **Advice before each game.** For each advised player and each game N from 2 on, `before_game` builds facts from
+  `evidence.games[:N-1]` and `states[:N-1]` only:
+  - "Plan for X's Y." when that opposing Pokemon made at least two of this player's knockouts in games 1 to N-1, with
+    each knockout listed;
+  - "Plan a lead against X's A and B." when the opponent led the same pair in every one of games 1 to N-1.
+  
+  Each has the effect "It uses only games 1-(N-1); later games are left out, and the opponent can bring or lead
+  differently". They are printed under "Before game N", a new `BEFORE_GAME` turn value (-1), and the model only picks
+  their ids, as before.
+- **Audit.** `scripts/series_audit.py` (still no `src` import):
+  - rebuilds each before-game fact and its effect from the logs of games 1 to N-1 only;
+  - checks every listed change, and that no change is left out.
+
+### Tests that prove no future data is used
+- On the 11 stored three-game series:
+  - the advice before game 2 is the same with and without game 3;
+  - the advice before game 3 is the same when game 3 is replaced by another game.
+- With games 1 and 2 swapped, the advice before the second game is checked by the auditor against the old game 2's log
+  alone.
+- A deliberate leak, building from games 1 to N instead of 1 to N-1, failed 40 tests.
+- Wrong versions caught: an invented "brought for the first time", a change left out, a span that includes game N, an
+  effect naming the wrong span, and a fact moved to a later game.
+
+### Result
+- 18 stored series: 47 game lines with 28 "Changes since" clauses, and 85 before-game facts (41 threats, 44 leads).
+  0 problems and 0 unread.
+- In the React app, a stored three-game series (anonymized, OpenAI) showed the changes in each game line and a "Before
+  game 2" plan, with its effect.
+
+### Consequences
+- A repeated lead or a threat is an observation, not a prediction. The effect says that the opponent can choose
+  differently, and nothing says why they changed.
+- The advice names what to plan for, not how: it does not pick a counter-lead or a set. ADR-133's team-change answer
+  does that for BO1 only.
+- One earlier game is enough for a lead fact before game 2. It may be weak evidence; it is labelled "in game 1".
+
+### Files touched
+`src/domain/review_facts.py`, `src/services/{series_facts,review_answer}.py`, `scripts/series_audit.py`,
+`tests/{test_series_facts,test_bo3_parallel_reviews}.py`, `.claude/CLAUDE.md`.
+
+## ADR-138 — The team-change answer shows status moves and the rest of the opposing team
+
+Status: accepted (2026-12-03). Asked by the user as item P7:
+- refine the team-change lookup (ADR-133) to weigh an option against the four Pokemon brought and support roles, not
+  only one on one;
+- keep quotes from other formats clearly labelled;
+- never call a support Pokemon useless for dealing little damage, and never present a one-on-one edge as a sure way
+  to improve the team.
+
+### Context
+ADR-133's answer compared each option with the threat only. It said that the Pokemon losing one on one "are the places
+where a replacement that handles it would help most", which reads as a verdict. Its only note on support was a general
+sentence. The footer already said that a replacement gives up what the replaced Pokemon did, and the Smogon quotes
+were already labelled with their format.
+
+### Decision
+- The table has a new "Status moves" column. It lists the status moves (the Protect family left out) and the speed
+  control moves each Pokemon used, from the log, with each move classified by the engine's move data. A first version
+  called the column "Support moves". In the React app it listed Swords Dance, a boost to the user, so it was renamed.
+- "Lose one on one" no longer calls those Pokemon the places to replace. It now says that losing one on one does not
+  make a Pokemon the one to replace, names the status moves of the Pokemon that lose ("moves whose value damage does
+  not measure"), and says the app does not judge which Pokemon did least for the team.
+- Each option is also compared one on one with every other Pokemon the opponent brought: it beats, loses to, or neither
+  surely against each. The options header says that beating one Pokemon is not a guarantee that the team does better.
+- The Smogon labelling is unchanged.
+
+`scripts/lookup_audit.audit_team_change` adds these checks:
+- each listed status move was used by that Pokemon;
+- each option's "Against the others" line names every other Pokemon the opponent brought, once each;
+- the "not a guarantee" sentence is there when options are shown;
+- the answer never says "useless", "did (the) least" outside the app's own disclaimer, or "will win" or "will improve".
+
+A test feeds a wrong version of each check, and the auditor catches all of them.
+
+### Result (no model calls)
+- 196 stored games (test engine, sample usage data): 767 rows checked, 0 problems. That data has no Checks and Counters
+  entries, so no options appear there.
+- The 30 BO1 reference games (development data) with the real engine and Firestore:
+  - 30 answers, with 55 options compared with the rest of the opposing team;
+  - 16 answers name status moves of the Pokemon that lose one on one;
+  - 0 problems in the new checks.
+  - The option figures could not be checked locally: Firestore holds the VGC usage data, but the local Reg M-B file is
+    singles data (`gen9championsbssregmb`, see CLAUDE.md §12) and there is no local Reg M-C file. The figures check
+    is still tested on its own data.
+- In the React app: the "Status moves" column, and the note naming Banette's Swords Dance and Incineroar's Helping Hand.
+
+### Consequences
+- The rest-of-team comparison is still one on one, at full HP with no field effects. It does not model doubles
+  positioning, partners or roles such as redirection.
+- Damaging support moves such as Fake Out are not listed as status moves, because the engine classifies them as
+  attacks.
+- The app still does not choose which Pokemon to replace.
+
+### Files touched
+`src/services/team_change.py`, `scripts/lookup_audit.py`, `tests/test_team_change.py`, `.claude/CLAUDE.md`.
+
+## ADR-139 — A blind review of coaching answers by experienced players
+
+Status: accepted (2026-12-03). Asked by the user as item P3:
+- build a new set of games and questions, apart from the development cases;
+- compare the current answer with the deterministic reference selection;
+- have experienced players rate usefulness, feasibility and justification blind, and record each serious error on its
+  own;
+- report per question type with good and bad examples, and never claim strategic superiority from another model's
+  score.
+
+### Context
+Every quality figure so far came from audits, which check facts, and from model judges (ADR-103, ADR-118). The final
+measurement (ADR-119) did not show the model's selection to be better than the product without a model (2 to 0, with 24
+verdicts that changed with the order). Nobody who plays the game had judged the advice.
+
+### Decision
+`scripts/player_review/` builds the set, the answers, the rating page data and the report.
+- **Games.** 16 recent public games (8 Reg M-B, 8 Reg M-C).
+  - Excluded: anything in the 1,681 development replays or the frozen set, any player of a frozen game, a second game
+    by the same player, forfeits and games under 6 turns.
+  - An earlier filter also dropped every player seen in the development replays. It kept 2 games, because almost every
+    recent player appears there, so only games are now kept apart.
+  - Anonymized with `private_games`, and checked with `leaks`.
+  - The download uses a generic user agent, with no project details.
+- **Questions.** The testbench's turning, coach_loser and decisions questions, in rotation: 6, 5 and 5.
+- **Answers.** Each case gets the product's answer (gpt-4o-mini through ADK, OpenAI key only) and the reference
+  selection (`render_review(catalog, catalog.facts)`, no model). They are labelled A and B in a seeded random order,
+  and the key stays in a git-ignored file until the ratings are in.
+  - 5 of 16 pairs are identical; the page shows them once.
+  - Fact audit on all cases: 1,615 checks, 0 problems.
+- **Rating page.** A private claude.ai page:
+  - it shows each game as plain turns;
+  - raters score usefulness, feasibility and justification (1 to 5), add each serious error separately, and choose a
+    preference;
+  - each rater writes only their own document (`ratings/{self}`, write `self`), which only the owner and editors read;
+  - "Copy all my ratings" covers raters who cannot write to the store.
+- **Report.** `report.py` unblinds per question type. It gives:
+  - mean scores, preferences with a sign test, and the best and worst rated answer;
+  - every serious error on its own line, with its case, answer and rater (R1, R2, ..., never an account id).
+  
+  Its last line says that a model's rating is not used as a measure of strategic quality.
+
+### Alternatives considered
+- Asking a model to rate strategy: rejected, as the user asked. Judges were only checked against hand labels for facts
+  (ADR-103).
+- Showing the raters which answer used the model: rejected; it would no longer be blind.
+
+### Consequences
+- The ratings are not in yet: the user has to invite experienced players. The report, the examples and the errors per
+  question type come after that.
+- 16 cases and a handful of raters can show large differences and serious errors, not small effects.
+- After the report is read, this set is development data, like reference version 1.
+- A rater must be invited by e-mail as an editor or contributor to write to the store. Otherwise they send the copied
+  text.
+- Follow-up, asked by the user: each case on the page links to its original replay on Pokemon Showdown, so raters can
+  watch the game.
+  - The links are rebuilt by anonymizing each downloaded replay again and matching it with its case (16 of 16).
+  - They are written to the git-ignored `links.json` and published only with the private page. The rule that the
+    repository keeps no link or replay number still holds.
+  - A replay shows the real player names. That does not reveal which answer used the model.
+
+### Files touched
+`scripts/player_review/{__init__,build,answers,page,report}.py`, `docs/validation/player-review/`,
+`tests/test_player_review.py`, `.gitignore`.
+
+## ADR-140 — The quota covers both providers, the whole site and IPv6 networks
+
+Status: accepted (2026-12-26); changes ADR-036.
+
+### Context
+ADR-036 capped only OpenAI, because Gemini was cheap and Streamlit was the app. Gemini is now the React app's default
+provider, so the default path had no limit at all. The one-analysis-at-a-time rule depends on a cookie, which a script
+can drop. Two addresses of one IPv6 /64 counted as two visitors, although one host controls the whole network.
+
+### Decision
+- `PROFESSORVGC_GEMINI_DAILY_ANALYSIS_LIMIT` works like the OpenAI one. `PROFESSORVGC_TOTAL_DAILY_ANALYSIS_LIMIT` covers
+  all visitors and both providers.
+- An IPv6 visitor is counted by its /64, in the service, so both UIs follow it.
+- A visitor's own limit is checked before the site's, so a visitor over their limit cannot use up everyone else's.
+- One counter document per bucket, raised in a transaction, replaces one document per slot: a site limit of 100 would
+  have needed up to 100 reads per analysis. In cloud mode every counter and the job are written in one transaction.
+- The public cloud API does not start without the three limits and the secret. Local use stays unlimited by default.
+
+### Alternatives considered
+- A default limit instead of refusing to start: rejected, the right figure depends on the operator's budget.
+- A CAPTCHA or accounts: later, if the limits prove too weak.
+
+### Consequences
+- When the site's limit is reached, everybody waits until 00:00 UTC. Someone with many addresses can cause that, but
+  cannot raise the bill above it.
+- Analyses are counted, not money. The provider's own spending limit is an operator step (`docs/web-deployment.md`).
+- Counts of the day of the upgrade restart, because the document format changed.
+
+### Files touched
+`src/services/{usage_quota,container}.py`, `src/adapters/usage/firestore_usage_quota.py`, `src/config.py`,
+`src/api/{app,cloud_jobs}.py`, `src/domain/interfaces.py`, `.env.example`, `tests/{test_usage_quota,test_web_api}.py`.
+
+<a id="decision-141"></a>
+
+## ADR-141 — Every cloud job ends, expires and can be deleted; one script deploys the web app
+
+Status: accepted (2026-12-26); completes ADR-076.
+
+### Context
+Reproduced with an in-memory Firestore: when a worker died during a job, the next delivery found the lease active, did
+nothing and answered 204. Cloud Tasks then dropped the task, the job stayed "running" for ever, and its visitor could
+not start another one. `CloudJobStore` had no tests. It also always opened the `(default)` Firestore database, while the
+project's data is in a named one. Replays, which contain player names, had no expiry.
+
+### Decision
+- **A held job is an error.** `claim` raises `JobBusy`, the worker answers 503, and Cloud Tasks delivers again for up to
+  an hour, longer than the 20-minute lease. Progress renews the lease.
+- **Nothing stays open.** An unreadable payload fails the job. A job whose lease ended 10 minutes ago, or that waited an
+  hour in the queue, reads as failed and no longer blocks its visitor, even if no delivery returns.
+- **Fixed worker threads.** Jobs run on a pool of `PROFESSORVGC_WEB_WORKER_JOBS` threads (default 1). Each thread keeps
+  its own Node processes (ADR-129), and the web server retires its threads without closing them.
+- **Retention is one day,** the life of the cookie that owns a job. After that the API denies it. Firestore TTL and a
+  bucket rule delete the data. "Reset and delete my data" deletes it at once. A refused submission keeps no replay.
+- **Both stores use `PROFESSORVGC_FIRESTORE_DATABASE_ID`.**
+- `scripts/deploy_web.sh` creates both services, the queue, the bucket and the retention rules. The footer has a privacy
+  notice with the operator's contact, which the script requires.
+
+### Alternatives considered
+- Renaming `Dockerfile.web` to `Dockerfile`: rejected. A build trigger that deploys Streamlit from `Dockerfile` would
+  start publishing the React image to that service. Its header now points to the script.
+- Retrying a paid call after a crash: rejected, as in ADR-076.
+
+### Consequences
+- Tested with in-memory Firestore and Storage, both roles together, and a dry run of the script. **Not tested on Google
+  Cloud**; `docs/web-deployment.md` has the checklist to finish first.
+- A visitor whose worker died waits up to 30 minutes before the job reads as failed.
+- The local SQLite store has no automatic expiry; the same button deletes its data.
+
+### Files touched
+`src/api/{app,cloud_jobs,jobs,runner}.py`, `src/adapters/memory/firestore_conversation_memory.py`,
+`src/services/container.py`, `scripts/{deploy_web.sh,cloudbuild.web.yaml,web_storage_lifecycle.json}`, `Dockerfile`,
+`Dockerfile.web`, `.gitattributes`, `web/src/{App,Privacy}.tsx`, `docs/web-deployment.md`,
+`tests/{fake_firestore,test_cloud_jobs,test_web_api}.py`.
+
+## ADR-142 — Limits on public input before any quota applies
+
+Status: accepted (2026-12-26).
+
+### Context
+A BO1 replay was limited to 2 million characters, but a BO3 game was not: 30 million were accepted. `/bo3/import` had no
+limit on calls and can hold a server thread for a minute while it reads Showdown.
+
+### Decision
+- Each BO3 game has the BO1 limit. `BodyLimit` refuses a body over 12 MB while it arrives, also without a declared length.
+- One visitor may import or submit 20 times a minute, by the quota's address rule, not by cookie.
+- At most four imports run at once in one process; the next one gets 503.
+
+### Consequences
+The counts are per process, so the real limit is multiplied by the number of API instances (two in the deploy script).
+They protect the server; the quota protects the bill.
+
+### Files touched
+`src/api/{limits,app,contracts}.py`, `tests/test_web_api.py`.
+
+<a id="decision-143"></a>
+
+## ADR-143 — Questions beyond the game, English only, and one conversation per replay
+
+Status: accepted (2026-12-26); extends ADR-105.
+
+### Context
+Of 24 legitimate questions we tried, 12 got a review of the game although they asked something else, such as "How much
+damage would Moonblast do to Incineroar?" or "Is Protect good?". The rules that choose the answer read English, so
+Portuguese questions were routed by chance. BO1 follow-ups shared one conversation per browser, so an answer could see
+questions about another game.
+
+### Decision
+- `_GENERAL` recognizes present-tense and "would" questions about the rules, a pair of Pokemon or future games. Naming
+  a moment of the battle ("on turn 3", "this game") keeps the review. Anything still unknown stays a review, whose facts
+  code writes.
+- "Is A faster than B?", "Does A outspeed B?" and "How much does A do to B?" get the existing one-on-one lookup, which
+  already gives both sides' damage and the speed order. They need no model.
+- A question that is not in English is refused before the quota, with a message that says so. The check counts common
+  words, so names alone are always accepted. The user asked for English only for now, so the older Portuguese patterns
+  stay but the app no longer reaches them.
+- A BO1 conversation belongs to one visitor and one replay, identified by its log. Clearing a visitor clears them all.
+
+### Alternatives considered
+- Free text for every unknown question: rejected. A review cannot state a false claim about the game; free text can.
+- Asking a model to choose the kind of question: rejected for now; it adds a call and cannot be tested offline.
+
+### Consequences
+- More questions reach free text, the only answer a model writes. Lookups take some of them away again. The checks on
+  free text did not change, and the last measurement (1 contradicted claim in 131, ADR-130) is from only 16 answers.
+- A short question in another language with no common word can still pass.
+
+### Files touched
+`src/services/{review_facts,lookup_questions,question_language,container}.py`, `src/domain/exceptions.py`,
+`src/api/{jobs,runner}.py`, `src/adapters/memory/*.py`, `web/src/App.tsx`, `tests/{test_question_language,test_lookups,
+test_review_facts,test_memory,test_web_api}.py`.
+
+## ADR-144 — A switch-in must survive both opponents, and projected damage is called an estimate
+
+Status: accepted (2026-12-26); changes ADR-085.
+
+### Context
+A switch was suggested when the strongest hit of either opponent left the switch-in more than half its HP. In doubles
+both can aim at it on the same turn, so "would have taken at most 20%" could be false. Separately, the real damage was
+inside the projected range in 59.7% of hits without a knockout, because the log hides sets, and the page showed those
+ranges as raw data without saying so.
+
+### Decision
+- The strongest confirmed hits of both opponents are added up, and the total must stay under half of the switch-in's HP.
+  The advice names both moves and prints the total. An opponent behind its own Protect still counts for nothing.
+- Reviews say that projected damage is an estimate. The page shows a table of estimated and real damage instead of JSON.
+
+### Consequences
+- Fewer switches are suggested. How many fewer was not measured.
+- Only moves shown in the game count, so an unseen stronger move can still do more.
+- This makes the advice safer, not better: strategic quality still needs the players' ratings of ADR-139.
+
+### Files touched
+`src/services/{decision_review,review_facts,review_answer}.py`, `src/domain/models.py`,
+`src/adapters/llm/prompts/explanation_system.txt`, `web/src/{App,DamageEstimates}.tsx`, `web/src/{types.ts,style.css}`,
+`tests/test_decision_review.py`.
+
+## ADR-145 — Questions about one turn, Pokemon or lucky event are answered from the log
+
+Status: accepted (2026-12-26).
+
+**Context.** An offline sweep sent about 190 realistic questions through the real parser, engine and usage data, with the
+model replaced. None crashed, but many got the wrong kind of answer. "What happened on turn 1?" and "Why did Pelipper
+faint?" both got the general review, which did not mention turn 1 or Pelipper. Every question the router does not know
+becomes a review, the review's facts cover the whole game, and the model only chooses among them, so no prompt could fix
+it. Common wordings ("A vs B", "best item for A", "what counters B", "is B scarfed") also missed the existing lookups or
+went to a review because of one keyword ("should ... have").
+
+**Decision.**
+- New lookups, written by `services/game_log_answers.py` with no model call: one turn (`TURN`), how a Pokemon fainted
+  (`FAINT`), what one or every Pokemon did (`ACTIONS`), what a set showed (`SHOWN`) and critical hits and misses (`LUCK`).
+  `COUNTERS` lists the Checks and Counters options for one Pokemon, and how the other player's Pokemon do against it.
+- A lookup now wins over a review, because `parse_lookup` understands the whole question. A team change does not: it is
+  found by keyword. A judgement ("was turn 2 a mistake?") is never a lookup.
+- A BO1 review whose question names one or two turns, or one Pokemon, starts with the log's facts about them
+  (`named_facts`, `AnalysisEvidence.review_focus`). This covers the wordings no pattern lists.
+- Usage answers also show the most common spreads, in Champions stat points (0-32). The text said "256 Atk", the engine's
+  internal scale; free text read the same wrong figure.
+- "What should I replace X with?" is about the player who has X, not always the loser.
+- Parser: an eaten Berry is no longer held again when the log prints its healing, which gave Knock Off and Acrobatics the
+  wrong power (3 of 4,169 stored hits). The event stays in the timeline, because stored BO3 evidence names hits by their
+  position; `told_events` hides it from answers and prompts. Flame Orb and Toxic Orb are recorded from their status line.
+- API: a 422 answer no longer sends the input back, and text that is not valid Unicode gets a 422 instead of a 500. A
+  replay with a byte order mark is read, and a failed download no longer shows the network library's error.
+
+**Alternatives considered.** More patterns alone: in a batch of 28 wordings written after the second round of patterns, 18
+of the 24 that asked for a fact still fell to a review or free text. Letting the model answer from the timeline: it could then invent, and it costs a
+call. Filtering the review to the named turn: many turns have no fact, and the review would be empty.
+
+**Consequences.** `scripts/lookup_audit.audit_game_log` and `audit_counters` re-read every figure and never import `src`.
+All 197 supported stored BO1 games pass, one answer per turn and per Pokemon. The sweep's questions were written by us,
+not collected from users. BO3 questions still always get the series review. What the model picks for a review was not
+measured again. Luck leaves out flinches, sleep turns, full paralysis and damage rolls, and the answer says so.
+
+**Files touched.** `src/domain/{lookups,models}.py`, `src/services/{game_log_answers,lookup_questions,lookup_answers,
+team_change,explanation,review_facts,ground_truth,battle_context}.py`, `src/adapters/parsers/showdown_parser.py`,
+`src/adapters/parsers/showdown_log/{combatants,handlers/conditions}.py`, `src/adapters/{replay_url_fetcher,
+chaos/chaos_adapter}.py`, `src/api/{app,contracts}.py`, `scripts/{lookup_audit,battle_log}.py`, tests.
+
+## ADR-146 — A question gets the part of the game it asks about
+
+Status: accepted (2026-12-26).
+
+**Context.** After ADR-145, different questions still got the same answer. On 108 questions tagged with the answer they
+should get, one identical review came back 56 times and 32 answers were right. "Who won?", "What were the leads?", "Who
+had Tailwind up?" and "hello" all got the general review. There were two causes. Every question no exact pattern knew
+became a review, and a review's facts cover the whole game, so "Should I have switched on turn 2?" listed plays of turns
+11 and 14.
+
+**Decision.**
+- `question_topics.py` finds what a question names, by keyword: result, knockouts, leads, Pokemon brought, speed control,
+  weather, terrain, screens, Mega, Protect, switches, status, shown sets, luck, totals. A keyword is enough because each topic's
+  answer (`topic_answers.py`) lists everything the log has on it; exact patterns are still needed where a condition would
+  change a computed result.
+- A plain question gets only that. A judgement ("should", "good", "worth") gets those facts and then the review.
+- `narrowed_catalog` leaves the model only the facts on the turn, topic, move or Pokemon named. With none left, the answer
+  says the app's rules found nothing to point out and gives no verdict, with no model call. Questions about the whole
+  game keep the full catalog.
+- A question with no word about a game, a play or Pokemon gets a text on what the app can answer, with no model call. A
+  review given to a question the app did not recognize says that it is a general one.
+- Looser wordings for one or two named Pokemon (`_by_words`). Two Pokemon in the past tense get what they did to each other.
+- A BO3 answer starts with the same facts, from the game named or from every game. Naming a game keeps only its facts.
+- A Berry that the log removes in two lines is told once.
+
+**Alternatives considered.** Only more exact patterns: ADR-145 showed that they miss most new wordings. Asking the model
+for the topic: it would cover more wordings, but it costs a call and could not be measured without paid calls. It is
+the next step if real questions often miss. ADR-145 rejected filtering a review to its turn because it could be empty; with the turn's log
+printed first, an honest "no verdict" is better than unrelated plays.
+
+**Consequences.** `scripts/topic_audit.py` re-reads every topic from the raw log for all 197 supported stored BO1 games.
+Writing it found that a Ditto copying a Mega counted as a Mega Evolution, that Meowstic's Mega was left out, and that
+Ally Switch broke the switch list. On 68 questions written before the last wording changes and run once on two games, 114
+of 136 answers were right, against 24 for the code before this ADR; the most repeated answer fell from 39 times to 7. We
+wrote these questions, so they do not measure real users. The model was replaced, so its choice of facts and its free text
+were not measured. Keywords can misfire: "What's the weather in London?" gets the game's weather.
+
+**Files touched.** `src/domain/{lookups,review_facts}.py`, `src/services/{question_topics,topic_answers,asked_facts,
+game_log_answers,lookup_questions,lookup_answers,review_facts,review_answer,ground_truth,series_analysis,battle_context}.py`,
+`scripts/{topic_audit,lookup_audit}.py`, `tests/{test_question_topics,test_game_log_answers,test_lookups}.py`.
+
+## ADR-147 — A follow-up is about the conversation, and a rules question is not about the game
+
+Status: accepted (2026-12-26).
+
+**Context.** We collected what VGC players ask: the review checklists of vgcguide.com and Victory Road, the Smogon After
+Action Report and 66 questions of its "simple questions" thread. From these we wrote 103 questions and 22 two-step
+conversations, with the expected answer tagged before any run. The code before this ADR answered 1 of the 22
+conversations and 62 of 100 answers on the first half of the questions. There were two causes:
+- The rules that choose an answer read only the last question, although the memory held the conversation. "Why did it
+  faint?" and "was that a mistake?" reviewed the whole game, and "and the back?" was not recognized.
+- Every question the rules did not know was taken to be about the game, so "What is the difference between open and
+  closed team sheets?" got a review.
+
+**Decision.**
+- `follow_ups.completed_question` completes a question from the user's earlier ones before anything reads it: a new Pokemon or
+  turn replaces the old one, a pronoun becomes the Pokemon, a question with no subject gets the last one. It reads only the
+  user's messages, because an answer names many Pokemon and turns. Small talk does not become the subject.
+- `ground_truth.in_context` is the one shared step, called by all three backends. The memory and the result keep the words the
+  user typed, and the answer starts with how a follow-up was understood, so a wrong reading can be seen.
+- A present-tense question is about the recorded game only when a word ties it to that game ("I", "did", "this game").
+  Otherwise it goes to free text.
+- "Are you sure?" gets a fixed text on what comes from the log and what is an estimate, with no model call.
+- "Would I have won if...?" first says that the app does not replay a game with a different play.
+- A turn's answer also counts the Pokemon each side has lost by then.
+- A key play whose damage was above the projection now names the critical hit. The engine projects a normal hit, so the reason
+  used to blame the assumed set.
+
+**Alternatives considered.** Letting the model rewrite the follow-up: it may cover more wordings, but it costs a call on
+every question and could not be measured without paid calls. Using the last answer as context: it names too many
+things to choose from. Only adding words to the patterns: on reserved questions that got 70 of 102 answers right and left the rules
+questions wrong, so the default was changed instead.
+
+**Consequences.** Measured once on questions and conversations written before the last rules, new code against the code of
+ADR-145: 70 of 80 answers against 40, and 18 of 20 conversations against 5. The misses were then fixed, so later runs on these
+sets are not evidence. We adapted the questions from public pages, and the model was replaced, so neither real users
+nor free text were measured. More questions now reach free text, which costs a call and is checked less than a review. A BO3
+series still has no conversation memory. Asking "why?" after a whole-game review gives the same review again.
+
+**Files touched.** `src/domain/lookups.py`, `src/services/{follow_ups,ground_truth,analysis_service,adk_orchestrator,
+langchain_orchestrator,question_topics,lookup_questions,lookup_answers,asked_facts,review_facts,game_log_answers,turning_point}.py`,
+`scripts/{lookup_audit,review_audit}.py`, `tests/{test_follow_ups,test_backend_parity,test_question_topics,test_review_facts,
+test_review_audit}.py`.
+
+<a id="decision-148"></a>
+
+## ADR-148 — A judgement question starts with a verdict, its reasons and how far to trust it
+
+Status: accepted (2026-12-29).
+
+**Context.** After ADR-146 and ADR-147 the answer was about the right subject, but it often did not judge. On 160 stored
+games, "Was my lead good?" ended in "gives no verdict" in 149, "Which four should I have brought?" in all 160, and "What could
+I change?" only named the main threat, with no plan, in 103. We also read 56 pieces of concrete advice by hand. Most
+were defensible, and four kinds were not: Protect for a Pokemon with 1-6% HP, "every roll knocks it out" from full HP without
+mentioning a Focus Sash, Zap Cannon as speed control, and a speed order that changed by 91 against 89.
+
+**Decision.**
+- `judgement_questions` finds the judgement asked for: the lead, guessing the opposing lead, the four, Protect, when to
+  protect, luck, an early loss, the least useful Pokemon, or team against plays. A plain fact or a general question gets none.
+- `direct_answers` writes a verdict, its reasons and "How far to trust this". Code writes all of it; the model is not asked.
+- A signal was compared with the results of the stored games before it was used, and the answer states its strength:
+  - Used: the side ahead after turn 3 won 57 of 84; one-on-ones named the right side of 68% of 616 knockouts.
+  - Used as weak: Pokemon that usually run Fake Out or Tailwind led about 42% of the time, against 33% for any Pokemon.
+  - Not used: one-on-ones between the leads matched the winner in 35 of 74 games, and being ahead after turn 1 in 48 of 102.
+    A critical hit or miss that changed a knockout favoured the winner in 22 games and the loser in 19, so luck is listed, never blamed.
+- One-on-ones and damage do not measure support, so a Pokemon with a support move is not called a bad pick or a wasted loss.
+- "When should I have protected?" only counts a knockout by a move the opponent had already shown, so it is not hindsight.
+- The plan for the main threat says who of the six beats it one on one, or to attack it with two Pokemon.
+- The four bad kinds of advice are gone: no Protect or switch at 25% HP or less, or for the last Pokemon; a Focus Sash caveat;
+  no inaccurate speed control; a speed order must change by more than 10%.
+- A review starts with the section asked for: "What could I change?" with the changes, "What was the turning point?" with it.
+- A judgement with a rule is never "not recognized" and never goes to free text.
+
+**Alternatives considered.** Letting the model write the verdict: it can cover more, but its claims could not be checked, and
+measuring it needs paid calls. Judging a lead by one-on-ones: the data did not support it. A win probability: 160 games are too
+few to fit one. Leaving "no verdict": honest, but it did not answer the question.
+
+**Consequences.** `scripts/verdict_audit.py` re-reads the figures of nine questions on 160 games from the raw log: no wrong
+figure and no unread line. Finding the right judgement was measured on four sets, each written before its run and run once
+before the rules were fixed for it: 80 of 90, 31 of 50, 26 of 40 and 31 of 40. In the last set all 13 plain questions were left alone, and
+the misses were new wordings of a judgement, which still get the related facts. The rules match words, so other wordings will be missed.
+The strengths come from the same stored games the rules were checked on. No strong player has reviewed the advice. Questions on
+switching, Mega timing and Trick Room still get facts without a verdict. A BO3 series gets no short answer.
+
+**Files touched.** `src/domain/{models,review_facts}.py`, `src/services/{direct_answers,judgement_questions,decision_review,
+explanation,ground_truth,review_answer,review_facts,team_change,turning_point}.py`, `scripts/{verdict_audit,review_audit}.py`,
+`tests/{test_direct_answers,test_review_audit}.py`.
+
+## ADR-149 — The advice is compared with Smogon's analyses, and silence is not an error
+
+Status: accepted (2026-12-29).
+
+**Context.** The figures in an answer are checked against the log, but no outside source checked the advice. Reading every
+answer by hand does not scale. Smogon publishes VGC analyses for Champions (69 Pokemon, 63% of the team slots in the 160 stored
+games). ADR-133 said there were none; that is no longer true.
+
+**Decision.**
+- `scripts/smogon_alignment.py` reads "Y threatens X" from "Checks and Weaknesses" and keeps the sentence and its conditions
+  (rain, Trick Room, Choice Scarf). It reads the one-on-ones from the answer the user sees, and never imports `src`.
+- Each one-on-one is aligned, contradicts, or "Smogon does not say". Only a stated threat is evidence.
+- The result is compared with a base rate: the same Y against analysed Pokemon that do not name it.
+- `scripts/smogon_testbench.py` runs the app on the stored games and fails when agreement with Smogon drops by more than 2
+  points against `baseline.json`, or when a contradiction marked `app_fixed` is back.
+- **Where to read why a contradiction was accepted:** `tests/fixtures/smogon_alignment/reviews.json`, one line each, with the two Pokemon,
+  the decision and the reason in `note`. Read it before judging or changing a one-on-one. `python -m scripts.smogon_testbench --show 50`
+  prints the ones not decided yet, with Smogon's sentences.
+- A contradiction is decided once in that file: `app_wrong`, `app_fixed`, `effect`, `condition` or `misread`. The key holds
+  the sentences, so it opens again when Smogon changes its text.
+- Smogon's text is downloaded to `.cache/`, not committed. It comes from `pkmn.github.io/smogon`, a project that republishes Smogon's
+  analyses as JSON, not from an official Smogon API. The copy is only renewed with `--refresh`.
+
+**Alternatives considered.** Two classes, aligned or not: Smogon is silent on 93% of the one-on-ones, so silence would count as
+error. A model as the judge: paid, and its reading could not be checked. A fixed target such as 90% agreement: Smogon describes
+doubles and the app computes one-on-ones, so full agreement is not expected.
+
+**Consequences.** On 120 hand-labelled mentions the reader made no false threat and missed one. First run: 9,755 one-on-ones, 542
+aligned, 160 contradict. When Smogon names Y as a threat to X (205 pairs) the app has Y winning 55% and losing 22%, against 35%
+and 35% for the same Y elsewhere. There are 51 distinct contradictions; 24 are decided and 27 are open. The decisions were made by
+reading the sentences, not by a strong player. One was an app error: a one-on-one ignored the weather a Pokemon
+brings with its own ability (fixed in ADR-150). Only one-on-ones are compared; leads,
+turns and luck are not, because the analyses rarely cover them. If the app starts to quote these analyses, some must be kept for
+testing only, or the check is circular.
+
+**Files touched.** `scripts/{smogon_alignment,smogon_testbench}.py`, `tests/test_smogon_alignment.py`,
+`tests/fixtures/smogon_alignment/{reviews,baseline}.json`.
+
+## ADR-150 — A one-on-one has the weather its own Pokemon bring
+
+Status: accepted (2026-12-29).
+
+**Context.** The comparison with Smogon (ADR-149) found that the app had Pelipper losing to Incineroar. The engine supports weather,
+and damage at a real moment of the game uses the weather in the log. A one-on-one is not a moment of the game, so it sent no
+field at all: Weather Ball was a 50 BP Normal move (12-14%) instead of a 100 BP Water move in rain (103-123%).
+
+**Decision.**
+- `lookup_answers._own_weather` finds the weather from both abilities: Drizzle, Drought, Orichalcum Pulse, Sand Stream or Snow
+  Warning. Both damages and the speed use it, so every answer with a one-on-one gets it from one place.
+- When the two bring different weather, the log settles it: the one of the two that was up at the last move used with both on
+  the field (`weather_together`). If there was no such move, or the Pokemon is a replacement that was not in the game, no weather is
+  used and the answer says so. Cloud Nine and Air Lock also mean none.
+- The answer names the weather and says that it is assumed to stay. A weather that was calculated no longer leaves a sure
+  knockout unsettled.
+
+**Alternatives considered.** The weather that was up in the game: it can come from a third Pokemon and change between turns.
+Letting the slower Pokemon's weather win, as when both enter together: in a game they often enter at different times.
+
+**Consequences.** On the same 160 games, one-on-ones that contradict Smogon fell from 160 to 140 and aligned ones rose from 542 to
+561. The share of the 205 threat pairs that agree went from 55% to 56%. In the stored single games, 35 pairs bring different weather; 16 were on the
+field together, and the log settled all 16. Three pairs became new contradictions; one needs Tailwind or
+Trick Room and two are open. Weather lasts five turns in a game, and damage from sand each turn is not counted. Terrain is still left
+out: no Pokemon above 0.5% usage in this regulation brings one. A Mega whose log only shows its earlier ability gets no weather.
+The neutral baseline of the selected matchups in the evidence is unchanged.
+
+**Files touched.** `src/services/{lookup_answers,team_change}.py`, `scripts/{battle_log,lookup_audit}.py`,
+`tests/{test_lookups,test_team_change}.py`, `tests/fixtures/smogon_alignment/reviews.json`.
+
+## ADR-151 — A one-on-one counts Focus Sash and Sturdy
+
+Status: accepted (2026-12-30).
+
+**Context.** Reviewing the contradictions of ADR-149, the app had Aerodactyl losing to Mega Froslass because Ice Beam knocks it out
+in one hit. That Aerodactyl held a Focus Sash: it is left at 1 HP, moves first and wins with two Rock Slides.
+
+**Decision.**
+- `lookup_answers.saved_by` says when Focus Sash or Sturdy stops a knockout from full HP. That knockout then takes at least two hits
+  in every hit count, winner and comparison, and the answer names the reason: "(2 hits with Focus Sash)".
+- `PokemonSet.item_is_guess` marks an item that is only the most common one. A guessed Focus Sash leaves the result open ("1 to 2
+  hits, because a likely Focus Sash stops a knockout from full HP"); only one the log shows changes the winner.
+- A move that hits several times and Parental Bond go through both. Mold Breaker, Teravolt and Turboblaze ignore Sturdy.
+- `smogon_alignment` takes a set for the Mega's only when its text names the Mega more often than the plain Pokemon. One mention
+  was enough before, so Venusaur's own checks were read as Mega Venusaur's.
+
+**Alternatives considered.** Only warning that an item can change the result, as the short answer about two Pokemon already did: the
+comparisons with several Pokemon have no room for it, and the outcome can be computed. Counting a guessed Sash like a shown one, as
+the first version did: on the stored knockouts where a guessed Sash changed the result, the old winner was right 16 times and wrong 5.
+With a Sash the log shows, the new winner was right 8 times and the old one 4. Focus Band: it works by chance.
+
+**Consequences.** Of 7,769 distinct one-on-ones with a sure winner, 49 now have the other winner and 319 have none; 14 that had none now have one.
+Where a one-on-one names a winner, it was right in 412 of 585 stored knockouts (70.4%), from 424 of 605 (70.1%): no real change.
+On the pairs where Smogon names a threat, the app agrees in 55% and disagrees in 20%, from 57% and 21%. Damage that breaks a Sash first, such as sand or a partner's attack, is not counted, and
+neither was healing from Sitrus Berry or Leftovers until ADR-156.
+
+*Corrected on 2026-12-31:* the first figures of this ADR and of ADR-152 were measured with Singles usage data. `data/chaos` holds Singles
+dumps, which the app rejects; a test copy had been given a VGC name. Every figure here was measured again with Smogon's VGC dumps.
+
+**Files touched.** `src/domain/models.py`, `src/services/{lookup_answers,matchup_evaluator,team_change}.py`,
+`scripts/{lookup_audit,smogon_alignment}.py`, `tests/{test_lookups,test_team_change,test_smogon_alignment}.py`, `tests/fixtures/smogon_alignment/{reviews,baseline}.json`.
+
+## ADR-152 — An end-to-end round on the questions players ask most
+
+Status: accepted (2026-12-31).
+
+**Context.** 48 wordings of the 16 questions players ask most, and 6 about pairs and the four, were asked about 160 stored games: 2,880
+answers, with the network blocked and the free-text model replaced by a stub. None crashed, and the audits found no wrong figure in
+1,854. The defects were in what was answered: "What does my team struggle against?" was read as the move Struggle; "Which Protects
+made a difference?" and a plan ("Should I Protect if they can double into my partner?") went to the wrong kind of answer; a question
+about a win condition, a risk or a habit got a general review as if that answered it; and 13 of 84 "should it have protected on turn N"
+questions named a Pokemon that had already fainted, with no word about it.
+
+The figures the answers quote were measured again too (see the correction in ADR-151). The player with the better one-on-ones won 77 of 136
+games, little better than chance, but a player with at least 4 more pairings lost than won was the loser 41 times and the winner 21.
+Having 2 or more turns with a better option holds up: 35 losers, 5 winners. Luck does not: the luckier player won 23 games and lost 19.
+
+**Decision.**
+- A move whose name is an everyday word (`topic_answers._ALSO_WORDS`) needs its capital letter.
+- `review_facts.asks_future_plan` keeps "Should I ... if they ..." out of the review and the Protect verdict.
+- `asked_facts.unplayed_note` says first that the app does not work out a win condition, weigh a risk or see habits across games.
+- A question about a turn says when the Pokemon it names had already fainted.
+- The cause of a loss (ADR-148) blames the plays from 2 such turns and the matchup from 4 such pairings, and never luck; otherwise "The app
+  cannot settle this".
+- One-on-ones are quoted as right for 71% of 589 knockouts (measured after ADR-155).
+
+**Alternatives considered.** Answering win condition, risk and habits with a model: nothing in the evidence could check it. Blaming
+the matchup for any gap: only a wide one tells winners from losers. Dropping it, as the first version did: that rested on the wrong data.
+
+**Consequences.** More answers say that the app cannot tell. Not covered yet: a plan against Trick Room, adapting between games, and a
+practice plan. ADR-153 and ADR-154 cover turns and spreads. The free-text answers
+were routed but not judged, because no model was called. The figures must be measured again whenever one-on-ones change.
+
+**Files touched.** `src/services/{asked_facts,direct_answers,judgement_questions,question_topics,review_facts,topic_answers}.py`,
+`scripts/{lookup_audit,review_audit}.py`, `tests/{test_direct_answers,test_game_log_answers,test_question_topics,test_review_audit,test_smogon_alignment}.py`.
+
+## ADR-153 — Whether a Pokemon should have protected or switched on one turn
+
+Status: accepted (2026-12-31).
+
+**Context.** "Should Garchomp have protected on turn 3?" got the facts of the turn and no verdict. A verdict from the result alone is
+hindsight: the player did not know the opponent's choice. In 160 stored games, a Pokemon that an attack the opponent had already used surely
+knocked out fell to an attack that turn 409 times out of 840 (49%); the others, 355 out of 2,787 (13%). When such an attack only might
+knock out, it was 21%, the same as any Pokemon on the field.
+
+**Decision.**
+- `turn_verdicts.turn_verdict` gives one verdict per Pokemon, and separates what was known from what happened. Protect or a switch "was the
+  better play, by what was known then" only when it fell to an attack, an already shown attack was a sure knockout, it did not trade its
+  knockout and it had more than `WORTH_SAVING` HP. Otherwise it was better only in hindsight, a fair option, a close call, not needed or impossible.
+- `DecisionReviewer.danger` uses only moves shown before that turn. A switch needs a safe Pokemon on the bench: at most half of its HP lost to
+  the strongest shown attacks of both opponents.
+- Protect must be shown or on at least half of its usual sets. Otherwise the answer says so and gives the verdict it would have had.
+- `scripts/verdict_audit.py` reads each verdict again from the raw log.
+
+**Alternatives considered.** Asking a model: nothing could check it. Counting attacks that only might knock out: they do not tell the
+Pokemon that fell. Calling every knockout a mistake: most of them came from attacks not shown yet.
+
+**Consequences.** 1,920 answers over the stored games had no audit problem. The verdict does not read the opponent's likely choice, the partner's
+play or the value of the lost turn, and says so.
+
+**Files touched.** `src/services/{turn_verdicts,direct_answers,decision_review,turn_simulator,battle_moment,ground_truth}.py`,
+`scripts/verdict_audit.py`, `tests/test_turn_verdicts.py`.
+
+## ADR-154 — Stat points to survive an attack and to be faster
+
+Status: accepted (2026-12-31).
+
+**Context.** "What EVs let Incineroar survive Garchomp and still outspeed something?" went to free text, which cannot calculate. Champions has 66
+stat points, at most 32 in one stat, so the answer can be searched exactly.
+
+**Decision.** `LookupKind.SPREAD` and `spread_answers.SpreadSearch`: the fewest HP plus Def or Sp. Def points for which every roll of one hit from
+full HP is survived, and the fewest Spe points that move first. The answer states the points left, what the usual spread does, the attack
+and why it was chosen, and says when no spread is enough or both goals do not fit. With no attack named, it takes the shown or common
+attack with the most damage, even an inaccurate one. `scripts/spread_audit.py` does the sums again from the text.
+
+**Alternatives considered.** Trying every spread: the same results in 8 of 8 cases compared, with many more engine calls. Changing the nature
+or item too: that is another set, and the question does not ask for it.
+
+**Consequences.** 640 answers had no audit problem; the slowest took 4 seconds. One hit only: no healing, chip damage, critical hits,
+screens or stat changes, and the answer says so.
+
+**Files touched.** `src/domain/lookups.py`, `src/services/{spread_answers,lookup_answers,lookup_questions,review_facts}.py`,
+`scripts/spread_audit.py`, `tests/test_spread_answers.py`.
+
+## ADR-155 — What a stress round found that the tests had not
+
+Status: accepted (2026-12-31).
+
+**Context.** 202 stored games, including the hard ones (5 of which the parser refuses), were asked ADR-153 and ADR-154 questions in 28 wordings, with the sides swapped and with
+odd player names. Nothing crashed and swapping sides changed no verdict, but five defects showed up:
+- The engine has no plain "Aegislash", so every damage, speed and one-on-one with it was missing without a word. The same for cosmetic
+  formes such as Vivillon-Garden. All other species in the Regulation M-B and M-C usage data resolve.
+- "Should it have stayed in?" got "yes, a switch was the better play".
+- 9 of 11 wordings of spread questions written for the test were not understood. Longer patterns did not generalize: 7 of 16 new wordings.
+- 168 of 366 Protect options and 134 of 207 switch options in the review rested on an attack not shown before that turn, without saying so.
+- An attacker whose known attacks do 0% was reported as having no attack.
+
+**Decision.**
+- `calcEngine.engineSpecies` maps plain Aegislash to the engine's "Both" (attacks as Blade, is hit as Shield) unless the log shows a forme, and a
+  cosmetic forme to its base.
+- Verdicts have no yes or no and stand alone: "a switch was the better play", "Protect was not needed, it survived".
+- `_spread_lookup` takes out what to survive and what to outspeed; the rest must name one Pokemon and hold only known words, so any other
+  condition is refused. The attack must be a move the engine knows.
+- An option resting on an attack not shown before says "this is clear only in hindsight", and `review_audit` checks it both ways.
+
+**Alternatives considered.** Leaving those options out: the play is still worth knowing for next time. Working out yes or no from the
+wording: one missed negation would invert the answer.
+
+**Consequences.** All 28 spread wordings written before and after the change are understood, and the 20 with another condition are refused.
+Figures measured again: 416 of 589 knockouts (70.6%), and Smogon 56% agreed and 20% disagreed over 237 pairs (39% and 38% against others). The stored
+baseline now uses VGC data. 63 distinct contradictions remain, 45 of them not reviewed. A mirror needs the player's name.
+
+**Files touched.** `node_calc/src/{calcEngine,candidateSupport}.js`, `node_calc/test/formeNames.test.js`,
+`src/services/{turn_verdicts,lookup_questions,lookup_answers,ground_truth,review_facts,direct_answers}.py`, `scripts/{review_audit,verdict_audit}.py`,
+`tests/fixtures/smogon_alignment/baseline.json`, and their tests.
+
+## ADR-156 — One-on-ones count healing, the Mega's ability and the moves the weather makes reliable
+
+Status: accepted (2026-12-31).
+
+**Context.** ADR-155 left 45 distinct contradictions with Smogon not reviewed. Reading them next to the app's own figures showed that several
+were errors of the app, with few causes:
+- Healing from Sitrus Berry, Leftovers and draining moves such as Matcha Gotcha was ignored.
+- The best move left out Hurricane and Thunder in rain, Blizzard in snow, Head Smash with Rock Head, and moves such as Draco Meteor even
+  when one use is a sure knockout. It also took the most damage even when another move needed fewer hits.
+- After a Mega Evolution the engine used the Mega's ability, but the code that reads the set (weather, Unnerve, Sturdy) kept the old one.
+- A replacement was offered when its share in the usage data was barely above half.
+
+One error was the validator's: a sentence about Mega Charizard Y was compared with a game that had Mega Charizard X.
+
+**Decision.**
+- `saved_by` and `hit_count` simulate the hits: Sitrus Berry heals 25% once at half HP or less, Leftovers 6.25% after each turn, and a draining
+  move its share of the damage. The answer says so only when it changes the count. A guessed item only widens it, as in ADR-151.
+- `_best_move` accepts the moves the weather makes reliable, and a one-use move only as a sure knockout. It takes the fewest hits first.
+- `CalcEngineAdapter.forme_ability` gives a Mega's own ability, and `enrich_set` puts it in the set.
+- A replacement needs a share above half by more than its deviation. When the engine has it losing, the answer says that the two disagree.
+- `smogon_alignment` compares a sentence that names Mega X, Y or Z only with a game that had that Mega.
+- `lookup_audit` computes healing again from the text, without the app's code.
+
+**Alternatives considered.** Asking for two deviations above half: 233 of 320 replacement answers then had no option. Counting the healing of
+an item only when the log shows it: a likely one would then change nothing and go unsaid.
+
+**Consequences.** 410 of 577 knockouts (71.1%), from 416 of 589 (70.6%): no real change. Of two Pokemon in the same four, the one with better duels
+did more damage 60.7% of the time. Over 223 pairs, the app agrees with Smogon in 58% and disagrees in 16% (37% and 35% against others), from 56% and 20%.
+Part of that comes from naming a winner less often: 9,317 one-on-ones stated on the stored games, from 10,619. Of those Smogon speaks about, 19% contradict it, from 24%.
+44 distinct contradictions remain, from 63, and all are reviewed (reasons in `tests/fixtures/smogon_alignment/reviews.json`): Smogon means an effect, a condition or something else. These decisions
+were made by the coding assistant from Smogon's text, not by a strong player. Five errors fixed here are marked `app_fixed`, so
+the testbench fails if they return. 119 of 320 replacement answers have no option, and say so. Recoil, priority, status and chip
+damage are still not counted.
+
+**What agreement with Smogon does not show.** Smogon speaks about only 8% of the one-on-ones stated. Partners and team building, sets, items and
+moves, the role of a Pokemon, and the free text a model writes are not compared with Smogon at all. The validator shows that the one-on-ones are
+coherent with Smogon, not that the strategy is good. ADR-158 later compared partners, sets, roles and free text.
+
+**Files touched.** `node_calc/{calc_server.js,src/calcEngine.js}`, `src/domain/interfaces.py`, `src/adapters/calc/smogon_calc_adapter.py`,
+`src/services/{lookup_answers,review_facts,team_change,matchup_evaluator,turn_simulator,direct_answers}.py`,
+`scripts/{lookup_audit,smogon_alignment,review_audit}.py`, `scripts/faithfulness_benchmark/ev_envelope.py`,
+`tests/fixtures/smogon_alignment/{reviews,baseline}.json`, and their tests.
+
+<a id="decision-157"></a>
+
+## ADR-157 — GPT-6 Luna replaces gpt-4o-mini, with reasoning off
+
+Status: accepted (2026-12-31).
+
+**Context.** OpenAI shuts down `gpt-4o-mini` (the product's default) and `gpt-4o` (the judge) on 2027-01-14 and names `gpt-6-luna` as the
+replacement. Changing only the model id fails: Luna reasons by default, and OpenAI's documentation says that it then refuses tools in Chat Completions.
+LiteLLM (the ADK backend) refused `temperature` before sending the request. For the other two backends this was not tried against the API.
+
+**Decision.**
+- `gpt-6-luna` is the default model, the default grader of `coaching_testbench` and the default judge of `free_text_judge`.
+- `base.openai_reasoning` sends `reasoning_effort: none` in the three backends. GPT-4 models refuse that setting and get none.
+- LangChain is held to Chat Completions, as the other two backends.
+- `tests/test_openai_requests.py` checks the request each backend sends, without a network.
+
+**Alternatives considered.** Leaving reasoning on: every call would have to drop `temperature`, and tools would need the Responses API in three
+backends. `gpt-6.2-sol`: 20 times the price, and it refuses reasoning off, so this code does not support it.
+
+**Consequences.** Both models answered the 16 free-text questions of the stored games once each, judged claim by claim by Luna:
+
+| | gpt-4o-mini | gpt-6-luna |
+|---|---|---|
+| Claims supported | 39% of 371 | 88% of 277 |
+| Claims contradicted | 22 (5.9%) | 8 (2.9%) |
+| Answers with a contradiction | 10 of 16 | 7 of 16 |
+| Mean cost of an answer | $0.0055 | $0.0029 |
+
+- The judge caught 29 of 30 planted errors; its reply to the other was unusable. It is the same model as one of the two it judged, so its 8 contradictions
+  of Luna were read by the coding assistant: one is a clear error (a 6.3% chance to knock out called enough), the rest are imprecise wording or wrong flags.
+- 40 other questions ran in each backend, 28 of them reviews: no error, no fallback and no wrong fact. 3 BO3 series ran in ADK and 1 in each of the others.
+- The judge checks facts against the log and the usage data. It does not say whether the advice is good, and errors the judge missed were not looked for.
+- One run per question, so small differences mean nothing. Results judged by `gpt-4o` before cannot be compared with new ones.
+- 14 of the 16 answers address the question only in part, with either model: the usage data has no team styles.
+
+**Files touched.** `src/config.py`, `src/adapters/llm/{base,openai_provider,langchain_provider,adk_provider}.py`,
+`scripts/{coaching_testbench,free_text_judge,orchestrator_report,web_job_timing}.py`, `.env.example`, `tests/{test_openai_requests,test_orchestrator_report}.py`.
+
+## ADR-158 — Compare partners, sets, roles and free text with Smogon, and give each role tag one meaning
+
+Status: accepted (2026-12-31).
+
+**Context.** The validator of ADR-149 compares only one-on-ones. Partners, sets, roles and the text a model writes had never been compared with
+Smogon's Champions analyses. The first comparison of roles found an app error: `safe_swapper` had nothing behind it in Smogon in 93 of 119 cases,
+because Protect set it and nearly every VGC set has Protect. Tailwind set `hyper_offense`. A move with 5% use could also set a tag, being among the six
+most common. These tags reach the model as evidence, and 7 of Luna's 8 answers about team styles repeated them as facts ("`safe_swapper` appears
+across many of the listed species").
+
+**Decision.**
+- `scripts/smogon_teams.py` reads the partners in "Good Partners and Synergies" and compares sets and role tags. `scripts/smogon_team_testbench.py`
+  asks the app and prints the comparison, with no model call. Neither fails a build: Smogon never lists bad partners or bad items, so
+  "not named" is not an error by itself. A share of partners is read against how often Smogon names the same Pokemon for others.
+- `scripts/smogon_text_judge.py` (paid) has a model list the claims about partners, sets and roles in a free-text answer and say whether Smogon agrees,
+  contradicts or is silent. Code drops a verdict whose Smogon quote is not in the text sent, word for word. Agreement on partners also needs a
+  quote about two of the Pokemon the claim names. Each answer is read twice, the second time with three planted claims that Smogon's sets and text contradict.
+- Each role tag now means one thing the Pokemon does: `speed_control`, `redirection`, `screens`, `fake_out`, `pivot`, besides `trick_room`, `sweeper` and
+  `perish_trap`. Protect sets none. In the usage data, a move sets a tag only when 25% of the Pokemon's players run it.
+- `safe_swapper`, `hyper_offense`, `balance` and `unknown` are gone. No signal is now an empty list: Luna presented `balance`, which meant "nothing
+  found", as a role. This replaces the tag list and the BALANCE fallback of ADR-024; its ability signals stay.
+
+**Alternatives considered.** Keeping the tags and telling the prompt to distrust them: a wrong fact would still be in the evidence. Tuning the 25% to
+raise agreement: it was chosen once and not adjusted. Counting an unnamed partner as a contradiction: Smogon names examples, not a full list.
+
+**Consequences.** With the real usage dumps of regulations M-B and M-C (67 Pokemon in each):
+
+| Comparison | Result |
+|---|---|
+| Most common item, four most common moves, nature | in a set Smogon recommends in 94%, 96% and 86% |
+| Most common spread | median 1 of 66 stat points from the closest recommended one; 32 of 206 are more than 20 away |
+| Partners given to the model | Smogon names 59% (M-B) and 42% (M-C), against 32% and 24% for the same ones elsewhere |
+| Replacements suggested, with each member of the team | Smogon names 24%, against 22% elsewhere: **no better than chance as partners** (ranked by fit since ADR-159) |
+| Role tags with nothing behind them in Smogon | 103 of 167 before, 16 of 98 after |
+
+- The 16 left come from moves that at least 25% of players run, or from one of the three most common abilities. Smogon does not mention them.
+- The replacements are chosen because they beat one Pokemon, and the answer says that the app does not judge what a Pokemon does for the team. Ranking
+  them by how well they fit the team is open.
+- Free text, the same 16 questions of the stored games, answered once before and once after the tags changed:
+
+| | Before | After |
+|---|---|---|
+| Answers about team styles that repeat `safe_swapper` or `hyper_offense` | 7 of 8 | 0 of 8 |
+| Role claims Smogon agrees with | 49 of 116 (42%) | 87 of 140 (62%) |
+| Partner claims Smogon agrees with | 5 of 28 | 5 of 27 |
+| Set claims Smogon agrees with | 8 of 17 | 11 of 20 |
+| Claims flagged as contradicting Smogon | 1 | 1 |
+| Claims about the game supported / contradicted (`free_text_judge`) | 88% / 2.9% | 86% / 2.4% |
+
+- Contradictions, read by the coding assistant. Before: Incineroar advised against Kingambit, whose Defiant turns Intimidate into an Attack boost; a real gap.
+  After: Mega Gengar "can pressure" Mega Charizard Y, which Smogon has knocking it out; both can be true.
+- Of the 8 claims the second judge flagged after the change, 3 are clear errors about the game (who moved first in two, a knockout in one), against 1 before.
+  None involves a role tag. With one run per question this does not show a change.
+
+**What this does not show.**
+- The text judge caught 87 of 96 planted claims (91%), all blunt ones. In 30 agreements read by hand, about 6 had a weak or unrelated quote, so 62% is an
+  upper bound. It is also the model that wrote the answers.
+- The partner reader got 32 of 33 partners right in 45 random sentences and missed 5.
+- Most partner claims in free text (22 of 27) are about pairs on which Smogon is silent: they are neither confirmed nor refuted.
+- All readings and decisions here are the coding assistant's, not a strong player's.
+- LangChain and native get the same evidence, but the 16 answers were generated only with ADK.
+
+**Files touched.** `src/domain/models.py`, `src/adapters/smogon/{archetype_signals,smogon_strategy_adapter}.py`,
+`src/adapters/llm/prompts/explanation_system.txt`, `scripts/{smogon_teams,smogon_team_testbench,smogon_text_judge,smogon_testbench}.py`,
+`tests/{test_archetype_signals,test_smogon_teams,test_smogon_text_judge}.py`.
+
+<a id="decision-159"></a>
+
+## ADR-159 — Test every reviewed pair in every wording, and rank replacements by how well they fit the team
+
+Status: accepted (2026-12-31).
+
+**Context.** The validator of ADR-149 asked three questions per game. A pair it had reviewed was never asked about directly, so an answer that changed
+with the wording, or two answers with opposite winners, could pass. The validator itself had not been tested either. ADR-158 had also shown that the
+suggested replacements were no better than chance as partners: they were chosen only because they beat one Pokemon.
+
+**Decision.**
+- `scripts/smogon_pair_testbench.py` takes each pair in `reviews.json`, in both orders, in stored games with the two on opposite sides, and asks every
+  wording. It makes no model call. It fails on a question that code did not answer, wordings that give different answers, opposite winners (unless the answer says that the usage
+  data and the engine disagree), a contradiction nobody reviewed, or a fixed error that is back.
+- The validator reads an analysis that has no title over its checks. If it cannot find where the partners start, it reads nothing, and `unread` names the
+  Pokemon. A Pokemon that was not read no longer counts as one on which Smogon is silent.
+- An `app_fixed` review guards its pair whatever Smogon's sentences are now. It was tied to the exact sentences, and two guards had stopped working when
+  Smogon edited its text.
+- A species on both teams that ended in different formes is not judged, because the answer names only the species (`two_formes`, 6 of 160 games).
+- A pair that both teams have is two one-on-ones, so different winners there are not an error (`both_teams`).
+- One-on-ones: a Mega's moves come from its own usage entry (`usage_of`); No Guard on either side makes moves always hit; terrain from an ability counts, as
+  weather does (ADR-150). The healing of Grassy Terrain is not counted, and the answer says so.
+- Replacements: the 12 Pokemon that fit the other five best, by the "Teammates" tables of the usage data, are tried against the threat. The usage data or the engine must have
+  them beating it. If the two disagree, the answer says so and lists that option last. Smogon's Champions analyses are quoted first, but **never used
+  to rank**: they stay independent, so they can still check the ranking.
+
+**Alternatives considered.** Ranking by the partners Smogon names: it would make the check circular, and Smogon names examples only. Keeping only Checks and
+Counters: 112 of 313 answers then had no option. Undoing the engine changes because fewer knockouts were named right: see below.
+
+**Consequences.** Regulations M-B and M-C, real VGC usage dumps, 160 stored games:
+
+| Check | Before | After |
+|---|---|---|
+| Smogon calls Y a threat to X: the app has Y winning / losing | 223 pairs compared | 377 pairs: 62% / 15%; the same Y against others 36% / 36% |
+| Contradictions not reviewed | 45 of 76, once the untitled layout was read | 0 of 70 |
+| Replacement answers with a suggestion | 201 of 320 | 304 of 320 |
+| Suggested replacement and each teammate, named together by Smogon | 24%, against 22% elsewhere | 28%, against 18% elsewhere |
+| Right side of the knockouts in the stored games, when the app names one | 410 of 577 (71.1%) | 402 of 575 (69.9%) |
+
+- The fit was tested without Smogon's text: hide one member of 371 real teams and rank the candidates. The hidden one is in the first 3 in 49% of 1,110 tries, against 14%
+  by chance.
+- The validator read all 2,247 reversed statements planted in 1,392 real answers, and each of the 612 verdicts that should flip did.
+- Read by hand: 45 of 45 accepted sentences describe a problem. In the untitled layout, 66 of 70 do.
+- Pair testbench, last run: 100 reviews, 8,382 questions, and 0 of each problem it looks for. A run with three games per pair (94 reviews, 15,605 questions) had found
+  one pair with opposite winners, which was the validator's mistake, and 6 contradictions to review. Its saved answers were checked again after the fix: 0. The auditor
+  that never imports `src` re-read its 330 one-on-one answers and 404 replacement answers: 0 problems.
+- The three engine changes lose 8 knockouts in 575. Of the 37 duels that changed, 9 went from right to wrong and 4 from wrong to right, which chance alone can give
+  (sign test, p = 0.27). The changed calculations that were read are right, and the old ones used moves the Mega does not run. The changes stay, and the answers
+  quote the new figures.
+
+**What this does not show.**
+- Every decision in `reviews.json` is the coding assistant's, not a strong player's. "Condition" and "effect" mean that the one-on-one leaves something out, not
+  that its advice is safe.
+- The app still does not judge what the replaced Pokemon did for the team, and the answer says so.
+- When the two Pokemon bring different terrains, no audit checks the one that the log settles.
+- 32 of the 198 ordered pairs are in no stored game with the two on opposite sides, so nobody asked about them directly.
+- `Lycanroc-Dusk` and `Ceruledge` are the only analyses not read: they point to another regulation.
+- The partner quotes shown to the user are still read only under a "Good Partners" title.
+
+**Files touched.** `src/adapters/chaos/chaos_adapter.py`, `src/config.py`, `src/domain/{interfaces,models}.py`, `src/services/{container,direct_answers,explanation,
+follow_ups,ground_truth,judgement_questions,lookup_answers,lookup_questions,matchup_evaluator,review_facts,spread_answers,team_change}.py`,
+`scripts/{lookup_audit,review_audit,smogon_alignment,smogon_pair_testbench,smogon_teams,smogon_testbench}.py`, `tests/fixtures/smogon_alignment/reviews.json`,
+`tests/{test_direct_answers,test_game_log_answers,test_lookups,test_review_audit,test_smogon_alignment,test_smogon_pair_testbench,test_smogon_teams,test_team_change,test_team_fit}.py`.
+
+
+## ADR-160 — The app can read usage data from local files again
+
+Status: accepted (2027-01-01). Replaces the rule that Firestore is the app's only source of usage data (`.claude/CLAUDE.md` section 10, item 11).
+
+**Context.** Every full analysis needed a Google Cloud project with a loaded Firestore database, even on a contributor's own computer. Nobody sets that
+up only to try the project. Asking for a model API key is acceptable. `ChaosRepository` already read local files with the same selection rules,
+but only tests and benchmarks used it.
+
+**Decision.**
+- `PROFESSORVGC_CHAOS_SOURCE` is `firestore` (default, so the cloud does not change) or `local`. The local source reads `data/chaos-cache/` and never `data/chaos/`,
+  whose files hold Singles data under VGC names.
+- The local launchers choose `local` when neither the source nor a Firestore project id is set, in the environment or in `.env`.
+- `scripts/fetch_usage_data.py` downloads the newest month that has VGC data. It checks `info.metagame` on every file before it saves any. It takes Champions formats
+  only (ADR-043) and skips the Bo3 files, because a Bo3 game uses its Bo1 data.
+- Smogon's newest month may hold only the newest regulation: 2026-11 has Reg M-C and no Reg M-B. `--format` gets one regulation from the last month that has it,
+  within the last 12 months.
+- With the local source, a missing folder or a regulation that was not downloaded stops the request before the analysis starts, and the error gives the command to run.
+  The app would otherwise answer without usage data and not say why.
+
+**Alternatives considered.** Falling back from Firestore to local files when Firestore fails: an old local copy could then answer in the cloud without notice.
+Making `local` the default: a cloud deployment that lost its settings would look for files that are not there. Committing the data: about 45 MB that changes
+every month. Downloading at startup: it hides a slow network step inside the first analysis.
+
+**Consequences.**
+- A new clone needs Python, Node, one download and a model API key. It needs no cloud account.
+- The Firestore source does not check that the regulation has data, as before.
+- Each job thread keeps its parsed files in memory, so the app must be restarted after another regulation is downloaded.
+- Daily quotas are still counted in Firestore. They are off by default.
+
+**Files touched.** `scripts/{fetch_usage_data,run_local,sync_smogon_chaos_to_firestore}.py`, `src/config.py`, `src/services/container.py`,
+`src/adapters/chaos/chaos_repository.py`, `tests/{test_fetch_usage_data,test_container_chaos_backend,test_local_environment}.py`, `.env.example`, `.claude/CLAUDE.md`,
+`DATA.md`, `README.md`, `CONTRIBUTING.md`, `docs/{getting-started,troubleshooting,architecture}.md`, `docs/data/firestore-setup.md`.

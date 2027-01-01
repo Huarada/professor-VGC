@@ -1,4 +1,12 @@
-# BO3 set inference: architecture and methodology
+# What can a best-of-three reveal about hidden stats?
+
+**Could two different builds survive that attack?** Compare the hits across your games. A second hit can rule out a build that fit the first. If several builds still fit, keep all of them in mind for the rematch.
+
+In **Compare a series**, import the games in order and ask “What can the damage tell us about hidden stat points?” Start with one Pokémon. Check the range for a stat, then follow the cited hit back to its turn. A range of 8–12, for example, leaves several possibilities. Neither endpoint is a confirmed investment.
+
+[See a sample result](../images/bo3-spreads.png) · [Import a series](../bo3-import.md) · [Validation results](validation/README.md)
+
+## Solver design and scope
 
 Status: **direct-damage core implemented (ADR-044)**. This supporting bounded
 context runs exclusively through the explicit BO3 use case, within the existing
@@ -9,7 +17,7 @@ The machine-readable companion is [`semantics.yaml`](semantics.yaml).
 
 ### Usage
 
-In the BO3 form, expand the inference settings and optionally paste a JSON sheet
+In **Compare a series**, expand **Teamsheet and stat-point inference** and optionally paste a JSON sheet
 using [`example-teamsheet.json`](example-teamsheet.json). Replace names, slots and
 species with those in the series. Omitted fields stay unknown; `item: ""` means
 confirmed no item. Native `stat_points` fixes only listed axes. An open teamsheet
@@ -448,8 +456,8 @@ existing ground-truth contract. No arbitrary LLM-driven candidate search is adde
 the bounded inverse search already calls the deterministic calculator directly.
 
 Real-series protocol regression: `tests/fixtures/series/bo3-public-showteam-2702605271.json`
-contains the public sauronMobile vs miro kart ds series, with spectator chat
-removed. The actual worker recognizes 4/5/2 eligible samples after normalizing
+contains a public series with player names, nicknames, chat and join/leave
+lines anonymized or removed. The actual worker recognizes 4/5/2 eligible samples after normalizing
 the optional `move:` prefix on redirection effects and excluding move-choice
 restrictions from damage modifiers. Twelve declared natures are recovered in each
 game. Hidden investment is unavailable, so sample recovery is not a spread accuracy
@@ -686,7 +694,7 @@ search budgets can prevent an eligible move from constraining any stat.
 | Multi-hit | Observed legal hit count, independent per-hit roll sums and surviving intermediate prefixes; never flatten one-hit arrays into total damage |
 | Global effects | Active Fairy/Dark Aura, ally-only Friend Guard and passive Cloud Nine/Air Lock use the event-time board |
 
-The 24 excluded damage moves have specific required-context explanations, including
+The 23 excluded damage moves have specific required-context explanations, including
 received-hit counters, observed action order, party-dependent Beat Up, charge-stage
 boost chronology, delayed Future Sight and OHKO attacks. Multi-hit cases with items,
 reactive abilities, critical mixtures or interleaved healing/residuals remain
@@ -817,7 +825,7 @@ per-game time/projection reservation. Exhausting a game's allowance retains soun
 bounds and leaves resources for later games. It never justifies excluding untested
 profiles. Unused allocations are redistributed among remaining games.
 
-The user-reported testProfessor/Huarada BO3 (2709311277, 2709313348, 2709316498)
+The user-reported own-account BO3 (2709311277, 2709313348, 2709316498)
 is saved separately from its known spreads. All 44 eligible hits, 15 involving
 Floette, agree with the supplied profiles. Blind inference never receives those
 hidden values. A separate validation oracle fixing the OTHER known values leaves
@@ -844,7 +852,7 @@ installed. No network, generation model, embeddings or persistent database is us
 .venv-windows\Scripts\python.exe -m scripts.bo3_real_series_benchmark --out real-series-report.json
 ```
 
-The recorded inputs are the three testProfessor/Huarada replays listed in section
+The recorded inputs are the three replays listed in section
 23. Their user-supplied native spreads live in a separate truth fixture. The public
 inference test receives neither that fixture nor its points. The report scores
 damage using the held-out values and labels the conditional sweep separately.
@@ -974,3 +982,33 @@ game answers. BO1 has no publication subscriber. Set
 `PROFESSORVGC_BO3_OVERLAP_SYNTHESIS=false` if a model provider cannot sustain
 the extra concurrent request; this restores summary-after-reviews execution.
 
+## Champions stat points (moved from the README on 2026-12-02)
+
+Champions uses **0-32 native stat points per stat, at most 66 total**. IVs are fixed
+at **31** and are not inferred. Historical EV-scale transport values are internal
+to the calculator integration and must not be presented as native investment.
+
+In BO3, public teamsheets supply declared facts; hidden investment stays unknown.
+The solver checks legal profile families against supported damage observations,
+accounting for nature, items, abilities, field conditions and HP visibility.
+Multiple hits can constrain the same hidden profile. Independent confrontations
+are solved separately, using the same engine as the forward damage tool.
+
+The BO3 attribute table also derives **all six level-50 attributes** (HP, Atk,
+Def, SpA, SpD and Spe) from compatible native investment bounds and natures.
+These are unboosted outer ranges, separate from effective battle modifiers and
+assumed-set speed projections. Base and previously observed Mega forms are listed
+separately; unrelated range extrema cannot be combined into a single legal set.
+
+Results expose ranges, compatible examples, coverage and unsupported observations.
+A bounded search cannot identify an exact spread. Series constraints carry only
+with verified registered-team continuity; battle HP, boosts and consumption reset
+between games. Private/future information cannot justify earlier decisions.
+Supported damage classes include per-target criticals, HP-dependent power,
+alternative offensive/defensive stats, fixed damage, speed-based power and logged
+multi-hit totals under stable conditions. Attack eligibility never substitutes for
+known runtime state; unsupported effects remain explicit. Speed-order inference
+and some counter/delayed mechanics remain deferred. Audit the entire installed
+move catalog with `npm --prefix node_calc run audit:inverse`.
+Details: [methodology](README.md) and
+[example teamsheet](example-teamsheet.json).

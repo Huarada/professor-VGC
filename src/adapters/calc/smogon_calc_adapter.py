@@ -9,7 +9,7 @@ import json
 import subprocess
 import threading
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from src.domain.exceptions import CalcEngineError
 from src.domain.models import (
@@ -45,6 +45,7 @@ class SmogonCalcAdapter:
         self._lock = threading.Lock()
         self._process: subprocess.Popen[str] | None = None
         self._species_names: dict[int, list[str]] = {}
+        self._dex_names: dict[tuple[int, str], list[str]] = {}
 
         if not self._script.exists():
             raise CalcEngineError(f"Calc server script not found: {self._script}")
@@ -177,6 +178,10 @@ class SmogonCalcAdapter:
             payload["ivs"] = mon.ivs.as_dict()
         if mon.boosts:
             payload["boosts"] = dict(mon.boosts)
+        if mon.types:
+            payload["types"] = list(mon.types)
+        if mon.type_ability_used:
+            payload["typeAbilityUsed"] = True
         return payload
 
     @staticmethod
@@ -290,6 +295,7 @@ class SmogonCalcAdapter:
                 slower_speed=def_spe,
                 trick_room=trick_room,
                 conditions=conditions,
+                attacker_first=True,
             )
         return SpeedComparison(
             faster=request.defender.species,
@@ -298,6 +304,7 @@ class SmogonCalcAdapter:
             slower_speed=atk_spe,
             trick_room=trick_room,
             conditions=conditions,
+            attacker_first=False,
         )
 
     def move_info(self, gen: int, move: str) -> MoveInfo:
@@ -331,10 +338,27 @@ class SmogonCalcAdapter:
             self._species_names[gen] = cached
         return list(cached)
 
+    def dex_names(self, gen: int, kind: Literal["items", "abilities"]) -> list[str]:
+        """Every item or ability name the generation has (cached); satisfies
+        :class:`~src.domain.interfaces.DexCatalog`."""
+        cached = self._dex_names.get((gen, kind))
+        if cached is None:
+            response = self._rpc({"cmd": "dexNames", "gen": gen, "kind": kind})
+            names = response.get("result", {}).get("names")
+            if not isinstance(names, list):
+                raise CalcEngineError(f"Malformed {kind} list: {response!r}")
+            cached = self._dex_names[(gen, kind)] = [str(name) for name in names]
+        return list(cached)
+
     def forme_resolves(self, gen: int, species: str) -> bool:
         """Whether the engine's dex has stats for this exact forme (e.g. a Mega)."""
         response = self._rpc({"cmd": "formeResolves", "gen": gen, "species": species})
         return bool(response.get("result", {}).get("resolves", False))
+
+    def forme_ability(self, gen: int, species: str) -> str:
+        """The ability a calculation gives this forme; "" when it uses the set's."""
+        response = self._rpc({"cmd": "formeAbility", "gen": gen, "species": species})
+        return str(response.get("result", {}).get("ability") or "")
 
     @staticmethod
     def _speed_conditions(request: CalcRequest, trick_room: bool) -> list[str]:

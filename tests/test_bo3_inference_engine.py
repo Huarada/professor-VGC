@@ -116,13 +116,13 @@ def test_reported_public_bo3_retrieves_natures_and_narrows_investment_without_mo
     assert result.projections <= request.inference_options.max_projections
 
 
-def test_sauron_real_series_restores_thirty_eight_damage_samples_with_the_actual_worker(engine):
+def test_reported_real_series_restores_thirty_eight_damage_samples_with_the_actual_worker(engine):
     from src.adapters.teamsheet.showdown_teamsheet import ShowdownTeamSheetParser
     from src.services.bo3_inference.declarations import identities, visible_declarations
     from src.services.bo3_inference.observations import observations
-    from tests.test_public_teamsheets import sauron_games
+    from tests.test_public_teamsheets import reported_games
 
-    request = Bo3AnalysisRequest(session_id="sauron-damage-samples", games=sauron_games())
+    request = Bo3AnalysisRequest(session_id="reported-damage-samples", games=reported_games())
     evidence, states = prepare_series(ShowdownReplayParser(), request)
     sheet = ShowdownTeamSheetParser().parse(request.games)
     initial, mappings = identities(evidence, states, sheet)
@@ -147,9 +147,9 @@ def test_sauron_real_series_restores_thirty_eight_damage_samples_with_the_actual
 
 def test_all_six_attributes_for_reported_gengar_keep_base_and_observed_mega_separate(engine):
     from src.adapters.teamsheet.showdown_teamsheet import ShowdownTeamSheetParser
-    from tests.test_public_teamsheets import sauron_games
+    from tests.test_public_teamsheets import reported_games
 
-    request = Bo3AnalysisRequest(session_id="sauron-attributes", games=[sauron_games()[0]],
+    request = Bo3AnalysisRequest(session_id="reported-attributes", games=[reported_games()[0]],
         inference_options=InferenceOptions(max_assignments=1, max_projections=1))
     evidence, states = prepare_series(ShowdownReplayParser(), request)
     result = Bo3InferenceCoordinator(sheets=JsonTeamSheetParser(), projection=engine,
@@ -168,9 +168,9 @@ def test_all_six_attributes_for_reported_gengar_keep_base_and_observed_mega_sepa
 
 def test_reported_series_default_budget_finishes_inverse_damage_constraints(engine):
     from src.adapters.teamsheet.showdown_teamsheet import ShowdownTeamSheetParser
-    from tests.test_public_teamsheets import sauron_games
+    from tests.test_public_teamsheets import reported_games
 
-    request = Bo3AnalysisRequest(session_id="sauron-inverse-defaults", games=sauron_games())
+    request = Bo3AnalysisRequest(session_id="reported-inverse-defaults", games=reported_games())
     evidence, states = prepare_series(ShowdownReplayParser(), request)
     result = Bo3InferenceCoordinator(sheets=JsonTeamSheetParser(), projection=engine,
         public_sheets=ShowdownTeamSheetParser()).analyze(request, evidence, states)

@@ -1,56 +1,29 @@
-# BO3 narration and local environment troubleshooting
+# Help with a replay
 
-## Revalidation: 2026-10-25
+**Can't start a review?** First check the selected goal and replay link. The most common setup differences are between a single game and a series.
 
-The reported message, `The BO3 explanation repeatedly included numerical investment
-prose`, originated in the shared output guard. It is not an error emitted by
-FinStatement, Firestore or the damage engine. The former behavior aborted the
-whole series after the narrator repeated an allocation despite one correction.
+| What you see | What to try |
+|---|---|
+| I only have one replay | Select **Review a battle** or **Improve my team**. Paste the Showdown replay link. |
+| My series has only two games | A 2–0 is complete. Choose **Compare a series**, paste both links in order and select **Import BO3**. [Import help](bo3-import.md) |
+| The coach reviews the other player | Include your exact Showdown name. For example, “What could PlayerX have done better?” |
+| I want advice about my team | Pick **Improve my team** and a replay against the threat. Ask about the four you brought before trying a replacement. |
+| The question is rejected | Use English or select a suggested question. [Perguntas em português com tradução](guia-jogadores.md) |
+| A stat range is wide | The observed hits may fit several builds. [How to read the ranges](bo3-inference/README.md) |
+| My old analysis is unavailable | Check the browser session. A deleted or expired review may require a new submission. |
 
-The revised BO3 flow omits numerical investment from its coaching input, while
-retaining full calculated ranges in typed result tables. If the model still
-returns allocations after one correction, its entire narrative is replaced by
-an explicit notice. Deterministic game/series results remain available. Invalid
-allocations are never accepted or silently converted. Foreign mechanics still
-fail closed. A real model-provider failure remains an error.
+## Local installation and credentials
 
-The installed global Python had unrelated dependency conflicts involving
-`awsebcli`, `gensim` and `opencv-python`. No FinStatement imports or foreign project
-entries were found in the inspected project import paths. That does not diagnose
-other running applications; it explains why shared global packages should not be
-used to establish this project's environment.
+- **Missing environment or web build** · Follow [the setup guide](getting-started.md) from the repository root. Use `python scripts/run_web_local.py` for React. To change ports, append `--port 8504`.
+- **Missing calculator** · Run `npm --prefix node_calc ci` and `npm --prefix node_calc test`. Confirm Node is available in the same terminal.
+- **Missing usage data, local files** · Run `python -m scripts.fetch_usage_data`, or the exact command in the error message.
+- **Missing usage data, Firestore** · Check the [Firestore project, database, collection and credentials](data/firestore-setup.md). Confirm that [the sync](data/data-pipeline.md) loaded your regulation.
+- **Provider errors** · Check the selected model in **Settings** and the corresponding environment variable. Restart the local server after changing configuration. Never paste a key into a bug report.
+- **Hosted worker stuck** · Use the [deployment checks](web-deployment.md) to inspect delivery, permissions and storage.
 
-The existing `.venv` was a WSL/Linux environment, without a Windows Python
-executable. It was preserved. The isolated `.venv-windows` environment installed
-the declared requirements and passed `pip check` without broken dependencies.
+## Windows certificate errors
 
-## Start on Windows
-
-For the React/FastAPI beta, run `python scripts/run_web_local.py` from the
-repository root. This uses the same isolated Windows trust setup as the
-Streamlit launcher. Starting Uvicorn directly can make public Showdown replay
-imports fail with `CERTIFICATE_VERIFY_FAILED` on networks that install a local
-TLS root. The import error now identifies that certificate failure explicitly.
-
-From the repository root:
-
-```powershell
-python -m venv .venv-windows
-.\.venv-windows\Scripts\python.exe -m pip install -r requirements.txt
-python scripts/run_local.py
-```
-
-If a previous ProfessorVGC server is running, stop that terminal with Ctrl+C
-before restarting. To use a separate port:
-
-```powershell
-python scripts/run_local.py --server.port 8502
-```
-
-The launcher selects the project interpreter explicitly, sets the child working
-directory and forwards Streamlit arguments. It does not activate an environment
-in the caller's shell or modify globally installed packages. On Linux/macOS it
-uses `.venv/bin/python`; create that environment separately.
+Use the web launcher so public replay imports use the configured trust roots.
 
 Windows runtime bootstrap loads `truststore` before network SDKs so operator-installed
 Windows roots are honored with TLS verification enabled. An optional existing
@@ -59,7 +32,7 @@ child's Requests/Node/gRPC trust settings. Explicit operator settings are retain
 No certificate is downloaded, added to the OS or committed. Environment changes
 are child-only. No `verify=False` or TLS-verification bypass is used.
 
-## Checks performed
+## Historical checks from October 2026
 
 | Check | Result |
 |---|---|
@@ -97,7 +70,8 @@ investment narration guard and does not establish interference from another proj
 
 The shared native Gemini adapter (also used for BO3 series synthesis) makes at
 most three attempts on typed 500/503/504 errors, waits one then two seconds, and
-sets a 30-second request timeout with nested SDK retries disabled. Invalid requests
+limits each attempt to 90 seconds and the whole call, waits included, to 180 seconds
+by default (ADR-067), with nested SDK retries disabled. Invalid requests
 and permission failures are not retried. Exhaustion still raises `LLMProviderError`;
 the application does not present an invented successful analysis. This change does
 not alter ADK's separate model retry policy or refund a consumed daily slot.
@@ -121,7 +95,4 @@ uses the installed LiteLLM dispatcher, blocks MCP imports, and supplies an offli
 HTTP response while verifying that the damage-calculator function declaration
 still reaches the request. Recheck this compatibility option when upgrading LiteLLM.
 
-The inspected source and isolated interpreter paths contain no FinStatement
-references. This reproduction does not require that project or an MCP server.
-Restart Streamlit after the fix to rebuild cached model instances. No global
-Python packages or other project environments need to be changed.
+Restart the web server after changing the environment to rebuild cached model instances.

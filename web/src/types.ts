@@ -31,14 +31,28 @@ export type BattleReplay = {
   winner_player: string | null
   snapshots: ReplaySnapshot[]
 }
+export type TurnCheck = {
+  turn: number
+  actor: string
+  move: string
+  damage_checks: {
+    target: string
+    projected_min_percent: number
+    projected_max_percent: number
+    actual_result: string
+    actual_damage_percent: number | null
+    actual_hp_remaining_percent: number | null
+  }[]
+}
 export type GameResult = {
   number: number
   answer: string
+  warnings?: string[]
   battle_result: string
   regulation: Record<string, unknown> | null
   replay: BattleReplay
   verdicts: Record<string, unknown>[]
-  turn_checks: Record<string, unknown>[]
+  turn_checks: TurnCheck[]
   protect_reads: Record<string, unknown>[]
 }
 export type PokemonFinding = {
@@ -50,6 +64,7 @@ export type PokemonFinding = {
   declared_native_bounds: Partial<Record<Stat, Range>>
   constrained_native_bounds: Partial<Record<Stat, Range>>
   range_reductions: Partial<Record<Stat, { baseline: Range; current: Range; reduction_percent: number }>>
+  bound_evidence?: Partial<Record<Stat, string>>
   forms: { form: string; unboosted_attributes: Partial<Record<Stat, Range>> }[]
 }
 export type Checkpoint = {
@@ -63,6 +78,7 @@ export type Checkpoint = {
 export type DamageCitation = {
   game: number
   event_index: number
+  turn?: number
   attacker_species: string
   defender_species: string
   move: string

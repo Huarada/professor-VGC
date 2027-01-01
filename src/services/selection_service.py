@@ -43,12 +43,12 @@ class LLMSelectionService:
         history: Sequence[ChatMessage],
     ) -> SelectionPlan:
         species = candidate_species(game_state)
-        side_of = game_state.side_of()
+        sides = rosters(game_state)
         user_turn = ChatMessage(
             role="user",
             content=build_selection_input(
                 game_state.format_id,
-                rosters(game_state),
+                sides,
                 request.question,
                 outcome_summary(game_state),
             ),
@@ -59,5 +59,5 @@ class LLMSelectionService:
             temperature=self._temperature,
             json_mode=True,
         )
-        plan = parse_selection(raw, species, side_of)
-        return sanitize_plan(plan, species, self._max_matchups, side_of)
+        plan = parse_selection(raw, species, sides)
+        return sanitize_plan(plan, species, self._max_matchups, sides)

@@ -75,11 +75,3 @@ class NarrativeClaimPlan(BaseModel):
         if any(claim.source.game > self.game or claim.source.checkpoint_id != self.checkpoint_id for claim in self.claims):
             raise ValueError("A claim cannot use another checkpoint or future evidence")
         return self
-
-
-class NarrativeDraft(BaseModel):
-    """The model selects IDs; factual values are never accepted from model output."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-    claim_ids: tuple[str, ...]
-    analysis: str = Field(max_length=30_000)

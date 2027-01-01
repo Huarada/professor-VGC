@@ -72,6 +72,8 @@ differently. Share only true primitives (e.g. species normalization).
 - `TurnReplaySimulator` — per-turn projected-vs-actual, optimal alternatives, Protect reads.
 - `selection_logic` — parse/sanitize selection, **cross-side-only guardrail**, fallback plan.
 - `battle_context` — candidate/context species, rosters, outcome summary.
+- `turning_point`, `wasted_actions` — BO1 decisive turn, lost actions and partner synergies.
+- BO1 answer checks — compare answer text with the log and the engine (CLAUDE.md §26).
 Depend only on ports (`CalcEngineAdapter`) and domain models. Pure enough to
 test with `FakeCalcEngine`.
 
@@ -82,7 +84,7 @@ load memory → parse → select → gather evidence → explain → persist mem
 return DTO. They should contain **sequencing, not rules**.
 
 ### Repositories
-`ChaosRepositoryLike` (Firestore in the app; local files only in tooling/tests)
+`ChaosRepositoryLike` (Firestore, or local files with `PROFESSORVGC_CHAOS_SOURCE=local`, ADR-160)
 and `ConversationMemory`. Repositories return domain-meaningful data and
 hide storage layout (one doc per species, tier index…).
 
@@ -116,10 +118,14 @@ elsewhere except in tests.
 | bench-only | seen in preview, never switched in — not in play |
 | lead | Pokémon active at turn 1 |
 | timeline | ordered `BattleEvent` list; authority for causality |
-| matchup | a **cross-side** (attacker, defender) pair |
+| matchup | a **cross-side** attacker/defender pair, each with player + species (`Matchup`, ADR-093) |
 | verdict | deterministic damage + speed result for a matchup |
 | turn check | per-turn projected-vs-actual verification |
-| Protect read | classification of a Protect-family use (ADR-006/008) |
+| Protect read | classification of a Protect-family use against an **opponent's** move (ADR-006/008/083) |
+| partner / ally | the teammate on the field; never an opponent (ADR-083) |
+| wasted action | a move lost against the opponent: immune, failed, missed or blocked (ADR-083) |
+| ally synergy | a logged effect of a move on, or safely past, the user's partner (ADR-083) |
+| turning point | the BO1 decisive turn computed from HP and faints (ADR-079) |
 | tier / cutoff | Chaos rating bracket (`-0`, `-1500`, `-1630`, `-1760`) |
 | ideal tier | highest cutoff; current tier = bracket containing match rating |
 | regulation fallback | older regs of the **same game family**, nearest first, depth ≤ 3 |

@@ -14,6 +14,7 @@ changes a damage roll.
 from __future__ import annotations
 
 import asyncio
+import time
 import json
 import uuid
 from contextlib import nullcontext
@@ -34,12 +35,18 @@ from src.domain.models import (
 )
 from src.services.battle_context import candidate_species, outcome_summary, rosters
 from src.services.bo3_review_telemetry import current_review
+from src.domain.telemetry import llm_stage, record_llm_call, recording
 from src.services.evidence_prefetch import prefetch_during_selection
-from src.services.ground_truth import (
-    GroundTruthAssembler,
+from src.services.explanation import (
+    MODEL_MODES,
     build_explanation_input,
     explanation_system_prompt,
+    explanation_tools,
+)
+from src.services.ground_truth import (
+    GroundTruthAssembler,
     build_result,
+    in_context,
     load_champions_history,
     remember_turn,
 )
@@ -62,8 +69,7 @@ class _SelectionOutput(BaseModel):
 
     Deliberately ``list[list[str]]`` rather than ``list[tuple[str, str]]``
     for ``matchups`` — a tuple has no native JSON-Schema representation, and
-    ``selection_logic.plan_from_payload`` already accepts either a list or a
-    tuple pair, so no downstream change is needed.
+    ``selection_logic.plan_from_payload`` turns each pair into a ``Matchup``.
     """
 
     focus_species: list[str] = Field(default_factory=list)
@@ -156,7 +162,6 @@ class AdkAnalysisOrchestrator:
         agent_max_llm_calls: int = 20,
         agent_timeout_seconds: float = 180.0,
         thinking_level: str | None = None,
-        series: bool = False,
     ) -> None:
         from google.adk.agents import Agent
         from google.adk.runners import Runner
@@ -187,11 +192,25 @@ class AdkAnalysisOrchestrator:
         else:
             generation_config = None
 
-        def before_model(_context: Any, _request: Any) -> None:
+        # Keyed by invocation: ADK passes a different context object before and after the same call.
+        started_at: dict[str, float] = {}
+        model_name = str(getattr(model, "model", model))
+
+        def before_model(context: Any, _request: Any) -> None:
+            started_at[str(getattr(context, "invocation_id", id(context)))] = time.perf_counter()
             if profile := current_review():
                 profile.start_model("adk-model")
 
-        def after_model(_context: Any, _response: Any) -> None:
+        def after_model(context: Any, response: Any) -> None:
+            started = started_at.pop(str(getattr(context, "invocation_id", id(context))), None)
+            usage = getattr(response, "usage_metadata", None)
+            output = [value for value in (getattr(usage, "candidates_token_count", None),
+                                          getattr(usage, "thoughts_token_count", None)) if isinstance(value, int)]
+            prompt = getattr(usage, "prompt_token_count", None)
+            record_llm_call(backend="adk", model=model_name, input_tokens=prompt if isinstance(prompt, int) else None,
+                            output_tokens=sum(output) if output else None,
+                            seconds=time.perf_counter() - started if started is not None else None,
+                            ok=getattr(response, "error_code", None) is None)
             if profile := current_review():
                 profile.end_model("adk-model")
 
@@ -218,26 +237,22 @@ class AdkAnalysisOrchestrator:
             session_service=self._session_service,
         )
 
-        explanation_instruction = (
-            f"{explanation_system_prompt(prompts, series=series)}\n\n"
-            f"{prompts.get('explanation_agent_addendum')}"
-        )
-        self._explanation_agent = Agent(
+        self._explanation_agents = {mode: Agent(
             name="professorvgc_explanation",
             model=model,
-            instruction=explanation_instruction,
-            tools=list(tools),
+            instruction=explanation_system_prompt(prompts, mode, tools=True),
+            tools=explanation_tools(mode, tools),
             generate_content_config=generation_config,
             before_model_callback=before_model,
             after_model_callback=after_model,
             before_tool_callback=before_tool,
             after_tool_callback=after_tool,
-        )
-        self._explanation_runner = Runner(
-            agent=self._explanation_agent,
+        ) for mode in MODEL_MODES}
+        self._explanation_runners = {mode: Runner(
+            agent=agent,
             app_name=_APP_NAME,
             session_service=self._session_service,
-        )
+        ) for mode, agent in self._explanation_agents.items()}
 
     async def _run_agent(self, runner: Any, message_text: str) -> tuple[str, list[Any]]:
         """Run one agent turn on a fresh session; return the final text and
@@ -302,22 +317,28 @@ class AdkAnalysisOrchestrator:
             ) from exc
 
     def analyze(self, request: AnalysisRequest) -> AnalysisResult:
+        with recording():  # model-call telemetry for this analysis (ADR-127); build_result reads it
+            return self._analyze(request)
+
+    def _analyze(self, request: AnalysisRequest) -> AnalysisResult:
         profile = current_review()
         history = load_champions_history(self._memory, request.session_id)
         with profile.stage("selection") if profile else nullcontext():
             game_state = self._evidence.prepare(self._parser, request)
-        with prefetch_during_selection(self._evidence, request, game_state) as pending:
-            with profile.stage("selection") if profile else nullcontext():
-                selection = self._select(request, game_state, history)
+            asked = in_context(request, history, game_state)
+        with prefetch_during_selection(self._evidence, asked, game_state) as pending:
+            with profile.stage("selection") if profile else nullcontext(), llm_stage("selection"):
+                selection = (self._evidence.selection_without_model(asked, game_state)
+                             or self._select(asked, game_state, history))
             with profile.stage("evidence") if profile else nullcontext():
                 prefetched = pending.result() if pending is not None else None
                 evidence = self._evidence.assemble(
-                    request=request, game_state=game_state, selection=selection,
+                    request=asked, game_state=game_state, selection=selection,
                     history=history, prefetched=prefetched)
         tool_calls: list[AgentToolInvocation] = []
 
         def explain(correction: str) -> str:
-            answer, calls = self._explain(request, history, evidence, correction)
+            answer, calls = self._explain(asked, history, evidence, correction)
             tool_calls.extend(calls)
             return answer
 
@@ -331,6 +352,7 @@ class AdkAnalysisOrchestrator:
             provider=self._provider_name,
             agent_tool_calls=tool_calls,
             regulation_warnings=warnings,
+            understood=asked.question,
         )
 
     def _explain(
@@ -346,7 +368,7 @@ class AdkAnalysisOrchestrator:
         # Wrap raw SDK failures in the typed error the UI renders (ADR-011);
         # tool failures never get here (they return {"ok": False}).
         try:
-            answer, events = self._run_agent_bounded(self._explanation_runner, message_text)
+            answer, events = self._run_agent_bounded(self._explanation_runners[evidence.mode], message_text)
         except LLMProviderError:
             raise  # already the typed error _run_agent_bounded raises on timeout — don't re-wrap it
         except Exception as exc:  # noqa: BLE001 - many SDK exception types
@@ -362,10 +384,10 @@ class AdkAnalysisOrchestrator:
         history: Sequence[ChatMessage],
     ) -> SelectionPlan:
         species = candidate_species(game_state)
-        side_of = game_state.side_of()
+        sides = rosters(game_state)
         message_text = _render_history(history) + build_selection_input(
             game_state.format_id,
-            rosters(game_state),
+            sides,
             request.question,
             outcome_summary(game_state),
         )
@@ -373,5 +395,5 @@ class AdkAnalysisOrchestrator:
             raw, _events = self._run_agent_bounded(self._selection_runner, message_text)
         except Exception:  # noqa: BLE001 - model failure (including a timeout) -> deterministic fallback
             raw = "{}"
-        plan = parse_selection(raw, species, side_of)
-        return sanitize_plan(plan, species, self._max_matchups, side_of)
+        plan = parse_selection(raw, species, sides)
+        return sanitize_plan(plan, species, self._max_matchups, sides)
