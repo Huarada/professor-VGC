@@ -43,6 +43,7 @@ class Roster:
         self.avatars: dict[str, str] = {}
         self.preview: dict[str, list[str]] = {}  # team preview, in order
         self.brought: dict[str, list[str]] = {}
+        self.team_sizes: dict[str, int] = {}
         self.slot_species: dict[str, str] = {}  # "p1a" -> roster key
         self.nicks: dict[tuple[str, str], str] = {}  # (player, nickname) -> roster key
 
@@ -88,6 +89,7 @@ class Roster:
                 player_name=self.player_names.get(player, ""),
                 team=[draft.build() for draft in mons.values()],
                 active=self.brought.get(player, []),
+                team_size=self.team_sizes.get(player, 0),
             )
             for player, mons in self.players.items()
         ]

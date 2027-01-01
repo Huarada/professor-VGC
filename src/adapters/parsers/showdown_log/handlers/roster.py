@@ -30,6 +30,7 @@ class RosterHandlers(HandlerGroup):
         return {
             "player": self.on_player,
             "poke": self.on_poke,
+            "teamsize": self.on_teamsize,
             "switch": self.on_switch,
             "drag": self.on_switch,
             "detailschange": self.on_detailschange,
@@ -59,6 +60,11 @@ class RosterHandlers(HandlerGroup):
                 roster.player_names[parts[2]] = parts[3].strip()
             if len(parts) > 4 and parts[4].strip():
                 roster.avatars[parts[2]] = parts[4].strip()
+
+    def on_teamsize(self, parts: list[str]) -> None:
+        if len(parts) > 3 and parts[3].strip().isdigit():
+            # A log cut before the four were chosen says 6, and VGC never brings more than four.
+            self.state.roster.team_sizes[parts[2]] = min(4, int(parts[3]))
 
     def on_poke(self, parts: list[str]) -> None:
         if len(parts) > 3:

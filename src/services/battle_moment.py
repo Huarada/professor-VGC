@@ -22,6 +22,17 @@ from src.domain.names import to_id
 from src.services.battle_context import forme_bases
 from src.services.matchup_evaluator import MatchupEvaluator, SetIndex
 
+SIDE_GUARDS = frozenset(map(to_id, ("Wide Guard", "Quick Guard", "Mat Block", "Crafty Shield")))
+STALLING = SIDE_GUARDS | frozenset(map(to_id, (
+    "Protect", "Detect", "Endure", "Spiky Shield", "Baneful Bunker", "King's Shield", "Silk Trap", "Burning Bulwark", "Obstruct")))
+RELIABLE_IN = {"Rain": frozenset({"hurricane", "thunder", "bleakwindstorm", "wildboltstorm", "sandsearstorm", "electroshot"}),
+               "Sun": frozenset({"solarbeam", "solarblade"}), "Snow": frozenset({"blizzard"})}
+"""Moves that never miss, or need no charge turn, in that weather (ADR-156)."""
+_CHARGED = frozenset(map(to_id, ("Solar Beam", "Solar Blade", "Electro Shot", "Meteor Beam", "Sky Attack", "Skull Bash", "Razor Wind",
+                                 "Fly", "Dig", "Dive", "Bounce", "Phantom Force", "Shadow Force")))
+RANDOM_TARGET = frozenset(map(to_id, ("Outrage", "Petal Dance", "Thrash", "Raging Fury")))
+"""The game picks which opponent these hit, so nobody can aim them at one of two."""
+
 Combatant = tuple[str, str]  # (player, species)
 BoostLedger = dict[Combatant, dict[str, int]]
 
@@ -78,6 +89,46 @@ class MoveMoment:
             if event.kind == "move" and event.turn == self.turn and event.actor_player != self.actor[0]:
                 found.add((event.actor_player, event.actor))
         return found
+
+    def _past(self) -> list[BattleEvent]:
+        """Every event before this move."""
+        events = self._game.outcome.events if self._game.outcome else []
+        return events[:next((index for index, event in enumerate(events) if event is self.event), len(events))]
+
+    def arrivals(self) -> dict[Combatant, str]:
+        """Pokemon that came in earlier this turn -> the one each replaced: none could act, and no move was chosen knowing
+        that it would be there."""
+        return {(event.actor_player, event.actor): event.replaced for event in self._past()
+                if event.kind == "switch" and event.turn == self.turn and self.turn > 0}
+
+    def just_protected(self) -> bool:
+        """The actor's Protect worked last turn, so another one would probably fail."""
+        return any(event.kind == "move" and event.turn == self.turn - 1 and (event.actor_player, event.actor) == self.actor
+                   and to_id(event.move) in STALLING and "failed" not in event.effects for event in self._past())
+
+    def held_by_encore(self) -> bool:
+        """Whether an opponent's Encore left the actor only the move it used."""
+        return self._state is not None and self._state.mon(*self.actor).encored
+
+    def needs_charge(self, who: Combatant, move: str) -> bool:
+        """``move`` would only start charging this turn, so it could not hit yet."""
+        key = to_id(move)
+        if key not in _CHARGED or key in RELIABLE_IN.get(self._weather(), ()) or to_id(self.combatant(who).item) == "powerherb":
+            return False
+        if to_id(self.combatant(who).ability) == "megasol" and key.startswith("solar"):
+            return False
+        return not any(event.kind == "move" and event.turn == self.turn - 1 and (event.actor_player, event.actor) == who
+                       and to_id(event.move) == key and not event.hits for event in self._past())
+
+    def choice_note(self) -> str:
+        """What the actor's player could not know or choose, for the evidence (ADR-162)."""
+        if self.held_by_encore():
+            return f"Encore held {self.actor[1]} to {self.event.move} this turn: it could not choose another move."
+        arrivals = self.arrivals()
+        aimed = {*self.targets(), *((player, species) for entry in self.event.unaffected_targets
+                                    for player, _, species in [entry.partition(":")])}
+        return " ".join(f"{who[1]} came in this turn{f' for {replaced}' if replaced else ''}: this move was chosen before "
+                        f"{who[1]} was on the field." for who, replaced in arrivals.items() if who in aimed and who[0] != self.actor[0])
 
     def acted_before(self, other: Combatant) -> bool | None:
         """Whether the actor used its first move of the turn before ``other``; None when ``other`` used none."""

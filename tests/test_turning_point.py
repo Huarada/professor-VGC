@@ -13,6 +13,7 @@ from src.domain.models import AnalysisRequest, GameState
 from src.services.analysis_service import AnalysisService
 from src.services.ground_truth import parse_replay
 from src.services.selection_service import LLMSelectionService
+from src.services.battle_context import outcome_summary
 from src.services.turning_point import asks_turning_point, find_turning_point
 from tests.conftest import PROMPTS, FakeLLM, build_evidence
 
@@ -144,3 +145,29 @@ def test_turning_point_intent() -> None:
     assert all(asks_turning_point(q) for q in asked)
     unasked = ["Which decisions by each player were the best and the worst?", "Coach the losing player: what should they change?"]
     assert not any(asks_turning_point(q) for q in unasked)
+
+
+_BENCH = ("|player|p1|Ana|1|", "|player|p2|Bob|2|", "|teamsize|p1|3", "|teamsize|p2|2", "|tier|[Gen 9 Champions] VGC 2026 Reg M-C",
+          "|switch|p1a: Garchomp|Garchomp, L50|100/100", "|switch|p1b: Basculegion|Basculegion, L50|100/100",
+          "|switch|p2a: Rotom|Rotom-Wash, L50|100/100", "|switch|p2b: Sableye|Sableye, L50|100/100",
+          "|turn|1", "|move|p2a: Rotom|Thunderbolt|p1b: Basculegion", "|-damage|p1b: Basculegion|0 fnt", "|faint|p1b: Basculegion",
+          "|turn|2", "|move|p1a: Garchomp|Earthquake|p2a: Rotom", "|-damage|p2a: Rotom|0 fnt", "|faint|p2a: Rotom",
+          "|turn|3", "|move|p1a: Garchomp|Earthquake|p2b: Sableye", "|-damage|p2b: Sableye|0 fnt", "|faint|p2b: Sableye", "|win|Ana")
+
+
+def test_a_pokemon_brought_but_never_sent_in_is_still_left() -> None:
+    """Ana brought three and only two entered: the log's team size says so (ADR-162)."""
+    state = ShowdownReplayParser().parse("\n".join(_BENCH))
+    point = find_turning_point(state)
+    assert point is not None and point.turn == 2
+    assert (point.candidates[0].winner_alive, point.candidates[0].loser_alive, point.candidates[0].winner_hp) == (2, 1, 200.0)
+
+
+def test_the_free_text_timeline_says_how_many_pokemon_each_side_has_left() -> None:
+    state = ShowdownReplayParser().parse("\n".join(_BENCH))
+    told = outcome_summary(state, named_sides=True)
+    for header in ("Turn 1 [Pokemon left: Ana 3, Bob 2]:", "Turn 2 [Pokemon left: Ana 2, Bob 2]:", "Turn 3 [Pokemon left: Ana 2, Bob 1]:"):
+        assert header in told
+    assert "Pokemon left" not in outcome_summary(state)
+    unknown = ShowdownReplayParser().parse("\n".join(line for line in _BENCH if "teamsize" not in line))
+    assert "Pokemon left" not in outcome_summary(unknown, named_sides=True)

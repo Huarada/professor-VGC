@@ -10,6 +10,7 @@ from collections.abc import Sequence
 
 from src.domain.models import BattleEvent, FieldWindow, GameState
 from src.services.side_labels import event_line, label_text
+from src.services.turning_point import pokemon_left
 
 
 def rosters(game_state: GameState) -> dict[str, list[str]]:
@@ -128,6 +129,8 @@ def outcome_summary(game_state: GameState, *, named_sides: bool = False) -> str:
                 conds = field_conditions(game_state, current_turn)
                 if named_sides:
                     conds = [label_text(cond, names) for cond in conds]
+                    left = pokemon_left(game_state, current_turn) if current_turn else {}
+                    conds += ["Pokemon left: " + ", ".join(f"{names[player]} {count}" for player, count in left.items())] if left else []
                 suffix = f" [{'; '.join(conds)}]" if conds else ""
                 lines.append(f"{label}{suffix}:")
             line = event_line(event, names) if named_sides else event.text

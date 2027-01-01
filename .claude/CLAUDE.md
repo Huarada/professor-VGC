@@ -871,6 +871,10 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
 - **Evidence must not contradict the log (ADR-161):** the model repeats what the evidence says. A speed check compares Speed only, so it
   says when the log shows the other order. A projected immunity is dropped when the log shows damage. An assumed item is labelled as
   assumed. Each switch line says whom the Pokemon replaced and whether it had fainted.
+- **Only possible plays, and every Pokemon counted (ADR-162):** `MoveMoment` decides what a player could choose (no second Protect in a row, no charge move
+  without its charge, nothing from or at a Pokemon that came in that turn, nothing else under Encore). Count Pokemon left with `SideState.unseen()`, never from
+  `brought()` alone: it lists only those that entered. Measure free text with `scripts/claim_accuracy.py`, then read each "wrong" by hand. The answer checks are
+  frozen: a new one needs an error in 3 games that survives an evidence fix.
 - **Explanation modes (ADR-098):** `explanation.explanation_mode` is the only place that chooses
   `BO1_REVIEW`, `BO1_LOOKUP`, `BO1_FREE_TEXT` or `BO3_REVIEW`. `AnalysisEvidence.mode` carries the choice and is checked
   against its data. Prompt, input and validation all read it; never infer the mode from other fields or fix it

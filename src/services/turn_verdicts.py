@@ -14,9 +14,10 @@ from typing import TYPE_CHECKING
 from src.domain.models import BattleEvent, TargetHit
 from src.domain.names import to_id
 from src.services.asked_facts import named_pokemon, named_turns
+from src.services.battle_moment import SIDE_GUARDS, STALLING
 from src.services.damage_wording import logged_percent
 from src.services.game_log_answers import team_species
-from src.services.review_facts import BYPASS_PROTECT, SIDE_GUARDS, STALLING, WORTH_SAVING, advised_players
+from src.services.review_facts import BYPASS_PROTECT, WORTH_SAVING, advised_players
 
 if TYPE_CHECKING:
     from src.services.decision_review import TurnDanger

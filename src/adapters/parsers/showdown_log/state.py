@@ -132,6 +132,7 @@ class ParseState:
                     boosts=dict(ledger.boosts.get(k, {})),
                     item=ledger.held.get(k), forme=ledger.forme.get(k, ""),
                     types=list(ledger.types.get(k, [])), type_ability_used=k in ledger.type_ability_used,
+                    encored=k in ledger.encored,
                 )
         return BattleSnapshot(
             inference_exclusions=sorted(self.inference_exclusions),

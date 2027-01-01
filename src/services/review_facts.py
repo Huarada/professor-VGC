@@ -25,6 +25,7 @@ from src.domain.models import (
 from src.domain.names import to_id
 from src.domain.review_facts import WHOLE_GAME, FactSection, ReviewCatalog, ReviewFact
 from src.services.battle_context import forme_bases
+from src.services.battle_moment import SIDE_GUARDS, STALLING
 from src.services.side_labels import side_names
 from src.services.turning_point import asks_turning_point
 
@@ -61,9 +62,6 @@ _INACCURATE = frozenset(map(to_id, (  # below 80% accuracy without the right wea
     "Blizzard", "Dragon Rush", "Dynamic Punch", "Fissure", "Focus Blast", "Guillotine", "Horn Drill", "Hurricane",
     "Inferno", "Iron Tail", "Magma Storm", "Mega Kick", "Sheer Cold", "Thunder", "Zap Cannon")))
 INACCURATE_MOVES = _INACCURATE
-RELIABLE_IN = {"Rain": frozenset({"hurricane", "thunder", "bleakwindstorm", "wildboltstorm", "sandsearstorm", "electroshot"}),
-               "Sun": frozenset({"solarbeam", "solarblade"}), "Snow": frozenset({"blizzard"})}
-"""Moves that never miss, or need no charge turn, in that weather (ADR-156)."""
 LOCKING_MOVES = _LOCKING
 PRIORITY_MOVES = _EARLY
 UNRELIABLE_MOVES = CONDITIONAL_MOVES | _LOCKING | _EARLY | _LATE | _INACCURATE
@@ -72,9 +70,6 @@ _HITS_PARTNER = frozenset(map(to_id, (
     "Boomburst", "Brutal Swing", "Bulldoze", "Discharge", "Earthquake", "Lava Plume", "Magnitude", "Mind Blown",
     "Parabolic Charge", "Petal Blizzard", "Searing Shot", "Sludge Wave", "Surf", "Synchronoise")))
 _REDIRECTION = frozenset(map(to_id, ("Follow Me", "Rage Powder", "Spotlight")))
-SIDE_GUARDS = frozenset(map(to_id, ("Wide Guard", "Quick Guard", "Mat Block", "Crafty Shield")))
-STALLING = SIDE_GUARDS | frozenset(map(to_id, (
-    "Protect", "Detect", "Endure", "Spiky Shield", "Baneful Bunker", "King's Shield", "Silk Trap", "Burning Bulwark", "Obstruct")))
 BYPASS_PROTECT = frozenset(map(to_id, ("Feint", "Phantom Force", "Shadow Force", "Hyperspace Hole", "Hyperspace Fury")))
 _TRAPPING_MOVES = frozenset(map(to_id, (
     "Mean Look", "Block", "Spider Web", "Fairy Lock", "Whirlpool", "Infestation", "Fire Spin", "Sand Tomb", "Magma Storm",
@@ -263,7 +258,7 @@ class _Game:
             ending = f"{self.outcome.forfeited_name} forfeited. {ending}"
         loser = next((p for p in self.names if self.outcome.winner_player and p != self.outcome.winner_player), None)
         fainted = sum(ko.player == loser for ko in self.outcome.kos)
-        if loser and not self.outcome.forfeited_name and fainted < len(self.state.brought_by_player().get(loser, [])):
+        if loser and not self.outcome.forfeited_name and fainted < self._brought(loser):
             ending += f" The game ended before all of {self.names[loser]}'s Pokemon had fainted."
         return f"{ending} At the end, {self._losses()} Pokemon. The game lasted {self.outcome.turns} turns."
 
@@ -325,6 +320,9 @@ class _Game:
                    else "within the projection")
         return f"The engine projected {low:g}-{high:g}% for {damage.target}: {dealt:g}% is {verdict}."
 
+    def _brought(self, player: str) -> int:
+        return next((len(side.brought()) + side.unseen() for side in self.state.sides if side.player == player), 0)
+
     def _position(self, turn: int, actor_player: str) -> str:
         """Only what the knockout changed: the lead, a tie, or the last Pokemon left. A count alone says nothing new."""
         opponent = next((player for player in self.names if player != actor_player), None)
@@ -334,7 +332,7 @@ class _Game:
             return sum(ko.player == player and ko.turn <= until for ko in self.outcome.kos)
         before = lost(opponent, turn - 1) - lost(actor_player, turn - 1)
         mine, theirs = lost(actor_player, turn), lost(opponent, turn)
-        left = len(self.state.brought_by_player().get(opponent, [])) - theirs
+        left = self._brought(opponent) - theirs
         if left == 1:
             return f"{self.names[opponent]} had one Pokemon left."
         if theirs > mine and before <= 0:

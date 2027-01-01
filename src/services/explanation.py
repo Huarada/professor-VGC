@@ -175,7 +175,7 @@ def _summary_only(check: TurnCheck) -> dict[str, Any]:
     kept: dict[str, Any] = {name: True for name in ("turn", "actor", "actor_player", "move", "effects")}
     kept["damage_checks"] = {"__all__": {"target", "target_player", "actual_result"}}
     entry = check.model_dump(mode="json", include=kept)
-    return entry | {"summary_only": True}
+    return entry | {"summary_only": True} | ({"choice_note": check.choice_note} if check.choice_note else {})
 
 
 def _mark_own_allies(checks: list[dict[str, Any]], synergies: list[AllySynergy]) -> None:
