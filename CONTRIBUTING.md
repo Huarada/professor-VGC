@@ -1,9 +1,8 @@
 # Contributing to ProfessorVGC
 
-Thanks for helping! This project explains Pokémon VGC battles with an LLM
-that is only allowed to narrate **deterministic ground truth** (the battle
-log + the `@smogon/calc` engine) and **probabilistic context** (Smogon usage
-stats). Most of the review bar below exists to protect that guarantee.
+A player should be able to trace a recommendation back to a turn. Protect that connection when changing the parser, calculator, model or UI. Structured reviews render selected facts in code. Direct lookups can skip the model. Free text is only partially checked.
+
+- [Current architecture](docs/architecture.md) and [evaluation methods](docs/validation-evidence.md).
 
 - Architecture, invariants and extension points: [`.claude/CLAUDE.md`](.claude/CLAUDE.md)
   (written for humans and AI assistants alike).
@@ -12,17 +11,9 @@ stats). Most of the review bar below exists to protect that guarantee.
 
 ## Development setup
 
-```bash
-python -m pip install -r requirements.txt
-cd node_calc && npm install && cd ..
-cp .env.example .env          # bring your own provider key (never commit .env)
-pytest -q                     # no network or API keys needed
-mypy src                      # strict
-python scripts/run_web_local.py   # the React app (ADR-131): build web/ first with npm ci && npm run build
-```
+Follow [Getting started](docs/getting-started.md) for the virtual environment and locked Node installs. [Run the checks](docs/getting-started.md#checks) without provider keys. Full interactive analysis requires Firestore and the selected provider's credentials.
 
-Python 3.10+ and Node 20+. CI runs `pytest` on Python 3.10 and 3.12, the
-Node smoke/unit tests, and `mypy --strict`.
+For a coaching change, include the question, an anonymized example and what a player should learn. For a UI change, check narrow screens, keyboard navigation and switching coaching goals without submitting a job. Use development replays for iteration and respect the [reference protocol](tests/fixtures/reference/README.md).
 
 ## Workflow
 

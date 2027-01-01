@@ -1,5 +1,19 @@
 # Publishing the React app on Google Cloud
 
+**Release goal** — A player opens the domain on a phone, pastes a replay and receives a review without configuring a cloud account or entering a provider key.
+
+[Try the examples](demo.md) · [Set up locally](getting-started.md) · [Understand the architecture](architecture.md)
+
+## Before announcing the domain
+
+- Verify the final HTTPS URL, including any Cloudflare routing. Check the full browser flow on desktop and mobile.
+- Test **Review a battle** with a known Protect turn, **Improve my team** with the same replay and **Compare a series** with a 2–0 set. Confirm the returned results match each question.
+- Check the public API, private worker, quota response and deletion action. Verify the privacy contact and retention settings in the deployed environment.
+- Record the tested commit, date, URL and rollback revision. Only then replace the offline notices in the [README](../README.md) and [Portuguese guide](guia-jogadores.md).
+- Set instance limits and billing alerts. A budget alert alone does not stop requests. If the demo is retired, review scheduled jobs, storage, images, secrets and database retention separately.
+
+## Deployment status
+
 `scripts/deploy_web.sh` creates or updates everything the public site needs: a public `pvgc-api` service and a private
 `pvgc-worker` service from one `Dockerfile.web` image, the task queue, the private bucket and the retention rules.
 
@@ -11,7 +25,7 @@ Do not publish with `gcloud run deploy --source .`: it builds `Dockerfile`, whic
 
 ## 1. Once per project
 
-1. The Firestore database and the usage data must exist (`DATA.md`). The site uses the same database.
+1. [Create the Firestore database](data/firestore-setup.md) and [load usage data](data/data-pipeline.md). The site uses the same database.
 2. Create the three secrets. Type each value at the prompt so it stays out of the shell history:
 
    ```bash

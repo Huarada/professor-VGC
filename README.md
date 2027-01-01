@@ -1,107 +1,106 @@
 # ProfessorVGC
 
+**What should you change next game?** Bring a Pokémon Showdown replay. ProfessorVGC helps you decide whether to play a turn differently, bring a different four or change your team for the rematch.
+
+[Explore a real battle](docs/demo.md) · [Guia em português](docs/guia-jogadores.md) · [Engineering case study](docs/engineering-case-study.md) · [Run locally](#run-locally)
+
+![Three coaching options for Pokémon Champions VGC. Review a battle, improve a team or compare a series.](docs/images/coaching-options.png)
+
+**Public access** · The hosted app is offline. [Explore the recorded examples](docs/demo.md) without installing anything.
+
+## What can I ask?
+
+| Pick a goal | Start with a question | What to look for |
+|---|---|---|
+| Review a battle | “When should I have protected?” | A hit you could have blocked and what your partner did that turn. |
+| Improve my team | “Which four should I have brought?” | A different opening pair or a reserve that covers a threat. |
+| Improve my team | “Which Pokémon should I replace?” | Options against the Pokémon that gave you trouble and how they fit your other teammates. |
+| Compare a series | “How did the leads change across the series?” | How the opening pairs changed after game one. |
+| Compare a series | “What can the damage tell us about hidden stat points?” | Which hits narrow a stat range and which stats remain uncertain. |
+
+## Your first review
+
+1. Choose a goal. Paste one **Pokémon Champions VGC** replay for a battle or team review. For a series, paste the room or replay links and select **Import BO3**. Two games are enough for a 2–0.
+2. Choose a suggested question or edit it in English. Include your Showdown name if you won and want advice for your side. Open **Settings** to choose Gemini or OpenAI.
+3. Select **Analyze**. Pause the replay just before the turn the coach points out. What would you do with the information you had then?
+
+<details>
+<summary>See how Protect could have saved Toxicroak on turn 14</summary>
+
+Hippowdon took all four knockouts. Toxicroak had already shown Protect, so it could have blocked High Horsepower on turn 14. Surviving that hit still leaves a question for the player. How would you beat Hippowdon on the following turn?
+
+![Battle viewer and the calculation for Toxicroak on turn 14](docs/images/bo1-review.png)
+
+</details>
+
+<details>
+<summary>See how a series can reveal hidden stats</summary>
+
+![Stat-point ranges and the hits that narrowed them](docs/images/bo3-spreads.png)
+
+</details>
+
+## How it works
+
 [![CI](https://github.com/Huarada/professor-VGC/actions/workflows/ci.yml/badge.svg)](https://github.com/Huarada/professor-VGC/actions/workflows/ci.yml)
 
-Coaching for Pokemon Champions VGC from your Showdown replays. Paste a game or a best-of-three, ask a question,
-and get a review where every fact comes from the battle log and the game's own damage engine.
-
-![ProfessorVGC: paste a replay, choose BO1 or BO3 and the explanation model](docs/images/landing.png)
-
-![A BO1 review: battle viewer on the left; result, turning point, key plays and advice on the right](docs/images/bo1-review.png)
-
-![BO3 stat-point inference: the range each stat can still have, and the hits behind every narrowed bound](docs/images/bo3-spreads.png)
-
-*The React app on real public games with the players anonymized. Everything in the answers was written by code from the
-log and the engine; the model only chose which facts answer the question.*
-
-## What it does
-
-- **BO1 review.** Result, the turning point, key plays, lost actions and what the loser could change, each with its
-  reason. Advice is only given when the engine shows it would have worked (a Protect that blocks a knockout, a safe switch).
-- **Quick answers by code.** "What if it held another item?", "how do these two Pokemon compare?", "what does this
-  Pokemon usually run?" and "which Pokemon should the loser replace?" are answered from the log, the engine and usage
-  data, with no model call. A replacement answer names the Pokemon that decided the game, the options that beat it by
-  the usage data or the engine, with those that fit the rest of the team first, and quotes Smogon's analyses with their format.
-- **BO3 series.** Score, each game's winner, leads and Pokemon brought, the opposing Pokemon that caused the most
-  knockouts, and a review of every game.
-- **Hidden spreads.** Open team sheets never show stat points. Across a series, every observed damage roll rules some out:
-  ProfessorVGC shows the range each stat can still have, which hit set each bound and on which turn.
-- **Battle viewer.** Step through each turn with HP, stat changes and field effects.
-- **Your choice of stack.** Gemini or OpenAI; Google ADK, LangChain or a native pipeline. The evidence is the same.
-
-Pokemon Champions rules apply: 0-32 stat points per stat (66 total), IVs fixed at 31, Mega Evolution as the only special
-mechanic, and each regulation's own legal Pokemon. Games played with custom rules get a notice.
-
-## Why the answers can be trusted
+A replay tells us who moved and how much HP changed. The damage engine tests alternatives. Smogon usage data helps estimate unrevealed sets. For structured reviews, a model selects evidence and code writes the explanation. Direct lookups can skip the model. Free-text answers receive partial checks and carry a notice.
 
 ```mermaid
 flowchart LR
-    replay["Replays"] --> parse["Parse the log and check the regulation"]
-    parse --> engine["Champions damage engine"]
-    parse --> facts["Code writes every fact and its reason"]
-    engine --> facts
-    facts --> model["The model only picks which facts answer the question"]
-    model --> answer["Code prints the answer"]
-    facts --> audit["Independent audits re-read the raw log"]
+    UI[React] --> API[FastAPI]
+    API --> Jobs[Analysis jobs]
+    Jobs --> Parser[Replay parser]
+    Parser --> Evidence[Battle evidence]
+    Calc[Node.js damage engine] --> Evidence
+    Chaos[Smogon usage via Firestore] --> Evidence
+    Evidence --> Direct[Direct answers]
+    Evidence --> Select[Model selects facts]
+    Select --> Review[Structured review]
+    Evidence --> Text[Free text with partial checks]
 ```
 
-In reviews and lookups the model never writes a number or a claim. Other questions get a free-text answer that a model
-writes; the app checks only some of its claims and says so below the answer. Questions work in English only for now
-([ADR-143](ADR.md)). Independent auditors, which do not import the product's code, re-read every
-printed fact against the raw log in the tests and the testbench.
-
-| Measured | Result |
+| Engineering choice | What it makes possible |
 |---|---|
-| Final measurement on 38 frozen reference cases (registered before the run) | 6,805 fact checks; 1 error found, fixed and re-checked to 0 ([ADR-119](ADR.md)) |
-| Damage claims consistent with the log, 40 real games, per game ([ADR-124](ADR.md)) | 135/135 against 221/370 for the same model reading the raw log; +40.3 points (95% CI 33.9-47.0) |
-| Spread ranges that contain the true value (simulated series with known spreads) | 19,440 of 19,440 stats; every narrowed range sound ([ADR-121](ADR.md)) |
-| Damage hits usable for spread inference in public series | 764 of 784 (97%) |
-| Model's fact choice against the product's own choice without a model ([ADR-118](ADR.md)) | Better in 51 of 58 decided development reviews; not shown better on the frozen cases |
+| React, TypeScript and FastAPI | Step through a replay while reading the review. |
+| Python domain services and a Node.js calculator | Check a proposed move against the board on that turn. |
+| BO3 constraint solver | Combine hits across games to narrow possible stat points. |
+| Gemini or OpenAI via ADK, LangChain or native orchestration | Compare model choices against the same evidence. |
+| Independent replay audits | Check claims against the raw log without relying on the product parser. |
 
-Limits: ranges narrow slowly (about two points of one stat per extra hit) and are never a confirmed spread; strategic
-quality is not proven by these numbers. Full evidence: [validation](docs/validation-evidence.md).
+## AI reliability and evaluation
 
-## Speed and cost
+These are historical results on specific datasets. They measure factual consistency and inference, not how often advice wins a rematch.
 
-On the web version (two workers, measured with gpt-4o-mini; the default is now gpt-6-luna, [ADR-157](ADR.md)), a BO1 review or lookup takes about 2-3 s and a free-text answer about
-13 s. A BO3 series takes about 37 s. When 15 analyses arrive at once, the median wait for a worker is 8-11 s for BO1 and
-40 s for BO3. A BO1 answer costs about $0.0008. Measured on 2026-12-02: [job timing](docs/validation/web-jobs/README.md)
-([ADR-129](ADR.md)). The server warms up when it starts, so its first job is not much slower than the rest
-([ADR-134](ADR.md)). Free text was checked claim by claim by a stronger model: 1 contradicted claim in 131 ([ADR-130](ADR.md)).
+| Check | Recorded result |
+|---|---|
+| Matched damage claims on 40 games, December 2026 | 135/135 consistent for structured answers versus 221/370 for the raw-log baseline. [Method and limitations](docs/engineering-case-study.md) |
+| Known stat points in simulated series | 19,440/19,440 inside the reported ranges. [Inference checks](docs/bo3-inference/validation/README.md) |
+| 38 frozen reference cases | 6,805 checks found one error. A regression check verified the fix. [Original result](ADR.md#decision-119) |
+
+## Performance and cost
+
+In a [local benchmark](docs/validation/web-jobs/README.md) on 2026-12-02 with two workers, local usage data and gpt-4o-mini, a single-game review or lookup took about 2–3 seconds, free text about 13 seconds and a series about 37 seconds. These timings exclude the cloud queue. Model and hosting costs depend on the deployment. [Model change](ADR.md#decision-157)
 
 ## Run locally
 
-Python 3.10+ and Node.js 20+. In PowerShell, from the repository root:
-
-```powershell
-python -m venv .venv-windows
-.\.venv-windows\Scripts\python.exe -m pip install -r requirements.txt
-npm --prefix node_calc ci
-npm --prefix web ci; npm --prefix web run build
-if (!(Test-Path .env)) { Copy-Item .env.example .env }   # then add your Gemini or OpenAI key
-python scripts/run_web_local.py                           # http://127.0.0.1:8503
-```
-
-Usage data comes from Firestore; see [DATA.md](DATA.md). On Linux or macOS use `python3 -m venv .venv` and
-`.venv/bin/python`. More in the [web setup](docs/react-migration.md); to publish the site, see [web deployment](docs/web-deployment.md). The older Streamlit UI (`scripts/run_local.py`)
-is deprecated ([ADR-131](ADR.md)).
+[Getting started](docs/getting-started.md) covers Windows, macOS and Linux. You can try the replay viewer with Node alone. Full analysis also needs Python, populated Firestore usage data and credentials for the selected provider.
 
 ## Tests
 
-```powershell
-.\.venv-windows\Scripts\python.exe -m pytest -q    # no model keys needed
-.\.venv-windows\Scripts\python.exe -m mypy src
-npm --prefix node_calc test
-```
+After [setup](docs/getting-started.md#checks), run `python -m pytest -q`, `python -m mypy src`, `npm --prefix node_calc test` and `npm --prefix web run build` in the activated environment. [Contributing](CONTRIBUTING.md) explains the review process.
 
-Paid checks with real models: `python -m scripts.coaching_testbench --corpus sample` (coaching answers) and
-`python -m scripts.faithfulness_benchmark.run_log_grounded` (damage claims against the log).
+## Limitations
+
+Questions currently work in English. The calculator targets Champions rules with Mega Evolution. Unseen items, moves and stats can change a projection. A damage range describes possibilities under the assumptions shown. A replay cannot tell us how the opponent would have reacted to another choice.
 
 ## Documentation
 
-- [Architecture](docs/architecture.md) and [diagrams](docs/diagrams/)
-- [Spread inference](docs/bo3-inference/README.md) and [its corpus](docs/bo3-inference/CORPUS.md)
-- [Validation evidence](docs/validation-evidence.md) and [reference set](tests/fixtures/reference/README.md)
-- [Decisions, fixes and known limits](ADR.md) and [project rules](.claude/CLAUDE.md)
-- [BO3 import](docs/bo3-import.md), [troubleshooting](docs/troubleshooting.md), [data](DATA.md)
-- [Contributing](CONTRIBUTING.md), [security](SECURITY.md), [Apache License 2.0](LICENSE)
+- **Players** · [Examples](docs/demo.md) · [Series import](docs/bo3-import.md) · [Troubleshooting](docs/troubleshooting.md) · [Privacy](SECURITY.md)
+- **Engineering** · [Architecture](docs/architecture.md) · [Decisions](ADR.md) · [BO3 inference](docs/bo3-inference/README.md) · [Data](DATA.md)
+- **Evaluation** · [Benchmark history](docs/validation-evidence.md) · [Reference cases](tests/fixtures/reference/README.md) · [Player review](docs/validation/player-review/README.md)
+- **Operations** · [Web deployment](docs/web-deployment.md) · [Security reporting](SECURITY.md#reporting-a-vulnerability)
+
+## License and acknowledgments
+
+[Apache License 2.0](LICENSE) covers the project code. Thanks to Pokémon Showdown for replay data and to Smogon for the calculator, analyses and usage statistics. ProfessorVGC is an unofficial fan project.

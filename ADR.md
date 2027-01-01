@@ -1,5 +1,26 @@
 # Architecture Decision Records — Determinism & Anti-Hallucination Hardening
 
+**Why did the coach say that?** Start with a question below to see the evidence, the decision and its limits. For a walkthrough without code, [open a recorded battle](docs/demo.md).
+
+## Selected decisions
+
+| Question | Decision |
+|---|---|
+| How can a review cite the exact turn? | [ADR-097](#decision-097) |
+| Where do the replay test cases come from? | [ADR-102](#decision-102) |
+| Which questions can code answer directly? | [ADR-105](#decision-105) |
+| Does the model choose better facts? | [ADR-118](#decision-118) |
+| What went wrong on the frozen cases? | [ADR-119](#decision-119) |
+| Which damage events help narrow hidden stats? | [ADR-121](#decision-121) |
+| Why group claims by game? | [ADR-124](#decision-124) |
+| Where does the waiting time come from? | [ADR-129](#decision-129) |
+| Why is React the main interface? | [ADR-131](#decision-131) |
+| How does a hosted job end or expire? | [ADR-141](#decision-141) |
+| How do follow-up questions work? | [ADR-143](#decision-143) |
+| How does the coach explain a decision? | [ADR-148](#decision-148) |
+| Which model changed after the benchmark? | [ADR-157](#decision-157) |
+| How does a replacement fit the rest of a team? | [ADR-159](#decision-159) |
+
 > Companion to [CLAUDE.md](.claude/CLAUDE.md). CLAUDE.md states the invariants; this
 > file records **why** each architectural change was made, what alternatives were
 > considered, and what trade-offs remain. It began with ADR-001 to ADR-014 (2026-07-24/25)
@@ -6899,6 +6920,8 @@ Causality, calculation, certainty and BO3 errors are still not caught.
 `src/services/{advice_scope,advice_claims,answer_checks,ground_truth}.py`, `scripts/{coaching_checkup,coaching_testbench}.py`,
 `scripts/reference_set/score_claims.py`, tests, `.claude/CLAUDE.md`.
 
+<a id="decision-097"></a>
+
 ## ADR-097 — BO1 reviews are written by code; the model only selects the facts
 
 Status: accepted (2026-12-01). The user chose this format. Third step of the coaching-fidelity work (audit P0-2b).
@@ -7158,6 +7181,8 @@ A block that avoided a possible knockout now starts with the blocker's HP, such 
 ### Files touched
 `src/services/review_facts.py` and `tests/test_review_facts.py`.
 
+<a id="decision-102"></a>
+
 ## ADR-102 — A testbench of real games that audits every fact
 
 Status: accepted (2026-12-01). The user asked for more real games, with names hidden, and for better tests.
@@ -7295,6 +7320,8 @@ edited.
 
 ### Files touched
 `src/adapters/chaos/chaos_adapter.py`, `src/domain/models.py` and `tests/test_chaos_adapter.py`.
+
+<a id="decision-105"></a>
 
 ## ADR-105 — Item, matchup and usage questions are answered by code
 
@@ -7794,6 +7821,8 @@ flagged. These checks are text heuristics and still prove nothing about an answe
 ### Files touched
 `src/services/advice_claims.py`, `scripts/coaching_checkup.py`, `ADR.md` and tests.
 
+<a id="decision-118"></a>
+
 ## ADR-118 — Selection quality is scored against the product without a model; the final measurement is registered
 
 Status: accepted (2026-12-02). Part of P0-2b. The user allowed paid runs with the OpenAI key only.
@@ -7859,6 +7888,8 @@ control check only shows that it can tell clearly worse selections apart. No jud
 ### Files touched
 `scripts/{review_testbench,coaching_testbench}.py`, `tests/fixtures/reference/README.md`, `docs/validation/coaching/`,
 `ADR.md` and tests.
+
+<a id="decision-119"></a>
 
 ## ADR-119 — Result of the registered final measurement, and the Instruct fact error it found
 
@@ -7946,6 +7977,8 @@ certain: ranges stay marginal bounds.
 ### Files touched
 `src/adapters/parsers/showdown_log/reader.py`, `src/services/bo3_inference/observations.py`, new
 `scripts/bo3_exclusion_frequency.py`, `ADR.md` and tests.
+
+<a id="decision-121"></a>
 
 ## ADR-121 — Trace, Roost and Flash Fire no longer hide the rest of a game from spread inference
 
@@ -8049,6 +8082,8 @@ before. No bound changed.
 ### Files touched
 `src/domain/bo3_inference/{models,citations}.py`, `src/services/bo3_inference/observations.py`,
 `src/services/bo3_claim_plan.py`, `src/ui/{series,spread_summary}.py`, `web/src/{App.tsx,types.ts}`, `ADR.md` and tests.
+
+<a id="decision-124"></a>
 
 ## ADR-124 — The A/B benchmark is analysed per game
 
@@ -8265,6 +8300,8 @@ OpenAI SDK are still invisible (ADR-127).
 `src/services/{ground_truth,explanation,adk_orchestrator,langchain_orchestrator,analysis_service}.py`,
 `scripts/orchestrator_report.py`, `docs/validation/orchestrators/`, `ADR.md` and tests.
 
+<a id="decision-129"></a>
+
 ## ADR-129 — Web job timing, and one reused container per worker
 
 Status: accepted (2026-12-02). Asked by the user: measure the queue wait of web jobs (left unmeasured in ADR-127/128) and
@@ -8383,6 +8420,8 @@ still 37% below the cost before ADR-128. Median time stayed 1.8 s, and quality w
 `scripts/free_text_judge.py`, `src/services/explanation.py`, `src/adapters/llm/prompts/explanation_system.txt`,
 `docs/validation/free-text-judge/`, `docs/validation/orchestrators/2026-12-02-sample-summary-only.md`,
 `tests/test_free_text_judge.py`, `tests/test_llm_telemetry.py`, README (speed and cost), CLAUDE.md, `docs/validation-evidence.md`.
+
+<a id="decision-131"></a>
 
 ## ADR-131 — The React app is the product; P0/P1/P2 parity fixes
 
@@ -8915,6 +8954,8 @@ can drop. Two addresses of one IPv6 /64 counted as two visitors, although one ho
 `src/services/{usage_quota,container}.py`, `src/adapters/usage/firestore_usage_quota.py`, `src/config.py`,
 `src/api/{app,cloud_jobs}.py`, `src/domain/interfaces.py`, `.env.example`, `tests/{test_usage_quota,test_web_api}.py`.
 
+<a id="decision-141"></a>
+
 ## ADR-141 — Every cloud job ends, expires and can be deleted; one script deploys the web app
 
 Status: accepted (2026-12-26); completes ADR-076.
@@ -8974,6 +9015,8 @@ They protect the server; the quota protects the bill.
 
 ### Files touched
 `src/api/{limits,app,contracts}.py`, `tests/test_web_api.py`.
+
+<a id="decision-143"></a>
 
 ## ADR-143 — Questions beyond the game, English only, and one conversation per replay
 
@@ -9160,6 +9203,8 @@ series still has no conversation memory. Asking "why?" after a whole-game review
 langchain_orchestrator,question_topics,lookup_questions,lookup_answers,asked_facts,review_facts,game_log_answers,turning_point}.py`,
 `scripts/{lookup_audit,review_audit}.py`, `tests/{test_follow_ups,test_backend_parity,test_question_topics,test_review_facts,
 test_review_audit}.py`.
+
+<a id="decision-148"></a>
 
 ## ADR-148 — A judgement question starts with a verdict, its reasons and how far to trust it
 
@@ -9460,6 +9505,8 @@ coherent with Smogon, not that the strategy is good. ADR-158 later compared part
 `scripts/{lookup_audit,smogon_alignment,review_audit}.py`, `scripts/faithfulness_benchmark/ev_envelope.py`,
 `tests/fixtures/smogon_alignment/{reviews,baseline}.json`, and their tests.
 
+<a id="decision-157"></a>
+
 ## ADR-157 — GPT-6 Luna replaces gpt-4o-mini, with reasoning off
 
 Status: accepted (2026-12-31).
@@ -9561,6 +9608,8 @@ raise agreement: it was chosen once and not adjusted. Counting an unnamed partne
 **Files touched.** `src/domain/models.py`, `src/adapters/smogon/{archetype_signals,smogon_strategy_adapter}.py`,
 `src/adapters/llm/prompts/explanation_system.txt`, `scripts/{smogon_teams,smogon_team_testbench,smogon_text_judge,smogon_testbench}.py`,
 `tests/{test_archetype_signals,test_smogon_teams,test_smogon_text_judge}.py`.
+
+<a id="decision-159"></a>
 
 ## ADR-159 — Test every reviewed pair in every wording, and rank replacements by how well they fit the team
 
