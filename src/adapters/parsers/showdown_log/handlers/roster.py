@@ -85,6 +85,7 @@ class RosterHandlers(HandlerGroup):
         roster.register(player, key, level)
         roster.record_forme(player, key, species)
         roster.mark_brought(player, key)
+        replaced = roster.slot_species.get(player + slot, "")
         roster.slot_species[player + slot] = key
         combatants.enter(player + slot, (player, key), species)
         if len(parts) > 4:
@@ -99,7 +100,8 @@ class RosterHandlers(HandlerGroup):
         shown = f" (disguised as {disguise} by Illusion)" if disguise else ""
         timeline.events.append(
             BattleEvent(
-                turn=timeline.turn, kind="switch", actor=key, actor_player=player, slot=slot,
+                turn=timeline.turn, kind="switch", actor=key, actor_player=player, slot=slot, replaced=replaced,
+                replaced_fainted=any((ko.player, ko.fainted) == (player, replaced) for ko in timeline.kos),
                 text=f"{player} sent out {species}{shown}.",
             )
         )

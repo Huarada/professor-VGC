@@ -9706,3 +9706,51 @@ every month. Downloading at startup: it hides a slow network step inside the fir
 **Files touched.** `scripts/{fetch_usage_data,run_local,sync_smogon_chaos_to_firestore}.py`, `src/config.py`, `src/services/container.py`,
 `src/adapters/chaos/chaos_repository.py`, `tests/{test_fetch_usage_data,test_container_chaos_backend,test_local_environment}.py`, `.env.example`, `.claude/CLAUDE.md`,
 `DATA.md`, `README.md`, `CONTRIBUTING.md`, `docs/{getting-started,troubleshooting,architecture}.md`, `docs/data/firestore-setup.md`.
+
+
+## ADR-161 — Free-text evidence must not contradict the log
+
+Status: accepted (2027-01-01).
+
+**Context.** With `gpt-6-luna`, free-text answers stated battle facts that the log contradicts, and no check caught them. Reading 22 answers against their
+logs, then a second set of 22, showed that most of these errors were already in the evidence the model received:
+
+| Error in the answer | What the evidence said |
+|---|---|
+| "Garchomp's Choice Scarf" as a fact | The speed label did not say that the item was assumed from usage data |
+| Wrong Pokemon switched out, or a replacement "after a knockout" that never happened | "sent out X", without whom it replaced |
+| "Wyrdeer moved before Whimsicott" | A speed check that compares Speed only: 460 of 1,465 in the sample games disagree with the logged order |
+| "The move had no effect" on a move that did damage | A projected 0% on 17 of 2,266 logged damaging hits (without usage data) |
+| "Trick Room was already up" before the move that set it | A turn header that says `Trick Room` for the whole turn |
+| "Protect would have saved it from 1% HP" | A threat from an opponent that had already attacked that turn |
+| "Muddy Water hit through Protect" | The prompt asked the model to call spread moves "protect-resistant" |
+| "Seed Bomb knocked Swampert out", when its own recoil did | "Swampert fainted.", without a cause |
+
+**Decision.** Fix the evidence first (ADR-010):
+- Assumed items are labelled as assumed. Switch lines name the Pokemon replaced and say whether it had fainted. Faint lines say when no move that hit it was the cause.
+- A speed check adds a condition when the log shows the other order. The turn header says when Trick Room started or ended.
+- A projected immunity is dropped when the log shows damage. The engine refuses Beat Up, Spit Up and the one-hit knockout moves, which it reported as immune.
+- An opponent that already used its move this turn is no longer a threat in `incoming_threats` or a reason for a Protect option. Its damage still counts when
+  a switch is checked, because a Pokemon switched in at the start of the turn would have faced it.
+- The prompt says that the Protect stopped the spread move for the Pokemon that protected.
+
+Then three narrow checks in `order_claims.py`, for what the model can still misread: move order on one named turn, a hit through a Protect that held, and a knockout
+credited to a move that never took that Pokemon's last HP. They go through the existing single correction and removal (ADR-095).
+
+**Alternatives considered.** Only adding text checks: each one reads limited wording, and the evidence would keep causing the errors. Adding timeline events for Trick Room:
+stored BO3 evidence uses event positions. Removing the speed check when it disagrees with the log: the Speed figures are still useful, for example to explain a priority move.
+
+**Results.**
+- Sample games after the change: 0 of 1,465 speed checks disagree with the log without saying so, and the only 2 projected zeros left are Mimikyu's Disguise.
+- On 66 stored answers the three checks flag 3 sentences, and all 3 are real errors. Reference claims: 14 of 35 errors caught (13 before), 0 of 20 correct claims flagged.
+- 22 games not used before, same questions, old and new code: the judge contradicted 7 of 332 claims with the old code and 3 of 298 with the new one. The new checks
+  flag one old answer and no new one. Reading the sentences of the new answers that name a turn found no confirmed error.
+
+**What this does not show.** One answer per game, read by the coding assistant, and the judge is the same model that wrote the answers. It is too small to give an error rate.
+In the reference claims, no causality, calculation or certainty error is caught yet. Loose wording of the final score ("won 2-0") is not checked.
+
+**Consequences.** A review offers no Protect option against an opponent that had already attacked. The evidence of free-text answers is slightly longer.
+
+**Files touched.** `node_calc/src/calcEngine.js`, `src/adapters/calc/smogon_calc_adapter.py`, `src/adapters/llm/prompts/explanation_system.txt`,
+`src/adapters/parsers/showdown_log/handlers/roster.py`, `src/domain/models.py`, `src/services/{answer_checks,battle_context,battle_moment,decision_review,order_claims,turn_simulator}.py`,
+`src/ui/results.py`, `tests/{test_decision_review,test_evidence_certainty,test_order_and_protect_claims,test_unexplained_misses}.py`, `.claude/CLAUDE.md`.

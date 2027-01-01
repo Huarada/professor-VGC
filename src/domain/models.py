@@ -232,6 +232,10 @@ class BattleEvent(BaseModel):
     actor: str = ""  # species that acted / switched in
     actor_player: str = ""  # "p1" | "p2"
     slot: str = ""  # battle position letter ("a"/"b") for switch/move events
+    replaced: str = ""
+    """The species that held the slot before this switch; "" for a lead."""
+    replaced_fainted: bool = False
+    """Whether it had already fainted at that moment."""
     move: str = ""
     targets: list[str] = Field(default_factory=list)
     hits: list[TargetHit] = Field(default_factory=list)

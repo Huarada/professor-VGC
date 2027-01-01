@@ -203,6 +203,7 @@ class TurnReplaySimulator:
         damaging = evaluator.is_damaging(event.move)
         targets = moment.targets()
         threats = reviewer.threats(moment, exclude=protected)
+        acted = moment.already_acted()
         # The speed line compares against an opponent: a spread move may list the partner first (ADR-083).
         first_target = next((t for t in targets if t[0] != moment.actor[0]), None)
         return TurnCheck(
@@ -215,8 +216,8 @@ class TurnReplaySimulator:
             conditions=moment.conditions(),
             damage_checks=self._damage_checks(moment, calc, targets, eaten) if damaging else [],
             best_alternatives=self._best_alternatives(moment, calc, evaluator, protected),
-            incoming_threats=threats,
-            decision_options=reviewer.options(moment, threats),
+            incoming_threats=[t for t in threats if (t.attacker_player, t.attacker) not in acted],
+            decision_options=reviewer.options(moment, threats, acted),
             speed=self._speed_for(moment, calc, first_target),
             note="" if damaging else self._non_damaging_note(event.move),
             stat_caveat=evaluator.forme_caveat(
@@ -265,6 +266,8 @@ class TurnReplaySimulator:
                     dmg = calc.calculate(request.model_copy(update={"defender": no_berry}))
             except CalcEngineError:
                 continue
+            if dmg.max_percent == 0 and moment.log_shows_damage(target):
+                continue  # an effect the engine does not know: the log proves the immunity wrong (ADR-161)
             actual_text, actual_remaining = actual.get(target) or actual.get(
                 ("", target[1]), ("", None)
             )
@@ -302,6 +305,8 @@ class TurnReplaySimulator:
                     dmg = calc.calculate(moment.request(moment.actor, target, move))
                 except CalcEngineError:
                     continue
+                if dmg.max_percent == 0 and move == moment.event.move and moment.log_shows_damage(target):
+                    continue
                 candidates.append(
                     OptimalMoveOption(
                         move=move,
@@ -325,9 +330,16 @@ class TurnReplaySimulator:
             return None
         try:
             speed = calc.compare_speed(moment.request(moment.actor, target, "Tackle"))
-            return speed.owned_by(moment.actor[0], target[0])
         except CalcEngineError:
             return None
+        speed = speed.owned_by(moment.actor[0], target[0])
+        logged = moment.acted_before(target)
+        if speed.attacker_first is None or logged in (None, speed.attacker_first):
+            return speed
+        first, second = (moment.actor[1], target[1]) if logged else (target[1], moment.actor[1])
+        return speed.model_copy(update={"conditions": [
+            *speed.conditions, f"Speed alone; in the log {first} moved before {second} this turn "
+                               "(Protect, move priority or another unseen effect)"]})
 
     @staticmethod
     def _actual_results(event: BattleEvent) -> dict[Combatant, tuple[str, float | None]]:
