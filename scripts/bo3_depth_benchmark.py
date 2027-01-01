@@ -35,7 +35,7 @@ QUESTIONS = {
         "Analyze the original Champions stat-point spreads for both players across this BO3. Use only the public "
         "teamsheets, recorded battle events, and verified damage calculations. For each Pokémon, report the compatible "
         "native stat-point interval for HP, Atk, Def, SpA, SpD, and Spe; distinguish narrowed intervals from unresolved "
-        "ones. Explain which observations from which games support each reduction, especially for Huarada's "
+        "ones. Explain which observations from which games support each reduction, especially for Player B's "
         "Floette-Eternal and Garchomp. Separate native points from calculated level-50 stats. Do not guess a complete "
         "spread, call an interval endpoint an exact value, or use common competitive sets as evidence. State clearly "
         "when the replay does not contain enough information."),

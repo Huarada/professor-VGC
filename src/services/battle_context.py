@@ -6,7 +6,10 @@ rosters and the explanation stage sees the same ground-truth ordered timeline.
 
 from __future__ import annotations
 
-from src.domain.models import FieldWindow, GameState
+from collections.abc import Sequence
+
+from src.domain.models import BattleEvent, FieldWindow, GameState
+from src.services.side_labels import event_line, label_text
 
 
 def rosters(game_state: GameState) -> dict[str, list[str]]:
@@ -18,6 +21,12 @@ def rosters(game_state: GameState) -> dict[str, list[str]]:
             brought = [mon.species for mon in side.team]
         result[side.player] = brought
     return result
+
+
+def forme_bases(game_state: GameState) -> dict[tuple[str, str], str]:
+    """(player, forme) -> the species the side brought, so a Mega shares its base Pokemon's faint."""
+    return {(side.player, forme): mon.species
+            for side in game_state.sides for mon in side.team for forme in mon.battle_formes}
 
 
 def candidate_species(game_state: GameState) -> list[str]:
@@ -44,9 +53,24 @@ def context_species(game_state: GameState, focus: list[str] | None = None) -> li
     return list(seen.keys())
 
 
-def outcome_summary(game_state: GameState) -> str:
+def told_events(events: Sequence[BattleEvent]) -> list[BattleEvent]:
+    """The timeline without a second line on an item already lost (a Berry's healing or damage-reduction line)."""
+    lost: dict[tuple[str, str], str] = {}
+    kept = []
+    for event in events:
+        if event.kind == "item":
+            who, (item, change) = (event.actor_player, event.actor), event.effects
+            if change in ("revealed", "lost") and lost.get(who) == item:
+                continue
+            lost[who] = item if change == "lost" else ""
+        kept.append(event)
+    return kept
+
+
+def outcome_summary(game_state: GameState, *, named_sides: bool = False) -> str:
     """The strictly ordered ground-truth timeline for prompts; a Pokemon with no
-    "used <move>" line before fainting did not act.
+    "used <move>" line before fainting did not act. ``named_sides`` writes the player's name, never p1/p2, next to every
+    Pokemon (ADR-082).
     """
     outcome = game_state.outcome
     if outcome is None:
@@ -61,9 +85,10 @@ def outcome_summary(game_state: GameState) -> str:
     )
 
     lines: list[str] = []
+    forfeiter_id = "" if named_sides else f" ({outcome.forfeited_player or '?'})"
     if outcome.forfeited_name:
         lines.append(
-            f"IMPORTANT — {outcome.forfeited_name} ({outcome.forfeited_player or '?'}) "
+            f"IMPORTANT — {outcome.forfeited_name}{forfeiter_id} "
             "FORFEITED this game. It did NOT end by their team being defeated in play: "
             "do not narrate the win as 'earned' through strategy beyond what the actual "
             "timeline below shows, do not invent a final score from a full team wipeout, "
@@ -71,7 +96,10 @@ def outcome_summary(game_state: GameState) -> str:
             "fight they never had."
         )
     if outcome.winner_name:
-        lines.append(f"Winner: {outcome.winner_name} ({outcome.winner_player or '?'}).")
+        lines.append(f"Winner: {outcome.winner_name}" + ("." if named_sides else f" ({outcome.winner_player or '?'})."))
+        losers = [name for player, name in names.items() if player != outcome.winner_player]
+        if named_sides and len(losers) == 1:
+            lines.append(f"Loser: {losers[0]}. Coaching 'the losing player' means coaching {losers[0]}.")
     if score:
         lines.append("Score — " + score + ".")
     lines.append(f"Total turns: {outcome.turns}.")
@@ -82,10 +110,9 @@ def outcome_summary(game_state: GameState) -> str:
     for side in game_state.sides:
         roster = side_rosters.get(side.player, [])
         if roster:
-            lines.append(
-                f"{side.player} roster ({names.get(side.player, side.player)}): "
-                + ", ".join(roster) + "."
-            )
+            heading = (f"Pokemon {names.get(side.player, side.player)} brought" if named_sides
+                       else f"{side.player} roster ({names.get(side.player, side.player)})")
+            lines.append(f"{heading}: " + ", ".join(roster) + ".")
 
     if outcome.events:
         lines.append("")
@@ -94,14 +121,16 @@ def outcome_summary(game_state: GameState) -> str:
             "line before it faints did NOT act):"
         )
         current_turn = None
-        for event in outcome.events:
+        for event in told_events(outcome.events):
             if event.turn != current_turn:
                 current_turn = event.turn
                 label = "Leads" if current_turn == 0 else f"Turn {current_turn}"
-                conds = _field_labels(game_state, current_turn)
+                conds = field_conditions(game_state, current_turn)
+                if named_sides:
+                    conds = [label_text(cond, names) for cond in conds]
                 suffix = f" [{'; '.join(conds)}]" if conds else ""
                 lines.append(f"{label}{suffix}:")
-            lines.append(f"  - {event.text}")
+            lines.append(f"  - {event_line(event, names) if named_sides else event.text}")
     return "\n".join(lines)
 
 
@@ -123,7 +152,7 @@ def _sequence_label(kind: str, windows: list[FieldWindow], turn: int) -> list[st
     return [label + _ENDED if _expired_on(covering[-1], turn) else label]
 
 
-def _field_labels(game_state: GameState, turn: int) -> list[str]:
+def field_conditions(game_state: GameState, turn: int) -> list[str]:
     """Field conditions active at some point of ``turn``, for timeline annotations."""
     field = game_state.field
     if field is None:

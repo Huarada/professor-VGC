@@ -1,0 +1,19 @@
+# Builds Dockerfile.web (the React app and its API/worker) and pushes it. scripts/deploy_web.sh runs it; by hand,
+# from the REPO ROOT:
+#
+#   gcloud builds submit --config scripts/cloudbuild.web.yaml \
+#       --substitutions="_IMAGE=...,_PRIVACY_CONTACT=privacy@example.org" --project=YOUR_PROJECT .
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -f
+      - Dockerfile.web
+      - --build-arg
+      - PRIVACY_CONTACT=${_PRIVACY_CONTACT}
+      - -t
+      - ${_IMAGE}
+      - .
+images:
+  - ${_IMAGE}
+timeout: 1800s

@@ -47,11 +47,14 @@ class _RecordingCalc:
     def compare_speed(self, request: CalcRequest) -> SpeedComparison:
         return SpeedComparison(
             faster=request.attacker.species, slower=request.defender.species,
-            faster_speed=100, slower_speed=50,
+            faster_speed=100, slower_speed=50, attacker_first=True,
         )
 
     def move_info(self, gen: int, move: str) -> MoveInfo:
         return fake_move_info(move)
+
+    def forme_ability(self, gen: int, species: str) -> str:
+        return ""
 
     def forme_resolves(self, gen: int, species: str) -> bool:
         return True

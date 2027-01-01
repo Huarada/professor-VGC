@@ -51,7 +51,7 @@ class _RecordingCalc:
         self.requests.append(request)
         return SpeedComparison(
             faster=request.attacker.species, slower=request.defender.species,
-            faster_speed=100, slower_speed=50,
+            faster_speed=100, slower_speed=50, attacker_first=True,
         )
 
     def move_info(self, gen, move):  # noqa: ANN001, ANN201 - test double

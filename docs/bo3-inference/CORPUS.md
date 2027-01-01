@@ -261,13 +261,27 @@ You control both accounts, so you can know both teams. Decide the spreads **befo
    json.dump({"source": "own accounts", "replay_ids": ids, "games": games}, open("bo3-public-AAAA.json", "w"))
    ```
 
-4. Write `tests/fixtures/series/bo3-truth-<same number>.json` with both teams:
+   Anonymize the games from the repository root before committing them. A test rejects real
+   names, nicknames, and chat or join/leave lines:
+
+   ```python
+   import json
+   from pathlib import Path
+   from scripts.coaching_testbench import anonymous_games
+   path = Path("tests/fixtures/series/bo3-public-AAAA.json")
+   data = json.loads(path.read_text(encoding="utf-8"))
+   data["games"] = anonymous_games(data["games"])  # the first player listed in game 1 becomes "Player A"
+   path.write_text(json.dumps(data), encoding="utf-8")
+   ```
+
+4. Write `tests/fixtures/series/bo3-truth-<same number>.json` with both teams, using the same
+   labels as the anonymized games:
 
    ```json
    {"source": "own spreads, written before the games", "level": 50, "ivs": 31,
-    "teams": {"AccountA": {"Garchomp": {"nature": "Jolly",
+    "teams": {"Player A": {"Garchomp": {"nature": "Jolly",
         "points": {"hp": 2, "atk": 32, "def": 0, "spa": 0, "spd": 0, "spe": 32}}},
-              "AccountB": {"Raichu": {"nature": "Timid",
+              "Player B": {"Raichu": {"nature": "Timid",
         "points": {"hp": 0, "atk": 0, "def": 0, "spa": 32, "spd": 2, "spe": 32}}}}}
    ```
 

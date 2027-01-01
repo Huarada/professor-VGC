@@ -25,7 +25,9 @@ _UNMODELED = {
     "tabletsofruin", "vesselofruin", "swordofruin",
     "beadsofruin", "neutralizinggas", "protean", "libero", "colorchange", "illusion",
     "imposter", "parentalbond", "disguise", "iceface",
-    "flashfire", "analytic", "stakeout", "slowstart", "rivalry", "plus", "minus", "trace",
+    # Flash Fire changes damage only once activated, and its activation line excludes later hits; Trace itself does
+    # nothing to damage, and the ability it copies is the holder's current one (ADR-121).
+    "analytic", "stakeout", "slowstart", "rivalry", "plus", "minus",
     "aurabreak", "electromorphosis", "windpower",
 }
 
@@ -52,6 +54,7 @@ def runtime_mon(
     return PokemonSet(species=species, ability=ability,
                       item=mon.item if mon.item is not None else declaration.item,
                       status=mon.status or None, boosts=mon.boosts,
+                      types=list(mon.types), type_ability_used=mon.type_ability_used,  # ADR-120
                       battle_formes=[mon.forme] if mon.forme else [])
 
 
@@ -96,6 +99,8 @@ def observations(
                   for side, names in state.active.items() for species in names if (side, species) in identity}
         attacker = active.get((event.actor_player, event.actor))
         move = port.move_support(event.move)
+        roosted = {(e.actor_player, e.actor) for e in events[:index]
+                   if e.turn == event.turn and e.kind == "move" and to_id(e.move) == "roost"}
         for hit in event.hits:
             if hit.blocked_by or hit.hp_after is None:
                 continue
@@ -106,6 +111,8 @@ def observations(
                 reason = "Unresolved combatant identity"
             elif state.inference_exclusions:
                 reason = "; ".join(state.inference_exclusions)
+            elif {(event.actor_player, event.actor), (hit.player, hit.species)} & roosted:
+                reason = "Roost removed a Flying type for this turn"
             elif "crit" in event.effects and (not move.critical_hits or not event.critical_targets):
                 reason = "Critical hit requires supported per-target critical attribution"
             elif event.hit_count > 1 and not move.multi_hit:
@@ -118,6 +125,8 @@ def observations(
                 for candidate in event.hits
             ):
                 reason = "A global/ally effect holder fainted during a multi-target move; per-target effect timing is unresolved"
+            elif any(mon.types == ["unknown"] for mon in (attacker, target)):
+                reason = "Changed types are not shown in the log"
             elif not move.supported:
                 reason = "Unsupported move: " + move.reason
             elif move.requires_hit_counter and state.mon(event.actor_player, event.actor).hits_taken is None:
@@ -156,7 +165,7 @@ def observations(
                                   attacker_allies_fainted=len(state.fainted.get(event.actor_player, [])),
                                   attacker_hits_taken=state.mon(event.actor_player, event.actor).hits_taken
                                   if move.requires_hit_counter else None)
-            result.append(DamageObservation(id=observation_id, game=number, event_index=index,
+            result.append(DamageObservation(id=observation_id, game=number, event_index=index, turn=event.turn,
                                             attacker_id=identity[(event.actor_player, event.actor)],
                                             defender_id=identity[(hit.player, hit.species)], request=request,
                                             category="Physical" if move.category == "Physical" else "Special",

@@ -32,7 +32,7 @@ def parse_replay_for_viewer(replay: dict[str, Any] | str) -> BattleReplay:
     empty (never raising) when the input has no usable log."""
     try:
         if isinstance(replay, str):
-            text = replay.strip()
+            text = replay.lstrip("\ufeff").strip()
             if not text.startswith("{"):
                 return read_replay(text)
             replay = json.loads(text)
@@ -67,7 +67,7 @@ class ShowdownReplayParser:
 
     def _parse(self, replay: dict[str, Any] | str) -> GameState:
         if isinstance(replay, str):
-            text = replay.strip()
+            text = replay.lstrip("\ufeff").strip()  # some editors start a saved file with a byte order mark
             if text.startswith("{"):
                 try:
                     decoded = json.loads(text)

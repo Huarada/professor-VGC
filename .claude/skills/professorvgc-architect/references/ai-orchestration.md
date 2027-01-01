@@ -22,8 +22,14 @@ AnalysisRequest
   ├─ TurnReplaySimulator.build_protect_reads              → ProtectRead[]
   ├─ collect_strategies                   knowledge (+opt. RAG) → SmogonStrategy[]
   ├─ [wants_suggestions] build_improvement_context        → suggestions
+  ├─ explanation_mode                     deterministic   → BO1_REVIEW | BO1_LOOKUP | BO1_FREE_TEXT | BO3_REVIEW (ADR-098)
+  ├─ [BO1_REVIEW] build_review_catalog  deterministic → facts + reasons
+  │     └─ 2nd AI selects fact ids → review_answer renders everything in code (ADR-097); done
+  ├─ [BO1_LOOKUP] LookupAnswers.answer    deterministic   → whole answer, no 2nd AI (ADR-105); done
   ├─ build_explanation_context + recurring_concepts       → evidence dict
   ├─ Explanation (2nd AI)                 LLM + bounded read-only tools → answer
+  ├─ RegulationGuard                      deterministic   → one correction, then a warning
+  ├─ [BO1 free text] narration_issues + advice_issues  deterministic → one correction, checked again, then failed sentences removed (ADR-095)
   ├─ ConversationMemory.append(user, assistant)
   └─ AnalysisResult (DTO incl. agent_tool_calls, provider)
 ```
@@ -44,6 +50,9 @@ Order of preference to stop a wrong claim:
    ADR-013 Chaos EV back-fill).
 2. Make it **explicit**: surface the approximation/caveat alongside the number (ADR-005).
 3. Only then **instruct**: a prompt rule ("report X, don't contradict it").
+4. As a backstop, **check the answer** against the log and engine, with one correction
+   and then a warning (ADR-079 to ADR-088). These checks read limited wording and can
+   be wrong both ways, so they never replace steps 1-2.
 
 Never ask the LLM to do arithmetic, ordering, classification or attribution
 that code can do.
@@ -110,7 +119,8 @@ that code can do.
 ### 2.9 Prompts as versioned artifacts
 - Files in `src/adapters/llm/prompts/*.txt`, loaded with `load_prompt`.
 - Separate the stable system prompt from backend-specific addenda
-  (`explanation_agent_addendum.txt` for tool-calling backends).
+  (`explanation_agent_addendum.txt` for tool-calling backends). BO1 free text and BO3 share it, so it must
+  hold no mode's contract. BO1 reviews use only `explanation_bo1_review.txt`, with no tools (ADR-099); `explanation_system_prompt` puts the mode's own rules last (ADR-097).
 - A prompt change is a behavior change: add/adjust a test asserting the
   rule is present in the rendered system prompt where practical, and
   consider a benchmark run.
@@ -121,6 +131,12 @@ against ground truth → LLM judge (style-blindness checked) → statistics
 (Fisher's exact). Condition A (pipeline) vs B (naive baseline).
 - Use it to justify orchestration/prompt changes with numbers.
 - It costs real API calls: **ask the user before running it.**
+- BO1 review facts are checked against an independent log reading (`scripts/review_audit.py`, ADR-102).
+- Coaching is checked with `scripts/coaching_testbench.py` (judge, human-review HTML) and
+  `scripts/coaching_checkup.py` (pass/fail per review point). An LLM judge or auditor
+  is only for triage. Keep the grader fixed, and measure error rates on games
+  no rule was adjusted on (ADR-088/089). Test claim checks on the labelled claims; keep
+  the frozen reference cases for the final measurement (ADR-094).
 - Keep fixtures and ground truth deterministic; never let the judge see
   which condition produced a claim.
 - **Never treat the pipeline's own output as the reference for
@@ -143,8 +159,8 @@ against ground truth → LLM judge (style-blindness checked) → statistics
 **New tool for the explanation agent**
 1. Confirm the question genuinely cannot be answered from precomputed evidence.
 2. Back it by an existing port (or add a port first).
-3. Implement once for both `adk_tools.py` and `langchain_tools.py` with the
-   same name, args and `{ok,...}` contract (better: shared core, see debt list).
+3. Add one method to `EvidenceTools` (Gemini-safe signature, `{ok,...}` contract)
+   and its LangChain schema in `langchain_tools.py`; ADK wraps the method directly.
 4. Document it in `explanation_agent_addendum.txt`; test success + `ok:false` paths.
 
 **New LLM vendor**

@@ -81,7 +81,7 @@ def stat_spread_commentary(checkpoint: InferenceCheckpoint | None,
                 if summary is not None:
                     label, hits = bound_evidence(checkpoint, summary, stat, citations)
                     if hits:
-                        detail += "\n  - " + label + ": " + "; ".join(describe_hit(hit) for hit in hits) + "."
+                        detail += "\n  - " + label + ": " + "; ".join(describe_hit(hit, (entry.pokemon_id, stat)) for hit in hits) + "."
                 reductions.append(detail)
     if reductions:
         lines.append("**Range reduction from initial declarations**")

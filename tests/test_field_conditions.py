@@ -9,6 +9,7 @@ from src.domain.models import (
     GameState,
     MetaContext,
     PokemonSet,
+    Matchup,
     SelectionPlan,
 )
 from src.services.battle_context import outcome_summary
@@ -67,7 +68,7 @@ def test_whole_game_verdict_uses_a_neutral_baseline():
     state = _state()
     MatchupEvaluator(calc).evaluate(
         state,
-        SelectionPlan(matchups=[("Garchomp", "Talonflame"), ("Talonflame", "Garchomp")]),
+        SelectionPlan(matchups=[Matchup(attacker_player="p2", attacker="Garchomp", defender_player="p1", defender="Talonflame"), Matchup(attacker_player="p1", attacker="Talonflame", defender_player="p2", defender="Garchomp")]),
         MetaContext(),
     )
     assert calc.requests  # both matchups were calculated

@@ -43,6 +43,29 @@ def normalize_species(name: str) -> str:
 _MEGA_SUFFIX = re.compile(r"mega[xyz]?$")
 
 
+_FORMAT_ONLY_RULE = re.compile(r"^!*(?:bestof\d+|(?:force)?openteamsheets)$")
+_NOTICE_RULES = 6
+
+
+def legality_rules(custom_rules: list[str]) -> list[str]:
+    """The custom rules of a game that can change what is legal. Best-of and open team sheet rules only change how the
+    match is played, so they are left out (ADR-116)."""
+    return [rule for rule in custom_rules
+            if not _FORMAT_ONLY_RULE.match(re.sub(r"[^a-z0-9!]", "", rule.lower()))]
+
+
+def custom_rules_notice(custom_rules: list[str], label: str) -> str | None:
+    """A notice for a game played with custom rules under an official format name, or None when no rule changes
+    legality. The usage data and legal Pokemon used for the answer are the official regulation's (ADR-089 item 11)."""
+    rules = legality_rules(custom_rules)
+    if not rules:
+        return None
+    shown = ", ".join(rules[:_NOTICE_RULES]) + (f" and {len(rules) - _NOTICE_RULES} more" if len(rules) > _NOTICE_RULES
+                                                  else "")
+    return (f"This game was played with custom rules ({shown}), so the Pokemon, items and moves it allows may differ "
+            f"from {label}. The usage data and legality checks used here are those of {label}.")
+
+
 def with_mega_bases(legal: frozenset[str]) -> frozenset[str]:
     """``legal`` plus the base species of every legal Mega: a Mega needs its base
     (usage data lists Pidgeot only as ``Pidgeot-Mega``, yet Pidgeot is legal)."""

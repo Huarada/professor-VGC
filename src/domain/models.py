@@ -15,20 +15,23 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from src.domain.telemetry import LLMCall
 from src.domain.champions import validate_champions_input
 from src.domain.narrative_claims import NarrativeClaimPlan
+from src.domain.review_facts import ReviewCatalog
 
 
 class Archetype(str, Enum):
-    """Common VGC macro-strategies."""
+    """What a Pokemon does for its team, read from its common moves and abilities (ADR-158)."""
 
     SWEEPER = "sweeper"
-    SAFE_SWAPPER = "safe_swapper"
+    PIVOT = "pivot"
+    FAKE_OUT = "fake_out"
+    REDIRECTION = "redirection"
+    SCREENS = "screens"
+    SPEED_CONTROL = "speed_control"
     TRICK_ROOM = "trick_room"
     PERISH_TRAP = "perish_trap"
-    HYPER_OFFENSE = "hyper_offense"
-    BALANCE = "balance"
-    UNKNOWN = "unknown"
 
 
 class StatSpread(BaseModel):
@@ -65,6 +68,8 @@ class PokemonSet(BaseModel):
     level: int = 50
     ability: str | None = None
     item: str | None = None
+    item_is_guess: bool = False
+    """The item is the most common one, not one the log shows (ADR-151)."""
     nature: str | None = None
     status: str | None = None  # e.g. "par", "brn", "slp" (affects speed/damage)
     moves: list[str] = Field(default_factory=list)
@@ -76,6 +81,9 @@ class PokemonSet(BaseModel):
     boosts: dict[str, int] = Field(default_factory=dict)
     """Stat stages (-6..+6) at the moment this copy represents; built fresh
     per turn, reset on switch-out, never mutated on the shared set."""
+    types: list[str] = Field(default_factory=list)
+    """Changed types at the moment this copy represents (see ``MonState.types``), like ``boosts``."""
+    type_ability_used: bool = False
 
     @model_validator(mode="before")
     @classmethod
@@ -145,6 +153,11 @@ class MonState(BaseModel):
     status: str = ""  # "par" | "brn" | "psn" | "tox" | "slp" | "frz" | "" (healthy)
     item: str | None = None
     """``None`` = not known yet; ``""`` = confirmed no item; else the item held."""
+    types: list[str] = Field(default_factory=list)
+    """Types while they differ from its own (Protean, Soak...); empty = its own types. ``["unknown"]`` = changed, but
+    the log has not shown to what (Reflect Type, until the turn ends). ADR-106."""
+    type_ability_used: bool = False
+    """Protean or Libero already changed its type since it entered or Mega Evolved, so it gives no more bonus."""
     forme: str = ""
     """Appearance right now when it differs from the roster identity (a Mega,
     Mimikyu-Busted, a Transform target); ``""`` = itself. A forme seen LATER
@@ -191,6 +204,16 @@ BattleEventKind = Literal[
 ]
 
 
+class AllyEffect(BaseModel):
+    """What one move did for or to the user's own partner, as the log recorded it."""
+
+    model_config = ConfigDict(frozen=True)
+
+    species: str
+    effect: Literal["immune", "protected", "ability", "boosted", "healed"]
+    detail: str = ""
+
+
 class BattleEvent(BaseModel):
     """One ordered event from the battle log.
 
@@ -222,6 +245,11 @@ class BattleEvent(BaseModel):
     hit_count: int = 0
     """Observed landed hit count; zero means not published in the log."""
     critical_targets: list[str] = Field(default_factory=list)
+    unaffected_targets: list[str] = Field(default_factory=list)
+    """``player:species`` of every target the move was immune against or missed."""
+    ally_effects: list[AllyEffect] = Field(default_factory=list)
+    partner_effects: list[str] = Field(default_factory=list)
+    """Effectiveness lines ("immune", "resisted", ...) that named the user's own partner; ``effects`` covers the rest."""
     damage_interleaved: bool = False
     """Healing or residual damage interleaved before the multi-hit count was published."""
     effects: list[str] = Field(default_factory=list)  # spread / super effective / ...
@@ -241,6 +269,9 @@ class BattleOutcome(BaseModel):
     kos: list[KOEvent] = Field(default_factory=list)
     events: list[BattleEvent] = Field(default_factory=list)  # ordered timeline
     highlights: list[str] = Field(default_factory=list)  # human-readable faint list
+    hp_by_turn: dict[int, dict[str, float]] = Field(default_factory=dict)
+    """HP percent of every Pokemon seen so far once each turn is over, residual damage and healing included
+    (turn -> ``BattleSnapshot.key`` -> HP; turn 0 is the leads)."""
     forfeited_player: str | None = None  # "p1" | "p2" — set when THIS player quit early
     forfeited_name: str | None = None
     """Set when the game ended by forfeit, not by a team being defeated — the
@@ -310,6 +341,8 @@ class GameState(BaseModel):
     """First protocol battle timestamp, never the replay upload time."""
     replay_id: str | None = None
     inference_exclusions: list[str] = Field(default_factory=list)
+    custom_rules: list[str] = Field(default_factory=list)
+    """Rules the room changed, as Showdown lists them ("+ past", "Best of = 3"); empty for official rules."""
     turn: int = 0
     rating: int | None = None
     sides: list[SideState] = Field(default_factory=list)
@@ -317,17 +350,20 @@ class GameState(BaseModel):
     field: FieldConditions | None = None
 
     def involved_species(self) -> list[str]:
-        """Return the de-duplicated list of every species seen in the battle."""
+        """Return the de-duplicated list of every species seen in the battle, battle formes (a Mega) included."""
         seen: dict[str, None] = {}
         for side in self.sides:
             for mon in side.team:
                 seen.setdefault(mon.species, None)
+                for forme in mon.battle_formes:  # a Mega used in the game is legal in it (ADR-092)
+                    seen.setdefault(forme, None)
             for name in side.active:
                 seen.setdefault(name, None)
         return list(seen.keys())
 
     def side_of(self) -> dict[str, str]:
-        """Species actually brought -> owning player.
+        """Species actually brought -> one owning player. A species on both sides keeps only the first, so use
+        player + species wherever a side can be known (ADR-093).
 
         Team-preview-only Pokemon never played, so they are excluded; a side
         that never switched anyone in falls back to its full team.
@@ -352,6 +388,7 @@ class PokemonMetaSummary(BaseModel):
     top_abilities: dict[str, float] = Field(default_factory=dict)
     top_items: dict[str, float] = Field(default_factory=dict)
     top_moves: dict[str, float] = Field(default_factory=dict)
+    """Share of this Pokemon's sets with each move (1.0 = all of them), like ``top_items``; each set has up to four."""
     top_spreads: list[str] = Field(default_factory=list)  # human-readable, for the LLM prompt
     top_spread_nature: str | None = None
     top_spread_evs: StatSpread | None = None
@@ -361,6 +398,39 @@ class PokemonMetaSummary(BaseModel):
 
     def is_empty(self) -> bool:
         return not (self.top_abilities or self.top_items or self.top_moves)
+
+
+class CounterStat(BaseModel):
+    """One "Checks and Counters" entry of the usage data: how often ``species`` beat the Pokemon it was listed under,
+    in the encounters where one of them was knocked out or forced out (ADR-133)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    species: str
+    encounters: float = Field(ge=0.0)
+    """Weighted by the players' ratings, so not a whole number of battles."""
+    win_share: float = Field(ge=0.0, le=1.0)
+    deviation: float = Field(ge=0.0)
+
+    @property
+    def score(self) -> float:
+        """Smogon's own ranking for this table: the share minus four deviations, so small samples rank low."""
+        return self.win_share - 4 * self.deviation
+
+
+class TeamFit(BaseModel):
+    """How often a Pokemon is on teams with these teammates, against how often it is on any team (ADR-159). A Mega counts with its base."""
+
+    model_config = ConfigDict(frozen=True)
+
+    species: str
+    """The forme that most players use."""
+    usage: float = Field(ge=0.0)
+    """Share of all teams with it."""
+    shares: dict[str, float]
+    """For each teammate, the share of its teams with this Pokemon."""
+    score: float
+    """Higher when it is more common next to these teammates than elsewhere. Only the order means something."""
 
 
 class MetaContext(BaseModel):
@@ -505,6 +575,18 @@ class SpeedComparison(BaseModel):
     is_tie: bool = False
     trick_room: bool = False
     conditions: list[str] = Field(default_factory=list)
+    attacker_first: bool | None = None
+    """Whether the request's attacker moves first; None on a tie. Names cannot tell a mirror match apart."""
+    faster_player: str = ""
+    slower_player: str = ""
+
+    def owned_by(self, attacker_player: str, defender_player: str) -> SpeedComparison:
+        """This comparison with the player who owns each Pokemon (a tie lists the attacker first)."""
+        if self.attacker_first is None and not self.is_tie:
+            return self
+        first, second = ((defender_player, attacker_player) if self.attacker_first is False
+                         else (attacker_player, defender_player))
+        return self.model_copy(update={"faster_player": first, "slower_player": second})
 
 
 class MatchupVerdict(BaseModel):
@@ -514,6 +596,8 @@ class MatchupVerdict(BaseModel):
 
     attacker: str
     defender: str
+    attacker_player: str = ""
+    defender_player: str = ""
     best_move: str
     best_damage: DamageResult
     speed: SpeedComparison | None = None
@@ -550,13 +634,25 @@ class AnalysisRequest(BaseModel):
     """Prior-game facts supplied by the BO3 use case; never merged into this game's state."""
 
 
+class Matchup(BaseModel):
+    """An ordered attacker -> defender pair on opposite sides. A team never repeats a species, so player + species
+    identifies a Pokemon even when both teams have it (ADR-093)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    attacker_player: str
+    attacker: str
+    defender_player: str
+    defender: str
+
+
 class SelectionPlan(BaseModel):
     """Output of the 1st AI: which species/matchups matter for the question."""
 
     model_config = ConfigDict(frozen=True)
 
     focus_species: list[str] = Field(default_factory=list)
-    matchups: list[tuple[str, str]] = Field(default_factory=list)
+    matchups: list[Matchup] = Field(default_factory=list)
     rationale: str = ""
 
 
@@ -576,6 +672,8 @@ class TurnDamageCheck(BaseModel):
     actual_hp_remaining_percent: float | None = None
     """HP LEFT after the hit (0.0 on a faint) — not damage dealt, so the model
     never has to derive one from the other (ADR-029). None if it protected."""
+    actual_damage_percent: float | None = None
+    """Damage the hit really dealt (HP before minus HP left); the model must quote this, never the HP left, as damage."""
     description: str = ""  # e.g. "0 SpA Raichu Zap Cannon vs. 0 HP/0 SpD Basculegion: ..."
 
 
@@ -587,6 +685,7 @@ class OptimalMoveOption(BaseModel):
 
     move: str
     target: str
+    target_player: str = ""
     min_percent: float = 0.0
     max_percent: float = 0.0
     ko_chance_text: str = ""
@@ -632,7 +731,7 @@ class DecisionOption(BaseModel):
     switch_to: str = ""
     against: str = ""  # the threat this option answers
     max_percent_taken: float | None = None
-    """For a switch: the worst confirmed hit the switch-in would have taken."""
+    """For a switch: what every opponent's strongest confirmed hit would have done to the switch-in, added up."""
 
 
 class TurnCheck(BaseModel):
@@ -723,12 +822,95 @@ class RegulationInfo(BaseModel):
     data is loaded (legality unverified)."""
 
 
+class TurnMaterial(BaseModel):
+    """Both sides' material at the end of one turn, from the logged HP and faints only."""
+
+    model_config = ConfigDict(frozen=True)
+
+    turn: int
+    winner_alive: int
+    loser_alive: int
+    winner_hp: float
+    loser_hp: float
+    """Sum of the HP percent of every Pokemon the side brought (fainted counts 0)."""
+    lead: float
+    """(winner_hp - loser_hp) / 100: how many Pokemon's worth of HP the winner is ahead."""
+    swing: float
+    """Change of ``lead`` during this turn; positive favours the winner."""
+    faints: list[str] = Field(default_factory=list)
+
+
+class TurningPoint(BaseModel):
+    """Deterministic answer to "which turn decided the game", computed from the log.
+
+    ``lead_held_to_the_end``: the earliest turn after which the winner stayed at least half a Pokemon's worth
+    of HP ahead on every later turn. ``largest_swing``: no such turn exists (a close finish), so this is the
+    turn that moved the lead toward the winner the most.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    rule: Literal["lead_held_to_the_end", "largest_swing"]
+    turn: int
+    winner_player: str
+    winner_name: str = ""
+    summary: str
+    candidates: list[TurnMaterial] = Field(default_factory=list)
+    """The chosen turn first, then the two other turns with the largest swings."""
+
+
+class WastedAction(BaseModel):
+    """A move that achieved nothing, as the log recorded it: the model finds real misplays here instead of guessing them."""
+
+    model_config = ConfigDict(frozen=True)
+
+    turn: int
+    actor: str
+    actor_player: str
+    move: str
+    outcome: Literal["immune", "failed", "missed", "blocked"]
+    target: str = ""
+    target_player: str = ""
+    detail: str = ""
+
+
+class AllySynergy(BaseModel):
+    """What a move did for, or safely past, the user's own partner: team coordination, never a lost action."""
+
+    model_config = ConfigDict(frozen=True)
+
+    turn: int
+    actor: str
+    actor_player: str
+    move: str
+    ally: str
+    result: str
+
+
+class ExplanationMode(str, Enum):
+    """What the explanation model must return (ADR-098). Each mode has its own rules, input and validation."""
+
+    BO1_REVIEW = "bo1_review"
+    """A question about a recorded game: the model returns fact ids and code writes the answer."""
+    BO1_FREE_TEXT = "bo1_free_text"
+    """Any other BO1 question: the model writes the answer, with the agents' tools."""
+    BO1_LOOKUP = "bo1_lookup"
+    """A BO1 question beyond the game that code answers by itself: the explanation model is not called (ADR-105)."""
+    BO3_REVIEW = "bo3_review"
+    """One game of a series: the model returns fact ids, code writes the review and the spread findings (ADR-112)."""
+
+
+REVIEW_MODES = frozenset({ExplanationMode.BO1_REVIEW, ExplanationMode.BO3_REVIEW})
+"""Modes where the model only chooses fact ids and code writes the answer (ADR-097, ADR-112)."""
+
+
 class AnalysisEvidence(BaseModel):
     """The ground-truth bundle every backend hands to its explanation stage,
     built once by ``GroundTruthAssembler`` so backends cannot drift apart."""
 
     model_config = ConfigDict(frozen=True)
 
+    mode: ExplanationMode
     selection: SelectionPlan
     meta_context: MetaContext
     verdicts: list[MatchupVerdict] = Field(default_factory=list)
@@ -741,6 +923,33 @@ class AnalysisEvidence(BaseModel):
     regulation: RegulationInfo | None = None
     series_context: dict[str, Any] | None = None
     bo3_claim_plan: NarrativeClaimPlan | None = None
+    turning_point: TurningPoint | None = None
+    """BO1 only: the deterministic decisive turn (the explanation narrates it, never picks it)."""
+    wasted_actions: list[WastedAction] = Field(default_factory=list)
+    """BO1 only: moves that did nothing against the opponent (immune, failed, missed, blocked by Protect)."""
+    ally_synergies: list[AllySynergy] = Field(default_factory=list)
+    """BO1 only: what moves did for the user's own partner (ADR-083)."""
+    side_names: dict[str, str] = Field(default_factory=dict)
+    """BO1 only: player id -> display name; every side field in the explanation context is rendered with these."""
+    review_catalog: ReviewCatalog | None = None
+    """BO1 reviews and BO3 games: the only facts the answer may print (ADR-097, ADR-112)."""
+    short_answer: str = ""
+    """BO1 only: the verdict a judgement question asks for, with its reasons; printed first (ADR-148)."""
+    review_focus: str = ""
+    """What the log shows about the turn or Pokemon a BO1 review question names; printed before the review (ADR-145)."""
+    lookup_answer: str | None = None
+    """BO1 lookups only: the whole answer (ADR-105)."""
+
+    @model_validator(mode="after")
+    def _data_matches_the_mode(self) -> AnalysisEvidence:
+        series = self.mode is ExplanationMode.BO3_REVIEW
+        if (self.series_context is not None) != series or (self.bo3_claim_plan is not None and not series):
+            raise ValueError("Series data belongs only to BO3 reviews")
+        if (self.review_catalog is not None) != (self.mode in REVIEW_MODES):
+            raise ValueError("A review catalog belongs only to BO1 reviews and BO3 games")
+        if (self.lookup_answer is not None) != (self.mode is ExplanationMode.BO1_LOOKUP):
+            raise ValueError("A lookup answer belongs only to BO1 lookups")
+        return self
 
 
 class AnalysisResult(BaseModel):
@@ -757,10 +966,17 @@ class AnalysisResult(BaseModel):
     strategies: list[SmogonStrategy] = Field(default_factory=list)
     agent_tool_calls: list[AgentToolInvocation] = Field(default_factory=list)
     bo3_claim_plan: NarrativeClaimPlan | None = None
+    turning_point: TurningPoint | None = None
     battle_result: str = ""
     provider: str = "openai"
     regulation: RegulationInfo | None = None
     regulation_warnings: list[str] = Field(default_factory=list)
+    llm_usage: list[LLMCall] = Field(default_factory=list)
+    """Model calls of this analysis: stage, tokens, time, attempts; never content (ADR-127)."""
+    mode: ExplanationMode | None = None
+    """How the answer was written (ADR-098). None in results stored before this field existed."""
+    review_catalog: ReviewCatalog | None = None
+    """The facts a code-written answer chose from; a BO3 series summary reuses each game's (ADR-114)."""
     """Regulation-guard findings shown to the user (e.g. an illegal Pokemon)."""
 
 

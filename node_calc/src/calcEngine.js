@@ -144,7 +144,7 @@ function rulesFor(genNum, specs, moveName) {
   if (genNum !== CHAMPIONS_GEN) return { gen: Generations.get(genNum), note: '' };
   const champions = Generations.get(CHAMPIONS_GEN);
   const missing = specs
-    .filter((spec) => spec && !champions.species.get(toID(spec.species)))
+    .filter((spec) => spec && !speciesResolves(champions, spec.species))
     .map((spec) => spec.species);
   if (moveName && !champions.moves.get(toID(moveName))) missing.push(moveName);
   if (!missing.length) return { gen: champions, note: '' };
@@ -169,7 +169,16 @@ function canonicalName(table, name) {
 // this is the one reliable way to tell "genuinely unknown forme" (undefined)
 // apart from "known, just needs the right casing".
 function speciesResolves(gen, name) {
-  return !!gen.species.get(toID(name));
+  return !!gen.species.get(toID(engineSpecies(gen, name)));
+}
+
+// Names the logs use and the engine lacks (ADR-155). Its "Both" Aegislash attacks as Blade and is hit as Shield.
+const AEGISLASH_BOTH = 'Aegislash-Both';
+function engineSpecies(gen, name) {
+  if (gen.species.get(toID(name))) return name;
+  if (toID(name) === 'aegislash') return AEGISLASH_BOTH;
+  const forme = Dex.species.get(name || '');
+  return forme.isCosmeticForme ? forme.baseSpecies : name;
 }
 
 function buildSide(sideSpec) {
@@ -203,6 +212,19 @@ function buildField(fieldSpec) {
   });
 }
 
+const TYPE_ABILITIES = new Set(['protean', 'libero']);
+const NO_TYPE = '???';
+
+/**
+ * Types changed during the battle (Protean, Soak...), always as two values. @smogon/calc merges an override into the
+ * Pokemon's own type list, so ['Electric'] alone would keep its own second type; '???' is neutral to every move.
+ */
+function changedTypes(gen, types) {
+  const known = types.every((type) => type === NO_TYPE || gen.types.get(toID(type)));
+  if (types.length > 2 || !known) throw new Error(`Unsupported type change: ${types.join('/')}`);
+  return [types[0], types[1] ?? NO_TYPE];
+}
+
 function buildPokemon(gen, spec) {
   if (!spec || !spec.species) {
     throw new Error('Pokemon spec requires a "species" field');
@@ -222,6 +244,9 @@ function buildPokemon(gen, spec) {
   // both effects. The caller (Python's TurnReplaySimulator) is the one that
   // knows the real, point-in-time value; this is a pure pass-through.
   if (spec.boosts) options.boosts = spec.boosts;
+  if (spec.types && spec.types.length) options.overrides = { types: changedTypes(gen, spec.types) };
+  // @smogon/calc gives Protean and Libero their bonus on every move, but they only work once each time they enter or Mega Evolve.
+  if (spec.typeAbilityUsed && TYPE_ABILITIES.has(toID(spec.ability))) delete options.ability;
   // @smogon/calc only applies Protosynthesis / Quark Drive when boostedStat is
   // set: 'auto' lets it check Sun / Electric Terrain / Booster Energy itself and
   // pick the highest stat, exactly as the game does. Unset, they never activate.
@@ -236,9 +261,9 @@ function buildPokemon(gen, spec) {
   // @smogon/calc version recognizes it; otherwise fall back to the base
   // species exactly as before (safe default for a forme this version's dex
   // genuinely doesn't have yet).
-  const species = spec.battleForme && speciesResolves(gen, spec.battleForme)
+  const species = engineSpecies(gen, spec.battleForme && speciesResolves(gen, spec.battleForme)
     ? spec.battleForme
-    : spec.species;
+    : spec.species);
   if (FIXED_ABILITY_FORME.test(species)) {
     const forme = gen.species.get(toID(species));
     const own = forme && forme.abilities && forme.abilities[0];
@@ -262,7 +287,7 @@ function calcDamage(
     gen, attackerSpec, defenderSpec, moveName, fieldSpec, defenderHpPercent,
     attackerHpPercent, attackerAlliesFainted, hits, spreadHit, afterFailedMove, rollsOnly, criticalHit, hitsTaken,
   );
-  return note ? { ...result, desc: result.desc + note } : result;
+  return result.desc ? { ...result, desc: result.desc.replaceAll(AEGISLASH_BOTH, 'Aegislash') + note } : result;
 }
 
 // Inverse inference needs integer support, never narration or repeated KO analysis.
@@ -433,6 +458,13 @@ function formeResolves(genNum, name) {
   return speciesResolves(gen, name);
 }
 
+// The ability a calculation gives this forme whatever the set says; '' when the set's own is used.
+function formeAbility(genNum, name) {
+  if (!FIXED_ABILITY_FORME.test(name)) return '';
+  const { gen } = rulesFor(genNum, [{ species: name }]);
+  return speciesResolves(gen, name) ? buildPokemon(gen, { species: name }).ability || '' : '';
+}
+
 // Guaranteed (100%) Speed stages a move removes from its target (@pkmn/dex data).
 function speedDropStages(dexMove) {
   const own = dexMove.boosts && dexMove.boosts.spe;
@@ -483,4 +515,10 @@ function speciesNames(genNum) {
   return Array.from(Generations.get(genNum).species, (s) => s.name);
 }
 
-module.exports = { calcDamage, calcRolls, compareSpeed, formeResolves, moveInfo, speciesNames, buildPokemon, rulesFor };
+/** Display names of every item or ability the generation has. */
+function dexNames(genNum, kind) {
+  if (kind !== 'items' && kind !== 'abilities') throw new Error(`Unknown name kind: ${kind}`);
+  return Array.from(Generations.get(genNum)[kind], (entry) => entry.name);
+}
+
+module.exports = { calcDamage, calcRolls, compareSpeed, formeAbility, formeResolves, moveInfo, speciesNames, dexNames, buildPokemon, rulesFor, speciesResolves };

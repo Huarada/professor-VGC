@@ -1,0 +1,67 @@
+# Try ProfessorVGC locally
+
+**Just want to see a battle?** [Explore the recorded examples](demo.md). For an interactive replay timeline, only the web project is needed. For new analyses, set up the full application below.
+
+## Replay viewer
+
+From the repository root, use Node.js 22.13+ on the 22.x line and npm.
+
+```sh
+npm --prefix web ci
+npm --prefix web run dev
+```
+
+Open [the viewer at turn 3](http://127.0.0.1:5173/tests/replay-preview.html?turn=3) using the port Vite prints. This [fixture](../web/tests/README.md) shows an archived game. It does not submit analyses. Stop Vite with Ctrl+C.
+
+## Full application
+
+Use Python 3.10 or 3.12, Node and npm. Start at the repository root. The launcher looks for a platform-specific environment.
+
+**Windows PowerShell**
+
+```powershell
+python -m venv .venv-windows
+.\.venv-windows\Scripts\Activate.ps1
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+**macOS or Linux**
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+test -f .env || cp .env.example .env
+```
+
+**All platforms** — run each command in the activated environment.
+
+```sh
+python -m pip install -r requirements.txt
+npm --prefix node_calc ci
+npm --prefix web ci
+npm --prefix web run build
+```
+
+For development tests, skip directly to [Checks](#checks). For real analyses:
+
+1. Choose Gemini or OpenAI. Set the corresponding `PROFESSORVGC_GEMINI_API_KEY` or `PROFESSORVGC_OPENAI_API_KEY` in your local `.env`. Keep secrets out of Git.
+2. Run `python -m scripts.fetch_usage_data`. It downloads the newest Smogon usage data (about 45 MB on disk) to `data/chaos-cache/`. No Google Cloud account is needed. Run it again each month to refresh the data. For a replay from an older regulation, the app shows the command that downloads its data.
+3. Run `python scripts/run_web_local.py` and open [ProfessorVGC](http://127.0.0.1:8503). Choose **Review a battle**, match the model in **Settings** to your key and paste a supported Showdown link. Try “Was my lead good?”
+
+Real requests may incur provider charges. To read usage data from Firestore instead, as the cloud deployment does, [set up the database](data/firestore-setup.md). [Troubleshooting](troubleshooting.md) · [Cloud deployment](web-deployment.md)
+
+## Checks
+
+```sh
+python -m pytest -q
+python -m mypy src
+npm --prefix node_calc test
+npm --prefix web run build
+```
+
+The normal suite uses test doubles for models. The following optional benchmarks call real providers and can cost money. Check their dataset requirements before running.
+
+```sh
+python -m scripts.coaching_testbench --corpus sample
+python -m scripts.faithfulness_benchmark.run_log_grounded
+```

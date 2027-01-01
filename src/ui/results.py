@@ -96,7 +96,8 @@ def _render_verdicts(result: AnalysisResult) -> None:
         for verdict in result.verdicts:
             dmg = verdict.best_damage
             st.markdown(
-                f"**{verdict.attacker} → {verdict.defender}** using "
+                f"**{verdict.attacker_player} {verdict.attacker} → "
+                f"{verdict.defender_player} {verdict.defender}** using "
                 f"*{verdict.best_move}*: {dmg.min_percent}%–{dmg.max_percent}% "
                 f"({dmg.ko_chance_text or 'n/a'})"
             )
@@ -106,8 +107,8 @@ def _render_verdicts(result: AnalysisResult) -> None:
                 tie = " (speed tie)" if sp.is_tie else ""
                 conds = f" — {', '.join(sp.conditions)}" if sp.conditions else ""
                 st.caption(
-                    f"Moves first: {sp.faster} {sp.faster_speed} "
-                    f"> {sp.slower} {sp.slower_speed}{tie}{conds}"
+                    f"Moves first: {sp.faster_player} {sp.faster} {sp.faster_speed} "
+                    f"> {sp.slower_player} {sp.slower} {sp.slower_speed}{tie}{conds}"
                 )
             if verdict.stat_caveat:
                 st.warning(f"{icon_md(PIKACHU_ICON)} {verdict.stat_caveat}")
@@ -148,7 +149,7 @@ def _render_turn_checks(checks: list[TurnCheck], current_turn: int) -> None:
                     st.caption(f"   {d.description}")
             if tc.speed:
                 c = f" — {', '.join(tc.speed.conditions)}" if tc.speed.conditions else ""
-                st.caption(f"speed: {tc.speed.faster} moves first{c}")
+                st.caption(f"speed: {tc.speed.faster_player} {tc.speed.faster} moves first{c}")
             if tc.best_alternatives:
                 st.markdown("_Best attacking plays this turn (ranked, every target):_")
                 for i, alt in enumerate(tc.best_alternatives, start=1):

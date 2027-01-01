@@ -6,7 +6,8 @@ from src.adapters.parsers.showdown_parser import ShowdownReplayParser
 from src.domain.champions import clean_champions_knowledge, forbidden_references
 from src.domain.exceptions import UnsupportedRulesError
 from src.domain.models import AnalysisRequest, PokemonSet
-from src.services.ground_truth import explain_champions_only, parse_replay
+from src.services.explanation import explain_champions_only
+from src.services.ground_truth import parse_replay
 
 
 @pytest.mark.parametrize("text", [

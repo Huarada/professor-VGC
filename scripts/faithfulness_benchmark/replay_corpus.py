@@ -13,11 +13,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 from pathlib import Path
 from typing import Any
 
 import requests
+
+from scripts.local_runtime import configure_trust
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CACHE_DIR = REPO_ROOT / "data" / "replays" / "cache"
@@ -85,6 +88,7 @@ def main() -> None:
     parser.add_argument("--count", type=int, default=40)
     parser.add_argument("--out", type=Path, default=DEFAULT_CACHE_DIR)
     args = parser.parse_args()
+    configure_trust(windows=os.name == "nt")
     print(f"saved {download(args.format, args.count, args.out)} replays to {args.out}")
 
 

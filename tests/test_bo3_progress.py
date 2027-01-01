@@ -10,7 +10,7 @@ from src.domain.series import Bo3AnalysisRequest
 from src.services.bo3_inference.coordinator import Bo3InferenceCoordinator
 from src.services.series_analysis import Bo3AnalysisService, prepare_series
 from src.ui.loading import loading_overlay
-from tests.conftest import PROMPTS, FakeLLM
+from tests.conftest import PROMPTS, FakeLLM, game_catalog
 from tests.test_bo3_analysis import game, request
 from tests.test_bo3_inference import AnalyticProjection, log, sheet
 
@@ -24,11 +24,11 @@ def test_review_and_summary_progress_is_emitted_before_each_real_operation():
             assert progress[-1].startswith(f"Stage 2 of 3 — Reviewing game {number} of 2:")
             assert "turn-by-turn decisions and damage evidence" in progress[-1]
             return AnalysisResult(session_id=req.session_id, question=req.question,
-                                  answer="Game review", selection=SelectionPlan(), meta_context=MetaContext())
+                                  answer="Game review", selection=SelectionPlan(), meta_context=MetaContext(), review_catalog=game_catalog())
 
     class LLM(FakeLLM):
         def complete(self, **kwargs):
-            assert progress[-1].startswith("Stage 3 of 3 — AI comparing games:")
+            assert progress[-1].startswith("Stage 3 of 3 — AI choosing the series facts")
             return super().complete(**kwargs)
 
     result = Bo3AnalysisService(parser=ShowdownReplayParser(), pipeline_factory=Pipeline,
@@ -36,7 +36,7 @@ def test_review_and_summary_progress_is_emitted_before_each_real_operation():
         progress=progress.append).analyze(request(game(), game(move="Protect")))
     assert len(result.games) == 2
     assert progress[0].startswith("Stage 1 of 3 — Checking replay order")
-    assert progress[-1].startswith("Stage 3 of 3 — Checking the final explanation")
+    assert progress[-1].startswith("Stage 3 of 3 — AI choosing the series facts")  # code writes the rest (ADR-114)
     assert not any("investment" in message.lower() for message in progress)
     assert not any("Checking stat spreads" in message for message in progress)
 
@@ -85,7 +85,7 @@ def test_three_stage_progress_covers_all_three_games_and_matches_completed_engin
             assert ready and ready[0][1] is not None
             assert progress[-1].startswith(f"Stage 2 of 3 — Reviewing game {req.series_context['game']} of 3:")
             return AnalysisResult(session_id=req.session_id, question=req.question,
-                answer="Game review", selection=SelectionPlan(), meta_context=MetaContext())
+                answer="Game review", selection=SelectionPlan(), meta_context=MetaContext(), review_catalog=game_catalog())
 
     req = Bo3AnalysisRequest(session_id="three-stages", games=[log(), log(winner="Bob", turn=2), log(turn=3)],
         teamsheet=sheet(), inference_options=InferenceOptions(hp_mode="exact"))

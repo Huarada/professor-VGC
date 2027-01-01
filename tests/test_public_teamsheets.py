@@ -17,28 +17,28 @@ from src.services.series_analysis import prepare_series
 from tests.test_bo3_inference import AnalyticProjection, log, run, sheet, summary
 
 PUBLIC_FIXTURE = Path(__file__).parent / "fixtures/series/bo3-public-showteam-2702587956.json"
-SAURON_FIXTURE = Path(__file__).parent / "fixtures/series/bo3-public-showteam-2702605271.json"
+REPORTED_FIXTURE = Path(__file__).parent / "fixtures/series/bo3-public-showteam-2702605271.json"
 
 
 def public_games():
     return json.loads(PUBLIC_FIXTURE.read_text(encoding="utf-8"))["games"]
 
 
-def sauron_games():
-    return json.loads(SAURON_FIXTURE.read_text(encoding="utf-8"))["games"]
+def reported_games():
+    return json.loads(REPORTED_FIXTURE.read_text(encoding="utf-8"))["games"]
 
 
-def test_sauron_series_recovers_twelve_natures_and_preserves_real_redirection_protocol():
-    games = sauron_games()
+def test_reported_series_recovers_twelve_natures_and_preserves_real_redirection_protocol():
+    games = reported_games()
     sheet = ShowdownTeamSheetParser().parse(games)
     assert sheet.registered_team and len(sheet.pokemon) == 36
     for number in range(1, 4):
         entries = [entry for entry in sheet.pokemon if entry.only_game == number]
         assert len(entries) == 12 and all(entry.nature for entry in entries)
         assert all(not entry.stat_points and not entry.ivs for entry in entries)
-    request = Bo3AnalysisRequest(session_id="sauron", games=games)
+    request = Bo3AnalysisRequest(session_id="reported", games=games)
     evidence, states = prepare_series(ShowdownReplayParser(), request)
-    assert evidence.complete and evidence.score == {"sauronMobile": 1, "miro kart ds": 2}
+    assert evidence.complete and evidence.score == {"Player A": 1, "Player B": 2}
     for source, state in zip(games, states):
         assert "|move: Rage Powder" in source["log"]
         assert not state.inference_exclusions

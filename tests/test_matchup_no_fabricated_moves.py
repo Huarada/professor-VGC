@@ -17,7 +17,7 @@ Two independent causes were found and fixed:
 from __future__ import annotations
 
 from src.adapters.parsers.showdown_parser import ShowdownReplayParser
-from src.domain.models import GameState, MetaContext, PokemonSet, SelectionPlan
+from src.domain.models import GameState, Matchup, MetaContext, PokemonSet, SelectionPlan
 from src.services.matchup_evaluator import MatchupEvaluator
 
 _MEGA_LOG = (
@@ -56,7 +56,7 @@ def test_evaluator_skips_matchup_for_moveless_pokemon(fake_calc):
     evaluator = MatchupEvaluator(fake_calc)
     selection = SelectionPlan(
         focus_species=["Garchomp", "Talonflame"],
-        matchups=[("Garchomp", "Talonflame")],
+        matchups=[Matchup(attacker_player="p1", attacker="Garchomp", defender_player="p2", defender="Talonflame")],
         rationale="x",
     )
     # Neither Pokemon exists in game_state.sides, so index_sets() has nothing
@@ -78,7 +78,7 @@ def test_evaluator_uses_only_observed_moves(fake_calc):
     evaluator = MatchupEvaluator(fake_calc)
     selection = SelectionPlan(
         focus_species=["Garchomp", "Talonflame"],
-        matchups=[("Garchomp", "Talonflame"), ("Talonflame", "Garchomp")],
+        matchups=[Matchup(attacker_player="p1", attacker="Garchomp", defender_player="p2", defender="Talonflame"), Matchup(attacker_player="p2", attacker="Talonflame", defender_player="p1", defender="Garchomp")],
         rationale="x",
     )
     verdicts = evaluator.evaluate(state, selection, MetaContext())

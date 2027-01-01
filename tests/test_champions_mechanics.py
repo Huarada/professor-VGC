@@ -22,6 +22,7 @@ from src.domain.models import (
     CalcRequest,
     MetaContext,
     PokemonSet,
+    Matchup,
     SelectionPlan,
     StatSpread,
 )
@@ -80,7 +81,7 @@ def test_every_calc_of_a_game_uses_its_formats_rules(tier, gen):
     calc = _RecordingCalc()
     TurnReplaySimulator(calc).simulate(state, MetaContext())
     MatchupEvaluator(calc).evaluate(
-        state, SelectionPlan(matchups=[("Garchomp", "Incineroar")]), MetaContext()
+        state, SelectionPlan(matchups=[Matchup(attacker_player="p1", attacker="Garchomp", defender_player="p2", defender="Incineroar")]), MetaContext()
     )
     assert calc.requests
     assert {request.gen for request in calc.requests} == {gen}

@@ -1,4 +1,4 @@
-"""Offline, held-out damage validation of the recorded testProfessor/Huarada BO3.
+"""Offline, held-out damage validation of the recorded own-account BO3.
 
 Known spreads score calculator outputs; they never enter public inference. The
 conditional Floette sweep deliberately knows the other attributes and therefore
@@ -40,7 +40,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "series"
 PUBLIC = FIXTURES / "bo3-public-2709311277.json"
 TRUTH = FIXTURES / "bo3-truth-2709311277.json"
-FLOETTE = "Huarada:slot3"
+FLOETTE = "Player B:slot3"
 SeriesData = tuple[Bo3AnalysisRequest, Bo3Evidence, list[GameState], TeamSheet,
                    dict[str, DeclaredSet], list[DamageObservation], list[str]]
 
@@ -201,7 +201,7 @@ def report(adapter: SmogonCandidateProjectionAdapter, search: Literal["propagati
         "declared_natures": len({(entry.participant, entry.slot) for entry in sheet.pokemon}) == len(profiles) == 12 and all(
             entry.nature == profiles[f"{entry.participant}:slot{entry.slot}"].natures[0] for entry in sheet.pokemon),
         "reference_spa_retained": len(sweep) == 3 and all(32 in checkpoint["compatible_spa"] for checkpoint in sweep),
-        "recorded_series_result": evidence.complete and evidence.score == {"Huarada": 2, "testProfessor": 1},
+        "recorded_series_result": evidence.complete and evidence.score == {"Player B": 2, "Player A": 1},
     }
     return {"schema_version": 2, "passed": all(checks.values()), "checks": checks,
         "provenance": {"public_sha256": hashlib.sha256(PUBLIC.read_bytes()).hexdigest(),

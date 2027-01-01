@@ -42,6 +42,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from src.adapters.parsers.showdown_parser import ShowdownReplayParser
 from src.services.container import Container
 from src.services.matchup_evaluator import MatchupEvaluator
+from src.services.battle_context import candidate_species, rosters
 from src.services.selection_logic import fallback_plan
 from src.services.turn_simulator import TurnReplaySimulator
 
@@ -61,8 +62,7 @@ def _comprehensive_ground_truth(container: Container, fixture) -> GroundTruth:
     meta = container.chaos().build_match_context(
         game_state.involved_species(), metagame=game_state.format_id, rating=game_state.rating
     )
-    side_of = game_state.side_of()
-    plan = fallback_plan(list(side_of.keys()), side_of)
+    plan = fallback_plan(candidate_species(game_state), rosters(game_state))
     evaluator = MatchupEvaluator(calc, container.settings.calc_gen)
     simulator = TurnReplaySimulator(calc, container.settings.calc_gen)
     verdicts = evaluator.evaluate(game_state, plan, meta)

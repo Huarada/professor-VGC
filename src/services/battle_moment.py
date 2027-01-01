@@ -52,6 +52,13 @@ class MoveMoment:
         self._side_of = game_state.side_of()
         self._enriched: dict[Combatant, PokemonSet] = {}
 
+    def seen_by(self, who: Combatant, sets: SetIndex) -> MoveMoment | None:
+        """The same moment for another Pokemon on the field, before it chose a move, with other known sets."""
+        if self._state is None or who[1] not in self._state.active.get(who[0], []):
+            return None
+        event = self.event.model_copy(update={"actor_player": who[0], "actor": who[1], "move": "", "effects": [], "hits": [], "hit_count": 0})
+        return MoveMoment(game_state=self._game, event=event, meta=self._meta, sets=sets, evaluator=self._evaluator, boosts=self._boosts, gen=self._gen)
+
     # -- Pokemon ------------------------------------------------------------ #
 
     def combatant(self, who: Combatant) -> PokemonSet:
@@ -67,9 +74,10 @@ class MoveMoment:
                 status, item = mon.status, mon.item
                 # Only the forme it has AT THIS MOVE: not a Mega it evolves into
                 # later, not Mimikyu-Busted while the disguise still holds.
-                base = base.model_copy(
-                    update={"battle_formes": [mon.forme] if mon.forme else []}
-                )
+                base = base.model_copy(update={
+                    "battle_formes": [mon.forme] if mon.forme else [],
+                    "types": list(mon.types), "type_ability_used": mon.type_ability_used,
+                })
                 base = self._transformed(base, mon.forme)
             cached = self._evaluator.enrich_set(
                 base, self._meta, status=status, item=item, boosts=self._boosts.get(who, {}),
@@ -265,3 +273,22 @@ class MoveMoment:
         if "helping hand" in self.event.effects:
             labels.append(f"Helping Hand ({self.event.actor})")
         return labels
+
+
+# Moves that shield only their user; Wide Guard / Quick Guard and the like do not stop every move.
+_SELF_PROTECT = frozenset({"protect", "detect", "spikyshield", "banefulbunker", "kingsshield", "silktrap",
+                           "burningbulwark", "obstruct"})
+
+
+def protected_by_turn(events: list[BattleEvent]) -> dict[int, set[Combatant]]:
+    """turn -> Pokemon behind their own Protect that turn: they could neither be hit nor attack (ADR-086)."""
+    found: dict[int, set[Combatant]] = {}
+    for event in events:
+        if event.kind != "move":
+            continue
+        if to_id(event.move) in _SELF_PROTECT and "failed" not in event.effects:
+            found.setdefault(event.turn, set()).add((event.actor_player, event.actor))
+        for hit in event.hits:
+            if to_id(hit.blocked_by) in _SELF_PROTECT:
+                found.setdefault(event.turn, set()).add((hit.player, hit.species))
+    return found

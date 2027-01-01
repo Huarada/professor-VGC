@@ -1,5 +1,6 @@
 """Isolated BO3 game reviews run concurrently without changing order or isolation."""
 
+import json
 import threading
 
 import pytest
@@ -9,13 +10,15 @@ from src.adapters.parsers.showdown_parser import ShowdownReplayParser
 from src.config import Settings
 from src.domain.bo3_inference.models import InferenceOptions
 from src.domain.exceptions import LLMProviderError
-from src.domain.models import AnalysisEvidence, AnalysisResult, ChatMessage, MetaContext, SelectionPlan
+from src.domain.models import AnalysisEvidence, AnalysisResult, ChatMessage, ExplanationMode, MetaContext, SelectionPlan
 from src.services.bo3_evidence_publication import evidence_ready
 from src.services.ground_truth import build_result
 from src.domain.series import Bo3AnalysisRequest
 from src.services.series_analysis import Bo3AnalysisService
-from tests.conftest import PROMPTS, FakeLLM
+from tests.conftest import PROMPTS, FakeLLM, game_catalog
 from tests.test_bo3_inference import log
+
+_CATALOG = game_catalog()
 
 
 def series():
@@ -40,7 +43,7 @@ def test_three_reviews_overlap_and_keep_game_order():
             memory.append(req.session_id, ChatMessage(role="user", content="review"))
             barrier.wait()
             return AnalysisResult(session_id=req.session_id, question=req.question,
-                answer=f"Game {req.series_context['game']}", selection=SelectionPlan(), meta_context=MetaContext())
+                answer=f"Game {req.series_context['game']}", selection=SelectionPlan(), meta_context=MetaContext(), review_catalog=_CATALOG)
 
     result = service(Pipeline, parallel=3, progress=progress.append, memory=memory).analyze(series())
     assert [game.answer for game in result.games] == ["Game 1", "Game 2", "Game 3"]
@@ -56,10 +59,17 @@ def test_a_failed_parallel_review_names_its_game():
             if req.series_context["game"] == 2:
                 raise LLMProviderError("Gemini request timed out")
             return AnalysisResult(session_id=req.session_id, question=req.question,
-                answer="Game review", selection=SelectionPlan(), meta_context=MetaContext())
+                answer="Game review", selection=SelectionPlan(), meta_context=MetaContext(), review_catalog=_CATALOG)
 
     with pytest.raises(LLMProviderError, match="BO3 game 2 review: Gemini request timed out"):
         service(Pipeline, parallel=3).analyze(series())
+
+
+def _sent_catalog(messages):
+    """The series catalog the summary model was asked to choose from."""
+    text = messages[-1].content
+    start = text.index("review_catalog (JSON):") + len("review_catalog (JSON):")
+    return json.loads(text[start:text.index("\n\nReturn the JSON")])
 
 
 def test_series_summary_starts_from_ordered_evidence_before_game_narration_finishes():
@@ -78,7 +88,8 @@ def test_series_summary_starts_from_ordered_evidence_before_game_narration_finis
     class Pipeline:
         def analyze(self, req):
             number = req.series_context["game"]
-            facts = AnalysisEvidence(selection=SelectionPlan(), meta_context=MetaContext(),
+            facts = AnalysisEvidence(mode=ExplanationMode.BO3_REVIEW, series_context=req.series_context,
+                                     selection=SelectionPlan(), meta_context=MetaContext(), review_catalog=_CATALOG,
                                      battle_result=f"verified game {number}")
             evidence_ready(facts)
             game_explanations_waiting.wait()
@@ -88,11 +99,9 @@ def test_series_summary_starts_from_ordered_evidence_before_game_narration_finis
     llm = SummaryLLM()
     result = Bo3AnalysisService(parser=ShowdownReplayParser(), pipeline_factory=Pipeline,
         llm=llm, prompts=PROMPTS, parallel_reviews=3).analyze(series())
-    import json
-
-    payload = json.loads(llm.messages[-1].content)
-    assert [game["battle_result"] for game in payload["game_evidence"]] == [
-        "verified game 1", "verified game 2", "verified game 3"]
+    facts = _sent_catalog(llm.messages)["facts"]
+    assert [fact["game"] for fact in facts if fact["turn"] != -1] == [1, 2, 3]  # every game, in order
+    assert {fact["game"] for fact in facts if fact["turn"] == -1} <= {2, 3}  # advice before a game (ADR-137)
     assert [game.answer for game in result.games] == ["Game 1", "Game 2", "Game 3"]
 
 
@@ -108,7 +117,8 @@ def test_overlap_opt_out_waits_for_game_explanations():
     class Pipeline:
         def analyze(self, req):
             number = req.series_context["game"]
-            facts = AnalysisEvidence(selection=SelectionPlan(), meta_context=MetaContext())
+            facts = AnalysisEvidence(mode=ExplanationMode.BO3_REVIEW, series_context=req.series_context,
+                                     selection=SelectionPlan(), meta_context=MetaContext(), review_catalog=_CATALOG)
             evidence_ready(facts)
             with lock:
                 completed.append(number)
@@ -117,25 +127,24 @@ def test_overlap_opt_out_waits_for_game_explanations():
     result = Bo3AnalysisService(parser=ShowdownReplayParser(), pipeline_factory=Pipeline,
         llm=SummaryLLM(), prompts=PROMPTS, parallel_reviews=3,
         overlap_synthesis=False).analyze(series())
-    assert result.answer == "Alice won the series."
+    assert "Alice won the series" in result.answer  # written by code (ADR-114)
 
 
 def test_overlapped_and_sequential_summary_receive_the_same_game_evidence():
-    import json
-
     def summary_payload(overlap):
         class SummaryLLM:
             def __init__(self):
                 self.payload = None
 
             def complete(self, *, messages, **kwargs):
-                self.payload = json.loads(messages[-1].content)
+                self.payload = _sent_catalog(messages)
                 return "Alice won the series."
 
         class Pipeline:
             def analyze(self, req):
                 number = req.series_context["game"]
-                facts = AnalysisEvidence(selection=SelectionPlan(), meta_context=MetaContext(),
+                facts = AnalysisEvidence(mode=ExplanationMode.BO3_REVIEW, series_context=req.series_context,
+                                         selection=SelectionPlan(), meta_context=MetaContext(), review_catalog=_CATALOG,
                                          battle_result=f"verified game {number}")
                 evidence_ready(facts)
                 return build_result(request=req, evidence=facts, answer=f"Game {number}", provider="fake")

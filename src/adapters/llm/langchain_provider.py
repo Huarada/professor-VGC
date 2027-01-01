@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import SecretStr
 
-from src.adapters.llm.base import require_modern_gemini_model
+from src.adapters.llm.base import openai_reasoning, require_modern_gemini_model
 from src.config import Settings
 from src.domain.exceptions import ConfigurationError
 
@@ -37,6 +37,8 @@ def build_chat_model(provider: str, settings: Settings, *, thinking_level: str |
             model=settings.openai_model,
             api_key=SecretStr(settings.openai_api_key),
             temperature=settings.llm_temperature,
+            use_responses_api=False,  # the same endpoint as the other two backends
+            **openai_reasoning(settings.openai_model),  # type: ignore[arg-type]
         )
     if not settings.gemini_api_key:
         raise ConfigurationError("Gemini API key required (PROFESSORVGC_GEMINI_API_KEY)")
