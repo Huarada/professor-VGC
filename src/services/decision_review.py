@@ -164,9 +164,10 @@ class DecisionReviewer:
         found = ((threat, self._best_hit(moment, (threat.attacker_player, threat.attacker), (moment.actor[0], name))) for threat in threats)
         return [(threat, best[1]) for threat, best in found if best is not None]
 
-    def options(self, moment: MoveMoment, threats: list[ThreatCheck]) -> list[DecisionOption]:
-        """Protect / switch / speed-control plays that answer a KO threat."""
-        lethal = [t for t in threats if t.can_ko]
+    def options(self, moment: MoveMoment, threats: list[ThreatCheck], acted: Collection[Combatant] = ()) -> list[DecisionOption]:
+        """Protect / switch / speed-control plays that answer a KO threat. An opponent in ``acted`` is no threat any more,
+        but a Pokemon switched in at the start of the turn would still have faced it."""
+        lethal = [t for t in threats if t.can_ko and (t.attacker_player, t.attacker) not in acted]
         if not lethal:
             return []
         actor_moves = list(dict.fromkeys(moment.attacker.moves))
@@ -238,7 +239,7 @@ class DecisionReviewer:
                     f"Switching {moment.actor[1]} out to {name} would have taken at most "
                     f"{_pct(taken)} from the opponents' strongest confirmed hits "
                     f"({named(hits)}), "
-                    f"keeping more than half of its HP, instead of risking a KO on {moment.actor[1]}."
+                    f"keeping {name} above half of the HP it came in with, instead of risking a KO on {moment.actor[1]}."
                 ),
             )
             for taken, name, hits in candidates[:_MAX_SWITCH_OPTIONS]

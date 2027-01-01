@@ -64,10 +64,12 @@ const FIXED_ABILITY_FORME = /-Mega\b/;
 
 // Moves @smogon/calc cannot project, which it reports as "0% (immune)".
 // Reaction moves deal damage from what the user took (Counter, Mirror Coat,
-// ...) or from an HP gap (Endeavor): no honest projection exists, so they are
+// ...), from an HP gap (Endeavor), from the party (Beat Up), from Stockpile
+// (Spit Up) or are one-hit KOs: no honest projection exists, so they are
 // refused and the caller treats them as "not projected". HP-ratio moves halve
 // the target's CURRENT HP, which is exact and computed here.
-const REACTION_MOVES = new Set(['counter', 'mirrorcoat', 'metalburst', 'comeuppance', 'bide', 'endeavor']);
+const UNPROJECTED_MOVES = new Set(['counter', 'mirrorcoat', 'metalburst', 'comeuppance', 'bide', 'endeavor',
+  'beatup', 'spitup', 'fissure', 'guillotine', 'horndrill', 'sheercold']);
 const DOUBLES_AFTER_FAILURE = new Set(['stompingtantrum', 'temperflare']);
 const HALF_HP_MOVES = new Set(['superfang', 'ruination', 'naturesmadness']);
 
@@ -337,9 +339,9 @@ function damageUnder(
   }
   if (spreadHit === false) moveOptions.overrides = { ...moveOptions.overrides, target: 'normal' };
   const move = new Move(gen, moveName, moveOptions);
-  if (REACTION_MOVES.has(toID(moveName))) {
+  if (UNPROJECTED_MOVES.has(toID(moveName))) {
     throw new Error(
-      `${move.name} is not projected: its damage depends on the damage the user took`,
+      `${move.name} is not projected: its damage does not come from a power of its own`,
     );
   }
   if (HALF_HP_MOVES.has(toID(moveName))) return halfHpResult(gen, attacker, defender, move);

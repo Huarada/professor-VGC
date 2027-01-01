@@ -182,8 +182,8 @@ def _render_protect_reads(reads: list[ProtectRead], current_turn: int) -> None:
     ):
         st.caption(
             "One entry per Protect-family block, already classified so the "
-            "explanation only has to report it: spread moves are "
-            "protect-resistant (not a read); a genuine single-target read "
+            "explanation only has to report it: a spread move still "
+            "hits its other targets (not a read); a genuine single-target read "
             "that denied no real threat while a teammate fainted the same "
             "turn is flagged misallocated."
         )

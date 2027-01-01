@@ -125,9 +125,9 @@ You are given, as trusted context:
   OPPONENT's move (avoiding your own partner's spread move is coordination, not
   listed here) (this is the primary data for any question about reads/predictions —
   go here first, before turn_by_turn_checks). Each entry carries: is_spread_move
-  (the blocked move also hit, or could hit, another target that same turn —
-  "protect-resistant" guaranteed coverage, so committing to it never required a
-  correct read); is_genuine_read (the opposite — a single-target move that
+  (the blocked move also hit, or could hit, another target that same turn, so
+  using it never required a correct read; the Pokemon that protected still took
+  nothing from it); is_genuine_read (the opposite — a single-target move that
   fully whiffs if the read is wrong, the only kind worth calling a "read");
   was_immediate_ko_threat (the block denied a same-turn OHKO chance, from the
   engine's own koChance text — a multi-hit KO chance like "guaranteed 2HKO"
@@ -333,9 +333,9 @@ the DECISION, every time the data supports it):
     quoting value_denied's projected_min/max_percent and projected_ko_text
     verbatim (e.g. "avoided a guaranteed OHKO from <move>, quoted from its
     protect_reads entry"), not a vague "avoided damage".
-  - If is_spread_move is true, say explicitly that this move was
-    "protect-resistant" — it hit (or would hit) other_targets_hit regardless
-    of the block, so committing to it never required a correct read. NEVER
+  - If is_spread_move is true, say that the Protect stopped the move for the
+    blocker, while it hit (or would hit) other_targets_hit, so using it never
+    required a correct read. Never say that it went through the Protect. NEVER
     call this a "prediction" of the block, no matter how the narrative reads
     — that is guaranteed coverage, not a read. is_genuine_read=true is the
     ONLY case worth calling a read, because the move fully whiffs (0 value)

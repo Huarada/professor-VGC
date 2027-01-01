@@ -11,6 +11,7 @@ from src.services.advice_claims import ko_claim_issues, presence_issues, switch_
 from src.services.advice_scope import own_side_advice_issues, unshown_move_issues
 from src.services.damage_wording import remaining_hp_as_damage_issues
 from src.services.faint_timing import faint_timing_issues
+from src.services.order_claims import knockout_credit_issues, move_order_issues, through_protect_issues
 from src.services.side_attribution import side_attribution_issues
 from src.services.turning_claim import turning_point_issues
 
@@ -22,9 +23,12 @@ _LINE_MARKER = re.compile(r"[ \t]*(?:[-*+]|\d+[.)]|#+)[ \t]+")
 
 
 def narration_issues(answer: str, game_state: GameState, *, turning_point: bool = True) -> list[str]:
-    """Everything in a BO1 answer that contradicts the log: wrong side, a faint or a move on the wrong turn, another turn called decisive."""
+    """Everything in a BO1 answer that contradicts the log: wrong side, a faint or a move on the wrong turn, a wrong move order, a hit
+    through a Protect that held, a knockout by the wrong move, another turn called decisive."""
     issues = (side_attribution_issues(answer, game_state) + faint_timing_issues(answer, game_state)
-              + action_claim_issues(answer, game_state) + remaining_hp_as_damage_issues(answer, game_state))
+              + action_claim_issues(answer, game_state) + remaining_hp_as_damage_issues(answer, game_state)
+              + move_order_issues(answer, game_state) + through_protect_issues(answer, game_state)
+              + knockout_credit_issues(answer, game_state))
     return issues + turning_point_issues(answer, game_state) if turning_point else issues
 
 
