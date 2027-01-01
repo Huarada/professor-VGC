@@ -29,6 +29,7 @@ from src.domain.models import (
 from src.domain.names import to_id
 from src.services.analysis_service import AnalysisService
 from src.services.explanation import FREE_TEXT_NOTICE
+from src.services.matchup_evaluator import usage_of
 from src.services.lookup_answers import saved_by,  LookupAnswers
 from src.services.lookup_questions import parse_lookup
 from src.services.selection_service import LLMSelectionService
@@ -432,6 +433,63 @@ def test_head_smash_counts_without_recoil() -> None:
     hits = {("Garchomp", "Head Smash"): (70.0, 85.0), ("Garchomp", "dragonclaw"): (55.0, 65.0)}
     assert _best(hits, PokemonSet(species="Garchomp", moves=["Head Smash"], ability="Rock Head"), PokemonSet(species="Pelipper")) == "headsmash"
     assert _best(hits, PokemonSet(species="Garchomp", moves=["Head Smash"], ability="Flash Fire"), PokemonSet(species="Pelipper")) == "dragonclaw"
+
+
+def test_a_mega_uses_the_moves_of_the_mega_s_own_sets() -> None:
+    """Mega Raichu Y was compared with Thunderbolt, which only Raichu without its Mega runs (ADR-159)."""
+    stats = {"Raichu": PokemonMetaSummary(top_moves={"thunderbolt": 0.5}), "Raichu-Mega-Y": PokemonMetaSummary(top_moves={"grassknot": 0.9})}
+    answers = LookupAnswers(_Engine({("Raichu", "thunderbolt"): (90.0, 95.0)}), FakeDex(), 0)
+
+    def best(known: dict[str, PokemonMetaSummary]) -> tuple[str, str] | None:
+        found = answers.best_move(PokemonSet(species="Raichu", battle_formes=["Raichu-Mega-Y"]), PokemonSet(species="Pelipper"), MetaContext(pokemon_stats=known), 0)
+        return (found[0], to_id(found[1].move)) if found else None
+
+    assert best(stats) == ("on 90.0% of Raichu-Mega-Y sets", "grassknot")
+    assert best({"Raichu": stats["Raichu"]}) == ("on 50.0% of Raichu sets", "thunderbolt")
+
+
+@pytest.mark.parametrize(("species", "forme", "used"), [("Floette-Eternal", "Floette-Mega", "Floette-Mega"), ("Charizard", "Charizard-Mega-Y", "Charizard-Mega-Y"),
+                                                       ("Meowstic", "Meowstic-M-Mega", "Meowstic-M-Mega"), ("Ditto", "Floette-Mega", "Ditto")])
+def test_a_set_is_filled_from_the_entry_of_the_forme_it_had(species: str, forme: str, used: str) -> None:
+    """Mega Floette, on 17% of teams, was filled from the few Floette-Eternal that never Mega Evolve; Ditto keeps its own."""
+    stats = {name: PokemonMetaSummary(top_items={name: 0.9}) for name in (species, forme)}
+    assert usage_of(PokemonSet(species=species, battle_formes=[forme]), MetaContext(pokemon_stats=stats)) == (used, stats[used])
+
+
+@pytest.mark.parametrize(("mine", "theirs", "move"), [("No Guard", "", "Zap Cannon"), ("", "No Guard", "Zap Cannon"), ("Static", "", "Thunderbolt")])
+def test_no_guard_makes_inaccurate_moves_reliable(mine: str, theirs: str, move: str) -> None:
+    hits = {("Raichu", "Zap Cannon"): (80.0, 95.0), ("Raichu", "Thunderbolt"): (50.0, 60.0)}
+    assert _best(hits, PokemonSet(species="Raichu", moves=["Zap Cannon", "Thunderbolt"], ability=mine), PokemonSet(species="Pelipper", ability=theirs)) == to_id(move)
+
+
+@pytest.mark.parametrize(("garchomp", "pelipper", "terrain"), [
+    ("grassysurge", "keeneye", "Grassy"), ("roughskin", "psychicsurge", "Psychic"), ("electricsurge", "keeneye", "Electric"), ("mistysurge", "keeneye", "Misty"),
+    ("hadronengine", "keeneye", "Electric"), ("roughskin", "keeneye", ""), ("grassysurge", "psychicsurge", "")])
+def test_a_one_on_one_has_the_terrain_its_own_pokemon_bring(garchomp: str, pelipper: str, terrain: str) -> None:
+    """Rillaboom's Wood Hammer into Garchomp was calculated without Grassy Terrain, which Smogon gives as the reason to fear it (ADR-159)."""
+    engine = _Engine(_HITS)
+    _matchup(engine, _abilities(garchomp, pelipper), *_HYDRO)
+    assert {request.field.terrain for request in engine.requests} == {terrain}
+
+
+def test_two_different_terrains_are_settled_by_the_last_one_the_log_shows() -> None:
+    engine = _Engine(_HITS)
+    answer = _matchup(engine, _abilities("grassysurge", "psychicsurge"), "|-fieldstart|move: Psychic Terrain|[from] ability: Psychic Surge|[of] p2a: Pelipper", *_HYDRO)
+    assert {request.field.terrain for request in engine.requests} == {"Psychic"}
+    assert ("at full HP, in Psychic Terrain from Psychic Surge that is assumed to stay (each one brings a different terrain, and this is the one "
+            "that was up at the last move with both on the field), with no weather, screens") in answer
+
+
+def test_the_answer_says_which_weather_and_terrain_it_used(tmp_path: Path) -> None:
+    answer = _matchup(_Engine(_HITS), _abilities("grassysurge", "drizzle"))
+    assert "at full HP, in rain from Drizzle and Grassy Terrain from Grassy Surge that are assumed to stay, with no screens or other field effects" in answer
+    assert "The healing of Grassy Terrain is not counted." in answer
+    asked, battle = Asked(BY_KEY["matchup"], ""), read_battle(_log(*_EARTHQUAKE, *_HIT_BY))
+    assert not [problem for problem in audit_lookup(asked, battle, answer, tmp_path).problems if "field" in problem]
+    for wrong in (answer.replace("Grassy Terrain from Grassy Surge", "Psychic Terrain from Grassy Surge"), answer.replace("rain from Drizzle", "sun from Drizzle"),
+                  answer.replace("in rain from Drizzle and Grassy Terrain from Grassy Surge that are", "in rain from Drizzle that is")
+                  .replace("vs. ", "vs. Pelipper in Grassy Terrain ")):
+        assert wrong != answer and [problem for problem in audit_lookup(asked, battle, wrong, tmp_path).problems if "field" in problem], wrong
 
 
 def test_the_best_move_is_the_one_that_needs_the_fewest_hits() -> None:

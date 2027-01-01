@@ -73,12 +73,13 @@ def parse_lookup(
         return Lookup(kind=LookupKind.CERTAINTY, pokemon=())
     if asks_team_change(question):
         replaced = re.search(rf"\b(?:replace|swap out|substitute|replacements? for|better than) {mon('')}(?![\w-])", text, re.I)
-        player = _team_change_player(question, game_state, names)
+        player, leaves = _team_change_player(question, game_state, names), ""
         if replaced is not None:
             named, target = found_mon(replaced, "")
             holders = [side.player for side in game_state.sides if any(entry.species == target for entry in side.team)]
             player = named or (holders[0] if len(holders) == 1 else player)
-        return Lookup(kind=LookupKind.TEAM_CHANGE, pokemon=((player, ""),)) if player else None
+            leaves = target if any(side.player == player and any(entry.species == target for entry in side.team) for side in game_state.sides) else ""
+        return Lookup(kind=LookupKind.TEAM_CHANGE, pokemon=((player, leaves),)) if player else None
     game = _game_lookup(text, game_state, match)
     if game is not None:
         return game
@@ -215,7 +216,7 @@ def _by_topic(text: str, named: Sequence[tuple[str, str]], game_state: GameState
         return None
     if not named and asks_shown_sets(text):
         return Lookup(kind=LookupKind.TOPICS, pokemon=(), topics=(GameTopic.SETS,))
-    if not reviews_this_game(text) or asks_team_change(text):
+    if not reviews_this_game(text, side_names(game_state).values()) or asks_team_change(text):
         return None
     topics = game_topics(text)
     if asks_judgement(text, topics):

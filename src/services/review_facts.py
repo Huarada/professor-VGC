@@ -7,7 +7,7 @@ was better and nothing known makes it unplayable or visible only in hindsight. W
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 
 from src.domain.models import (
     AllySynergy,
@@ -60,6 +60,7 @@ _LATE = frozenset(map(to_id, (
 _INACCURATE = frozenset(map(to_id, (  # below 80% accuracy without the right weather
     "Blizzard", "Dragon Rush", "Dynamic Punch", "Fissure", "Focus Blast", "Guillotine", "Horn Drill", "Hurricane",
     "Inferno", "Iron Tail", "Magma Storm", "Mega Kick", "Sheer Cold", "Thunder", "Zap Cannon")))
+INACCURATE_MOVES = _INACCURATE
 RELIABLE_IN = {"Rain": frozenset({"hurricane", "thunder", "bleakwindstorm", "wildboltstorm", "sandsearstorm", "electroshot"}),
                "Sun": frozenset({"solarbeam", "solarblade"}), "Snow": frozenset({"blizzard"})}
 """Moves that never miss, or need no charge turn, in that weather (ADR-156)."""
@@ -126,8 +127,10 @@ _BOTH_PLAYERS = re.compile(r"\bboth\b|\beach player\b|\bambos\b|\bcada jogador",
 _ASKS_LEADS = re.compile(r"\bleads?\b|\bleading\b|\bled\b|\babertura", re.I)
 
 
-def reviews_this_game(question: str) -> bool:
-    """False only for a question clearly about something else: a hypothetical, a matchup, sets, the rules or the metagame."""
+def reviews_this_game(question: str, players: Iterable[str] = ()) -> bool:
+    """False only for a question clearly about something else: a hypothetical, a matchup, sets, the rules or the metagame.
+
+    Naming one of the game's ``players`` ties the question to it, as "I" does (ADR-159)."""
     if _LATER.search(question) and not re.search(r"\bturn \d|\bcoach|\bthis game\b", question, re.I):
         return bool(_HABIT.search(question))
     if asks_future_plan(question):
@@ -135,7 +138,8 @@ def reviews_this_game(question: str) -> bool:
     if asks_turning_point(question) or _REVIEWS_GAME.search(question):
         return True
     general = _GENERAL.search(question) and not _IN_GAME.search(question)
-    if len(question.split()) > 2 and _PRESENT.search(question) and not _TIED_TO_GAME.search(question):
+    if len(question.split()) > 2 and _PRESENT.search(question) and not _TIED_TO_GAME.search(question) and not any(
+            re.search(rf"(?<!\w){re.escape(player)}(?!\w)", question, re.I) for player in players):
         return False
     return not (general or _BEYOND_GAME.search(question) or asks_team_change(question))
 

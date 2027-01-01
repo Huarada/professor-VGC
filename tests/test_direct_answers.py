@@ -17,6 +17,7 @@ from src.domain.review_facts import ReviewCatalog, ReviewFact
 from src.services.direct_answers import Combatant, Material, direct_answer, luck_knockouts, with_threat_plan
 from src.services.judgement_questions import Asks, asked_section, asks_directly
 from src.services.review_answer import prompt_catalog
+from src.services.review_facts import reviews_this_game
 from src.services.wasted_actions import find_wasted_actions
 from tests.conftest import FakeDex, build_evidence
 from tests.test_lookups import _log, _state
@@ -226,3 +227,15 @@ def test_only_a_clearly_worse_matchup_is_blamed(duel: int, verdict: str) -> None
 def test_when_the_game_was_lost_asks_for_the_turning_point() -> None:
     assert asked_section("When was the game already lost?") == "turning_point"
     assert asked_section("When was Garchomp knocked out?") == ""
+
+
+@pytest.mark.parametrize("question", ["best answer to Maushold-Four", "What should I replace Maushold-Four with?"])
+def test_a_forme_called_four_does_not_ask_for_the_four_pokemon(question: str) -> None:
+    assert asks_directly(question) is None
+
+
+@pytest.mark.parametrize("question", ["What could {} change next time?", "What should {} do differently next time?"])
+def test_naming_a_player_of_the_game_asks_about_that_game(question: str) -> None:
+    """The model wrote these answers, while "What could I change next time?" got the plan that code works out (ADR-159)."""
+    assert reviews_this_game(question.format("I")) and reviews_this_game(question.format("Ana"), ["Ana", "Bob"])
+    assert not reviews_this_game(question.format("a beginner"), ["Ana", "Bob"])

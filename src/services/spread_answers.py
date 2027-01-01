@@ -27,14 +27,14 @@ class SpreadSearch:
     calc: CalcEngineAdapter
     gen: int
     mon: PokemonSet
-    weather: str = ""
+    conditions: CalcField = CalcField()
     _seen: dict[tuple[str, int, int], DamageResult] = field(default_factory=dict)
 
     def _with(self, **points: int) -> PokemonSet:
         return self.mon.model_copy(update={"evs": StatSpread.model_validate({stat: value * _EVS_PER_POINT for stat, value in points.items()})})
 
     def hit(self, attacker: PokemonSet, move: str, defender: PokemonSet) -> DamageResult:
-        return self.calc.calculate(CalcRequest(gen=self.gen, attacker=attacker, defender=defender, move=move, spread_hit=False, field=CalcField(weather=self.weather)))
+        return self.calc.calculate(CalcRequest(gen=self.gen, attacker=attacker, defender=defender, move=move, spread_hit=False, field=self.conditions))
 
     def bulk(self, attacker: PokemonSet, move: str) -> tuple[int, int, str, DamageResult] | None:
         """(HP points, defence points, the defence, the hit) of the cheapest spread no roll knocks out; None when none does.
@@ -66,7 +66,7 @@ class SpreadSearch:
     def speed(self, rival: PokemonSet) -> tuple[int, int, int] | None:
         """(points, its Speed, the rival's) of the fewest points that move first; None when even all of them do not."""
         def order(points: int) -> tuple[bool, int, int]:
-            found = self.calc.compare_speed(CalcRequest(gen=self.gen, attacker=self._with(spe=points), defender=rival, move="Tackle", field=CalcField(weather=self.weather)))
+            found = self.calc.compare_speed(CalcRequest(gen=self.gen, attacker=self._with(spe=points), defender=rival, move="Tackle", field=self.conditions))
             return found.attacker_first is True and not found.is_tie, found.faster_speed, found.slower_speed
 
         if not order(MOST_IN_ONE)[0]:
@@ -109,7 +109,8 @@ class SpreadAsk:
     outspeed: bool
     faster_than: tuple[str, PokemonSet] | None
     """The Pokemon to outspeed; None when the question only says "something"."""
-    weather_from: str
+    field_from: Sequence[str]
+    """Each weather or terrain of the calculation and the ability that brings it."""
     rivals: Sequence[tuple[str, PokemonSet]]
 
 
@@ -160,7 +161,7 @@ def spread_answer(search: SpreadSearch, ask: SpreadAsk) -> str:
     return "\n\n".join(filter(None, [
         f"### What {ask.mon} needs to {' and '.join(goals)}", f"**{lead}**", "\n".join(f"- {line}" for line in lines if line),
         f"*How this is calculated: {', '.join([ask.mon, *filter(None, kept)])}, {'takes one hit from full HP, ' if ask.survive else ''}with "
-        f"{f'{search.weather.lower()} from {ask.weather_from}' if search.weather else 'no weather'} and no terrain, screens, stat changes, critical hits, Tailwind or Trick Room. "
+        f"{' and '.join([*ask.field_from, 'no ' + ', '.join([*([] if search.conditions.weather else ['weather']), *([] if search.conditions.terrain else ['terrain']), 'screens'])])}, stat changes, critical hits, Tailwind or Trick Room. "
         f"{'A spread move counts as hitting one target. ' if ask.survive else ''}What the log does not show uses the most common set, so another set of the opponent can need more points. Champions gives "
         f"each Pokemon {POINTS_IN_ALL} stat points instead of EVs.*"]))
 

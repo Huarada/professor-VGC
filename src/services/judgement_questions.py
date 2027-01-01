@@ -24,7 +24,7 @@ class Asks(str, Enum):
 _LEAD = r"\b(?:leads?|led|leading|start(?:ed|ing)? with|opening|open(?:ed)?(?: with| badly| well| poorly| right| wrong)|openers?|first two|who i led|(?:sen[dt]|sending|came|come)(?: out)? first)\b"
 _JUDGED = (r"\b(?:good|bad|badly|better|best|worse|worst|wrong\w*|right|correct\w*|mistakes?|errors?|should\w*|why|instead|chang\w*|differen\w*|ok|okay|fine|poor\w*|well"
            r"|smart|sensible|optimal|solid|reasonable|help\w*|hurt|cost|blame|problem|behind|ahead|worked|how (?:was|were|did)|los[et])\b")
-_PICKS = (r"\b(?:four|4|bring|bringing|brought|back (?:two|2)|left (?:out|behind|at home)|leav\w+ .*\b(?:out|behind|home)|bench\w*|back line|picks?|picked|picking|select|selections?|selected|chose|choose"
+_PICKS = (r"(?<!-)\b(?:four|4|bring|bringing|brought|back (?:two|2)|left (?:out|behind|at home)|leav\w+ .*\b(?:out|behind|home)|bench\w*|back line|picks?|picked|picking|select|selections?|selected|chose|choose"
           r"|at home|team preview|take the)\b")
 _TEAM, _PLAY = r"\b(?:team|matchup|teambuild\w*|build|team preview|luck|rng)\b", r"\b(?:i|me|my|mis\w*|plays?|played|playing|mistakes?|decisions?|skill|pilot\w*|outplayed|battle)\b"
 _ASKS: dict[Asks, re.Pattern[str]] = {kind: re.compile(pattern, re.I) for kind, pattern in {

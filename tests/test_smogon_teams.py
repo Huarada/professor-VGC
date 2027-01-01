@@ -121,3 +121,11 @@ def test_the_replacements_an_answer_suggests():
 def test_each_player_s_team_from_the_log():
     log = "|player|p1|Player A|1|\n|player|p2|Player B|2|\n|poke|p1|Milotic, L50, F|\n|poke|p2|Urshifu-*, L50|\n|poke|p1|Garchomp, L50, M|\n"
     assert teams_in(log) == {"Player A": ["Milotic", "Garchomp"], "Player B": ["Urshifu"]}
+
+
+def test_partners_without_a_title_are_the_items_after_the_checks() -> None:
+    """24 of the 69 analyses list what threatens it first and its partners after, under "Usage Tips"."""
+    tips = ("<h4>Usage Tips</h4> <ul> <li> <p>Kingambit takes both of its attacks.</p> </li> <li> <p>Pelipper is a great partner, as it sets rain.</p> </li> "
+            "<li> <p>Grimmsnarl increases its bulk with Light Screen.</p> </li> </ul>")
+    analyses = {name: {"sets": {"Main Set": {"description": tips if name == "Archaludon" else ""}}} for name in ("Archaludon", "Kingambit", "Pelipper", "Grimmsnarl")}
+    assert list(partners("Archaludon", analyses)) == ["Pelipper", "Grimmsnarl"]

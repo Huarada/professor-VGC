@@ -8,17 +8,24 @@ regulation fallback for missing species. Chaos stores EVs divided by 8
 
 from __future__ import annotations
 
+import math
+from collections import Counter
 from pathlib import Path
 from typing import Any, Sequence
 
 from src.adapters.chaos.chaos_repository import ChaosRepository, ChaosRepositoryLike
+from src.adapters.chaos.species_normalize import normalize_species
 from src.domain.exceptions import ConfigurationError
-from src.domain.models import CounterStat, MetaContext, PokemonMetaSummary, StatSpread
+from src.domain.models import CounterStat, MetaContext, PokemonMetaSummary, StatSpread, TeamFit
 from src.domain.regulation import Regulation, RegulationRoster, with_mega_bases
 
 _EV_MULTIPLIER = 8
 _STAT_LABELS = ("HP", "Atk", "Def", "SpA", "SpD", "Spe")
 _STAT_FIELDS = ("hp", "atk", "def", "spa", "spd", "spe")
+_FIT_USAGE = 0.03  # a rarer Pokemon has too few teams to say what it is played with (ADR-159)
+_FIT_TEAMS = 20  # weighted teams a teammate needs before its table is read
+_MEGAS = ("-Mega", "-Mega-X", "-Mega-Y", "-M-Mega")
+_FIT_READS = 24  # candidates whose own usage is read, one document each in Firestore
 
 
 class ChaosAdapter:
@@ -190,6 +197,56 @@ class ChaosAdapter:
         except (TypeError, ValueError):
             return None
 
+    def get_team_fit(self, team: Sequence[str], *, metagame: str | None = None) -> tuple[list[TeamFit], str]:
+        """The Pokemon most typical of teams with these, from the highest rating tier of this format that has the tables.
+
+        The score is the mean log of (share next to a teammate / share of all teams). It put a Pokemon taken out of a real
+        team among the first 3 of 21 in 49% of 1,110 tries, against 14% by chance (ADR-159)."""
+        for file, suffix in self._repo.lookup_chain(self._repo.resolve_metagame(metagame), other_regulations=False):
+            listed = {key for name in team for key in (self._repo.mon_data(file, name) or {}).get("Teammates", {}) if key} | set(team)
+            formes: dict[str, set[str]] = {}
+            for key in listed:
+                formes.setdefault(_base(key, listed), set()).add(key)
+            legal = self._repo.legal_species(file.metagame)
+            for base, keys in formes.items():  # a Mega that none of these teammate tables names
+                keys.update(mega for suffix in _MEGAS if normalize_species(mega := f"{base}{suffix}") in legal)
+            shares: dict[str, dict[str, float]] = {}
+            known = []
+            for name in team:
+                own = list(self._blocks(file, formes[_base(name, listed)]).values())
+                users = sum(sum(block.get("Abilities", {}).values()) for block in own)
+                mates: Counter[str] = Counter()
+                for block in own:
+                    for key, weight in block.get("Teammates", {}).items():
+                        mates[_base(key, listed)] += weight
+                if users >= _FIT_TEAMS and mates:
+                    known.append(name)
+                    for base, weight in mates.items():
+                        shares.setdefault(base, {})[name] = weight / users
+            taken = {_base(name, listed) for name in team}
+            common = sorted((base for base in shares if base and base not in taken), key=lambda base: (-sum(shares[base].values()), base))[:_FIT_READS]
+            found = []
+            for base in common:
+                usage = {forme: float(block.get("usage") or 0.0) for forme, block in self._blocks(file, formes[base]).items()}
+                total = sum(usage.values())
+                if total >= _FIT_USAGE:
+                    near = [shares[base].get(name, 0.0) for name in known]
+                    score = sum(math.log((share + 0.2 * total) / (1.2 * total)) for share in near) / len(near)
+                    found.append(TeamFit(species=max(usage, key=lambda forme: usage[forme]), usage=round(total, 3),
+                                         shares={name: round(share, 3) for name, share in shares[base].items()}, score=score))
+            if found:
+                return sorted(found, key=lambda fit: (-fit.score, fit.species)), f"{file.metagame}@{file.cutoff}{suffix}"
+        return [], ""
+
+    def _blocks(self, file: Any, formes: set[str]) -> dict[str, dict[str, Any]]:
+        """Each forme's own usage entry, once: one without an entry falls back to its base's."""
+        found: dict[str, dict[str, Any]] = {}
+        for forme in sorted(formes):
+            block = self._repo.mon_data(file, forme)
+            if block and block not in found.values():
+                found[forme] = block
+        return found
+
     def build_match_context(
         self,
         species: Sequence[str],
@@ -236,3 +293,11 @@ class ChaosAdapter:
         if current_file is not None:
             parts.append(f"current tier: {current_file.metagame}@{current_file.cutoff}")
         return "; ".join(parts)
+
+
+def _base(name: str, listed: set[str]) -> str:
+    """The team preview name of a Mega. "Floette-Mega" is Floette-Eternal's, "Meowstic-M-Mega" is Meowstic's."""
+    plain, mega, _ = name.partition("-Mega")
+    if not mega:
+        return name
+    return f"{plain}-Eternal" if f"{plain}-Eternal" in listed else plain.removesuffix("-M")

@@ -230,8 +230,8 @@ def _four(material: Material, player: str) -> str:
     if helpers and asked not in helpers:
         why.append(f"Not counted as a weak pick, because one-on-ones do not measure support: {_list([f'{name} ({moves})' for name, moves in helpers.items()])}.")
     return _answer(verdict, [f"One on one against the {len(theirs)} Pokemon {material.names[rival]} brought:", *why],
-                   "a hint, not a rule. In 159 stored games these one-on-ones named the right side of 71% of 577 knockouts, and of two Pokemon in "
-                   "the same four, the one with better duels did more damage 61% of the time. They ignore partners, speed control and support, and use common sets for what the log does "
+                   "a hint, not a rule. In 159 stored games these one-on-ones named the right side of 70% of 575 knockouts, and of two Pokemon in "
+                   "the same four, the one with better duels did more damage 60% of the time. They ignore partners, speed control and support, and use common sets for what the log does "
                    "not show. The opposing four were not known at team preview.")
 
 
@@ -425,6 +425,6 @@ def with_threat_plan(catalog: ReviewCatalog, game_state: GameState, duel: Duel) 
                     "None of the six surely beats it one on one, by the engine, so plan to have two Pokemon attack it on the same turn.")
             if bad and len(bad) < len(team):
                 plan += f" Keep away from it: {_list(bad)}."
-            fact = fact.model_copy(update={"reason": f"{fact.reason} {plan} These one-on-ones named the right side of 71% of 577 knockouts in stored games."})
+            fact = fact.model_copy(update={"reason": f"{fact.reason} {plan} These one-on-ones named the right side of 70% of 575 knockouts in stored games."})
         facts.append(fact)
     return catalog.model_copy(update={"facts": tuple(facts)})

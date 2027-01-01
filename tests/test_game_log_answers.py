@@ -126,7 +126,7 @@ def test_a_short_name_or_a_mega_means_the_pokemon_in_the_game() -> None:
 
 def test_replacing_a_named_pokemon_is_about_its_own_player() -> None:
     lookup = parse_lookup("What should I replace Pelipper with?", _state(), [], _ITEMS)  # Bob won, and Pelipper is Bob's
-    assert lookup is not None and lookup.pokemon == (("p2", ""),)
+    assert lookup is not None and lookup.pokemon == (("p2", "Pelipper"),)
 
 
 def test_a_turn_is_told_in_order_with_the_hp_after_it() -> None:

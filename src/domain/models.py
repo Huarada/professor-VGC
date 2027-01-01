@@ -418,6 +418,21 @@ class CounterStat(BaseModel):
         return self.win_share - 4 * self.deviation
 
 
+class TeamFit(BaseModel):
+    """How often a Pokemon is on teams with these teammates, against how often it is on any team (ADR-159). A Mega counts with its base."""
+
+    model_config = ConfigDict(frozen=True)
+
+    species: str
+    """The forme that most players use."""
+    usage: float = Field(ge=0.0)
+    """Share of all teams with it."""
+    shares: dict[str, float]
+    """For each teammate, the share of its teams with this Pokemon."""
+    score: float
+    """Higher when it is more common next to these teammates than elsewhere. Only the order means something."""
+
+
 class MetaContext(BaseModel):
     """Metagame context for the prompts: ``pokemon_stats`` = ideal (highest)
     tier, ``current_tier_stats`` = the match's own rating bracket."""

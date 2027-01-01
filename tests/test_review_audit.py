@@ -61,7 +61,7 @@ _FACTS: dict[str, tuple[Any, ...]] = {
                "It would have knocked out Player B's Torkoal this turn, if the move hit."),
     "plan": ("changes", 0, "Plan for Player B's Torkoal next time.",
              "It made 3 of the 3 knockouts against Player A (Heat Wave on turn 2, Heat Wave on turn 3, Heat Wave on turn 4). One on one, by the engine, "
-             "Garchomp and Kingambit (left out this game) beat it. Keep away from it: Sableye. These one-on-ones named the right side of 71% of 577 "
+             "Garchomp and Kingambit (left out this game) beat it. Keep away from it: Sableye. These one-on-ones named the right side of 70% of 575 "
              "knockouts in stored games."),
     "option": ("changes", 2, "Option for Player A's Sableye, which used Foul Play: Protect (confirmed in Sableye's moveset "
                "this game) would have blocked Torkoal's Heat Wave (70%-90%, enough to KO from 70% HP).",

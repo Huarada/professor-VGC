@@ -36,6 +36,7 @@ from src.domain.models import (
     PokemonMetaSummary,
     SelectionPlan,
     SmogonStrategy,
+    TeamFit,
     SpeedComparison,
 )
 from src.domain.regulation import RegulationRoster
@@ -167,6 +168,15 @@ class CalcEngineAdapter(Protocol):
 
     def close(self) -> None:
         """Release any long-lived engine resources (subprocess, sockets)."""
+        ...
+
+
+@runtime_checkable
+class TeamFitSource(Protocol):
+    """The usage data's "Teammates" tables (ADR-159)."""
+
+    def get_team_fit(self, team: Sequence[str], *, metagame: str | None = None) -> tuple[list[TeamFit], str]:
+        """The Pokemon that most often share a team with these, best first, and the tier read; ``([], "")`` without data."""
         ...
 
 

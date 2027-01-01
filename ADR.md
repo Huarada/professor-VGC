@@ -8492,7 +8492,7 @@ lookup, the same source the agent tool uses, and code writes the answer. The mod
 
    Each option gets an engine one-on-one. The top rating tier usually has no table, so `ChaosAdapter.get_counters` reads
    the highest tier of the same format that has one (a new `CountersSource` port). Other regulations are never read.
-5. **Smogon quotes.** Smogon has no analyses for Champions. So the answer quotes, word for word, the first sentence of the
+5. **Smogon quotes.** Smogon had no analyses for Champions (it does now, and they are quoted first: ADR-159). So the answer quotes, word for word, the first sentence of the
    option's own analysis that names the threat. It takes the first format that has one, among the Scarlet/Violet VGC
    formats in `smogon_reference_formats`, and labels it with that format. The footer says it is a different game and that
    the quotes are not checked. Quotes come only from the option's own analysis; one from the threat's analysis named the
@@ -9528,7 +9528,7 @@ raise agreement: it was chosen once and not adjusted. Counting an unnamed partne
 | Most common item, four most common moves, nature | in a set Smogon recommends in 94%, 96% and 86% |
 | Most common spread | median 1 of 66 stat points from the closest recommended one; 32 of 206 are more than 20 away |
 | Partners given to the model | Smogon names 59% (M-B) and 42% (M-C), against 32% and 24% for the same ones elsewhere |
-| Replacements suggested, with each member of the team | Smogon names 24%, against 22% elsewhere: **no better than chance as partners** |
+| Replacements suggested, with each member of the team | Smogon names 24%, against 22% elsewhere: **no better than chance as partners** (ranked by fit since ADR-159) |
 | Role tags with nothing behind them in Smogon | 103 of 167 before, 16 of 98 after |
 
 - The 16 left come from moves that at least 25% of players run, or from one of the three most common abilities. Smogon does not mention them.
@@ -9561,3 +9561,65 @@ raise agreement: it was chosen once and not adjusted. Counting an unnamed partne
 **Files touched.** `src/domain/models.py`, `src/adapters/smogon/{archetype_signals,smogon_strategy_adapter}.py`,
 `src/adapters/llm/prompts/explanation_system.txt`, `scripts/{smogon_teams,smogon_team_testbench,smogon_text_judge,smogon_testbench}.py`,
 `tests/{test_archetype_signals,test_smogon_teams,test_smogon_text_judge}.py`.
+
+## ADR-159 — Test every reviewed pair in every wording, and rank replacements by how well they fit the team
+
+Status: accepted (2026-12-31).
+
+**Context.** The validator of ADR-149 asked three questions per game. A pair it had reviewed was never asked about directly, so an answer that changed
+with the wording, or two answers with opposite winners, could pass. The validator itself had not been tested either. ADR-158 had also shown that the
+suggested replacements were no better than chance as partners: they were chosen only because they beat one Pokemon.
+
+**Decision.**
+- `scripts/smogon_pair_testbench.py` takes each pair in `reviews.json`, in both orders, in stored games with the two on opposite sides, and asks every
+  wording. It makes no model call. It fails on a question that code did not answer, wordings that give different answers, opposite winners (unless the answer says that the usage
+  data and the engine disagree), a contradiction nobody reviewed, or a fixed error that is back.
+- The validator reads an analysis that has no title over its checks. If it cannot find where the partners start, it reads nothing, and `unread` names the
+  Pokemon. A Pokemon that was not read no longer counts as one on which Smogon is silent.
+- An `app_fixed` review guards its pair whatever Smogon's sentences are now. It was tied to the exact sentences, and two guards had stopped working when
+  Smogon edited its text.
+- A species on both teams that ended in different formes is not judged, because the answer names only the species (`two_formes`, 6 of 160 games).
+- A pair that both teams have is two one-on-ones, so different winners there are not an error (`both_teams`).
+- One-on-ones: a Mega's moves come from its own usage entry (`usage_of`); No Guard on either side makes moves always hit; terrain from an ability counts, as
+  weather does (ADR-150). The healing of Grassy Terrain is not counted, and the answer says so.
+- Replacements: the 12 Pokemon that fit the other five best, by the "Teammates" tables of the usage data, are tried against the threat. The usage data or the engine must have
+  them beating it. If the two disagree, the answer says so and lists that option last. Smogon's Champions analyses are quoted first, but **never used
+  to rank**: they stay independent, so they can still check the ranking.
+
+**Alternatives considered.** Ranking by the partners Smogon names: it would make the check circular, and Smogon names examples only. Keeping only Checks and
+Counters: 112 of 313 answers then had no option. Undoing the engine changes because fewer knockouts were named right: see below.
+
+**Consequences.** Regulations M-B and M-C, real VGC usage dumps, 160 stored games:
+
+| Check | Before | After |
+|---|---|---|
+| Smogon calls Y a threat to X: the app has Y winning / losing | 223 pairs compared | 377 pairs: 62% / 15%; the same Y against others 36% / 36% |
+| Contradictions not reviewed | 45 of 76, once the untitled layout was read | 0 of 70 |
+| Replacement answers with a suggestion | 201 of 320 | 304 of 320 |
+| Suggested replacement and each teammate, named together by Smogon | 24%, against 22% elsewhere | 28%, against 18% elsewhere |
+| Right side of the knockouts in the stored games, when the app names one | 410 of 577 (71.1%) | 402 of 575 (69.9%) |
+
+- The fit was tested without Smogon's text: hide one member of 371 real teams and rank the candidates. The hidden one is in the first 3 in 49% of 1,110 tries, against 14%
+  by chance.
+- The validator read all 2,247 reversed statements planted in 1,392 real answers, and each of the 612 verdicts that should flip did.
+- Read by hand: 45 of 45 accepted sentences describe a problem. In the untitled layout, 66 of 70 do.
+- Pair testbench, last run: 100 reviews, 8,382 questions, and 0 of each problem it looks for. A run with three games per pair (94 reviews, 15,605 questions) had found
+  one pair with opposite winners, which was the validator's mistake, and 6 contradictions to review. Its saved answers were checked again after the fix: 0. The auditor
+  that never imports `src` re-read its 330 one-on-one answers and 404 replacement answers: 0 problems.
+- The three engine changes lose 8 knockouts in 575. Of the 37 duels that changed, 9 went from right to wrong and 4 from wrong to right, which chance alone can give
+  (sign test, p = 0.27). The changed calculations that were read are right, and the old ones used moves the Mega does not run. The changes stay, and the answers
+  quote the new figures.
+
+**What this does not show.**
+- Every decision in `reviews.json` is the coding assistant's, not a strong player's. "Condition" and "effect" mean that the one-on-one leaves something out, not
+  that its advice is safe.
+- The app still does not judge what the replaced Pokemon did for the team, and the answer says so.
+- When the two Pokemon bring different terrains, no audit checks the one that the log settles.
+- 32 of the 198 ordered pairs are in no stored game with the two on opposite sides, so nobody asked about them directly.
+- `Lycanroc-Dusk` and `Ceruledge` are the only analyses not read: they point to another regulation.
+- The partner quotes shown to the user are still read only under a "Good Partners" title.
+
+**Files touched.** `src/adapters/chaos/chaos_adapter.py`, `src/config.py`, `src/domain/{interfaces,models}.py`, `src/services/{container,direct_answers,explanation,
+follow_ups,ground_truth,judgement_questions,lookup_answers,lookup_questions,matchup_evaluator,review_facts,spread_answers,team_change}.py`,
+`scripts/{lookup_audit,review_audit,smogon_alignment,smogon_pair_testbench,smogon_teams,smogon_testbench}.py`, `tests/fixtures/smogon_alignment/reviews.json`,
+`tests/{test_direct_answers,test_game_log_answers,test_lookups,test_review_audit,test_smogon_alignment,test_smogon_pair_testbench,test_smogon_teams,test_team_change,test_team_fit}.py`.

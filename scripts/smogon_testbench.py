@@ -19,7 +19,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from scripts.smogon_alignment import DECISIONS, Claim, Rates, Review, Verdict, claims_in, judge, megas_in, open_contradictions, rates, returned_errors, worse
+from scripts.smogon_alignment import DECISIONS, Claim, Rates, Review, Verdict, claims_in, judge, megas_in, open_contradictions, rates, returned_errors, two_formes, worse
 from scripts.testbench_corpus import load_cases
 
 _SOURCE = "https://pkmn.github.io/smogon/data/analyses/championsvgc2026.json"
@@ -69,12 +69,12 @@ def _advice(games: Sequence[dict[str, Any]], chaos: Path) -> list[tuple[Claim, f
     container, told = offline_container(chaos), []
     try:
         for number, game in enumerate(games):
-            megas = megas_in(game["log"])
+            megas, unclear = megas_in(game["log"]), two_formes(game["log"])
             for player in ("Player A", "Player B"):
                 for question in (f"Which four should {player} have brought?", f"What could {player} change next time?", f"Which Pokemon should {player} replace?"):
                     answer = container.build_pipeline("gemini", "native").analyze(AnalysisRequest(
                         session_id=f"{number}{question}", replay_raw_text=json.dumps(game), question=question)).answer
-                    told += [(claim, megas) for claim in claims_in(answer)]
+                    told += [(claim, megas) for claim in claims_in(answer) if not unclear & {claim.first, claim.second}]
     finally:
         container.shutdown()
     return told

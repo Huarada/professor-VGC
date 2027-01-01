@@ -553,6 +553,7 @@ python -m scripts.faithfulness_benchmark.replay_corpus --count 40          # pub
 python -m scripts.faithfulness_benchmark.run_engine_calibration --chaos local   # projections vs real damage, no LLM
 python -m scripts.faithfulness_benchmark.run_log_grounded --provider openai     # AI claims vs real damage (API calls)
 python -m scripts.smogon_testbench                                       # one-on-ones vs Smogon's analyses, no LLM (ADR-149)
+python -m scripts.smogon_pair_testbench --games 1                        # every reviewed pair in every wording, no LLM, minutes (ADR-159)
 python -m scripts.smogon_team_testbench                                  # sets, partners and role tags vs Smogon, no LLM (ADR-158)
 python -m scripts.smogon_text_judge RUN.json --out DIR                    # PAID: partners, sets and roles in free text vs Smogon (ADR-158)
 # Node engine smoke test:
@@ -872,8 +873,8 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
 - **Lookups (BO1, ADR-105):** `parse_lookup` accepts an item, one-on-one or usage question only if it understands all
   of it; any extra condition goes to free text. A team-change question ("which Pokemon should X replace") is a
   `TEAM_CHANGE` lookup written by `services/team_change.py` (ADR-133): log counts come from the events, never from the
-  engine's checks; options come from Checks and Counters ranked by p - 4d; Smogon is quoted verbatim, labelled with its
-  older format, fetched by code, never a model tool; `scripts/lookup_audit.audit_team_change` re-reads every figure. The table lists status moves, each option is compared with every other
+  engine's checks; options beat the threat by Checks and Counters or by the engine, and those most often on teams like this one come first (Teammates tables,
+  ADR-159); Smogon is quoted verbatim, labelled with its format, fetched by code, never a model tool, and never used to rank; `scripts/lookup_audit.audit_team_change` re-reads every figure. The table lists status moves, each option is compared with every other
   opposing Pokemon brought, and the answer never ranks a Pokemon's worth by damage or calls one on one a sure team
   improvement (ADR-138). `LookupAnswers` writes the whole answer from the log, engine and usage
   data, with no explanation call. Never compare an assumed item with the new one. Only name a one-on-one winner when
@@ -894,11 +895,12 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
 - **Advice against Smogon (ADR-149):** `scripts/smogon_testbench.py` compares the one-on-ones in the answers with Smogon's Champions
   analyses. "Smogon does not say" is never an error, and the result is read against its base rate. Run it after changing
   one-on-ones, and record each contradiction you decide in `tests/fixtures/smogon_alignment/reviews.json`. Never save a new
-  baseline to hide a drop. If the app quotes these analyses, keep some for testing only.
-- **Weather in a one-on-one (ADR-150):** it comes from the two Pokemon's own abilities. When they bring different ones, the log
-  settles it (the last move with both on the field), or there is none. The answer always says which weather it used.
+  baseline to hide a drop. An analysis layout the reader does not know looks like "Smogon does not say": check `unread` after Smogon adds text (ADR-159). If the app quotes these analyses, keep some for testing only.
+- **Weather and terrain in a one-on-one (ADR-150, ADR-159):** they come from the two Pokemon's own abilities. When they bring different ones, the log
+  settles it (the last move with both on the field), or there is none. The answer always says which it used.
 - **Hit counts (ADR-151):** a one-on-one passes `saved_by` to every hit count, so Focus Sash and Sturdy take one more hit.
   Sitrus Berry, Leftovers and draining moves heal in it (ADR-156). Code that reads a set's ability needs `enrich_set`: it gives a Mega its own.
+  A Pokemon's common moves and set come only from `matchup_evaluator.usage_of`, so a Mega never gets the moves of its base forme (ADR-159).
 - **Role tags (ADR-158):** a tag in `archetypes` means one thing the Pokemon does, from a move that 25% of its players run. Protect gives none, and no
   signal is an empty list. Never add a tag for a team style.
   A guessed Sash (`item_is_guess`) only leaves the result open. After changing one-on-ones, measure the figures the answers

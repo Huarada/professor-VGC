@@ -86,7 +86,7 @@ def _complete(question: str, last: str, game_state: GameState) -> str:
         return _replace_name(last, known[0][1], bare[1] if bare else mons[0][1], game_state)
     if turns or mons:
         return question if text == " ".join(question.split()).rstrip(" ?.!") else f"{text}?"
-    general = _BEYOND.search(last) or not (reviews_this_game(last) or asks_team_change(last))
+    general = _BEYOND.search(last) or not (reviews_this_game(last, side_names(game_state).values()) or asks_team_change(last))
     if general and not (turns or mons) and _NEW_SUBJECT.match(text):
         return f"{last} {question}" if len(last) < _LONGEST else question
     part = _PART.fullmatch(text)

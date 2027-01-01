@@ -12,7 +12,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from scripts.smogon_alignment import _entry, _name
+from scripts.smogon_alignment import _entry, _name, untitled
 
 _SECTION, _NEXT = "Good Partners", re.compile(r"Checks and Weaknesses|How to Overcome")
 _STATS = {"HP": "hp", "Atk": "atk", "Def": "def", "SpA": "spa", "SpD": "spd", "Spe": "spe"}
@@ -47,7 +47,7 @@ def partners(target: str, analyses: Mapping[str, Any]) -> dict[str, str]:
     for entry in analyses.get(_entry(target), {"sets": {}})["sets"].values():
         _, start, rest = _plain(entry["description"]).partition(_SECTION)
         if not start:
-            continue
+            rest = untitled(entry["description"])[1]
         section = re.sub(r"^\s*(?:and Synergies)?\s*:?\s*", "", _NEXT.split(rest)[0])
         for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z])", section):
             for name in _subjects(sentence, patterns, own):
@@ -179,7 +179,7 @@ def role_problems(species: str, tags: Iterable[str], sets: Mapping[str, Any], an
 
 def options_in(answer: str) -> list[str]:
     """The replacements that the "which Pokemon should I change" answer suggests."""
-    return re.findall(r"^- \*\*(.+?)\*\*: beat ", answer, re.M)
+    return re.findall(r"^- \*\*(.+?)\*\*: beats? ", answer, re.M)
 
 
 def teams_in(log: str) -> dict[str, list[str]]:

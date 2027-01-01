@@ -23,6 +23,7 @@ from src.domain.interfaces import (
     CalcEngineAdapter,
     ConversationMemory,
     CountersSource,
+    TeamFitSource,
     DexCatalog,
     LogParser,
     MetaStatsProvider,
@@ -78,7 +79,7 @@ from src.services.matchup_evaluator import MatchupEvaluator, collect_strategies
 from src.services.regulation_guard import RegulationGuard
 from src.services.answer_checks import advice_issues, correction_note, narration_issues, without_flagged
 from src.services.side_labels import side_names
-from src.services.team_change import TeamChangeAnswer, find_threat, pick_options, smogon_excerpts
+from src.services.team_change import FITS_TRIED, TeamChangeAnswer, TeamFitEvidence, find_threat, partner_quotes, pick_options, pick_replacements, smogon_excerpts
 from src.services.judgement_questions import asked_section, asks_directly
 from src.services.review_answer import review_answer
 from src.services.review_facts import build_review_catalog, has_recorded_battle
@@ -105,6 +106,7 @@ class GroundTruthAssembler:
         prefetch_enabled: bool = True,
         dex: DexCatalog | None = None,
         counters_source: CountersSource | None = None,
+        fit_source: TeamFitSource | None = None,
         analysis_source: SmogonAnalysisSource | None = None,
         reference_formats: Sequence[str] = (),
     ) -> None:
@@ -119,6 +121,7 @@ class GroundTruthAssembler:
         self.prefetch_enabled = prefetch_enabled
         self._lookups = LookupAnswers(calc_engine, dex, default_gen) if dex is not None else None
         self._counters = counters_source
+        self._fits = fit_source
         self._analyses = analysis_source
         self._reference_formats = tuple(reference_formats)
 
@@ -312,19 +315,24 @@ class GroundTruthAssembler:
             return self._counters_answer(lookup, game_state, meta, data_format, roster)
         if lookup.kind is not LookupKind.TEAM_CHANGE:
             return self._lookups.answer(lookup, game_state, meta)
-        player = lookup.pokemon[0][0]
+        player, leaves = lookup.pokemon[0]
         threat = find_threat(game_state, player)
         counters, source = (self._counters.get_counters(threat.species, metagame=data_format)
                             if threat is not None and self._counters is not None else ([], ""))
         team = [mon.species for side in game_state.sides if side.player == player for mon in side.team]
-        options = pick_options(counters, threat.species, team, roster.allows) if threat is not None else []
-        meta = self._with_usage([*(c.species for c in options), *([threat.species] if threat else [])],
+        stay = [name for name in team if name != leaves]
+        fits, fit_source = self._fits.get_team_fit(stay, metagame=data_format) if threat is not None and self._fits is not None else ([], "")
+        meta = self._with_usage([*(c.species for c in counters if c.win_share > 0.5), *(fit.species for fit in fits[:FITS_TRIED]), *([threat.species] if threat else [])],
                                 meta, data_format, game_state, roster)
+        writer = TeamChangeAnswer(self._lookups, self._lookups.calc_gen)
+        options = pick_replacements(counters, fits, threat.species, team, roster.allows,
+                                    lambda name: writer.compare(("", name), (threat.player, threat.species), game_state, meta)) if threat is not None else []
         # Only the option's own analysis: the threat's analysis names other Pokemon mostly as its teammates.
-        pairs = [(c.species, threat.species) for c in options] if threat else []
+        pairs = [(option.species, threat.species) for option in options] if threat else []
         excerpts = smogon_excerpts(self._analyses, self._reference_formats, pairs)
-        return TeamChangeAnswer(self._lookups, self._lookups.calc_gen).render(
-            player, game_state, meta, wasted, threat, options, source, excerpts)
+        partners = partner_quotes(self._analyses, self._reference_formats[:1], [option.species for option in options], stay)
+        return writer.render(player, game_state, meta, wasted, threat, options, source, excerpts,
+                             TeamFitEvidence(fit_source, leaves, partners))
 
     def _counters_answer(
         self, lookup: Lookup, game_state: GameState, meta: MetaContext, data_format: str, roster: RegulationRoster,

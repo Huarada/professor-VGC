@@ -13,9 +13,9 @@ from scripts.lookup_audit import audit_team_change
 from scripts.testbench_corpus import load_cases
 from src.adapters.chaos.chaos_adapter import ChaosAdapter
 from src.adapters.parsers.showdown_parser import ShowdownReplayParser
-from src.domain.exceptions import StrategyKnowledgeError
+from src.domain.exceptions import CalcEngineError, StrategyKnowledgeError
 from src.domain.lookups import LookupKind
-from src.domain.models import AnalysisRequest, CalcRequest, CounterStat, DamageResult, MetaContext, PokemonMetaSummary, SelectionPlan, SpeedComparison
+from src.domain.models import AnalysisRequest, CalcRequest, CounterStat, DamageResult, MetaContext, MoveInfo, PokemonMetaSummary, SelectionPlan, SpeedComparison
 from src.services.damage_wording import logged_percent
 from src.services.lookup_answers import LookupAnswers
 from src.services.lookup_questions import parse_lookup
@@ -151,7 +151,7 @@ def _answer_with_options(tmp_path: Path, sample_chaos_path: Path) -> tuple[Any, 
     others = [mon.name for mon in battle.mons if mon.player == winner and not mon.called(threat)]
     (tmp_path / "gen9championsvgc2026regmb-1760.json").write_text(json.dumps({"data": {threat: {
         "Checks and Counters": {"Sneasler": {"n": 97.2, "p": 0.56, "d": 0.05}}}}}), encoding="utf-8")
-    options = (f"**Pokemon that beat {threat} most reliably in the usage data** (gen9championsvgc2026regmb@1760; legal "
+    options = (f"**Pokemon that beat {threat}, those most often on teams like this one first** (Checks and Counters: gen9championsvgc2026regmb@1760; legal "
                "here and not on this team). Beating one Pokemon is not a guarantee that the team does better: each option "
                f"is also compared, one on one, with the other Pokemon Player B brought:\n"
                f"- **Sneasler**: beat {threat} in 56.0% of about 97 weighted encounters (± 5.0%). Engine, one on one with "
@@ -210,6 +210,23 @@ def test_the_plan_and_the_replacements_count_the_weather_a_pokemon_brings() -> N
     assert change.compare(("p1", "Pelipper"), ("p2", "Incineroar"), state, sand) == 1  # the log shows rain with both on the field
     assert "ahead of it: Pelipper" in change.counters(("p2", "Incineroar"), state, sand, [], "")
     assert "no field effects except the weather" in change.counters(("p2", "Incineroar"), state, MetaContext(), [], "")
+
+
+class _NoSuchMove(FakeCalcEngine):
+    """The engine refuses a move of another format, as it does Bleakwind Storm."""
+
+    def move_info(self, gen: int, move: str) -> MoveInfo:
+        if move == "Bleakwind Storm":
+            raise CalcEngineError(f"Not supported by the Pokemon Champions engine: {move}")
+        return super().move_info(gen, move)
+
+
+def test_a_move_the_engine_does_not_know_does_not_cost_the_whole_answer() -> None:
+    log = "\n".join(["|gametype|doubles", "|player|p1|Ana|", "|player|p2|Bob|", "|start", "|switch|p1a: Pelipper|Pelipper, L50|100/100",
+                     "|switch|p2a: Incineroar|Incineroar, L50|100/100", "|turn|1", "|move|p1a: Pelipper|Bleakwind Storm|p2a: Incineroar",
+                     "|-damage|p2a: Incineroar|50/100", "|turn|2", "|move|p1a: Pelipper|Tailwind|p1a: Pelipper", "|win|Bob"])
+    state = ShowdownReplayParser().parse({"formatid": "gen9championsvgc2026regmb", "log": log})
+    assert TeamChangeAnswer(LookupAnswers(_NoSuchMove(), FakeDex(), 0), lambda _: 0)._support(state, "p1", "Pelipper", 0) == ("Tailwind",)
 
 
 class _Froslass(FakeCalcEngine):
