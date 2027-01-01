@@ -106,6 +106,12 @@ class SideState(BaseModel):
     player_name: str = ""
     team: list[PokemonSet] = Field(default_factory=list)
     active: list[str] = Field(default_factory=list)
+    team_size: int = 0
+    """How many Pokemon the log says this player brought; 0 when it does not say."""
+
+    def unseen(self) -> int:
+        """How many of the Pokemon brought never entered the battle (ADR-162)."""
+        return max(0, self.team_size - len(self.active))
 
     def brought(self) -> list[str]:
         """Species actually brought into the game (seen switching in)."""
@@ -158,6 +164,8 @@ class MonState(BaseModel):
     the log has not shown to what (Reflect Type, until the turn ends). ADR-106."""
     type_ability_used: bool = False
     """Protean or Libero already changed its type since it entered or Mega Evolved, so it gives no more bonus."""
+    encored: bool = False
+    """Encore is holding it to one move."""
     forme: str = ""
     """Appearance right now when it differs from the roster identity (a Mega,
     Mimikyu-Busted, a Transform target); ``""`` = itself. A forme seen LATER
@@ -763,6 +771,8 @@ class TurnCheck(BaseModel):
     decision_options: list[DecisionOption] = Field(default_factory=list)
     speed: "SpeedComparison | None" = None
     note: str = ""
+    choice_note: str = ""
+    """What its player could not know or choose at that move: a target that came in, a move held by Encore (ADR-162)."""
     stat_caveat: str = ""
     """Set when a forme change (e.g. Mega) had no engine stats, so base
     stats were used."""

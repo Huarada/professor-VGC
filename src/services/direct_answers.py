@@ -14,10 +14,11 @@ from src.domain.models import GameState, PokemonMetaSummary, ProtectRead, TurnCh
 from src.domain.names import to_id
 from src.domain.review_facts import ReviewCatalog
 from src.services.asked_facts import named_pokemon, named_turns
+from src.services.battle_moment import STALLING
 from src.services.decision_review import TurnDanger
 from src.services.game_log_answers import dealt_by, team_species
 from src.services.judgement_questions import Asks, asks_directly
-from src.services.review_facts import BYPASS_PROTECT, STALLING, WORTH_SAVING, advised_players
+from src.services.review_facts import BYPASS_PROTECT, WORTH_SAVING, advised_players
 from src.services.side_labels import side_names
 from src.services.turning_point import material_by_turn
 from src.services.turn_verdicts import protect_known, turn_verdict
@@ -27,7 +28,7 @@ Duel = Callable[[Combatant, Combatant], int]
 """1 when the first surely wins one on one by the engine, -1 when it surely loses, 0 when neither is sure."""
 
 _AHEAD = 0.5  # Pokemon's worth of HP, as in the turning point
-_OPENING_TURNS = 3  # the side ahead after turn 1 won 47% of 102 games, after turn 3 68% of 84
+_OPENING_TURNS = 3  # the side ahead after turn 1 won 61% of 95 games, after turn 3 75% of 87 (ADR-162)
 _CLEAR_SWAP = 3  # duels against the four Pokemon the opponent brought
 _COMMON = 0.5
 # Moves whose job damage does not show, so one-on-ones and damage totals undervalue the Pokemon that uses them.
@@ -155,8 +156,8 @@ def _lead(material: Material, player: str) -> str:
            *(options[:1] or ["The app names a better lead only when a lead could be knocked out from full HP on turn 1 and "
                              "another Pokemon that was brought would have taken less than half its HP."])]
     return _answer(verdict, why,
-                   "the HP is from the log. In 159 stored games the side ahead after turn 3 won about 2 in 3, while being ahead after turn 1 said "
-                   "nothing. This judges how the opening went, not whether the choice was right: nobody knew the other lead when choosing.")
+                   "the HP is from the log. In 159 stored games the side ahead after turn 3 won about 3 in 4, and after turn 1 about 3 in 5. "
+                   "This judges how the opening went, not whether the choice was right: nobody knew the other lead when choosing.")
 
 
 def _support(material: Material, who: Combatant, *, usual_too: bool = False) -> str:

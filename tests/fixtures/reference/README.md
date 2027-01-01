@@ -5,7 +5,7 @@ Use the **frozen cases** only to measure the product. Use the **labelled claims*
 | Part | What it has | Use |
 |---|---|---|
 | `manifest.json`, `cases/` | 38 frozen cases with 50 new games: 30 BO1 games and 8 complete BO3 series | Final measurement only |
-| `claims.json`, `development/` | 55 labelled claims, and the 22 BO1 games they come from | Building and testing claim checks |
+| `claims.json`, `development/` | 83 labelled claims, and 22 of the BO1 games they come from (the others are in `tests/fixtures/testbench/sample`) | Building and testing claim checks |
 
 All games are anonymized public replays. BO3 claims use the games in `tests/fixtures/series`.
 
@@ -90,7 +90,7 @@ or `our_rule`. `our_rule` means a product rule, such as ADR-085, and not a fact 
 
 | | Errors | Correct |
 |---|---|---|
-| BO1 | 32 | 17 |
+| BO1 | 52 | 25 |
 | BO3 (free text only; code writes the verified facts) | 3 | 3 |
 
 Correct claims are included so that a check that flags everything does not look good. A label applies only to the quoted
@@ -116,7 +116,7 @@ Node for the engine evidence. A claim counts as flagged when the product would r
 ### Limits
 
 - The claims were not chosen at random, so **their proportions are not error rates**.
-- `calculation` and `certainty` have only one error each, and BO3 has only three errors. Add more before measuring a check
+- `calculation` has three errors and `certainty` one, and BO3 has only three errors. Add more before measuring a check
   on those groups.
 - Every label has `reviewed_by: "assistant"`, because the assistant that writes the checks also wrote the labels. When the
   user confirms or corrects a label, change it to `"user"`. The user's decision wins.

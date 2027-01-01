@@ -34,6 +34,7 @@ class ConditionHandlers(HandlerGroup):
             "-enditem": self.on_enditem,
             "-mega": self.on_mega,
             "-start": self.on_start,
+            "-end": self.on_end,
             "-formechange": self.on_formechange,
         }
 
@@ -42,6 +43,8 @@ class ConditionHandlers(HandlerGroup):
     def on_start(self, parts: list[str]) -> None:
         """``typechange|Water``, ``typechange|???/Fighting`` (Double Shock), ``typechange|[from] move: Reflect Type``
         (the types only appear in a ``[silent]`` line at the end of the turn) and ``typeadd|Ghost``."""
+        if len(parts) > 3 and parts[3].strip() == "Encore" and (held := self.state.roster.resolve(parts[2])) is not None:
+            self.state.combatants.encored.add(held)
         if len(parts) <= 4 or parts[3] not in ("typechange", "typeadd"):
             return
         key = self.state.roster.resolve(parts[2])
@@ -54,6 +57,10 @@ class ConditionHandlers(HandlerGroup):
             types = value.split("/")
         source = to_id(tag_value(parts[4:], "from").removeprefix("ability:"))
         self.state.combatants.change_types(key, types, by_ability=source in ("protean", "libero"))
+
+    def on_end(self, parts: list[str]) -> None:
+        if len(parts) > 3 and parts[3].strip() == "Encore" and (key := self.state.roster.resolve(parts[2])) is not None:
+            self.state.combatants.encored.discard(key)
 
     def on_formechange(self, parts: list[str]) -> None:
         key = self.state.roster.resolve(parts[2]) if len(parts) > 2 else None

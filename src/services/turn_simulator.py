@@ -27,7 +27,7 @@ from src.domain.models import (
 )
 from src.domain.names import to_id
 from src.domain.regulation import calc_generation
-from src.services.battle_moment import BoostLedger, Combatant, MoveMoment, protected_by_turn
+from src.services.battle_moment import RANDOM_TARGET, BoostLedger, Combatant, MoveMoment, protected_by_turn
 from src.services.decision_review import DecisionReviewer, TurnDanger
 from src.services.game_log_answers import team_species
 from src.services.matchup_evaluator import MatchupEvaluator
@@ -202,7 +202,7 @@ class TurnReplaySimulator:
         event = moment.event
         damaging = evaluator.is_damaging(event.move)
         targets = moment.targets()
-        threats = reviewer.threats(moment, exclude=protected)
+        threats = reviewer.threats(moment, exclude=protected | set(moment.arrivals()))
         acted = moment.already_acted()
         # The speed line compares against an opponent: a spread move may list the partner first (ADR-083).
         first_target = next((t for t in targets if t[0] != moment.actor[0]), None)
@@ -220,6 +220,7 @@ class TurnReplaySimulator:
             decision_options=reviewer.options(moment, threats, acted),
             speed=self._speed_for(moment, calc, first_target),
             note="" if damaging else self._non_damaging_note(event.move),
+            choice_note=moment.choice_note(),
             stat_caveat=evaluator.forme_caveat(
                 moment.attacker,
                 moment.combatant(first_target) if first_target else None,
@@ -292,13 +293,18 @@ class TurnReplaySimulator:
     def _best_alternatives(
         self, moment: MoveMoment, calc: _MemoizedCalc, evaluator: MatchupEvaluator, protected: set[Combatant],
     ) -> list[OptimalMoveOption]:
-        """Every confirmed damaging move into every opposing active Pokemon that was not behind Protect that turn, so a
+        """Every confirmed damaging move into every opposing active Pokemon that was not behind Protect or new that turn, so a
         better move and a better target both surface (a move into a Protect would have done nothing).
         """
         candidates: list[OptimalMoveOption] = []
-        opponents = [target for target in moment.opponents() if target not in protected]
+        if moment.held_by_encore():
+            return candidates
+        unseen = protected | set(moment.arrivals())
+        opponents = [target for target in moment.opponents() if target not in unseen]
         for move in dict.fromkeys(moment.attacker.moves):
-            if not evaluator.is_damaging(move):
+            if not evaluator.is_damaging(move) or (move != moment.event.move and moment.needs_charge(moment.actor, move)):
+                continue
+            if to_id(move) in RANDOM_TARGET and len(moment.opponents()) > 1:
                 continue
             for target in opponents:
                 try:
@@ -334,6 +340,9 @@ class TurnReplaySimulator:
             return None
         speed = speed.owned_by(moment.actor[0], target[0])
         logged = moment.acted_before(target)
+        if speed.attacker_first is False and logged is None:  # the target never moved, so nobody may read it as the first
+            return speed.model_copy(update={"conditions": [
+                *speed.conditions, f"Speed alone; in the log {target[1]} did not act this turn"]})
         if speed.attacker_first is None or logged in (None, speed.attacker_first):
             return speed
         first, second = (moment.actor[1], target[1]) if logged else (target[1], moment.actor[1])

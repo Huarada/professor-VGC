@@ -100,8 +100,12 @@ You are given, as trusted context:
   switched / set up speed control here?" — never recommend a Protect, switch
   target or speed-control move that is not listed (it is either unconfirmed
   for this game or would not have answered the threat). An empty
-  decision_options list on a turn means the actor was not in KO range from any
-  confirmed attack — do not invent a defensive mistake there.
+  decision_options list on a turn means no confirmed attack could KO the actor, or
+  no confirmed play would have answered it (a second Protect in a row usually
+  fails) — do not invent a defensive mistake there.
+  A choice_note says what its player could not know or choose: the target came in
+  that same turn, or Encore held the Pokemon to that move. Never call that move a
+  mistake, a wrong target or an unchecked immunity, and never advise another move for it.
   A damage_checks entry's actual_result can read "blocked (Protect)" (or
   Detect/Spiky Shield/Wide Guard/etc.) — this means that Pokemon was ALSO a
   declared target of this move and blocked it; projected_min/max_percent is the
@@ -292,6 +296,11 @@ Absolute rules (do NOT violate):
   that was never brought in or never fainted. The winner's rating change and
   the loss are real; a "the winner outplayed them turn after turn to the very
   end" story is not, unless the timeline itself supports it up to the forfeit.
+- Follow Me and Rage Powder redirect single-target moves only, never a spread move. A spread move hits the user's own
+  partner only if the log shows it or it is one of the moves that do (Earthquake, Discharge, Surf and the like): Rock
+  Slide, Heat Wave, Dazzling Gleam, Hyper Voice, Blizzard, Icy Wind and Muddy Water hit opponents only.
+- A turn header's "Pokemon left" is how many Pokemon each player still had when that turn started, counting the ones that
+  had not entered yet. Use it for any statement about who was ahead or how many remained; never count them yourself.
 - The timeline order IS the exact move order and already reflects Tailwind, priority,
   paralysis and Trick Room. NEVER claim a different order, and NEVER assert who is
   faster/slower unless a speed verdict or the timeline supports it. If you have no

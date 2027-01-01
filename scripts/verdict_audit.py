@@ -94,7 +94,7 @@ def audit_verdict(battle: Battle, answer: str) -> Audit:
             turn, rival = int(opening[1]), sides[opening[6]]
             side = next(player for player in battle.names if player != rival)
             left = battle.end_hp.get(turn, {})
-            mine, theirs = (sum(left.get(mon, 100.0) for mon in battle.mons if mon.player == player) for player in (side, rival))
+            mine, theirs = (sum(left.get(mon, 100.0) for mon in battle.mons if mon.player == player) + 100.0 * battle.unseen(player) for player in (side, rival))
             told = float(opening[3] or 0) * (-1 if opening[4] == "behind" else 1)
             _expect(audit, "opening HP", abs((mine - theirs) / 100 - told) <= 0.11, f"{(mine - theirs) / 100:.2f} vs {told}")
             _expect(audit, "opening losses", (int(opening[5]), int(opening[7])) == (battle.lost(side, turn), battle.lost(rival, turn)), line)
