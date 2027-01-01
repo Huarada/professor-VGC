@@ -130,11 +130,19 @@ def outcome_summary(game_state: GameState, *, named_sides: bool = False) -> str:
                     conds = [label_text(cond, names) for cond in conds]
                 suffix = f" [{'; '.join(conds)}]" if conds else ""
                 lines.append(f"{label}{suffix}:")
-            lines.append(f"  - {event_line(event, names) if named_sides else event.text}")
+            line = event_line(event, names) if named_sides else event.text
+            if event.replaced:
+                line = line.removesuffix(".") + (f" to replace {event.replaced}, which had fainted." if event.replaced_fainted
+                                                 else f", switching out {event.replaced}.")
+            if event.kind == "faint":  # a knockout by a move is on that move's own line
+                line = line.removesuffix(".") + (", but not from a move that hit it (recoil, its own move, a status, "
+                                                 "the weather or another effect).")
+            lines.append(f"  - {line}")
     return "\n".join(lines)
 
 
 _ENDED = " (ended this turn)"
+_STARTED = " (started this turn)"
 
 
 def _expired_on(window: FieldWindow, turn: int) -> bool:
@@ -162,7 +170,11 @@ def field_conditions(game_state: GameState, turn: int) -> list[str]:
         if field.tailwind_active(side.player, turn):
             labels.append(f"Tailwind {side.player}")
     if field.trick_room_active(turn):
-        labels.append("Trick Room")
+        # The timeline has no line for it, so a reader took it as up before the move that set it (ADR-161).
+        last = game_state.outcome.events[-1].turn if game_state.outcome and game_state.outcome.events else turn
+        ended = turn < last and any(window[1] == turn for window in field.trick_room)
+        started = any(window[0] == turn for window in field.trick_room)
+        labels.append("Trick Room" + (_ENDED if ended else _STARTED if started else ""))
     labels += _sequence_label("weather", field.weather, turn)
     labels += _sequence_label("terrain", field.terrain, turn)
     for side in game_state.sides:

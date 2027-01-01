@@ -255,7 +255,7 @@ professor-VGC/
 │   │   ├── judgement_questions.py, direct_answers.py # which judgement is asked for, and its short answer (ADR-148)
 │   │   ├── review_facts.py, review_answer.py # BO1 code-written reviews (ADR-097)
 │   │   ├── answer_checks.py                  # BO1 narration checks entry point + the correction note (ADR-090)
-│   │   ├── {side_attribution,faint_timing,action_claims,turning_claim,damage_wording,advice_claims,advice_scope}.py  # BO1 answer checks
+│   │   ├── {side_attribution,faint_timing,action_claims,turning_claim,damage_wording,order_claims,advice_claims,advice_scope}.py  # BO1 answer checks
 │   │   ├── concept_tracking.py               # recurring-topic signal from memory
 │   │   ├── suggestion_service.py             # improvement intent + sets/stats
 │   │   ├── usage_quota.py                    # daily quota per visitor and site (ADR-036/140)
@@ -868,6 +868,9 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   comments were wrong or empty in both prototypes. Advice needs a rule that says why it was better, and
   nothing that makes it unplayable, visible only in hindsight or dependent on another move order. When in
   doubt, leave it out. Check rule changes by reading real advice, not only counts. Answers are in English.
+- **Evidence must not contradict the log (ADR-161):** the model repeats what the evidence says. A speed check compares Speed only, so it
+  says when the log shows the other order. A projected immunity is dropped when the log shows damage. An assumed item is labelled as
+  assumed. Each switch line says whom the Pokemon replaced and whether it had fainted.
 - **Explanation modes (ADR-098):** `explanation.explanation_mode` is the only place that chooses
   `BO1_REVIEW`, `BO1_LOOKUP`, `BO1_FREE_TEXT` or `BO3_REVIEW`. `AnalysisEvidence.mode` carries the choice and is checked
   against its data. Prompt, input and validation all read it; never infer the mode from other fields or fix it
@@ -919,7 +922,7 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   `scripts/topic_audit.py` (never imports `src`) and a wrong version the tests catch. Measure new wordings on questions
   written before the change.
 - **Free-text answer checks (BO1):** these cover questions beyond the game. `narration_issues` covers sides, faints, actions, damage
-  wording and the turning turn. `advice_issues` covers KO claims, switches, presence, the other side's Pokemon
+  wording, move order, hits through Protect (ADR-161) and the turning turn. `advice_issues` covers KO claims, switches, presence, the other side's Pokemon
   and moves the log never shows for that Pokemon (ADR-096).
   Together they allow one correction retry. Each sentence that still fails is then removed and named in
   `regulation_warnings`; an issue without a quote stays a warning (ADR-095). Never loop. They read limited wording and do not prove that an answer is correct.
