@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -43,7 +44,9 @@ class Settings(BaseSettings):
     reg_fallback_depth: int = 3
     node_calc_dir: Path = Field(default=_PROJECT_ROOT / "node_calc")
 
-    # --- Chaos data: Firestore is the only source (DATA.md) -------------- #
+    # --- Chaos data (DATA.md) --------------------------------------------- #
+    # "local" reads data/chaos-cache/, filled by scripts/fetch_usage_data.py (ADR-160).
+    chaos_source: Literal["firestore", "local"] = "firestore"
     firestore_project_id: str | None = None
     firestore_database_id: str = "(default)"
     firestore_chaos_collection: str = "chaos_tiers"

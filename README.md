@@ -53,7 +53,7 @@ flowchart LR
     Jobs --> Parser[Replay parser]
     Parser --> Evidence[Battle evidence]
     Calc[Node.js damage engine] --> Evidence
-    Chaos[Smogon usage via Firestore] --> Evidence
+    Chaos[Smogon usage data] --> Evidence
     Evidence --> Direct[Direct answers]
     Evidence --> Select[Model selects facts]
     Select --> Review[Structured review]
@@ -84,7 +84,7 @@ In a [local benchmark](docs/validation/web-jobs/README.md) on 2026-12-02 with tw
 
 ## Run locally
 
-[Getting started](docs/getting-started.md) covers Windows, macOS and Linux. You can try the replay viewer with Node alone. Full analysis also needs Python, populated Firestore usage data and credentials for the selected provider.
+[Getting started](docs/getting-started.md) covers Windows, macOS and Linux. You can try the replay viewer with Node alone. Full analysis also needs Python, usage data that one command downloads, and an API key for the selected provider.
 
 ## Tests
 

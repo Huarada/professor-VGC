@@ -1,6 +1,6 @@
 """Composition root for benchmark runs, with an optional offline Chaos source.
 
-The app itself reads Chaos data from Firestore only (see ``Container.
+The app reads Chaos data from the source in its settings (see ``Container.
 chaos_repository``). Benchmark tooling may instead read Chaos dumps from a
 local directory, read-only, so a calibration run never depends on network
 access or cloud credentials:

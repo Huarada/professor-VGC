@@ -65,12 +65,13 @@ def _fetch(url: str) -> bytes:
         raise SystemExit(f"Unable to fetch {url}: {exc}") from exc
 
 
-def _latest_month() -> str:
+def _months() -> list[str]:
+    """Every published month, newest first."""
     html = _fetch(_STATS_ROOT).decode("utf-8", errors="replace")
     months = _MONTH_RE.findall(html)
     if not months:
         raise SystemExit(f"No month directories found at {_STATS_ROOT}")
-    return max(months)  # "YYYY-MM" sorts correctly as a plain string
+    return sorted(months, reverse=True)  # "YYYY-MM" sorts correctly as a plain string
 
 
 def _is_current_gen_vgc(filename: str) -> bool:
@@ -142,7 +143,7 @@ def sync(
     ca_bundle_path: str | None,
     dry_run: bool,
 ) -> None:
-    resolved_month = month or _latest_month()
+    resolved_month = month or _months()[0]
     print(f"Smogon stats month: {resolved_month}")
 
     filenames = _list_vgc_files(resolved_month)

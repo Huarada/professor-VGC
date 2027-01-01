@@ -11,7 +11,7 @@ A player should be able to trace a recommendation back to a turn. Protect that c
 
 ## Development setup
 
-Follow [Getting started](docs/getting-started.md) for the virtual environment and locked Node installs. [Run the checks](docs/getting-started.md#checks) without provider keys. Full interactive analysis requires Firestore and the selected provider's credentials.
+Follow [Getting started](docs/getting-started.md) for the virtual environment and locked Node installs. [Run the checks](docs/getting-started.md#checks) without provider keys. Full interactive analysis needs the downloaded usage data and the selected provider's API key, not Firestore.
 
 For a coaching change, include the question, an anonymized example and what a player should learn. For a UI change, check narrow screens, keyboard navigation and switching coaching goals without submitting a job. Use development replays for iteration and respect the [reference protocol](tests/fixtures/reference/README.md).
 

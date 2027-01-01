@@ -9672,3 +9672,37 @@ Counters: 112 of 313 answers then had no option. Undoing the engine changes beca
 follow_ups,ground_truth,judgement_questions,lookup_answers,lookup_questions,matchup_evaluator,review_facts,spread_answers,team_change}.py`,
 `scripts/{lookup_audit,review_audit,smogon_alignment,smogon_pair_testbench,smogon_teams,smogon_testbench}.py`, `tests/fixtures/smogon_alignment/reviews.json`,
 `tests/{test_direct_answers,test_game_log_answers,test_lookups,test_review_audit,test_smogon_alignment,test_smogon_pair_testbench,test_smogon_teams,test_team_change,test_team_fit}.py`.
+
+
+## ADR-160 — The app can read usage data from local files again
+
+Status: accepted (2027-01-01). Replaces the rule that Firestore is the app's only source of usage data (`.claude/CLAUDE.md` section 10, item 11).
+
+**Context.** Every full analysis needed a Google Cloud project with a loaded Firestore database, even on a contributor's own computer. Nobody sets that
+up only to try the project. Asking for a model API key is acceptable. `ChaosRepository` already read local files with the same selection rules,
+but only tests and benchmarks used it.
+
+**Decision.**
+- `PROFESSORVGC_CHAOS_SOURCE` is `firestore` (default, so the cloud does not change) or `local`. The local source reads `data/chaos-cache/` and never `data/chaos/`,
+  whose files hold Singles data under VGC names.
+- The local launchers choose `local` when neither the source nor a Firestore project id is set, in the environment or in `.env`.
+- `scripts/fetch_usage_data.py` downloads the newest month that has VGC data. It checks `info.metagame` on every file before it saves any. It takes Champions formats
+  only (ADR-043) and skips the Bo3 files, because a Bo3 game uses its Bo1 data.
+- Smogon's newest month may hold only the newest regulation: 2026-11 has Reg M-C and no Reg M-B. `--format` gets one regulation from the last month that has it,
+  within the last 12 months.
+- With the local source, a missing folder or a regulation that was not downloaded stops the request before the analysis starts, and the error gives the command to run.
+  The app would otherwise answer without usage data and not say why.
+
+**Alternatives considered.** Falling back from Firestore to local files when Firestore fails: an old local copy could then answer in the cloud without notice.
+Making `local` the default: a cloud deployment that lost its settings would look for files that are not there. Committing the data: about 45 MB that changes
+every month. Downloading at startup: it hides a slow network step inside the first analysis.
+
+**Consequences.**
+- A new clone needs Python, Node, one download and a model API key. It needs no cloud account.
+- The Firestore source does not check that the regulation has data, as before.
+- Each job thread keeps its parsed files in memory, so the app must be restarted after another regulation is downloaded.
+- Daily quotas are still counted in Firestore. They are off by default.
+
+**Files touched.** `scripts/{fetch_usage_data,run_local,sync_smogon_chaos_to_firestore}.py`, `src/config.py`, `src/services/container.py`,
+`src/adapters/chaos/chaos_repository.py`, `tests/{test_fetch_usage_data,test_container_chaos_backend,test_local_environment}.py`, `.env.example`, `.claude/CLAUDE.md`,
+`DATA.md`, `README.md`, `CONTRIBUTING.md`, `docs/{getting-started,troubleshooting,architecture}.md`, `docs/data/firestore-setup.md`.

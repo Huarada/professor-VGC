@@ -12,13 +12,15 @@ from dotenv import dotenv_values
 
 
 def local_environment(project: Path, inherited: Mapping[str, str]) -> dict[str, str]:
-    """Trust an operator-provided local CA in this child process, never bypass TLS."""
+    """Trust an operator-provided local CA in this child process, never bypass TLS. Without a Google Cloud project or
+    an explicit source, usage data comes from local files (ADR-160)."""
     environment = dict(inherited)
+    configuration = {**dotenv_values(project / ".env"), **environment}
+    if not any(configuration.get(f"PROFESSORVGC_{name}") for name in ("CHAOS_SOURCE", "FIRESTORE_PROJECT_ID")):
+        environment["PROFESSORVGC_CHAOS_SOURCE"] = "local"
     bundle = project / "docker" / "extra-ca-certs" / "local-avast-bundle.pem"
     key = "PROFESSORVGC_FIRESTORE_GRPC_CA_BUNDLE_PATH"
-    configured = environment.get(key)
-    if configured is None:
-        configured = dotenv_values(project / ".env").get(key)
+    configured = configuration.get(key)
     # gRPC uses its own native trust store. Resolve the application's explicit
     # CA before SDK imports; the optional local fallback must not shadow it.
     grpc_bundle = configured or (str(bundle) if bundle.is_file() else None)

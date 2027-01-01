@@ -16,7 +16,8 @@
 
 - **Missing environment or web build** · Follow [the setup guide](getting-started.md) from the repository root. Use `python scripts/run_web_local.py` for React. To change ports, append `--port 8504`.
 - **Missing calculator** · Run `npm --prefix node_calc ci` and `npm --prefix node_calc test`. Confirm Node is available in the same terminal.
-- **Missing usage data** · Check the [Firestore project, database, collection and credentials](data/firestore-setup.md). Confirm that [the sync](data/data-pipeline.md) loaded your regulation.
+- **Missing usage data, local files** · Run `python -m scripts.fetch_usage_data`, or the exact command in the error message.
+- **Missing usage data, Firestore** · Check the [Firestore project, database, collection and credentials](data/firestore-setup.md). Confirm that [the sync](data/data-pipeline.md) loaded your regulation.
 - **Provider errors** · Check the selected model in **Settings** and the corresponding environment variable. Restart the local server after changing configuration. Never paste a key into a bug report.
 - **Hosted worker stuck** · Use the [deployment checks](web-deployment.md) to inspect delivery, permissions and storage.
 
