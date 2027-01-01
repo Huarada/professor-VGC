@@ -266,7 +266,7 @@ professor-VGC/
 ├── data/chaos/                     # raw Chaos dumps for the offline Firestore tooling (never edit)
 ├── data/replays/                   # optional replay dataset
 ├── sample_data/                    # bundled sample chaos + replay
-├── scripts/                        # Firestore sync, faithfulness benchmark, coaching testbench + checkup, reference set
+├── scripts/                        # usage data download, Firestore sync, faithfulness benchmark, coaching testbench + checkup, reference set
 ├── tools/bo3_sim/                  # simulated series with known spreads (ADR-077)
 ├── web/                            # React client of the API (beta)
 ├── tests/                          # pytest (fakes; no network/keys needed)
@@ -292,7 +292,8 @@ Read by `src/config.py` (`Settings`, pydantic-settings; `.env` supported).
 | `PROFESSORVGC_REGULATION_FORMAT_PREFIX` | `gen9championsvgc2026reg` | Prefix that turns a short code (`mb`) into a format id. |
 | `PROFESSORVGC_REG_FALLBACK_DEPTH` | `3` | Max previous regulations to search (auto mode only; pinned = 0). |
 | `PROFESSORVGC_CHAOS_TOP_N` | `3` | Top-N kept per category. |
-| `PROFESSORVGC_FIRESTORE_PROJECT_ID` / `..._DATABASE_ID` / `..._CHAOS_COLLECTION` / `..._CREDENTIALS_PATH` | — / `(default)` / `chaos_tiers` / — | Firestore is the app's ONLY Chaos data source — no local-file fallback, no config knob to select one (a project requirement, not a preference; see DATA.md). Credentials path empty = Application Default Credentials. |
+| `PROFESSORVGC_CHAOS_SOURCE` | `firestore` | Chaos usage data: `firestore`, or `local` = `data/chaos-cache/`, filled by `scripts/fetch_usage_data.py` (ADR-160). The local launchers pick `local` when neither this nor a project id is set. Never `data/chaos/`. |
+| `PROFESSORVGC_FIRESTORE_PROJECT_ID` / `..._DATABASE_ID` / `..._CHAOS_COLLECTION` / `..._CREDENTIALS_PATH` | — / `(default)` / `chaos_tiers` / — | The Firestore Chaos data source. Credentials path empty = Application Default Credentials. |
 | `PROFESSORVGC_GEMINI_DAILY_ANALYSIS_LIMIT` / `..._OPENAI_DAILY_ANALYSIS_LIMIT` / `..._TOTAL_DAILY_ANALYSIS_LIMIT` | `0` | Analyses per UTC day, counted in Firestore: per visitor (client IP or IPv6 /64, HMAC'd) for each provider, and in total for the site. `0` = unlimited, which the public cloud API refuses (ADR-036, ADR-140). |
 | `PROFESSORVGC_USAGE_QUOTA_SECRET` / `..._USAGE_QUOTA_COLLECTION` | — / `usage_quota` | The secret keys the visitor HMAC and is required when a limit is set. |
 | `PROFESSORVGC_USE_SMOGON_DEX` | `false` | Enable official `@pkmn/smogon` analyses/sets/stats. |
@@ -477,7 +478,7 @@ replay JSON/log + question
     `scripts/sync_smogon_chaos_to_firestore.py`, each with its own
     `--source`/CLI-level default, not a `Settings` field anymore) and to
     this project's own fast, network-free tests — never wired into the
-    running app itself anymore.
+    running app itself anymore. **Replaced by ADR-160:** the app can read local files again.
 12. **refactor(architecture):** one shared `GroundTruthAssembler` →
     `AnalysisEvidence` for all three backends (parity-tested); one
     framework-agnostic `EvidenceTools` core; `PromptRepository` and
@@ -545,6 +546,7 @@ Test count grew alongside these.
 python -m pip install -r requirements.txt
 cd node_calc && npm install && cd ..     # @smogon/calc (+ @pkmn/* if using official data)
 cp .env.example .env                     # fill a provider key; optionally enable smogon dex
+python -m scripts.fetch_usage_data       # Smogon usage data, no Firestore needed (ADR-160)
 pytest -q                                # all green; no network or keys required (Node tests skip without Node)
 mypy src                                 # strict; CI runs both on Python 3.10 and 3.12
 streamlit run src/ui/app.py
@@ -565,7 +567,7 @@ cd node_calc && npm run smoke
 ## 12. Environment constraints & known limitations
 
 - **Official Smogon data needs network at runtime** (`data.pkmn.cc`). If blocked,
-  the app falls back to the Chaos data (read from Firestore) automatically.
+  the app falls back to the Chaos data automatically.
 - **Projected per-turn damage** uses the revealed set where the log reveals it
   and the most-used Chaos spread otherwise; treat it as a baseline, not the exact
   roll (the prompt already frames it this way).
@@ -595,7 +597,7 @@ cd node_calc && npm run smoke
   (ADR-085, ADR-144).
 - **Projected damage is an estimate** (the log hides sets): say so wherever it is
   shown, and never present it as what happened (ADR-144).
-- **Empty meta/strategy sections** = missing Chaos data in Firestore (tier or
+- **Empty meta/strategy sections** = missing Chaos data (tier or
   previous regulation), not a code bug — load it with the scripts in DATA.md.
 - The tier files shipped under `data/chaos/` are **samples** to demonstrate the
   mechanism; replace them with the real Smogon Chaos dumps for the format.

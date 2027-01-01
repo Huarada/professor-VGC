@@ -22,7 +22,7 @@ flowchart LR
     api --> dispatch["Local executor or Cloud Tasks"]
     dispatch --> runner["AnalysisRunner"]
     container["Container: shared composition root"]
-    container --> usage["Firestore: Smogon usage statistics"]
+    container --> usage["Firestore or local files: Smogon usage statistics"]
     runner --> container
     container --> bo1["BO1 pipeline"]
     container --> bo3["BO3 service + inverse solver"]

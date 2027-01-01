@@ -6,18 +6,17 @@
 |---|---|
 | What happened on a turn? | [Showdown replay](#3-raw-showdown-replays-batch-dataset) |
 | What do similar teams run? | [Usage tiers](#rating-tiers-and-regulation-fallback-important) |
-| How do I connect the app? | [Firestore setup](docs/data/firestore-setup.md) |
-| How do I refresh the data? | [Manual sync and optional scheduled job](docs/data/data-pipeline.md) |
+| How do I get the data locally? | [`python -m scripts.fetch_usage_data`](#where-the-app-reads-usage-data) |
+| How do I use Firestore? | [Firestore setup](docs/data/firestore-setup.md), then [sync or schedule it](docs/data/data-pipeline.md) |
 
 ## 1. Metagame / Chaos usage stats  → `MetaStatsProvider`
 
 This is the "meta context" the AI uses for likely EVs/items, common teammates
-and checks-and-counters. **The running app reads this data exclusively from
-Google Cloud Firestore — see "Firestore: the app's only Chaos data source"
-below.** What follows here is the raw Chaos JSON *shape*, and where a LOCAL
-copy of it goes for the OFFLINE tooling that loads Firestore in the first
-place (`scripts/migrate_chaos_to_firestore.py`) — the app itself never opens
-these files directly.
+and checks-and-counters. **The running app reads it from local files or from
+Firestore — see [Where the app reads usage data](#where-the-app-reads-usage-data).**
+What follows here is the raw Chaos JSON *shape*, and where a copy of it goes for
+the OFFLINE tooling that loads Firestore (`scripts/migrate_chaos_to_firestore.py`).
+The app never opens the files in `data/chaos/`.
 
 - **Format:** Smogon *Chaos* JSON schema, i.e. an object shaped like:
 
@@ -110,7 +109,8 @@ exactly that case** (`info.metagame` = `gen9championsbssregmb`, 97,966
 battles — Battle Stadium Singles, not VGC). Replace them with the official
 VGC dumps (`https://www.smogon.com/stats/<month>/chaos/gen9championsvgc2026regmb-<cutoff>.json`)
 or load Firestore straight from Smogon with
-`scripts/sync_smogon_chaos_to_firestore.py`.
+`scripts/sync_smogon_chaos_to_firestore.py`. `scripts/fetch_usage_data.py` makes
+the same check and never touches `data/chaos/`.
 
 ### Legal species per regulation
 
@@ -120,9 +120,24 @@ tier document so this costs one read). A forme that any regulation of the same
 game lists on its own (a Mega such as `Garchomp-Mega-Z`, Reg M-C only in the
 September 2026 data) must be listed in the analyzed regulation to be allowed.
 
-## Firestore: the app's ONLY Chaos data source
+## Where the app reads usage data
 
-The running app always reads usage data from Firestore. The JSON files above are inputs to offline tools and tests. [Set up the database](docs/data/firestore-setup.md) and [load or refresh the data](docs/data/data-pipeline.md).
+`PROFESSORVGC_CHAOS_SOURCE` chooses the source (ADR-160). Both use the same tier and regulation rules.
+
+| Value | Reads | Fill it with |
+|---|---|---|
+| `firestore` (default, used by the cloud) | Google Cloud Firestore ([setup](docs/data/firestore-setup.md)) | [the Smogon sync](docs/data/data-pipeline.md) |
+| `local` | `data/chaos-cache/` (git-ignored) | `python -m scripts.fetch_usage_data` |
+
+The local launchers use `local` when neither the source nor `PROFESSORVGC_FIRESTORE_PROJECT_ID` is set.
+
+`fetch_usage_data` saves the newest month that has VGC data, and running it again replaces those files. Smogon stops publishing a regulation when players move to the next one, so a month may hold only one regulation. Add an older one from its last month in the past year, then restart the app:
+
+```sh
+python -m scripts.fetch_usage_data --format gen9championsvgc2026regmb
+```
+
+With the local source, a replay whose regulation is not downloaded is refused before the analysis, with the command to run. Fallback to older regulations only uses the ones you downloaded.
 
 ## 2. Your own scraper output
 
@@ -161,13 +176,14 @@ the raw material for building your own aggregated Chaos-style stats.
 
 | Data | Put it in | Env var / hook |
 |------|-----------|----------------|
-| Meta / Chaos usage stats | Firestore, loaded from `data/chaos/<format>.json` via `migrate_chaos_to_firestore.py` | `PROFESSORVGC_FIRESTORE_PROJECT_ID` |
+| Meta / Chaos usage stats, local | `data/chaos-cache/`, filled by `scripts/fetch_usage_data.py` | `PROFESSORVGC_CHAOS_SOURCE=local` |
+| Meta / Chaos usage stats, cloud | Firestore, loaded from `data/chaos/<format>.json` via `migrate_chaos_to_firestore.py` | `PROFESSORVGC_FIRESTORE_PROJECT_ID` |
 | Custom-schema meta | anywhere | implement `MetaStatsProvider`, wire in `Container` |
 | Raw replay dataset | `data/replays/*.json` | parse with `ShowdownReplayParser` |
 
 ## Official Smogon data via @pkmn/smogon (analyses / sets / stats)
 
-Beyond the Chaos data in Firestore, the app can pull Smogon's OFFICIAL data at runtime
+Beyond the Chaos data, the app can pull Smogon's OFFICIAL data at runtime
 through `@pkmn/smogon` (Node). Enable it with `PROFESSORVGC_USE_SMOGON_DEX=true` and
 install the Node deps:
 

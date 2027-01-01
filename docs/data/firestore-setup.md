@@ -1,6 +1,6 @@
 # Connect the coach to usage data
 
-The [replay viewer](../getting-started.md#replay-viewer) works without a database. Full analyses use Firestore even when the web app runs locally. Run all commands from the repository root. For a fresh installation, use the [sync tool](data-pipeline.md) or import an existing Chaos dump.
+The [replay viewer](../getting-started.md#replay-viewer) works without a database. To run full analyses on your computer you do not need one either: use [local usage data](../getting-started.md#full-application). Firestore is for the cloud deployment, or for a local app that shares its data. Run all commands from the repository root. For a fresh installation, use the [sync tool](data-pipeline.md) or import an existing Chaos dump.
 
 ## Configure the database
 

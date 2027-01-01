@@ -84,7 +84,7 @@ load memory → parse → select → gather evidence → explain → persist mem
 return DTO. They should contain **sequencing, not rules**.
 
 ### Repositories
-`ChaosRepositoryLike` (Firestore in the app; local files only in tooling/tests)
+`ChaosRepositoryLike` (Firestore, or local files with `PROFESSORVGC_CHAOS_SOURCE=local`, ADR-160)
 and `ConversationMemory`. Repositories return domain-meaningful data and
 hide storage layout (one doc per species, tier index…).
 

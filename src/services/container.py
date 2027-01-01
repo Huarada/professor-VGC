@@ -10,6 +10,7 @@ from src.adapters.calc.candidate_projection import SmogonCandidateProjectionAdap
 from src.adapters.calc.smogon_calc_adapter import SmogonCalcAdapter
 from src.adapters.chaos.chaos_adapter import ChaosAdapter
 from src.adapters.chaos.chaos_repository import (
+    ChaosRepository,
     ChaosRepositoryLike,
     StrictRegulationRepository,
 )
@@ -44,7 +45,7 @@ from src.adapters.usage.firestore_usage_quota import FirestoreUsageQuotaStore
 from src.config import Settings, load_settings
 from src.domain.bo3_inference.models import Bo3InferenceEvidence
 from src.domain.champions import forbidden_references, require_champions_format
-from src.domain.exceptions import ConfigurationError, UnsupportedRulesError
+from src.domain.exceptions import ChaosDataError, ConfigurationError, UnsupportedRulesError
 from src.domain.interfaces import (
     AnalysisPipeline,
     Bo3AnalysisPipeline,
@@ -81,6 +82,7 @@ if TYPE_CHECKING:
 
 _PROVIDERS = {"openai", "gemini"}
 _ORCHESTRATORS = {"native", "langchain", "adk"}
+_FETCH_COMMAND = "python -m scripts.fetch_usage_data"
 
 
 class Container:
@@ -93,7 +95,7 @@ class Container:
         self._calc: SmogonCalcAdapter | None = None
         self._dex: SmogonDexAdapter | None = None
         # One repository shared by chaos() and _chaos_strategy(), so reads aren't doubled.
-        self._chaos_repo: FirestoreChaosRepository | None = None
+        self._chaos_repo: ChaosRepository | FirestoreChaosRepository | None = None
         # One retriever per provider used, keeping its per-species embedding cache.
         self._semantic_retrievers: dict[str, SemanticStrategyRetriever] = {}
         self._usage_quota: UsageQuotaService | None = None
@@ -145,9 +147,17 @@ class Container:
         return self._calc
 
     def chaos_repository(self) -> ChaosRepositoryLike:
-        """The Chaos data source: Firestore, always (no local fallback; DATA.md).
-        Built once and shared by the Chaos adapters.
+        """The configured Chaos data source (DATA.md), built once and shared by the Chaos adapters.
+
+        Raises:
+            ChaosDataError: The local source has no usable file.
         """
+        if self._chaos_repo is None and self._settings.chaos_source == "local":
+            try:
+                self._chaos_repo = ChaosRepository(self._settings.project_root / "data" / "chaos-cache",
+                                                   reg_fallback_depth=self._settings.reg_fallback_depth)
+            except ChaosDataError as exc:
+                raise ChaosDataError(f"The Smogon usage data is missing or cannot be read. Run: {_FETCH_COMMAND} ({exc})") from exc
         if self._chaos_repo is None:
             self._chaos_repo = FirestoreChaosRepository(
                 self._settings.firestore_project_id or "",
@@ -158,6 +168,15 @@ class Container:
                 reg_fallback_depth=self._settings.reg_fallback_depth,
             )
         return self._chaos_repo
+
+    def _require_local_data(self, regulation: Regulation | None) -> None:
+        """Refuse a game whose regulation was never downloaded: its answer would have no usage data."""
+        if self._settings.chaos_source != "local":
+            return
+        metagames = self.chaos_repository().metagames()
+        if regulation is not None and regulation.format_id not in metagames:
+            raise ChaosDataError(f"There is no {regulation.label} usage data on this computer. Run: {_FETCH_COMMAND} "
+                                 f"--format {regulation.format_id} and then restart the app.")
 
     def _scoped_repository(self, strict: bool) -> ChaosRepositoryLike:
         repository = self.chaos_repository()
@@ -394,6 +413,7 @@ class Container:
         evidence, games = prepare_series(ShowdownReplayParser(), request, self.regulation(regulation))
         if request.inference_options.enabled:
             self.bo3_inference().validate(request, evidence, games)
+        self._require_local_data(Regulation.from_format(evidence.format_id))
         return evidence
 
     def bo3_inference(self, *, progress: ProgressReporter | None = None) -> Bo3InferenceCoordinator:
@@ -465,9 +485,10 @@ class Container:
         once the repository has been built by an analysis)."""
         if self._chaos_repo is None:
             return []
+        command = (_FETCH_COMMAND if self._settings.chaos_source == "local"
+                   else "scripts/sync_smogon_chaos_to_firestore.py")
         return [
-            f"Chaos tier '{tier}' was ignored: it {reason}. Re-sync it from Smogon "
-            "(scripts/sync_smogon_chaos_to_firestore.py)."
+            f"Chaos tier '{tier}' was ignored: it {reason}. Get it again from Smogon ({command})."
             for tier, reason in self._chaos_repo.rejected_tiers.items()
         ]
 
@@ -497,6 +518,7 @@ class Container:
             UnsupportedLanguageError: The question is not in English.
             LogParsingError: The replay cannot be read.
             RegulationMismatchError: Pinned regulation and replay disagree.
+            ChaosDataError: Local usage data is missing for this regulation.
         """
         require_english(request.question)
         game_state = parse_replay(ShowdownReplayParser(), request)
@@ -504,9 +526,9 @@ class Container:
         if forbidden_references(request.question):
             raise UnsupportedRulesError("Only Pokemon Champions coaching with Mega Evolution is supported.")
         has_replay = request.replay_json is not None or request.replay_raw_text is not None
-        RegulationScope(self.regulation(regulation)).bind(
+        self._require_local_data(RegulationScope(self.regulation(regulation)).bind(
             game_state.format_id, has_replay=has_replay
-        )
+        ))
 
     @staticmethod
     def parse_replay_for_viewer(text: str) -> BattleReplay:
