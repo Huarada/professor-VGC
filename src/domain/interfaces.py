@@ -36,6 +36,7 @@ from src.domain.models import (
     PokemonMetaSummary,
     SelectionPlan,
     SmogonStrategy,
+    TeamFit,
     SpeedComparison,
 )
 from src.domain.regulation import RegulationRoster
@@ -157,8 +158,25 @@ class CalcEngineAdapter(Protocol):
         """
         ...
 
+    def forme_ability(self, gen: int, species: str) -> str:
+        """The ability a calculation gives this forme (a Mega's own); "" when it uses the set's (ADR-156).
+
+        Raises:
+            CalcEngineError: On transport failure or invalid engine output.
+        """
+        ...
+
     def close(self) -> None:
         """Release any long-lived engine resources (subprocess, sockets)."""
+        ...
+
+
+@runtime_checkable
+class TeamFitSource(Protocol):
+    """The usage data's "Teammates" tables (ADR-159)."""
+
+    def get_team_fit(self, team: Sequence[str], *, metagame: str | None = None) -> tuple[list[TeamFit], str]:
+        """The Pokemon that most often share a team with these, best first, and the tier read; ``([], "")`` without data."""
         ...
 
 

@@ -17,6 +17,7 @@ from src.domain.review_facts import ReviewCatalog, ReviewFact
 from src.services.direct_answers import Combatant, Material, direct_answer, luck_knockouts, with_threat_plan
 from src.services.judgement_questions import Asks, asked_section, asks_directly
 from src.services.review_answer import prompt_catalog
+from src.services.review_facts import reviews_this_game
 from src.services.wasted_actions import find_wasted_actions
 from tests.conftest import FakeDex, build_evidence
 from tests.test_lookups import _log, _state
@@ -33,7 +34,8 @@ from tests.test_lookups import _log, _state
     ("How much did luck matter?", Asks.LUCK), ("Would I have won without the crits?", Asks.LUCK),
     ("Was the loss a team issue or did I misplay?", Asks.CAUSE), ("Was this a bad matchup?", Asks.CAUSE), ("Was the game winnable?", Asks.CAUSE),
     ("Is my team bad or am I bad?", Asks.CAUSE), ("There was nothing I could do, right?", Asks.CAUSE), ("Was my Protect pointless?", Asks.PROTECT),
-    ("Was sacking Garchomp a bad idea?", Asks.EARLY), ("Did I make a mistake in team preview?", Asks.FOUR), ("Were there any signs of what they would lead?", Asks.LEAD_GUESS)])
+    ("Was sacking Garchomp a bad idea?", Asks.EARLY), ("Did I make a mistake in team preview?", Asks.FOUR), ("From team preview only, which four would you take into this team?", Asks.FOUR),
+    ("Should I have protected if they could double into it?", Asks.PROTECT), ("Were there any signs of what they would lead?", Asks.LEAD_GUESS)])
 def test_each_theme_is_recognized(question: str, kind: Asks) -> None:
     assert asks_directly(question) is kind
 
@@ -42,7 +44,8 @@ def test_each_theme_is_recognized(question: str, kind: Asks) -> None:
     "What were the leads?", "Who won?", "Which Pokemon did they bring?", "How many times did I use Protect?", "Was there any crit?", "Which moves missed?",
     "How does Protect work?", "Is Garchomp a good lead in general?", "Why did I lose?", "What counters Garchomp?", "When did Trick Room start?", "Did I start Trick Room?",
     "I know very little about VGC, where do I start?", "How do I choose my four against rain?", "When should I use Protect?", "Is Garchomp a good lead?",
-    "Why is Protect so common in doubles?"])
+    "Why is Protect so common in doubles?", "Should I attack, switch or Protect if they can double into my partner?",
+    "Should we Protect when they set Trick Room?"])
 def test_a_fact_or_a_general_question_gets_no_verdict(question: str) -> None:
     assert asks_directly(question) is None
 
@@ -158,9 +161,9 @@ def test_the_audit_catches_wrong_figures() -> None:
         assert wrong != text and audit_verdict(battle, wrong).problems, old
 
 
-def test_a_question_about_one_turn_or_a_bo3_gets_no_short_answer(sample_chaos_path: Any) -> None:
+def test_a_question_about_a_whole_turn_gets_no_short_answer(sample_chaos_path: Any) -> None:
     game = load_cases("sample")[0]["games"][0]
-    (evidence, answer), = _answers(sample_chaos_path, game, ["Should I have protected on turn 2?"])
+    (evidence, answer), = _answers(sample_chaos_path, game, ["Was turn 2 a misplay?"])
     assert evidence.mode is ExplanationMode.BO1_REVIEW and evidence.short_answer == "" and answer.startswith("### Turn 2")
 
 
@@ -171,10 +174,10 @@ def test_a_judgement_with_a_rule_is_never_called_not_recognized(question: str, s
 
 
 def test_one_lucky_knockout_is_listed_but_not_blamed_for_the_loss() -> None:
-    """The winner was the luckier side in 22 stored games and the loser in 19, so luck is no cause here."""
+    """The winner was the luckier side in 23 stored games and the loser in 19, so luck is no cause here."""
     checks = [TurnCheck(turn=turn, actor="Pelipper") for turn in (1, 2)]
     said = direct_answer("Was the loss a team issue or did I misplay?", _material(_state(*_PROTECT), checks=checks))
-    assert "Luck: " in said and "luck" not in said.split("**")[1].lower() and "in 22 of" in said
+    assert "Luck: " in said and "neither its plays nor the matchup stand out" in said.split("**")[1] and "in 23 games" in said
 
 
 def test_no_luck_is_counted_without_a_knockout_that_needed_it() -> None:
@@ -210,3 +213,29 @@ def test_a_pokemon_that_never_moved_is_told_so() -> None:
     lines = ("|move|p2a: Pelipper|Hurricane|p1b: Sableye", "|-damage|p1b: Sableye|0 fnt", "|faint|p1b: Sableye", "|move|p1a: Garchomp|Dragon Claw|p2a: Pelipper",
              "|-damage|p2a: Pelipper|60/100", "|turn|2", "|win|Bob")
     assert "It never got to use a move." in direct_answer("Which of my Pokemon did very little?", _material(_state(*lines), usage={"Sableye": {"trickroom": 0.9}}))
+
+
+@pytest.mark.parametrize(("duel", "verdict"), [(1, "The app cannot settle this for Ana"), (-1, "The evidence points to the matchup.")])
+def test_only_a_clearly_worse_matchup_is_blamed(duel: int, verdict: str) -> None:
+    """35 losers and 20 winners of 159 stored games lost at least 4 more pairings than they won (ADR-153)."""
+    state = _state(*_PROTECT)
+    said = direct_answer("Was it the matchup or did I misplay?", _material(state, checks=[TurnCheck(turn=turn, actor="Pelipper") for turn in (1, 2)], duels={
+        (one, other): duel for one in ("Garchomp", "Sableye") for other in ("Pelipper", "Sableye")}))
+    assert f"**{verdict}" in said and "Matchup: one on one, Ana's Pokemon" in said and "35 losers and 20 winners" in said
+
+
+def test_when_the_game_was_lost_asks_for_the_turning_point() -> None:
+    assert asked_section("When was the game already lost?") == "turning_point"
+    assert asked_section("When was Garchomp knocked out?") == ""
+
+
+@pytest.mark.parametrize("question", ["best answer to Maushold-Four", "What should I replace Maushold-Four with?"])
+def test_a_forme_called_four_does_not_ask_for_the_four_pokemon(question: str) -> None:
+    assert asks_directly(question) is None
+
+
+@pytest.mark.parametrize("question", ["What could {} change next time?", "What should {} do differently next time?"])
+def test_naming_a_player_of_the_game_asks_about_that_game(question: str) -> None:
+    """The model wrote these answers, while "What could I change next time?" got the plan that code works out (ADR-159)."""
+    assert reviews_this_game(question.format("I")) and reviews_this_game(question.format("Ana"), ["Ana", "Bob"])
+    assert not reviews_this_game(question.format("a beginner"), ["Ana", "Bob"])

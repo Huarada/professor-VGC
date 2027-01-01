@@ -17,10 +17,65 @@ def _expect(audit: Audit, kind: str, ok: bool, detail: str = "") -> None:
         audit.problems.append(f"{kind}: {detail}")
 
 
+_TURN_VERDICT = re.compile(r"^\*\*Turn (\d+), (.+?)'s (.+?): (.+)\.\*\*$", re.M)
+_TURN_ENGINE = re.compile(r".+ had already shown .+ by the engine: a sure knockout\.|It (?:runs|showed) |By the engine, |No attack |A second Protect|With |If it had Protect: |It did not fall to|"
+                          r".+ (?:was not a safe one: |could have come in: )|The least hurt |It never showed|Protect would have stopped")
+
+
+def _turn_verdicts(audit: Audit, battle: Battle, body: str, sides: dict[str, str]) -> None:
+    """Whether a Pokemon should have protected or switched on one turn (ADR-153)."""
+    for block in re.split(r"\n(?=\*\*Turn )", body):
+        head = _TURN_VERDICT.search(block)
+        if head is None:
+            continue
+        turn, side, name, verdict = int(head[1]), sides[head[2]], head[3], head[4]
+        fell = [when for when, mon in battle.faints if mon.player == side and mon.called(name)]
+        acts = [action for action in battle.actions if action.turn == turn]
+        own = [action for action in acts if action.mon.player == side and action.mon.called(name)]
+        if gone := re.search(r"already fainted, on turn (\d+)", verdict):
+            _expect(audit, "had fainted", int(gone[1]) in fell and int(gone[1]) < turn, verdict)
+        elif re.search(r"the better play|only in hindsight|a close call|probably not worth|might have helped|a fair option", verdict):
+            _expect(audit, "fell on the turn", turn in fell, f"{verdict} {fell}")
+        elif "survived" in verdict or "nothing attacked" in verdict:
+            _expect(audit, "survived the turn", turn not in fell, verdict)
+        if used := re.match(r"it did use (.+)", verdict):
+            _expect(audit, "used it", any(action.move == used[1] for action in own), verdict)
+        for line in (found[2:] for found in block.split("\n") if found.startswith("- ")):
+            ko = re.fullmatch(r"(.+?)'s (.+?) knocked it out from ([\d.]+)% HP with (.+?), (?:which it had already shown on turn (\d+)|but it had not shown (.+) before that turn)\.", line)
+            trade = re.match(r"But it knocked out (.+?)'s (.+?) with (.+?) first", line)
+            blocked = re.match(r"It blocked (.+)\.$", line)
+            left = re.findall(r"(?:^|; )(.+?)'s (.+?)'s (.+?) left it at ([\d.]+)% HP", line.removeprefix("Protect would have stopped the attacks before that: "))
+            if ko is not None:
+                by = [action for action in battle.actions if action.mon.player == sides[ko[1]] and action.mon.called(ko[2]) and action.move == ko[4]]
+                first = min((action.turn for action in by), default=0)
+                _expect(audit, "knocked out by", turn in fell and any(action.turn == turn and any(
+                    mon.player == side and mon.called(name) and after == 0 for mon, (_, after) in action.hits.items()) for action in by), line)
+                _expect(audit, "attack shown before", first == int(ko[5]) < turn if ko[5] else first == turn, f"{line} {first}")
+                before = [hp for mon, hp in battle.end_hp.get(turn - 1, {}).items() if mon.player == side and mon.called(name)] or [100.0]
+                _expect(audit, "HP before", any(abs(hp - float(ko[3])) <= 1 for hp in before), f"{line} {before}")
+            elif trade is not None:
+                _expect(audit, "traded", any(action.move == trade[3] and any(
+                    mon.player == sides[trade[1]] and mon.called(trade[2]) and after == 0 for mon, (_, after) in action.hits.items()) for action in own), line)
+            elif left:
+                for owner, attacker, move, hp in left:
+                    _expect(audit, "damage taken", any(action.mon.player == sides[owner] and action.mon.called(attacker) and action.move == move and any(
+                        mon.player == side and mon.called(name) and abs(after - float(hp)) <= 1 for mon, (_, after) in action.hits.items()) for action in acts), line)
+            elif blocked is not None:
+                named = blocked[1] != "no attack"
+                stopped = any(re.search(r"\|-activate\|.*(?:Protect|Shield|Bunker|Guard|Block|Bulwark|Obstruct)", entry) and any(
+                    f"{side}{slot}: " in entry for slot in "ab") for action in acts for entry in action.lines)
+                _expect(audit, "blocked", stopped or not named, line)
+            elif not _TURN_ENGINE.match(line) and not line.startswith(("After the switch", "It showed four")):
+                audit.unread.append(line)
+
+
 def audit_verdict(battle: Battle, answer: str) -> Audit:
     """Checks the lines whose numbers the log holds; engine and usage lines are recognized, and unknown ones are listed."""
     audit, sides = Audit(), {name: side for side, name in battle.names.items()}
     body = answer.split("*How far to trust this:")[0]
+    if re.search(_TURN_VERDICT, body):
+        _turn_verdicts(audit, battle, body, sides)
+        return audit
     for line in (found[2:] for found in body.split("\n") if found.startswith("- ")):
         opening = re.fullmatch(r"By the end of turn (\d+), (?:(.+?) was ([\d.]+) Pokemon's worth of HP (ahead|behind)|both sides had the same HP left), "
                                r"having lost (\d+) Pokemon to (.+?)'s (\d+)\.", line)

@@ -19,7 +19,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from scripts.smogon_alignment import DECISIONS, Claim, Rates, Review, Verdict, claims_in, judge, megas_in, open_contradictions, rates, returned_errors, worse
+from scripts.smogon_alignment import DECISIONS, Claim, Rates, Review, Verdict, claims_in, judge, megas_in, open_contradictions, rates, returned_errors, two_formes, worse
 from scripts.testbench_corpus import load_cases
 
 _SOURCE = "https://pkmn.github.io/smogon/data/analyses/championsvgc2026.json"
@@ -38,11 +38,10 @@ def _analyses(refresh: bool) -> dict[str, Any]:
     return found
 
 
-def _advice(games: Sequence[dict[str, Any]], chaos: Path) -> list[tuple[Claim, frozenset[str]]]:
-    """Every one-on-one the app states for both players of these games."""
+def offline_container(chaos: Path) -> Any:
+    """The app with this usage data and no model: its free text is always empty."""
     from src.adapters.chaos.chaos_repository import ChaosRepository
     from src.config import Settings
-    from src.domain.models import AnalysisRequest
     from src.services.container import Container
 
     class NoModel:
@@ -60,15 +59,22 @@ def _advice(games: Sequence[dict[str, Any]], chaos: Path) -> list[tuple[Claim, f
         def build_llm(self, provider: str | None = None, *, thinking_level: Any = None) -> Any:
             return NoModel()
 
-    container, told = Offline(Settings(_env_file=None)), []  # type: ignore[call-arg]
+    return Offline(Settings(_env_file=None))  # type: ignore[call-arg]
+
+
+def _advice(games: Sequence[dict[str, Any]], chaos: Path) -> list[tuple[Claim, frozenset[str]]]:
+    """Every one-on-one the app states for both players of these games."""
+    from src.domain.models import AnalysisRequest
+
+    container, told = offline_container(chaos), []
     try:
         for number, game in enumerate(games):
-            megas = megas_in(game["log"])
+            megas, unclear = megas_in(game["log"]), two_formes(game["log"])
             for player in ("Player A", "Player B"):
                 for question in (f"Which four should {player} have brought?", f"What could {player} change next time?", f"Which Pokemon should {player} replace?"):
                     answer = container.build_pipeline("gemini", "native").analyze(AnalysisRequest(
                         session_id=f"{number}{question}", replay_raw_text=json.dumps(game), question=question)).answer
-                    told += [(claim, megas) for claim in claims_in(answer)]
+                    told += [(claim, megas) for claim in claims_in(answer) if not unclear & {claim.first, claim.second}]
     finally:
         container.shutdown()
     return told

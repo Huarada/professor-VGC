@@ -115,6 +115,9 @@ class FakeCalcEngine:
     def forme_resolves(self, gen: int, species: str) -> bool:
         return False
 
+    def forme_ability(self, gen: int, species: str) -> str:
+        return ""
+
     def close(self) -> None:  # pragma: no cover
         pass
 

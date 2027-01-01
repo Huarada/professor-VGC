@@ -9,7 +9,8 @@ Pokemon still able to come in. Options appear only when a KO was possible.
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
+from dataclasses import dataclass
 
 from src.domain.exceptions import CalcEngineError
 from src.domain.interfaces import CalcEngineAdapter
@@ -21,11 +22,32 @@ from src.domain.models import (
     SpeedComparison,
     ThreatCheck,
 )
+from src.domain.names import to_id
 from src.services.battle_moment import Combatant, MoveMoment
 
 _MAX_SWITCH_OPTIONS = 2
 _CLEAR_SPEED = 1.1  # the EVs are assumed, so 91 against 89 Speed proves no order (ADR-148)
 _SAFE_SWITCH_SHARE = 0.5  # a switch-in must keep more than half the HP it came in with (ADR-085)
+
+
+@dataclass(frozen=True)
+class BenchOption:
+    """A Pokemon that could come in, and the most both opponents' strongest shown attacks would do to it."""
+
+    species: str
+    taken: float
+    hp: float
+
+
+@dataclass(frozen=True)
+class TurnDanger:
+    """What one Pokemon faced when a turn was chosen, from the attacks shown before that turn (ADR-153)."""
+
+    hp: float
+    threats: Sequence[ThreatCheck]
+    bench: Sequence[BenchOption]
+    trapped_by: str = ""
+    """The opposing Pokemon with Shadow Tag, if any."""
 
 
 def _pct(value: float) -> str:
@@ -128,6 +150,19 @@ class DecisionReviewer:
             )
         found.sort(key=lambda t: t.max_percent, reverse=True)
         return found
+
+    def danger(self, moment: MoveMoment) -> TurnDanger:
+        """The threats to the moment's actor and what each benched Pokemon would take in its place."""
+        threats, hp = self.threats(moment), moment.hp(moment.actor)
+        trapper = next((mon[1] for mon in moment.opponents() if to_id(moment.combatant(mon).ability) == "shadowtag"), "")
+        bench = [BenchOption(species=name, taken=round(sum(result.max_percent for _, result in self._hits_on(moment, threats, name)), 1),
+                             hp=100.0 if (left := moment.hp((moment.actor[0], name))) is None else left)
+                 for name in moment.bench(moment.actor[0])]
+        return TurnDanger(hp=100.0 if hp is None else hp, threats=threats, bench=bench, trapped_by=trapper)
+
+    def _hits_on(self, moment: MoveMoment, threats: Sequence[ThreatCheck], name: str) -> list[tuple[ThreatCheck, DamageResult]]:
+        found = ((threat, self._best_hit(moment, (threat.attacker_player, threat.attacker), (moment.actor[0], name))) for threat in threats)
+        return [(threat, best[1]) for threat, best in found if best is not None]
 
     def options(self, moment: MoveMoment, threats: list[ThreatCheck]) -> list[DecisionOption]:
         """Protect / switch / speed-control plays that answer a KO threat."""

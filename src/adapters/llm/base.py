@@ -23,6 +23,12 @@ def to_role_dicts(
     ]
 
 
+def openai_reasoning(model: str) -> dict[str, str]:
+    """The setting that turns reasoning off: with it on, these models refuse ``temperature`` and, in Chat Completions,
+    tools (ADR-157). GPT-4 models do not reason and refuse the setting itself."""
+    return {} if model.startswith("gpt-4") else {"reasoning_effort": "none"}
+
+
 def require_modern_gemini_model(model: str) -> None:
     """Raise ConfigurationError for a Gemini model below ``MIN_GEMINI_VERSION``
     before any network call. Complements the Settings validator for processes

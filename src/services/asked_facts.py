@@ -30,11 +30,20 @@ _GAMES = re.compile(r"\b(?:in |on |of |during )?(?:game|g) ?([123]|one|two|three
 _NTH_GAME = re.compile(r"\b(?:in |on |of |during )?the (first|second|third|last|final) game\b,?", re.I)
 _UNPLAYED = re.compile(
     r"\bif (?:i|we|they|he|she|it|(?:my |the |their )?[\w-]+) (?:had|hadn['’]t|did ?n['’]t|did not)\b|\bwould\b.*\b(?:have|has) (?:won|lost|happened|survived|lived|gone|been different|changed)\b", re.I)
+_NOT_WORKED_OUT = {
+    r"\bwin conditions?\b|\bpreserv\w+|\b(?:need\w*|have|had|should(?: have)?) (?:to )?(?:keep|kept|save|saved)\b.*\b(?:alive|for (?:the )?(?:end|late))":
+        "The app does not work out a win condition, or which Pokemon had to stay alive for the end. Here is what decided this game.",
+    r"\b(?:take|took|taken|taking) (?:a |more |some )?risks?\b|\brisk (?:a|the|that|it|my)\b":
+        "The app does not compare a safe play with a risky one, so it cannot say when a risk was worth it. Here is what the log and the engine show.",
+    r"\b(?:keep|always|constantly) (?:repeating|making|doing)\b|\bhabits?\b":
+        "The app sees one game at a time, so it does not know what happens in the others. Here is what stands out in this one game."}
 _GENERAL_REVIEW = "*The app did not recognize a more specific question here, so this is a general review of the game.*"
 
 
 def unplayed_note(question: str) -> str:
-    """A review cannot tell how the game would have gone after a different play, so it says that first (ADR-147)."""
+    """What the review that follows does not work out: a different game (ADR-147), a win condition, a risk or a habit (ADR-152)."""
+    if note := next((note for pattern, note in _NOT_WORKED_OUT.items() if re.search(pattern, question, re.I)), ""):
+        return f"*{note}*"
     return ("*The app cannot replay the game with a different play or different luck, so it does not say who would have won. Here is what the log shows.*"
             if _UNPLAYED.search(question) else "")
 
@@ -78,6 +87,19 @@ def _pokemon_facts(question: str, game_state: GameState) -> list[str]:
     return [_bare(part) for part in parts]
 
 
+def _already_out(question: str, turn: int, game_state: GameState) -> str:
+    """Says that a Pokemon the question names had fainted before that turn, so it had no choice to make there (ADR-152)."""
+    outcome, names, told = game_state.outcome, side_names(game_state), ""
+    assert outcome is not None
+    for player, species in named_pokemon(question, game_state):
+        fell = [ko.turn for ko in outcome.kos if ko.player == player and ko.turn < turn and team_species(game_state, player, ko.fainted) == species]
+        back = any(event.turn > fell[-1] and event.actor_player == player and team_species(game_state, player, event.actor) == species
+                   for event in outcome.events) if fell else False  # Revival Blessing
+        if fell and not back:
+            told += f"{names[player]}'s {species} had already fainted, on turn {fell[-1]}.\n\n"
+    return told
+
+
 def named_facts(question: str, game_state: GameState, *, skip: Sequence[GameTopic] = (GameTopic.RESULT, GameTopic.LEADS)) -> str:
     """Facts on the turns, else the topics, moves and Pokemon, a question names; "" for the whole game.
 
@@ -88,7 +110,8 @@ def named_facts(question: str, game_state: GameState, *, skip: Sequence[GameTopi
         return ""
     turns = named_turns(question, game_state)
     if turns:
-        return "\n\n".join(_bare(turn_answer(turn, game_state)) for turn in turns)
+        out = {turn: _already_out(question, turn, game_state) for turn in turns}
+        return "\n\n".join(_bare(turn_answer(turn, game_state)).replace("\n\n", f"\n\n{out[turn]}", 1) for turn in turns)
     topics = game_topics(question)
     shown = [topic for topic in topics if topic not in skip]
     parts = [topic_facts(shown, game_state)] if shown else []

@@ -6,6 +6,8 @@ import re
 from enum import Enum
 from typing import Literal
 
+from src.services.review_facts import asks_future_plan
+
 
 class Asks(str, Enum):
     LEAD_GUESS = "lead_guess"
@@ -22,7 +24,7 @@ class Asks(str, Enum):
 _LEAD = r"\b(?:leads?|led|leading|start(?:ed|ing)? with|opening|open(?:ed)?(?: with| badly| well| poorly| right| wrong)|openers?|first two|who i led|(?:sen[dt]|sending|came|come)(?: out)? first)\b"
 _JUDGED = (r"\b(?:good|bad|badly|better|best|worse|worst|wrong\w*|right|correct\w*|mistakes?|errors?|should\w*|why|instead|chang\w*|differen\w*|ok|okay|fine|poor\w*|well"
            r"|smart|sensible|optimal|solid|reasonable|help\w*|hurt|cost|blame|problem|behind|ahead|worked|how (?:was|were|did)|los[et])\b")
-_PICKS = (r"\b(?:four|4|bring|bringing|brought|back (?:two|2)|left (?:out|behind|at home)|leav\w+ .*\b(?:out|behind|home)|bench\w*|back line|picks?|picked|picking|select|selections?|selected|chose|choose"
+_PICKS = (r"(?<!-)\b(?:four|4|bring|bringing|brought|back (?:two|2)|left (?:out|behind|at home)|leav\w+ .*\b(?:out|behind|home)|bench\w*|back line|picks?|picked|picking|select|selections?|selected|chose|choose"
           r"|at home|team preview|take the)\b")
 _TEAM, _PLAY = r"\b(?:team|matchup|teambuild\w*|build|team preview|luck|rng)\b", r"\b(?:i|me|my|mis\w*|plays?|played|playing|mistakes?|decisions?|skill|pilot\w*|outplayed|battle)\b"
 _ASKS: dict[Asks, re.Pattern[str]] = {kind: re.compile(pattern, re.I) for kind, pattern in {
@@ -32,7 +34,7 @@ _ASKS: dict[Asks, re.Pattern[str]] = {kind: re.compile(pattern, re.I) for kind, 
                 r"|\b(?:bad|good|unfavou?rable|losing|unwinnable|winnable|lost|hard|tough) match ?up\b|\bmatch ?up\b.*\b(?:bad|good|terrible|awful|horrible|impossible|unfavou?rable|winnable|unwinnable|lost|hard)\b"
                 r"|\b(?:un)?winnable\b|\b(?:my|the) team(?:'s)? (?:fault|issue|problem)\b|\b(?:was|is) (?:it|this|that|the loss) (?:all )?(?:my (?:own )?fault|my team|on me)\b|\boutplay\w*\b|\b(?:because of|due to|was it) (?:my|the) (?:own )?(?:team|plays?|decisions?|mistakes?)\b"
                 r"|\b(?:could|can) (?:i|we) (?:\w+ )?(?:have )?(?:won|win) (?:this|that|it|the game)\b|\bnothing (?:i|we) could\b|\b(?:any|a) (?:chance|way) (?:of winning|to win)\b|\b(?:ever|even|really|actually|still) (?:have|had) a chance\b|\bstood? (?:a|no) chance\b",
-    Asks.FOUR: rf"(?=.*{_PICKS})(?=.*(?:{_JUDGED}|\bmore\b))",
+    Asks.FOUR: rf"(?=.*{_PICKS})(?=.*(?:{_JUDGED}|\bmore\b|\bwould you\b))",
     Asks.PROTECT_WHEN: r"\b(?:when|where|(?:which|what|best|right) (?:\w+ )?(?:turns?|time|moment))\b.*\bprotect\w*|\bshould\b.*\bprotect\w*\b.*\bmore\b|\b(?:miss(?:ed)?|forg[eo]t\w*)\b.*\bprotect"
                        r"|\bprotect\w* (?:enough|more)\b",
     Asks.PROTECT: rf"(?=.*\b(?:did|was|were|have|i|my)\b)(?=.*\bprotect(?:s|ed|ing)?\b)(?=.*(?:{_JUDGED}|\b(?:necessary|need\w*|wast\w*|worth\w*|useful|useless|pointless|too (?:much|often|many)|matter\w*|for no reason|for nothing|over ?us\w*|accomplish\w*"
@@ -51,7 +53,7 @@ _THIS_GAME = re.compile(r"\b(?:did|was|were|have|this game|this battle|this team
 _CHANGES = re.compile(
     r"\b(?:what|how|which|anything|something)\b.*\b(?:chang\w*|differently|improv\w*|fix|work on|learn\w*|practi[cs]e|next time|done better|do better|play(?:ed)? better)\b"
     r"|\b(?:could|should) (?:i|we) (?:have )?(?:done|do|play|played)\b|\b(?:my|biggest|any|main|worst) (?:\w+ )?(?:mis\s?plays?|mistakes?|errors?)\b|\b(?:advice|tips?|takeaways?)\b", re.I)
-_DECIDER = re.compile(r"\bturning point\b|\bdecisive\b|\b(?:deciding|decided|swung|swing)\b|\b(?:which|what) turn\b|\bwhen did\b.*\b(?:lose|lost|wrong|badly|slip\w*)\b", re.I)
+_DECIDER = re.compile(r"\bturning point\b|\bdecisive\b|\b(?:deciding|decided|swung|swing)\b|\b(?:which|what) turn\b|\bwhen (?:did|was)\b.*\b(?:lose|lost|wrong|badly|slip\w*)\b", re.I)
 
 
 def asked_section(question: str) -> Literal["", "turning_point", "changes"]:
@@ -61,6 +63,6 @@ def asked_section(question: str) -> Literal["", "turning_point", "changes"]:
 
 def asks_directly(question: str) -> Asks | None:
     """The one judgement the question asks for that has a rule; the first match wins, so the narrower ones come first."""
-    if _OTHER_GAMES.search(question) and not _THIS_GAME.search(question):
+    if asks_future_plan(question) or _OTHER_GAMES.search(question) and not _THIS_GAME.search(question):
         return None
     return next((kind for kind, pattern in _ASKS.items() if pattern.search(question)), None)

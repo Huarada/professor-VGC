@@ -126,7 +126,7 @@ def test_a_short_name_or_a_mega_means_the_pokemon_in_the_game() -> None:
 
 def test_replacing_a_named_pokemon_is_about_its_own_player() -> None:
     lookup = parse_lookup("What should I replace Pelipper with?", _state(), [], _ITEMS)  # Bob won, and Pelipper is Bob's
-    assert lookup is not None and lookup.pokemon == (("p2", ""),)
+    assert lookup is not None and lookup.pokemon == (("p2", "Pelipper"),)
 
 
 def test_a_turn_is_told_in_order_with_the_hp_after_it() -> None:
@@ -181,6 +181,20 @@ def test_counters_are_ranked_and_never_called_sure() -> None:
 def test_a_review_starts_with_the_log_of_the_turn_or_pokemon_it_was_asked_about(question: str, shown: list[str], hidden: list[str]) -> None:
     facts = named_facts(question, _state(*_KO))
     assert all(text in facts for text in shown) and not any(text in facts for text in hidden)
+
+
+def test_a_question_about_a_turn_says_the_pokemon_had_already_fainted() -> None:
+    """13 of 84 "should it have protected on turn N" questions named a Pokemon that was already out (ADR-152)."""
+    log = (*_KO, "|turn|3", "|move|p2a: Pelipper|Hurricane|p1b: Sableye", "|-damage|p1b: Sableye|50/100")
+    told = "Ana's Garchomp had already fainted, on turn 2."
+    facts = named_facts("Should Garchomp have protected on turn 3?", _state(*log))
+    assert facts.startswith(f"### Turn 3\n\n{told}\n\n")
+    assert told not in named_facts("Should Garchomp have protected on turn 2?", _state(*log))
+    assert "already fainted" not in named_facts("Should Garchomp have protected on turn 3?", _state(*log, "|switch|p1a: Garchomp|Garchomp, L50|50/100"))
+    battle = read_battle("\n".join(_log(*log).splitlines()))
+    assert audit_game_log(battle, facts).problems == []
+    for wrong in (facts.replace("on turn 2.", "on turn 1."), facts.replace("Ana's Garchomp had", "Bob's Pelipper had")):
+        assert audit_game_log(battle, wrong).problems
 
 
 @pytest.mark.parametrize("question", ["Why did I lose?", "Was turn 40 a mistake?"])

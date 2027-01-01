@@ -50,6 +50,7 @@ from src.domain.interfaces import (
     Bo3AnalysisPipeline,
     ConversationMemory,
     CountersSource,
+    TeamFitSource,
     EmbeddingProvider,
     LLMProvider,
     ProgressReporter,
@@ -306,6 +307,7 @@ class Container:
             prefetch_enabled=self._settings.bo3_prefetch_context,
             dex=calc,
             counters_source=chaos if isinstance(chaos, CountersSource) else None,
+            fit_source=chaos if isinstance(chaos, TeamFitSource) else None,
             analysis_source=self.smogon_dex(),
             reference_formats=self._settings.smogon_reference_formats,
         )

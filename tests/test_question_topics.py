@@ -15,10 +15,11 @@ from src.adapters.parsers.showdown_parser import ShowdownReplayParser
 from src.domain.lookups import GameTopic, LookupKind
 from src.domain.models import AnalysisRequest, ExplanationMode, SelectionPlan
 from src.domain.review_facts import ReviewCatalog, ReviewFact
-from src.services.asked_facts import named_facts, narrowed_catalog, narrowed_series, series_facts
+from src.services.asked_facts import named_facts, narrowed_catalog, narrowed_series, series_facts, unplayed_note
 from src.services.lookup_questions import parse_lookup
-from src.services.question_topics import HELP
-from src.services.topic_answers import between_answer, move_answer, topics_answer
+from src.services.question_topics import HELP, game_topics
+from src.services.review_facts import reviews_this_game
+from src.services.topic_answers import between_answer, move_answer, moves_in, topics_answer
 from tests.conftest import FakeDex, build_evidence
 from tests.test_game_log_answers import _KO
 from tests.test_lookups import _ITEMS, _answer, _log, _state
@@ -176,3 +177,39 @@ def test_a_series_review_keeps_the_facts_of_the_named_game() -> None:
     catalog = _catalog().model_copy(update={"facts": facts, "series": True})
     assert [fact.game for fact in narrowed_series("Why did I lose game 2?", catalog, 3).facts] == [2, 2]
     assert narrowed_series("Why did I lose?", catalog, 3) == catalog == narrowed_series("Compare game 1, game 2 and game 3", catalog, 3)
+
+
+def test_an_ordinary_word_is_not_the_move_of_that_name() -> None:
+    state = _state("|move|p1a: Garchomp|Struggle|p2a: Pelipper", "|-damage|p2a: Pelipper|90/100", "|move|p1b: Sableye|Rest|p1b: Sableye")
+    assert moves_in("What does my team struggle against?", state) == moves_in("How was the rest of the game?", state) == ()
+    assert moves_in("Did Struggle do much?", state) == ("Struggle",) and moves_in("When was Rest used?", state) == ("Rest",)
+
+
+@pytest.mark.parametrize("question", ["Which Protects made a difference?", "Which Protect mattered most?"])
+def test_a_question_on_what_mattered_is_about_this_game(question: str) -> None:
+    assert reviews_this_game(question)
+
+
+@pytest.mark.parametrize("question", ["Should I attack, switch or Protect if they can double into my partner?", "Should I stall if they set Trick Room?"])
+def test_a_plan_for_what_the_opponent_may_do_is_not_about_this_game(question: str) -> None:
+    assert not reviews_this_game(question)
+    assert reviews_this_game("Should I have switched if they could double into my partner?") and reviews_this_game("Should I Protect on turn 2 if they attack?")
+
+
+def test_who_controlled_the_speed_is_about_speed_control() -> None:
+    assert game_topics("who controlled the speed in this game?") == (GameTopic.SPEED,)
+    assert game_topics("Who had speed control?") == (GameTopic.SPEED,)
+
+
+@pytest.mark.parametrize(("question", "says"), [
+    ("What was my win condition?", "win condition"), ("Which Pokemon did I need to keep alive?", "win condition"),
+    ("Who should I have preserved for the endgame, and what did I need to remove first?", "win condition"),
+    ("Was there a point where I should have taken a risk?", "risk"), ("I'm behind. When should I risk a read to come back?", "risk"),
+    ("What mistake do I keep repeating?", "one game"), ("Why did I lose?", ""), ("Was that a risky play on turn 2?", ""), ("Did my Garchomp stay alive?", "")])
+def test_what_the_app_does_not_work_out_is_said_first(question: str, says: str) -> None:
+    note = unplayed_note(question)
+    assert (says in note and "does not" in note) if says else note == ""
+
+
+def test_a_habit_question_gets_the_review_of_this_game() -> None:
+    assert reviews_this_game("What mistake do I keep repeating, and how do I practice to fix it?")

@@ -15,6 +15,7 @@ from src.domain.models import (
     GameState,
     MatchupVerdict,
     MetaContext,
+    PokemonMetaSummary,
     PokemonSet,
     SelectionPlan,
     SmogonStrategy,
@@ -28,6 +29,16 @@ SetIndex = dict[tuple[str, str], PokemonSet]
 (the same species on both sides) keeps two distinct Pokemon."""
 
 _DEFAULT_MOVE = "Tackle"
+
+
+def usage_of(mon: PokemonSet, meta: MetaContext) -> tuple[str, PokemonMetaSummary | None]:
+    """The usage entry a set is filled from, and its name. A Mega has its own; a Transform target's is another Pokemon's (ADR-159)."""
+    for name in reversed(mon.battle_formes):
+        summary = meta.pokemon_stats.get(name)
+        own = name.startswith(f"{mon.species}-") or name == "Floette-Mega" and mon.species == "Floette-Eternal"
+        if own and summary is not None and not summary.is_empty():
+            return name, summary
+    return mon.species, meta.pokemon_stats.get(mon.species)
 
 
 class MatchupEvaluator:
@@ -70,18 +81,7 @@ class MatchupEvaluator:
             item: Item at this moment: a name, "" for confirmed none (also stops
                 the Chaos guess), or None to keep the set's item / Chaos guess.
         """
-        # A forme of its own species (a Mega) has its own usage entry and set; a
-        # Transform target's entry is another Pokemon's set, never back-filled.
-        summary = next(
-            (
-                meta.pokemon_stats[name]
-                for name in reversed(mon.battle_formes)
-                if name.startswith(f"{mon.species}-")
-                and name in meta.pokemon_stats
-                and not meta.pokemon_stats[name].is_empty()
-            ),
-            meta.pokemon_stats.get(mon.species),
-        )
+        summary = usage_of(mon, meta)[1]
         data = mon.model_dump()
         if item is not None:
             data["item"] = item or None
@@ -90,10 +90,13 @@ class MatchupEvaluator:
                 data["ability"] = next(iter(summary.top_abilities))
             if item is None and not data.get("item") and summary.top_items:
                 data["item"] = next(iter(summary.top_items))
+                data["item_is_guess"] = True
             if not data.get("nature") and summary.top_spread_nature:
                 data["nature"] = summary.top_spread_nature
             if data.get("evs") is None and summary.top_spread_evs is not None:
                 data["evs"] = summary.top_spread_evs.model_dump()
+        if mon.battle_formes and "-Mega" in mon.battle_formes[-1]:
+            data["ability"] = self._calc.forme_ability(self._gen, mon.battle_formes[-1]) or data.get("ability")
         if status is not None:
             data["status"] = status or None
         if boosts:

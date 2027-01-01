@@ -7,7 +7,7 @@ was better and nothing known makes it unplayable or visible only in hindsight. W
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 
 from src.domain.models import (
     AllySynergy,
@@ -39,7 +39,7 @@ WORTH_SAVING = 25.0  # below this HP, avoiding one knockout gains a turn and rar
 _SURE_KO = "guaranteed OHKO"  # exactly: "... after sandstorm damage" needs more than the hit
 
 # Moves that need a condition the log does not prove (first turn out, the target's choice, a charge turn...).
-_CONDITIONAL = frozenset(map(to_id, (
+CONDITIONAL_MOVES = frozenset(map(to_id, (
     "Fake Out", "First Impression", "Sucker Punch", "Thunderclap", "Upper Hand", "Last Resort", "Focus Punch", "Belch",
     "Dream Eater", "Steel Roller", "Poltergeist", "Future Sight", "Doom Desire", "Solar Beam", "Solar Blade", "Meteor Beam",
     "Electro Shot", "Sky Attack", "Skull Bash", "Razor Wind", "Geomancy", "Fly", "Dig", "Dive", "Bounce", "Phantom Force",
@@ -60,8 +60,13 @@ _LATE = frozenset(map(to_id, (
 _INACCURATE = frozenset(map(to_id, (  # below 80% accuracy without the right weather
     "Blizzard", "Dragon Rush", "Dynamic Punch", "Fissure", "Focus Blast", "Guillotine", "Horn Drill", "Hurricane",
     "Inferno", "Iron Tail", "Magma Storm", "Mega Kick", "Sheer Cold", "Thunder", "Zap Cannon")))
+INACCURATE_MOVES = _INACCURATE
+RELIABLE_IN = {"Rain": frozenset({"hurricane", "thunder", "bleakwindstorm", "wildboltstorm", "sandsearstorm", "electroshot"}),
+               "Sun": frozenset({"solarbeam", "solarblade"}), "Snow": frozenset({"blizzard"})}
+"""Moves that never miss, or need no charge turn, in that weather (ADR-156)."""
+LOCKING_MOVES = _LOCKING
 PRIORITY_MOVES = _EARLY
-UNRELIABLE_MOVES = _CONDITIONAL | _LOCKING | _EARLY | _LATE | _INACCURATE
+UNRELIABLE_MOVES = CONDITIONAL_MOVES | _LOCKING | _EARLY | _LATE | _INACCURATE
 """Moves whose damage or turn order depends on more than the two Pokemon."""
 _HITS_PARTNER = frozenset(map(to_id, (
     "Boomburst", "Brutal Swing", "Bulldoze", "Discharge", "Earthquake", "Lava Plume", "Magnitude", "Mind Blown",
@@ -114,22 +119,34 @@ _PRESENT = re.compile(r"^\W*(?:(?:so|and|ok|but)[, ]+)?(?:what|which|who|how|why
 _TIED_TO_GAME = re.compile(
     r"\b(?:i|my|me|mine|we|our|us|he|she|his|her|they|their|them|opponent\w*|enem\w+|rival\w*|(?:both|each|either|which) players?|(?:did|was|were|had|have|has)(?:n['’]t)?|been|happened|won|lost|went|"
     r"(?<!a )(?<!vgc )(?<!every )(?<!each )(?:game|match|battle)|replay|turns?|here|this|that|mistakes?|misplays?|decisive|turning point|moments?|(?:best|worst|better|key) plays?)\b"
-    r"|^\W*(?:who|what|which pok[eé]mon)(?: mega)? (?:\w+ed|got|made|took|gave|hit|led|set|used)\b|\bthe (?:leads?|score|result|winner|loser|outcome|weather|terrain|luck|knockouts?|kos?|back|bench|mvp|plays?|summary)\b", re.I)
+    r"|^\W*(?:who|what|which pok[eé]mon)(?: mega)? (?:\w+ed|got|made|took|gave|hit|led|set|used)\b|\b(?:made (?:a|the|any) difference|mattered)\b|\bthe (?:leads?|score|result|winner|loser|outcome|weather|terrain|luck|knockouts?|kos?|back|bench|mvp|plays?|summary)\b", re.I)
+_FUTURE_PLAN = re.compile(r"^\W*should (?:i|we)\b(?! (?:have|'ve)\b).*\b(?:if|when(?:ever)?) (?:they|the opponent|my opponent|he|she)\b", re.I)
+_HABIT = re.compile(r"\b(?:keep|always|constantly) (?:repeating|making|doing)\b", re.I)
 _WAS_BROUGHT = re.compile(r"\bdid\b(?!.*\binstead\b).*\bbring\b", re.I)
 _BOTH_PLAYERS = re.compile(r"\bboth\b|\beach player\b|\bambos\b|\bcada jogador", re.I)
 _ASKS_LEADS = re.compile(r"\bleads?\b|\bleading\b|\bled\b|\babertura", re.I)
 
 
-def reviews_this_game(question: str) -> bool:
-    """False only for a question clearly about something else: a hypothetical, a matchup, sets, the rules or the metagame."""
+def reviews_this_game(question: str, players: Iterable[str] = ()) -> bool:
+    """False only for a question clearly about something else: a hypothetical, a matchup, sets, the rules or the metagame.
+
+    Naming one of the game's ``players`` ties the question to it, as "I" does (ADR-159)."""
     if _LATER.search(question) and not re.search(r"\bturn \d|\bcoach|\bthis game\b", question, re.I):
+        return bool(_HABIT.search(question))
+    if asks_future_plan(question):
         return False
     if asks_turning_point(question) or _REVIEWS_GAME.search(question):
         return True
     general = _GENERAL.search(question) and not _IN_GAME.search(question)
-    if len(question.split()) > 2 and _PRESENT.search(question) and not _TIED_TO_GAME.search(question):
+    if len(question.split()) > 2 and _PRESENT.search(question) and not _TIED_TO_GAME.search(question) and not any(
+            re.search(rf"(?<!\w){re.escape(player)}(?!\w)", question, re.I) for player in players):
         return False
     return not (general or _BEYOND_GAME.search(question) or asks_team_change(question))
+
+
+def asks_future_plan(question: str) -> bool:
+    """What to do against something the opponent may do: a plan, not a play of the recorded game (ADR-152)."""
+    return bool(_FUTURE_PLAN.search(question)) and not _IN_GAME.search(question)
 
 
 def asks_team_change(question: str) -> bool:
@@ -465,7 +482,7 @@ class _Game:
                        if e.kind == "move" and e.turn <= event.turn and to_id(e.move) == "substitute"}
         for option in check.best_alternatives:
             target = self._key(option.target_player, option.target)
-            if (option.ko_chance_text == _SURE_KO and to_id(option.move) not in _CONDITIONAL | _LATE | _INACCURATE
+            if (option.ko_chance_text == _SURE_KO and to_id(option.move) not in CONDITIONAL_MOVES | _LATE | _INACCURATE
                     and not (moved_earlier and to_id(option.move) in _EARLY)
                     and not (has_partner and to_id(option.move) in _HITS_PARTNER)
                     and (to_id(option.move), option.target_player, option.target) not in used
@@ -512,6 +529,9 @@ class _Game:
         if killer is None or (check.actor_hp_percent or 100.0) <= WORTH_SAVING:
             return None
         lost = f"{self._label(killer.actor_player, killer.actor)} knocked it out with {killer.move} later that turn."
+        if not any(e.kind == "move" and 0 < e.turn < event.turn and to_id(e.move) == to_id(killer.move)
+                   and self._key(e.actor_player, e.actor) == self._key(killer.actor_player, killer.actor) for e in self.outcome.events):
+            lost += f" It had not shown {killer.move} before that turn, so this is clear only in hindsight."  # ADR-155
         if option.kind == DecisionKind.PROTECT:
             if self._last_standing(event):
                 return None  # with no partner and no bench, a block only delays the end (ADR-148)

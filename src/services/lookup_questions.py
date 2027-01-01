@@ -59,7 +59,7 @@ def parse_lookup(
     def mon(tag: str) -> str:
         return rf"(?:(?P<owner{tag}>{owners})['’]s |my |their )?(?P<mon{tag}>{known})"
 
-    text = re.sub(r"^(what|who)s\b", r"\1 is", _POLITE.sub("", " ".join(question.split()).rstrip(" ?.!")), flags=re.I)
+    text = re.sub(r"^(what|who)['’]?s\b", r"\1 is", _POLITE.sub("", " ".join(question.split()).rstrip(" ?.!")), flags=re.I)
 
     def match(*patterns: str) -> re.Match[str] | None:
         return next((found for pattern in patterns if (found := re.fullmatch(pattern, text, re.I))), None)
@@ -73,12 +73,13 @@ def parse_lookup(
         return Lookup(kind=LookupKind.CERTAINTY, pokemon=())
     if asks_team_change(question):
         replaced = re.search(rf"\b(?:replace|swap out|substitute|replacements? for|better than) {mon('')}(?![\w-])", text, re.I)
-        player = _team_change_player(question, game_state, names)
+        player, leaves = _team_change_player(question, game_state, names), ""
         if replaced is not None:
             named, target = found_mon(replaced, "")
             holders = [side.player for side in game_state.sides if any(entry.species == target for entry in side.team)]
             player = named or (holders[0] if len(holders) == 1 else player)
-        return Lookup(kind=LookupKind.TEAM_CHANGE, pokemon=((player, ""),)) if player else None
+            leaves = target if any(side.player == player and any(entry.species == target for entry in side.team) for side in game_state.sides) else ""
+        return Lookup(kind=LookupKind.TEAM_CHANGE, pokemon=((player, leaves),)) if player else None
     game = _game_lookup(text, game_state, match)
     if game is not None:
         return game
@@ -124,6 +125,8 @@ def parse_lookup(
         asked = match(rf"(?:is|was) {mon('')} (?:holding |carrying |running |using )?{held}", rf"(?:did|does) {mon('')} have {held}")
         if asked is not None:
             return Lookup(kind=LookupKind.SHOWN, pokemon=(found_mon(asked, ""),))
+    if (spread := _spread_lookup(text, mon, found_mon)) is not None:
+        return spread
     # The one-on-one answer also gives each side's damage and who moves first, so it answers those questions too.
     asked = match(
         rf"(?:does|do|can|could|would|will) {mon('')} (?:beat|defeat|win against) {mon('2')}"
@@ -157,6 +160,42 @@ def parse_lookup(
     return _by_topic(text, asked_about, game_state) or _by_words(text, asked_about)
 
 
+_BULK_WORD = r"bulk(?:y|ier)?|hp|def|spe|spd|speed|defen[cs]es?|investment|invest|evs?|ev['’]?e?d|spreads?|points?|stats|train(?:ed|ing)?|buil[dt]|fast(?:er)?|make|get|let|lets"
+_NEEDS = re.compile(rf"\b(?:{_BULK_WORD})\b", re.I)
+# Every other word a question about a spread may have. A word outside both lists can be a condition, so the question is refused.
+_SPREAD_FILLER = re.compile(
+    rf"(?:{_BULK_WORD}|how|much|many|what|which|is|are|was|does|do|can|could|should|would|will|must|there|i|you|we|it|my|the|an?|any|to|for|on|in|of|with|and|or|so|that|still|also|be|"
+    r"needs?|needed|required?|requires?|have|has|run|runs|put|gives?|use|wants?|allows?|helps?|enough|special|sp|stats?|amount|minimum|least|lowest|fewest|best|possible|way|while|just|tell|me)", re.I)
+_MOVE_WORDS = r"(?:(?!(?:in|on|at|after|before|under|if|when|with|without|from|and|while|for|to|a|an|the|one|two|three|both|every|any|critical|hits?|attacks?)\b)[a-z][\w'-]*(?: |\b)){1,3}"
+
+
+def _spread_lookup(text: str, mon: Callable[[str], str], found_mon: Callable[[re.Match[str], str], tuple[str, str]]) -> Lookup | None:
+    """How many stat points a Pokemon needs to survive an attack, to be faster than another, or both (ADR-154, ADR-155).
+
+    It takes out what to survive and what to outspeed. What is left must name one Pokemon and hold no unknown word."""
+    strongest = r"(?:strongest|best|most common|usual)"
+    survive = re.search(
+        rf"\b(?:(?:survive|live|tank|take)s?|(?:not|avoid) (?:get(?:ting)?|be(?:ing)?) (?:ohko['’]?e?d|ko['’]?e?d|one[- ]shot|knocked out) (?:by|from)) (?:"
+        rf"(?:(?:an?|one|the) (?:{strongest} )?(?:hit|attack) (?:from|of|by) |an? )?{mon('1')}(?:['’]s {strongest} (?:attack|move|hit)|['’]s (?P<own>{_MOVE_WORDS})| (?:hit|attack)\b| (?P<after>{_MOVE_WORDS}))?"
+        rf"|(?:an? |the )?(?P<first>{_MOVE_WORDS}) ?from {mon('2')}|(?P<any>an? (?:hit|attack)))(?![\w-])", text, re.I)
+    rest = f"{text[:survive.start()]} {text[survive.end():]}" if survive is not None else text
+    fast = re.search(rf"\b(?:outspeed(?:s|ing)?|(?:be |being )?faster than|mov(?:es?|ing) before) (?:(?P<same>it|them)|(?P<some>something|anything)|{mon('3')})(?![\w-])", rest, re.I)
+    rest = f"{rest[:fast.start()]} {rest[fast.end():]}" if fast is not None else rest
+    subjects = list(re.finditer(rf"(?<![\w-]){mon('')}(?![\w-])", rest, re.I))
+    others = re.findall(r"[^\s,.:;?!]+", re.sub(rf"(?<![\w-]){mon('')}(?![\w-])", " ", rest, flags=re.I))
+    if (survive is None and fast is None) or len(subjects) != 1 or not _NEEDS.search(rest) or not all(_SPREAD_FILLER.fullmatch(word) for word in others):
+        return None
+    who, rival = found_mon(subjects[0], ""), found_mon(fast, "3") if fast is not None and fast["mon3"] else None
+    if survive is None:
+        return Lookup(kind=LookupKind.SPREAD, pokemon=(who, rival), outspeed=True) if rival is not None else None
+    attacker = rival if survive["any"] else found_mon(survive, "1" if survive["mon1"] else "2")
+    if attacker is None:
+        return None
+    faster = rival or (attacker if fast is not None and fast["same"] else None)
+    move = (survive["own"] or survive["after"] or survive["first"] or "").strip()
+    return Lookup(kind=LookupKind.SPREAD, pokemon=(who, attacker, *([faster] if faster else [])), survive=True, outspeed=fast is not None, move=move)
+
+
 _CONDITION = re.compile(r"\b(?:if|(?<!deal )(?<!trouble )(?<!problem )(?<!problems )(?<!struggle )(?<!struggles )(?<!struggling )with|without|after|before|when|under|unless|instead|and then)\b|\bin (?:trick room|tailwind|the)\b", re.I)
 _IN_PAST = re.compile(r"\b(?:did|was|were|had|have|has|got|been)\b|\bthis (?:game|match|battle)\b", re.I)
 _SET_PART = re.compile(rf"\b{_FACT}\b", re.I)
@@ -177,7 +216,7 @@ def _by_topic(text: str, named: Sequence[tuple[str, str]], game_state: GameState
         return None
     if not named and asks_shown_sets(text):
         return Lookup(kind=LookupKind.TOPICS, pokemon=(), topics=(GameTopic.SETS,))
-    if not reviews_this_game(text) or asks_team_change(text):
+    if not reviews_this_game(text, side_names(game_state).values()) or asks_team_change(text):
         return None
     topics = game_topics(text)
     if asks_judgement(text, topics):

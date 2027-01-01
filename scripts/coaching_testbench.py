@@ -624,7 +624,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--provider", default="openai")
     parser.add_argument("--orchestrator", default=None, help="adk | langchain | native (default: configured)")
-    parser.add_argument("--grader-model", default="gpt-4o",
+    parser.add_argument("--grader-model", default="gpt-6-luna",
                         help="OpenAI model for the rubric judge and the claim extractor; runs are only comparable with the same one")
     parser.add_argument("--out", type=Path, default=ROOT / "docs" / "validation" / "coaching")
     parser.add_argument("--chaos", default=str(CHAOS_CACHE))

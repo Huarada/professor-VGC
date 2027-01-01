@@ -27,7 +27,7 @@ from src.domain.review_facts import ReviewCatalog
 from src.services.judgement_questions import asks_directly
 from src.services.review_answer import prompt_catalog
 from src.services.review_facts import has_recorded_battle, reviews_this_game
-from src.services.side_labels import label_sides
+from src.services.side_labels import label_sides, side_names
 from src.services.turning_point import asks_turning_point
 
 _MODE_RULES = {ExplanationMode.BO1_FREE_TEXT: "explanation_bo1_structure"}
@@ -54,7 +54,7 @@ def explanation_mode(
         return ExplanationMode.BO1_REVIEW
     if lookup is not None and lookup.kind is not LookupKind.TEAM_CHANGE:
         return ExplanationMode.BO1_LOOKUP
-    if reviews_this_game(request.question) and has_recorded_battle(game_state):
+    if reviews_this_game(request.question, side_names(game_state).values()) and has_recorded_battle(game_state):
         return ExplanationMode.BO1_REVIEW
     return ExplanationMode.BO1_FREE_TEXT if lookup is None else ExplanationMode.BO1_LOOKUP
 

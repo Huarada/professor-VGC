@@ -17,8 +17,12 @@ from scripts.battle_log import Battle
 from scripts.review_audit import Audit
 from scripts.review_selection import Asked, sash_reference
 
+_DRAINS = {"Matcha Gotcha": 50, "Giga Drain": 50, "Drain Punch": 50, "Horn Leech": 50, "Leech Life": 50, "Bitter Blade": 50, "Parabolic Charge": 50,
+           "Draining Kiss": 75, "Oblivion Wing": 75}
+_BLOCKS_HEALING = re.compile(r"Knock Off|Psychic Noise|Bug Bite|Pluck")
 _ONCE = re.compile(r"Berry|Gem|Multiscale|Shadow Shield")
 _BRINGS = {"Drizzle": "rain", "Drought": "sun", "Orichalcum Pulse": "sun", "Sand Stream": "sand", "Snow Warning": "snow"}
+_SURGES = {"Grassy Surge": "Grassy", "Psychic Surge": "Psychic", "Electric Surge": "Electric", "Hadron Engine": "Electric", "Misty Surge": "Misty"}
 _SHOWDOWN = {"RainDance": "rain", "SunnyDay": "sun", "Sandstorm": "sand", "Snow": "snow", "Snowscape": "snow"}
 _RESULT = re.compile(r"\*\*Result:\*\* (.+)")
 
@@ -108,6 +112,29 @@ def _usage(audit: Audit, answer: str, usage_dir: Path, format_id: str) -> None:
                         f"{species} {name} {figure}% ({metagame}-{cutoff}: {actual})")
 
 
+def _drained(calculations: dict[str, str], user: str, target: str, high: float) -> tuple[float, float]:
+    """What the target heals each turn with its own move, in percent of its HP, from the two calculation lines."""
+    share = next((part for move, part in _DRAINS.items() if move in calculations.get(target, "").split(" vs. ")[0]), 0)
+    dealt, taken = (re.search(r": (\d+)-(\d+) \(", calculations.get(who, "")) for who in (target, user))
+    if not share or dealt is None or taken is None or high <= 0 or "Psychic Noise" in calculations[user]:
+        return 0.0, 0.0
+    full = int(taken[2]) / (high / 100)
+    return round(int(dealt[1]) * share / full, 1), round(int(dealt[2]) * share / full, 1)
+
+
+def _healed(damage: float, item: str, drained: float = 0.0) -> float:
+    """Hits to knock out, in hundredths of a percent: Sitrus Berry gives 25% once at half HP or less, Leftovers 6.25% after each turn."""
+    left, hit, berry = 10_000, round(damage * 100), item == "Sitrus Berry"
+    for number in range(1, 1001):
+        left -= hit
+        if left <= 0:
+            return number
+        if berry and left <= 5_000:
+            left, berry = left + 2_500, False
+        left = min(10_000, left + round(drained * 100) + (625 if item == "Leftovers" else 0))
+    return math.inf
+
+
 def _matchup(audit: Audit, answer: str, battle: Battle) -> None:
     if "Ask again with the player's name" in answer:
         audit.checked["matchup asks for the player"] += 1
@@ -119,22 +146,56 @@ def _matchup(audit: Audit, answer: str, battle: Battle) -> None:
         audit.unread.append(answer)
         return
     counts: dict[str, tuple[float, float]] = {}
-    for user, low, high, told, calculation in re.findall(
-            r"- \*\*(.+) into .+:\*\* .+? does ([\d.]+)-([\d.]+)%\. (.+?) Calculation: (.+)", answer):
+    sides = {name: side for side, name in battle.names.items()}
+    lines = re.findall(r"- \*\*(.+) into (.+):\*\* .+? does ([\d.]+)-([\d.]+)%\. (.+?) Calculation: (.+)", answer)
+    calculations = {line[0]: line[5] for line in lines}
+    for user, target, low, high, told, calculation in lines:
+        drained = _drained(calculations, user, target, float(high))
         fewest = math.ceil(100 / float(high))
         most = math.ceil(100 / float(low)) if float(low) > 0 else math.inf
-        once = most != 1 and _ONCE.search(calculation) is not None
+        once = most != 1 and _ONCE.search(calculation.replace("Sitrus Berry", "")) is not None
         if once or most == math.inf:
             expected, counts[user] = "There is no hit count", (1 if once else fewest, math.inf)
         else:
             hits = f"{most} {'hit' if most == 1 else 'hits'}" if fewest == most else f"{fewest} to {most} hits"
             expected, counts[user] = f"It needs {hits}.", (fewest, most)
+        saved = re.search(r"because (a likely Focus Sash|Focus Sash|Sturdy) stops a knockout from full HP", told)
+        owner, _, species = target.partition("'s ")
+        item = next((held for mon, held in battle.first_items.items() if mon.player == sides.get(owner) and mon.called(species)), "")
+        one_hit = float(high) >= 100 and not re.search(r"\(\d+ hits\)", calculation)
+        if saved:
+            guess = saved[1].startswith("a likely")
+            expected, counts[user] = f"It needs {'1 to 2' if guess else '2'} hits, {saved[0]}.", (1 if guess else 2, 2)
+            shown = {"a likely Focus Sash": item == "", "Focus Sash": item == "Focus Sash", "Sturdy": True}[saved[1]]
+            _expect(audit, "matchup saved", one_hit and shown, f"{target} showed {item}: {told}")
+        elif item == "Focus Sash" and one_hit and "Parental Bond" not in calculation:
+            _expect(audit, "matchup saved", False, f"{target} held a Focus Sash: {told}")
+        # Leftovers only shows when it heals, so the first item the log names can be missing.
+        held = item or next(("Leftovers" for mon, seen in battle.items.items()
+                             if mon.player == sides.get(owner) and mon.called(species) and "Leftovers" in seen), "")
+        healed = re.search(r"because (a likely )?(Sitrus Berry|Leftovers) heals", told)
+        heals = re.search(r"(?:because|and) (?!a likely|Sitrus|Leftovers)([A-Z][\w ]+) heals ([\d.]+)-([\d.]+)% each turn", told)
+        if healed or (drained[1] and not saved and not once):
+            item_now, item_most = ("" if healed[1] else healed[2], healed[2]) if healed else ("", "")
+            fewest, most = _healed(float(high), item_now, drained[0]), _healed(float(low), item_most, drained[1])
+            changed = (fewest, most) != (_healed(float(high), item_now), _healed(float(low), item_most))
+            _expect(audit, "matchup draining", (heals is not None) == (changed and most != math.inf)
+                    and (heals is None or (heals[1] in _DRAINS and (float(heals[2]), float(heals[3])) == drained)), f"{told} (the figures give {drained})")
+            why = f", {healed[0]}" if healed else ", because" if heals else "."
+            expected = "There is no hit count" if most == math.inf else f"It needs {f'{most}' if fewest == most else f'{fewest} to {most}'} {'hit' if most == 1 else 'hits'}{why}"
+            counts[user] = fewest, most
+        if healed:
+            _expect(audit, "matchup healing", held == ("" if healed[1] else healed[2]), f"{target} showed {held}: {told}")
+        elif held in ("Sitrus Berry", "Leftovers") and not once and not drained[1] and not _BLOCKS_HEALING.search(calculation):
+            _expect(audit, "matchup healing", all(_healed(float(roll), held) == _healed(float(roll), "") for roll in (low, high)), f"{target} held {held}: {told}")
         _expect(audit, "matchup hits", told.startswith(expected), f"{user}: {told}")
-    told = re.search(r"at full HP, in (\w+) from ([A-Z][\w ]+?) that is assumed to stay", answer)
+    told = re.search(r"at full HP, in (rain|sun|sand|snow) from ([A-Z][\w ]+?) (?:and \w+ Terrain from [\w ]+ )?that (?:is|are) assumed to stay", answer)
+    ground = re.search(r"at full HP, in (?:\w+ from [\w ]+ and )?(\w+) Terrain from ([A-Z][\w ]+?) that (?:is|are) assumed to stay", answer)
     used = {weather.lower() for weather in re.findall(r"Calculation: .+? in (Rain|Sun|Sand|Snow)\b", answer)}
-    _expect(audit, "matchup weather", _BRINGS.get(told[2]) == told[1] and used <= {told[1]} if told else not used, f"{told and told[0]}, used {used}")
-    if "brings a different" in answer:  # the log has to show the weather named, or that there was none to name
-        sides = {name: side for side, name in battle.names.items()}
+    _expect(audit, "matchup field weather", _BRINGS.get(told[2]) == told[1] and used <= {told[1]} if told else not used, f"{told and told[0]}, used {used}")
+    stood = set(re.findall(r"vs\. .+? in (?:\w+ and )?(\w+) Terrain\b", answer))
+    _expect(audit, "matchup field terrain", _SURGES.get(ground[2]) == ground[1] and stood <= {ground[1]} if ground else not stood, f"{ground and ground[0]}, used {stood}")
+    if "brings a different weather" in answer or "no weather (each one brings a different one" in answer:  # the log has to show the weather named, or that there was none to name
         pair = [next((mon for mon in battle.mons if sides.get(owner) == mon.player and mon.called(species)), None)
                 for owner, species in (label.split("'s ", 1) for label in title.groups())]
         seen = [_SHOWDOWN.get(action.weather, "") for action in battle.actions if all(mon in action.active for mon in pair)]
@@ -204,6 +265,9 @@ def _turn(audit: Audit, battle: Battle, answer: str, turn: int, sides: dict[str,
     _expect(audit, "turn moves in order", len(told) == len(actions) and all(
         action.mon.player == side and action.mon.called(mon) and action.move == move
         for (side, mon, move), action in zip(told, actions)), f"{told} | {[(a.mon.name, a.move) for a in actions]}")
+    for owner, name, when in re.findall(r"^(.+?)'s (.+?) had already fainted, on turn (\d+)\.$", answer, re.M):
+        _expect(audit, "already fainted", int(when) < turn and any(
+            fell == int(when) and mon.player == sides.get(owner) and mon.called(name) for fell, mon in battle.faints), f"{owner} {name} {when}")
     lost = re.search(r"\*\*Pokemon lost by the end of the turn:\*\* (.+)\.", answer)
     told_lost = {sides.get(owner): int(count) for owner, _, count in (entry.rpartition(": ") for entry in lost[1].split("; "))} if lost else {}
     _expect(audit, "turn Pokemon lost", told_lost == {side: battle.lost(side, turn) for side in battle.names}, f"{told_lost}")
@@ -320,7 +384,9 @@ _OTHERS = re.compile(r"^  - Against the others \(engine, one on one\): (.+)\.$",
 _VERDICTS = ("beats ", "loses to ", "neither surely against ")
 _JUDGED = re.compile(r"\buseless\b|\bdid (?:the )?least\b(?! for the team\.)|\bwill (?:win|improve)\b", re.I)
 _OPTION = re.compile(r"^- \*\*(.+?)\*\*: beat (.+?) in ([\d.]+)% of about (\d+) weighted encounters", re.M)
-_SOURCE = re.compile(r"in the usage data\*\* \((\w+)@(\d+)")
+_BY_ENGINE = re.compile(r"^- \*\*(.+?)\*\*: beats (.+?) by the engine's hit counts", re.M)
+_TEAMMATES = re.compile(r"Teammates: (\w+)@(\d+)")
+_FIT = re.compile(r"^- \*\*(.+?)\*\*: .+\n  - Fit with the team: on ([\d.]+)% of all teams, (?:but on (.+)|and not more often on teams like this one)\.$", re.M)
 
 
 def audit_team_change(battle: Battle, answer: str, usage_dir: Path) -> Audit:
@@ -374,12 +440,16 @@ def audit_team_change(battle: Battle, answer: str, usage_dir: Path) -> Audit:
         _expect(audit, "team damage dealt", abs(sum(start - end for start, end in hits) - float(dealt)) <= max(1.0, len(hits)),
                 f"{species}: the log shows {sum(start - end for start, end in hits):g}")
         _expect(audit, "team knockouts", sum(end == 0 for _, end in hits) == int(kos), f"{species}")
-    options = _OPTION.findall(answer)
-    source = _SOURCE.search(answer)
+    options, by_engine = _OPTION.findall(answer), _BY_ENGINE.findall(answer)
+    source = re.search(r"\(Checks and Counters: (\w+)@(\d+)", answer)
+    for problem in audit_fit(answer, usage_dir):
+        _expect(audit, "team option fit", False, problem)
+    for name, target in by_engine:
+        _expect(audit, "team option new", target == threat and name not in {known for mon in battle.mons if mon.player == side for known in mon.names}, name)
     if options and source is None:
         audit.unread.append(answer)
         return audit
-    if options:
+    if options or by_engine:
         _expect(audit, "team option not a guarantee", "is not a guarantee that the team does better" in answer, "")
     others = [mon for mon in battle.mons if mon.player == rival and not mon.called(threat)]
     for told in _OTHERS.findall(answer):  # each other Pokemon the opponent brought, once
@@ -388,8 +458,8 @@ def audit_team_change(battle: Battle, answer: str, usage_dir: Path) -> Audit:
         matched = {id(mon) for name in named for mon in others if mon.called(name)}
         _expect(audit, "team option others", len(named) == len(others) == len(matched),
                 f"{told} | the log: {[mon.name for mon in others]}")
-    _expect(audit, "team option others shown", not others or len(_OTHERS.findall(answer)) == len(options),
-            f"{len(_OTHERS.findall(answer))} of {len(options)}")
+    _expect(audit, "team option others shown", not others or len(_OTHERS.findall(answer)) == len(options) + len(by_engine),
+            f"{len(_OTHERS.findall(answer))} of {len(options) + len(by_engine)}")
     if source is not None:
         data = json.loads((usage_dir / f"{source[1]}-{source[2]}.json").read_text(encoding="utf-8"))["data"]
         brought = {name for mon in battle.mons if mon.player == side for name in mon.names}
@@ -397,6 +467,39 @@ def audit_team_change(battle: Battle, answer: str, usage_dir: Path) -> Audit:
             _option(audit, data, name, target, share, encounters)
             _expect(audit, "team option new", name not in brought and target == threat, f"{name}")
     return audit
+
+
+def audit_fit(answer: str, usage_dir: Path) -> list[str]:
+    """The fit figures that the Teammates tables of the named usage file do not confirm; a Mega counts with its base (ADR-159)."""
+    source, said = _TEAMMATES.search(answer), _FIT.findall(answer)
+    if not said:
+        return []
+    if source is None:
+        return ["the answer names no Teammates file"]
+    data = json.loads((usage_dir / f"{source[1]}-{source[2]}.json").read_text(encoding="utf-8"))["data"]
+
+    def preview(name: str) -> str:
+        return {"Floette-Mega": "Floette-Eternal", "Meowstic-M-Mega": "Meowstic"}.get(name, name.partition("-Mega")[0])
+
+    def formes(name: str) -> list[str]:
+        """The entries that count as this Pokemon. A forme without an entry (Maushold-Four) is read from its base's, as in _usage."""
+        base = preview(name)
+        own = [key for key in data if preview(key) == base]
+        parts = base.split("-")
+        shorter = ["-".join(parts[:cut]) for cut in range(len(parts) - 1, 0, -1)] if base not in data and "-Mega" not in name else []
+        return own + [key for key in shorter if key in data][:1]
+
+    problems = []
+    for name, usage, near in said:
+        total = 100 * sum(data[key].get("usage", 0.0) for key in formes(name))
+        if abs(total - float(usage)) > 0.11:
+            problems.append(f"{name}: on {total:.1f}% of teams, not {usage}%")
+        for share, mate in re.findall(r"([\d.]+)% of those with ([^,]+?)(?=, [\d.]+%|$)", near):
+            users = sum(sum(data[key]["Abilities"].values()) for key in formes(mate))
+            real = 100 * sum(weight for key in formes(mate) for other, weight in data[key].get("Teammates", {}).items() if preview(other) == preview(name)) / users if users else 0.0
+            if abs(real - float(share)) > 0.11:
+                problems.append(f"{name} with {mate}: {real:.1f}%, not {share}%")
+    return problems
 
 
 def _option(audit: Audit, data: dict[str, Any], name: str, target: str, share: str, encounters: str) -> None:
@@ -408,7 +511,7 @@ def _option(audit: Audit, data: dict[str, Any], name: str, target: str, share: s
     n, p = (entry["n"], entry["p"]) if isinstance(entry, dict) else (entry[0], entry[1]) if entry else (None, None)
     _expect(audit, "team option figures", n is not None and p is not None and abs(n - int(encounters)) <= 0.5
             and abs(p * 100 - float(share)) <= 0.05, f"{name} against {target}: {entry}")
-    _expect(audit, "team option share", float(share) > 50, f"{name} {share}%")
+    _expect(audit, "team option share", n is not None and float(share) - 100 * (entry["d"] if isinstance(entry, dict) else entry[2]) > 49.9, f"{name} {share}%: {entry}")
 
 
 def audit_counters(answer: str, usage_dir: Path) -> Audit:

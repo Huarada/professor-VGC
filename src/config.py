@@ -71,9 +71,9 @@ class Settings(BaseSettings):
     # --- Official Smogon data via @pkmn/smogon (needs network) ----------- #
     use_smogon_dex: bool = False
     smogon_dex_timeout_seconds: float = 30.0
-    # Smogon has no analyses for Champions; team-change answers quote these older VGC formats, labelled (ADR-133).
+    # Team-change answers quote the first of these formats that names the pair, labelled (ADR-133). Champions came first in ADR-159.
     smogon_reference_formats: tuple[str, ...] = (
-        "gen9vgc2025regj", "gen9vgc2025regi", "gen9vgc2024regh", "gen9vgc2024regg", "gen9vgc2024regf")
+        "gen9championsvgc2026", "gen9vgc2025regj", "gen9vgc2025regi", "gen9vgc2024regh", "gen9vgc2024regg", "gen9vgc2024regf")
 
     # --- Semantic retrieval over Smogon prose (needs use_smogon_dex; ADR-027)
     use_semantic_strategy: bool = False
@@ -92,7 +92,7 @@ class Settings(BaseSettings):
     # --- LLM (bring your own key) -------------------------------------- #
     default_provider: str = "gemini"
     openai_api_key: str | None = None
-    openai_model: str = "gpt-4o-mini"
+    openai_model: str = "gpt-6-luna"
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-3.5-flash"
     # Direct Gemini SDK calls, including BO3 synthesis for every backend.

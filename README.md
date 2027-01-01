@@ -20,8 +20,8 @@ log and the engine; the model only chose which facts answer the question.*
   reason. Advice is only given when the engine shows it would have worked (a Protect that blocks a knockout, a safe switch).
 - **Quick answers by code.** "What if it held another item?", "how do these two Pokemon compare?", "what does this
   Pokemon usually run?" and "which Pokemon should the loser replace?" are answered from the log, the engine and usage
-  data, with no model call. A replacement answer names the Pokemon that decided the game, the options that beat it in
-  the usage data, and quotes Smogon's analyses with their format.
+  data, with no model call. A replacement answer names the Pokemon that decided the game, the options that beat it by
+  the usage data or the engine, with those that fit the rest of the team first, and quotes Smogon's analyses with their format.
 - **BO3 series.** Score, each game's winner, leads and Pokemon brought, the opposing Pokemon that caused the most
   knockouts, and a review of every game.
 - **Hidden spreads.** Open team sheets never show stat points. Across a series, every observed damage roll rules some out:
@@ -63,7 +63,7 @@ quality is not proven by these numbers. Full evidence: [validation](docs/validat
 
 ## Speed and cost
 
-On the web version (two workers, gpt-4o-mini), a BO1 review or lookup takes about 2-3 s and a free-text answer about
+On the web version (two workers, measured with gpt-4o-mini; the default is now gpt-6-luna, [ADR-157](ADR.md)), a BO1 review or lookup takes about 2-3 s and a free-text answer about
 13 s. A BO3 series takes about 37 s. When 15 analyses arrive at once, the median wait for a worker is 8-11 s for BO1 and
 40 s for BO3. A BO1 answer costs about $0.0008. Measured on 2026-12-02: [job timing](docs/validation/web-jobs/README.md)
 ([ADR-129](ADR.md)). The server warms up when it starts, so its first job is not much slower than the rest
