@@ -17,7 +17,7 @@ _EXPECTED_COMMANDS = {
     # flow
     "turn", "tier", "faint", "-message", "win",
     # roster
-    "player", "poke", "switch", "drag", "detailschange", "-transform", "swap",
+    "player", "poke", "switch", "drag", "detailschange", "-transform", "swap", "teamsize",
     # actions
     "move", "-damage", "-heal", "-sethp", "-activate", "-singleturn",
     "-supereffective", "-resisted", "-immune", "-crit", "-miss", "-hitcount", "-fail",
@@ -25,7 +25,7 @@ _EXPECTED_COMMANDS = {
     "-sidestart", "-sideend", "-fieldstart", "-fieldend", "-weather",
     # conditions
     "-status", "-curestatus", "-cureteam", "-ability", "-boost", "-unboost",
-    "-item", "-enditem", "-mega", "-copyboost", "-start", "-formechange",
+    "-item", "-enditem", "-mega", "-copyboost", "-start", "-end", "-formechange",
     "-setboost", "-swapboost", "-invertboost", "-clearboost", "-clearpositiveboost", "-clearnegativeboost",
     "-clearallboost",
 }

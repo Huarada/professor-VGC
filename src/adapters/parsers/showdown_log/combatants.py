@@ -32,6 +32,7 @@ class CombatantLedger:
         self.boosts: dict[Key, dict[str, int]] = {}
         self.forme: dict[Key, str] = {}  # current appearance when not the key itself
         self.types: dict[Key, list[str]] = {}  # only while they differ from its own
+        self.encored: set[Key] = set()
         self.type_ability_used: set[Key] = set()  # Protean/Libero: once each time it enters or Mega Evolves
 
     # -- field presence ----------------------------------------------------- #
@@ -40,6 +41,7 @@ class CombatantLedger:
         self.on_field[slot_ref] = key
         # Champions clears Rage Fist's counter on switching (unlike Gen 9).
         self.hits_taken[key] = 0
+        self.encored.discard(key)
         self.boosts[key] = {}  # stat stages never survive a switch
         self.abilities.pop(key, None)
         self.set_forme(key, appearance)

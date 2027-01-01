@@ -75,7 +75,7 @@ class DecisionReviewer:
         """``attacker``'s strongest confirmed attack into ``defender`` right now."""
         best: tuple[str, DamageResult] | None = None
         for move in dict.fromkeys(moment.combatant(attacker).moves):
-            if not self._info(move).is_damaging:
+            if not self._info(move).is_damaging or moment.needs_charge(attacker, move):
                 continue
             try:
                 result = self._calc.calculate(moment.request(attacker, defender, move))
@@ -173,8 +173,10 @@ class DecisionReviewer:
         actor_moves = list(dict.fromkeys(moment.attacker.moves))
         infos = {move: self._info(move) for move in actor_moves}
         options: list[DecisionOption] = []
-        options.extend(self._protect_options(moment, lethal[0], infos))
         options.extend(self._switch_options(moment, threats))
+        if moment.held_by_encore():
+            return options
+        options[:0] = self._protect_options(moment, lethal[0], infos)
         options.extend(self._speed_control_options(moment, lethal, infos))
         return options
 
@@ -185,6 +187,8 @@ class DecisionReviewer:
     ) -> list[DecisionOption]:
         if infos.get(moment.event.move, self._info(moment.event.move)).is_protect:
             return []  # it already protected
+        if moment.just_protected():
+            return []  # a second Protect in a row usually fails
         hp = moment.hp(moment.actor)
         hp_text = f" from {_pct(hp)} HP" if hp is not None else ""
         return [

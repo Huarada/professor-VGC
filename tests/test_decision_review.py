@@ -144,8 +144,9 @@ def test_incoming_threat_uses_the_actors_real_hp():
 
 
 def test_protect_switch_and_speed_control_options_when_in_ko_range():
-    _, checks = _checks(_LOG_ATTACKED)
-    options = {o.kind: o for o in _talonflame_turn(checks, 3).decision_options}
+    later = _LOG_ATTACKED.replace("|turn|4", "|turn|5").replace("|turn|3", "|turn|4")  # not right after its Protect
+    _, checks = _checks(later)
+    options = {o.kind: o for o in _talonflame_turn(checks, 4).decision_options}
 
     protect = options[DecisionKind.PROTECT]
     assert protect.move == "Protect" and protect.against == "Garchomp"

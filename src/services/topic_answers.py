@@ -8,8 +8,9 @@ from collections.abc import Callable, Sequence
 from src.domain.lookups import GameTopic
 from src.domain.models import BattleEvent, FieldConditions, FieldWindow, GameState
 from src.domain.names import to_id
+from src.services.battle_moment import STALLING
 from src.services.game_log_answers import FROM_LOG, luck_answer, team_species, totals_answer
-from src.services.review_facts import STALLING, game_result
+from src.services.review_facts import game_result
 from src.services.side_labels import event_line, side_names
 
 
