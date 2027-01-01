@@ -200,6 +200,9 @@ You are given, as trusted context:
   Each entry has a 'source' tag; '(fallback)' means the data came from a previous
   regulation of the same game (never when regulation.strict is true — then every
   number is from this regulation alone). rating_note explains which tiers were used.
+  'usage' is the share of teams with that exact forme. A Mega and its base are listed
+  apart: the base entry describes only the sets that never Mega Evolve. For general
+  advice about a Pokemon, describe the forme with the higher usage first.
   strategies: Smogon archetypes/teammates. When available these include OFFICIAL
   Smogon analyses (natural-language overviews tagged '[Smogon official: ...]') —
   prefer those for strategy prose. Each entry also carries 'archetypes' — a

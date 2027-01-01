@@ -26,7 +26,7 @@ from src.domain.models import (
     PokemonMetaSummary,
     PokemonSet,
 )
-from src.domain.names import to_id
+from src.domain.names import megas_of, to_id
 from src.domain.regulation import calc_generation
 from src.services.battle_context import told_events
 from src.services.battle_moment import RELIABLE_IN, Combatant, MoveMoment
@@ -291,11 +291,11 @@ class LookupAnswers:
     def _usage(self, who: Combatant, game_state: GameState, meta: MetaContext, names: dict[str, str]) -> str:
         gen, species = self._gen(game_state.format_id), who[1]
         parts = [f"### What {species} usually runs"]
-        formes = [species, *sorted(name for name in meta.pokemon_stats if name.startswith(f"{species}-Mega"))]
+        formes = [species, *sorted(megas_of(species, meta.pokemon_stats))]
         shown_usage: set[tuple[str, str]] = set()
         for title, stats in (("Highest rating tier with data", meta.pokemon_stats),
                              ("This game's rating tier", meta.current_tier_stats)):
-            for forme in formes:
+            for forme in sorted(formes, key=lambda name: -(stats[name].usage or 0.0) if name in stats else 0.0):
                 summary = stats.get(forme)
                 if forme != species and summary == stats.get(species):
                     continue  # this tier has no data for the Mega, so the lookup fell back to its base
@@ -308,8 +308,8 @@ class LookupAnswers:
                  "help this team most. The app cannot work that out.",
                  "Items and moves are counted separately, so the most common ones may not come from the same set."]
         if len({forme for forme, _ in shown_usage}) > 1:
-            notes.append(f"The usage data counts {species} and its Mega Evolutions separately. The app does not have how often "
-                         "each one is used, so these lists cannot be combined.")
+            notes.append(f"The usage data counts {species} and its Mega Evolutions separately, so these lists cannot be combined. "
+                         "The one on most teams comes first.")
         if any("choicescarf" in map(to_id, stats[species].top_items) for stats in (meta.pokemon_stats, meta.current_tier_stats)
                if species in stats):
             notes.append("Choice Scarf only lets its holder repeat one move until it switches out, so it does not fit with "
@@ -351,7 +351,8 @@ class LookupAnswers:
                 ("Abilities", {abilities.get(to_id(k), k): v for k, v in summary.top_abilities.items()}),
                 ("Moves", {self._move_name(gen, k): v for k, v in summary.top_moves.items()})]
         spreads = [f"- Most common spreads: {'; '.join(summary.top_spreads)}"] if summary.top_spreads else []
-        return "\n".join([*(f"- {title}: " + ", ".join(f"{name} {share * 100:.1f}%" for name, share in values.items() if share >= 0.001)
+        teams = [f"- On {summary.usage * 100:.2f}% of teams"] if summary.usage is not None else []
+        return "\n".join([*teams, *(f"- {title}: " + ", ".join(f"{name} {share * 100:.1f}%" for name, share in values.items() if share >= 0.001)
                          for title, values in rows if values), *spreads])
 
     # -- one on one ---------------------------------------------------------------- #

@@ -88,3 +88,12 @@ def test_species_name_normalization(sample_chaos_path):
     assert adapter.get_pokemon_summary("Typhlosion-Hisui").top_moves
     # A mega spelling resolves to the base entry via the fallback.
     assert adapter.get_pokemon_summary("Metagross-Mega").top_moves
+
+
+def test_the_summary_says_how_many_teams_use_it(tmp_path):
+    """A Mega and its base are listed apart: Charizard-Mega-Y is on 30% of teams and plain Charizard on 0.02%."""
+    entry = {"Abilities": {"blaze": 1}, "Items": {}, "Moves": {}, "Spreads": {}, "Checks and Counters": {}}
+    (tmp_path / "fmt-0.json").write_text(json.dumps({"info": {"metagame": "fmt"}, "data": {
+        "Charizard": {**entry, "usage": 0.000212}, "Charizard-Mega-Y": {**entry, "usage": 0.30151}, "Ditto": entry}}), encoding="utf-8")
+    adapter = ChaosAdapter(tmp_path)
+    assert [adapter.get_pokemon_summary(name).usage for name in ("Charizard", "Charizard-Mega-Y", "Ditto")] == [0.0002, 0.3015, None]

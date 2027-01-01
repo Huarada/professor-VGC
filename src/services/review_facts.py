@@ -93,6 +93,7 @@ _GENERAL = re.compile(
     r"|^\s*should\b(?!.*\bhave\b).*\b(?:run|use|hold|carry)\b"
     r"|^\s*(?:how|when) (?:do|does|should|can|to)\b(?!.*\b(?:improve|better|avoid|this|that|differently|win|lose)\b)(?!.*\bhave\b)"
     r"|^\s*(?:do|does|can|will)\b.*\b(?:work|affect|activate|trigger|stack|bypass|ignore|block)\b"
+    r"|\b(?:on|for|in) an? team\b|\busually (?:built|run|played)\b"
     r"|^\s*how (?:do|does)\b.*\bwork\W*$|^\s*how common\b|\bin (?:this|the) (?:format|regulation)\b"
     r"|^\s*what(?:['’]s| is| are) (?!(?:my|the|your|their|this|that|wrong|going|happening|good|best)\b)[\w'-]+(?: [\w'-]+)?\W*$"
     r"|^\s*explain (?!(?:the|this|that|my|why|how|what|turn|it|me|more|to|your|their|our|in|a|an)\b)[\w'-]+(?: [\w'-]+)?\W*$"
@@ -110,7 +111,7 @@ _LATER = re.compile(
     r"|\bhow (?:do|should|can|would|to) (?:(?:i|you|we) )?play (?:against|around|into)\b", re.I)
 # A present-tense question is about the recorded game only when a word ties it to that game; else every rules question
 # the patterns above do not know would get a review (ADR-147).
-_PRESENT = re.compile(r"^\W*(?:(?:so|and|ok|but)[, ]+)?(?:what|which|who|how|why|when|where|is|are|does|do|can|should)(?:['’]s|\b)", re.I)
+_PRESENT = re.compile(r"^\W*(?:(?:so|and|ok|but)[, ]+)?(?:what|which|who|how|why|when|where|is|are|does|do|can|should|would|compare|describe)(?:['’]s|\b)", re.I)
 _TIED_TO_GAME = re.compile(
     r"\b(?:i|my|me|mine|we|our|us|he|she|his|her|they|their|them|opponent\w*|enem\w+|rival\w*|(?:both|each|either|which) players?|(?:did|was|were|had|have|has)(?:n['’]t)?|been|happened|won|lost|went|"
     r"(?<!a )(?<!vgc )(?<!every )(?<!each )(?:game|match|battle)|replay|turns?|here|this|that|mistakes?|misplays?|decisive|turning point|moments?|(?:best|worst|better|key) plays?)\b"
