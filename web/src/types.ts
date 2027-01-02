@@ -31,6 +31,7 @@ export type BattleReplay = {
   winner_player: string | null
   snapshots: ReplaySnapshot[]
 }
+export type TurnFocus = { game: number; turn: number; source: HTMLElement }
 export type TurnCheck = {
   turn: number
   actor: string

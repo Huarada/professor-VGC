@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import type { BattleReplay, ReplayPokemon, ReplaySnapshot } from './types'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { BattleReplay, ReplayPokemon, ReplaySnapshot, TurnFocus } from './types'
 
 type Side = 'p1' | 'p2'
 type Target = { side: Side; species: string }
@@ -104,15 +104,26 @@ function ActivePokemon({ frame, side, species, slot, cue, cueIndex, still }: {
   </div>
 }
 
-export default function ReplayViewer({ replay, initialTurn = 0 }: { replay: BattleReplay; initialTurn?: number }) {
+export default function ReplayViewer({ replay, initialTurn = 0, focus = null }: { replay: BattleReplay; initialTurn?: number; focus?: TurnFocus | null }) {
+  const panel = useRef<HTMLElement>(null)
   const [index, setIndex] = useState(() => Math.max(0, replay.snapshots.findIndex(snapshot => snapshot.turn === initialTurn)))
+  const [before, setBefore] = useState(false) // a frame is the end of its turn, so this shows the previous one
   const [cueIndex, setCueIndex] = useState(-1)
   const [replayPass, setReplayPass] = useState(0)
   const still = useReducedMotion()
   const frames = replay.snapshots
-  const frame = frames[Math.min(index, frames.length - 1)]
-  const cues = useMemo(() => frame ? turnCues(frame, replay) : [], [frame, replay])
+  const turn = frames[Math.min(index, frames.length - 1)]?.turn
+  const frame = frames[Math.min(index, frames.length - 1) - (before ? 1 : 0)]
+  const cues = useMemo(() => frame && !before ? turnCues(frame, replay) : [], [frame, before, replay])
+  const show = (next: number) => { setIndex(Math.max(0, Math.min(frames.length - 1, next))); setBefore(false) }
   useEffect(() => setIndex(Math.max(0, replay.snapshots.findIndex(snapshot => snapshot.turn === initialTurn))), [replay, initialTurn])
+  useEffect(() => {
+    const found = focus ? replay.snapshots.findIndex(snapshot => snapshot.turn === focus.turn) : -1
+    if (found < 1) return
+    setIndex(found)
+    setBefore(true)
+    panel.current?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' })
+  }, [replay, focus, still])
   useEffect(() => {
     setCueIndex(-1)
     if (!cues.length) return
@@ -123,9 +134,16 @@ export default function ReplayViewer({ replay, initialTurn = 0 }: { replay: Batt
 
   if (!frame) return <p className="muted">No turn-by-turn replay is available for this game.</p>
   const cue = cues[cueIndex]
-  return <section className="replay-panel" aria-label="Battle replay">
-    <div className="section-heading"><div><p className="eyebrow">Battle timeline</p><h3>{frame.turn === 0 ? 'Opening leads' : `Turn ${frame.turn}`}</h3></div><span className="pill">{index + 1} / {frames.length}</span></div>
-    <div className="battle-field" key={`field-${index}`}>
+  return <section className="replay-panel" aria-label="Battle replay" ref={panel}>
+    <div className="section-heading"><div><p className="eyebrow">Battle timeline</p><h3 aria-live="polite">{before ? `Before turn ${turn}` : turn === 0 ? 'Opening leads' : `Turn ${turn}`}</h3></div><span className="pill">{index + 1} / {frames.length}</span></div>
+    {(before || focus) && <div className="focus-actions">
+      {before && <button className="secondary-button" type="button" onClick={() => show(index)}>Show what happened</button>}
+      {focus && <button className="back-to-text" type="button" onClick={() => {
+        focus.source.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' })
+        focus.source.focus({ preventScroll: true })
+      }}>Back to the text</button>}
+    </div>}
+    <div className="battle-field" key={`field-${index}-${before}`}>
       {fieldRows.map(side => <div className={`battle-side ${side}`} key={side}>
         <div className="battle-side-header"><span className="side-flag">{side.toUpperCase()}</span><strong>{replay.player_names[side] || side}</strong></div>
         <div className="active-list">{(frame.active[side] || []).length
@@ -139,8 +157,8 @@ export default function ReplayViewer({ replay, initialTurn = 0 }: { replay: Batt
       {cue.targets.length > 0 && <div className="action-targets">{cue.targets.map(target => <div className="action-portrait action-target" key={`${target.side}-${target.species}`}><PokemonSprite species={stateFor(frame, target.side, target.species)?.species || target.species} forme={stateFor(frame, target.side, target.species)?.forme || ''} back={target.side === 'p1'} still={still}/></div>)}</div>}
     </div>}
     {frame.conditions.length > 0 && <div className="condition-row">{frame.conditions.map((condition, n) => <span className="pill" key={n}>{condition}</span>)}</div>}
-    <div className="timeline-controls"><button type="button" onClick={() => setIndex(Math.max(0, index - 1))} disabled={index === 0} aria-label="Previous turn">←</button><input type="range" min="0" max={frames.length - 1} value={index} onChange={event => setIndex(Number(event.target.value))} aria-label="Replay turn"/><button type="button" onClick={() => setIndex(Math.min(frames.length - 1, index + 1))} disabled={index === frames.length - 1} aria-label="Next turn">→</button></div>
+    <div className="timeline-controls"><button type="button" onClick={() => show(index - 1)} disabled={index === 0} aria-label="Previous turn">←</button><input type="range" min="0" max={frames.length - 1} value={index} onChange={event => show(Number(event.target.value))} aria-label="Replay turn"/><button type="button" onClick={() => show(before ? index : index + 1)} disabled={index === frames.length - 1 && !before} aria-label="Next turn">→</button></div>
     {cues.length > 0 && <button className="secondary-button replay-actions-button" type="button" onClick={() => setReplayPass(pass => pass + 1)}>Replay turn actions</button>}
-    <div className="turn-log"><strong>Turn events</strong>{frame.log.length ? frame.log.map((line, n) => <p key={n}>{line}</p>) : <p>Team preview and opening leads.</p>}</div>
+    {!before && <div className="turn-log"><strong>Turn events</strong>{frame.log.length ? frame.log.map((line, n) => <p key={n}>{line}</p>) : <p>Team preview and opening leads.</p>}</div>}
   </section>
 }

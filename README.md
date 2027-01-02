@@ -88,7 +88,7 @@ In a [local benchmark](docs/validation/web-jobs/README.md) on 2026-12-02 with tw
 
 ## Tests
 
-After [setup](docs/getting-started.md#checks), run `python -m pytest -q`, `python -m mypy src`, `npm --prefix node_calc test` and `npm --prefix web run build` in the activated environment. [Contributing](CONTRIBUTING.md) explains the review process.
+After [setup](docs/getting-started.md#checks), run `python -m pytest -q`, `python -m mypy src`, `npm --prefix node_calc test`, `npm --prefix web test` and `npm --prefix web run build` in the activated environment. [Contributing](CONTRIBUTING.md) explains the review process.
 
 ## Limitations
 

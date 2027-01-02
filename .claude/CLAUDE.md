@@ -838,6 +838,9 @@ verifies the Cloud Tasks OIDC token. The quota visitor comes from our proxy's
 X-Forwarded-For entry (`PROFESSORVGC_TRUSTED_PROXY_HOPS`, default 1), never from a
 client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.example`.
 
+- **Turn links (ADR-166):** `web/src/turnLinks.ts` links each "turn N" of an answer to the replay, shown from before that
+  turn. Answers keep writing "turn N"; a series answer also names the game ("Game 2, turn 5"), or the turn gets no link.
+  `npm --prefix web test` covers the interface.
 - **Jobs (ADR-141):** every job must end. A delivery that finds a live lease raises `JobBusy` (503), so Cloud Tasks
   retries; never answer 204 for work that is not finished. Jobs, results and conversations live one day, and
   `delete_owner` removes a visitor's data. A new stored field or place needs an expiry, deletion there and a line in
