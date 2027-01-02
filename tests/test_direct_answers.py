@@ -144,7 +144,7 @@ def test_every_theme_is_answered_first_and_its_figures_match_the_log(case: dict[
         pytest.skip("no finished game")
     for question, (evidence, answer) in zip(_THEMES, _answers(sample_chaos_path, game, _THEMES), strict=True):
         assert answer.startswith("### Short answer\n**") and "How far to trust this:" in evidence.short_answer, question
-        assert "gives no verdict" not in answer, question
+        assert "gives no verdict" not in answer and "No change passed" not in answer, question
         audit = audit_verdict(battle, evidence.short_answer)
         assert audit.problems == [] and audit.unread == [], question
 

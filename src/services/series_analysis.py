@@ -361,7 +361,7 @@ class Bo3AnalysisService:
                 raise LLMProviderError(f"BO3 series summary: {exc}") from exc
 
         facts = series_facts(request.question, states)
-        parts = [*([facts] if facts else []), review_answer(explain, catalog)]
+        parts = [*([facts] if facts else []), review_answer(explain, catalog, told=bool(facts))]
         if plan is not None:
             parts.append(render_claim_plan(plan, plan.required_claim_ids))
         parts += evidence.limitations

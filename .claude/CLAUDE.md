@@ -842,6 +842,8 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   `advised_players` or `player_meant`, and whose Pokemon "my X" is comes from `owner_meant`; never assume the loser. A name in the question comes first, and with no choice the loser is advised.
 - **Examples (ADR-169):** `web/public/examples/` holds real results recorded by `scripts/build_examples.py` (paid). Never edit them by
   hand; record them again after changing what an answer says. `npm --prefix web run build:demo` builds the static site with only the examples.
+- **No denial after an answer (ADR-170):** pass `told` to `review_answer` when facts or a verdict are printed first, so the review does
+  not say that it found none.
 - **First change (ADR-168):** `review_answer.top_change` picks the change shown above the result, and only from those the
   answer prints. Never let it say something the answer does not. The user reads "HP advantage shift", never "turning point".
 - **Turn links (ADR-166):** `web/src/turnLinks.ts` links each "turn N" of an answer to the replay, shown from before that
