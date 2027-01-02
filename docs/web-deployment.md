@@ -58,6 +58,8 @@ bash scripts/deploy_web.sh
 `REGION`, `DATABASE`, `BUCKET`, `QUEUE` and `MAX_WORKERS` have defaults at the top of the script. `PRIVACY_CONTACT` is
 shown to every visitor.
 
+The page opens on OpenAI (ADR-173), so `OPENAI_DAILY_LIMIT` is the limit most visitors meet.
+
 `MAX_WORKERS` is how many analyses run at the same time. Each worker instance runs one, because a job already uses four
 table workers and three parallel reviews. If you raise the Cloud Run concurrency, raise `PROFESSORVGC_WEB_WORKER_JOBS`
 with it.
