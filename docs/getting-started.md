@@ -55,7 +55,7 @@ npm --prefix web run build
 For development tests, skip directly to [Checks](#checks). For real analyses:
 
 1. Choose Gemini or OpenAI. Set the corresponding `PROFESSORVGC_GEMINI_API_KEY` or `PROFESSORVGC_OPENAI_API_KEY` in your local `.env`. Keep secrets out of Git.
-2. Run `python -m scripts.fetch_usage_data`. It downloads the newest Smogon usage data (about 45 MB on disk) to `data/chaos-cache/`. No Google Cloud account is needed. Run it again each month to refresh the data. For a replay from an older regulation, the app shows the command that downloads its data.
+2. Nothing to download by hand. The first battle of each regulation downloads its Smogon usage data (about 45 MB on disk) to `data/chaos-cache/`, so it takes about a minute longer. No Google Cloud account is needed. To refresh the data each month, run `python scripts/fetch_usage_data.py`.
 3. Run `python scripts/run_web_local.py` and open [ProfessorVGC](http://127.0.0.1:8503). Choose **Review a battle** and paste a supported Showdown link. The page opens on OpenAI: if your key is for Gemini, choose it in **Settings**. Try “Was my lead good?”
 
 Real requests may incur provider charges. To read usage data from Firestore instead, as the cloud deployment does, [set up the database](data/firestore-setup.md). [Troubleshooting](troubleshooting.md) · [Cloud deployment](web-deployment.md)

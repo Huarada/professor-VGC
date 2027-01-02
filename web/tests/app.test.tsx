@@ -219,3 +219,16 @@ test('the page opens on OpenAI and sends it', async () => {
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Analyze one game' })) })
   expect(vi.mocked(api.submit).mock.calls[0][0].provider).toBe('openai')
 })
+
+test('a submission that takes long says that it may be downloading data', async () => {
+  vi.useFakeTimers()
+  try {
+    vi.mocked(api.submit).mockReturnValue(new Promise(() => {}))
+    render(<App/>)
+    fireEvent.change(screen.getByPlaceholderText('https://replay.pokemonshowdown.com/…'), { target: { value: 'log' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze one game' }))
+    expect(screen.queryByText(/new regulation/)).toBeNull()
+    await act(async () => { vi.advanceTimersByTime(5000) })
+    expect(screen.getByText(/new regulation/).getAttribute('role')).toBe('status')
+  } finally { vi.useRealTimers() }
+})

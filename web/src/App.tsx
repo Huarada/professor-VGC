@@ -66,6 +66,16 @@ function usePlayers(replay: string): { found: Players | null; problem: string } 
   return state.replay === text && complete ? state : { found: null, problem: '' }
 }
 
+/** Shown only when a submission is slow: the app may be downloading the data of a regulation it has never seen. */
+function SlowStart() {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), 4000)
+    return () => window.clearTimeout(timer)
+  }, [])
+  return slow ? <p className="hint" role="status">Still starting. The first battle of a new regulation needs its usage data, which can take a minute to download.</p> : null
+}
+
 function Pokeball({ size = 28 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#fff" stroke="#1e2a4a" strokeWidth="3"/><path d="M2 20a18 18 0 0 1 36 0Z" fill="#d83d42"/><path d="M2 20h36" stroke="#1e2a4a" strokeWidth="3"/><circle cx="20" cy="20" r="6" fill="#fff" stroke="#1e2a4a" strokeWidth="3"/></svg>
 }
@@ -287,6 +297,7 @@ export default function App() {
         </div>
         <AnalysisCost mode={mode} provider={provider} jobId={jobId}/>
         <button className="primary-button" type="button" onClick={() => void analyze()} disabled={submitting || status?.state === 'running' || status?.state === 'queued' || (mode === 'bo1' ? !replay.trim() : !games.some(Boolean))}>{submitting ? 'Starting…' : `Analyze ${mode === 'bo1' ? 'one game' : 'the series'}`}</button>
+        {submitting && <SlowStart/>}
       </section>}
       {error && <div className="alert error" role="alert">{error}</div>}
       {status && (!example || status.state === 'queued' || status.state === 'running') && <section className="card status-card" aria-live="polite"><div className="status-icon"><Pokeball size={24}/></div><div><p className="eyebrow">{status.state === 'complete' ? 'Complete' : status.state === 'failed' ? 'Analysis stopped' : 'Analysis in progress'}</p><strong>{status.detail}</strong>{status.state === 'running' && <div className="progress-line"/>}</div></section>}

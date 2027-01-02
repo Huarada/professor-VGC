@@ -10,6 +10,7 @@ import json
 
 import pytest
 
+from src.adapters.chaos import smogon_download
 from src.adapters.chaos.chaos_repository import ChaosRepository
 from src.adapters.chaos.firestore_chaos_repository import FirestoreChaosRepository
 from src.config import Settings
@@ -73,22 +74,71 @@ def test_local_source_reads_the_downloaded_files_without_a_project(tmp_path):
     assert container._chaos_repo is None
 
 
-def test_missing_local_data_names_the_command_to_run(tmp_path):
-    with pytest.raises(ChaosDataError, match="python -m scripts.fetch_usage_data"):
-        _local(tmp_path).validate_request(_request("C"))
+@pytest.fixture
+def smogon(monkeypatch):
+    """Smogon's newest month has both regulations; ``asked`` lists every address read."""
+    month = f"{smogon_download.STATS_ROOT}2026-12/chaos/"
+    pages = {smogon_download.STATS_ROOT: b'<a href="2026-12/">', month: f'<a href="{MB}-0.json"> <a href="{MC}-0.json">'.encode(),
+             **{f"{month}{name}-0.json": json.dumps({"info": {"metagame": name}, "data": {}}).encode() for name in (MB, MC)}}
+    asked: list[str] = []
+
+    def fetch(url):
+        asked.append(url)
+        if url not in pages:
+            raise ChaosDataError("offline")
+        return pages[url]
+
+    monkeypatch.setattr(smogon_download, "fetch", fetch)
+    return pages, asked
 
 
-def test_a_regulation_without_local_data_is_refused_before_the_analysis(tmp_path):
+def test_a_regulation_without_local_data_is_downloaded_once_and_the_analysis_goes_on(tmp_path, smogon):
     container = _local(tmp_path, MC)
-    with pytest.raises(ChaosDataError, match=f"Reg M-B.*fetch_usage_data --format {MB}"):
-        container.validate_request(_request("B"))
-    with pytest.raises(ChaosDataError, match=f"fetch_usage_data --format {MB}"):
-        container.validate_series(Bo3AnalysisRequest(session_id="s", games=[log()], question="Why did I lose?",
-                                                     inference_options=InferenceOptions(enabled=False)))
+    container.validate_request(_request("B"))
+    assert container.chaos_repository().metagames() == {MB, MC}
+    smogon[1].clear()
+    container.validate_request(_request("B"))
+    container.validate_series(Bo3AnalysisRequest(session_id="s", games=[log()], question="Why did I lose?",
+                                                 inference_options=InferenceOptions(enabled=False)))
+    assert smogon[1] == []
+
+
+def test_checking_a_request_does_not_read_the_data_files(tmp_path, monkeypatch):
+    """Reading them took 7 s on every submission."""
+    container = _local(tmp_path, MC)
+    monkeypatch.setattr(container, "chaos_repository", lambda: pytest.fail("read the files"))
+    container.validate_request(_request("C"))
+
+
+def test_a_new_clone_without_any_data_downloads_it_too(tmp_path, smogon):
+    container = _local(tmp_path)
+    container.validate_request(_request("C"))
+    assert container.chaos_repository().metagames() == {MC}
+
+
+def test_a_running_app_sees_data_downloaded_by_another_container(tmp_path, smogon):
+    """Each job thread keeps its container, so without this the app needed a restart."""
+    worker = _local(tmp_path, MC)
+    first = worker.chaos_repository()
+    assert worker.chaos_repository() is first
+    _local(tmp_path).validate_request(_request("B"))
+    assert worker.chaos_repository().metagames() == {MB, MC}
+
+
+def test_without_a_connection_the_error_says_what_to_do_and_gives_no_command(tmp_path, smogon):
+    smogon[0].clear()
+    with pytest.raises(ChaosDataError, match="Reg M-B.*internet connection and try again") as error:
+        _local(tmp_path, MC).validate_request(_request("B"))
+    assert "python" not in str(error.value)
+
+
+def test_a_regulation_smogon_has_not_published_says_when_it_comes(tmp_path, smogon):
+    with pytest.raises(ChaosDataError, match="Smogon has not published.*Reg M-Z.*start of each month"):
+        _local(tmp_path, MC).validate_request(_request("Z"))
 
 
 def test_a_refused_local_file_names_the_download_command(tmp_path):
     container = _local(tmp_path, MC, MB)
     (tmp_path / "data/chaos-cache" / f"{MB}-0.json").write_text('{"info": {"metagame": "gen9championsbssregmb"}}', encoding="utf-8")
     container.chaos_repository()
-    assert "scripts.fetch_usage_data" in container.data_warnings()[0]
+    assert "scripts/fetch_usage_data.py" in container.data_warnings()[0]
