@@ -24,6 +24,7 @@ strategy.
 `page/rating.html` with `page/cases.json` is published as a private claude.ai page.
 - Each rater gets three random games, one per question, and can ask for three more.
 - What both answers say is shown once (about 80% of the text), then what only A and only B add.
+  In 6 of the 16 games only one version adds something: the page then asks if the answer is better with that part or without it.
 - Two choices per game: a score from 1 to 5 for the advice, and the better version. A problem and a final comment are optional.
 - Ratings go to the page's store at `ratings/<rater id>`. Each rater writes only their own document; only the owner and
   editors read them all.

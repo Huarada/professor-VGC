@@ -211,6 +211,9 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
 
   const block = (text, name = "md") => { const n = el("div", { className: name }); n.innerHTML = markdown(text); return n; };
 
+  const added = (c, label, other) => [c.first.A === c.first.B ? "" : c.first[label],
+    lines(c.answers[label], (line) => !other.includes(line))].filter(Boolean).join("\n\n");
+
   function renderCase() {
     const c = picked()[current]; if (!c) return;
     const draft = state.cases[c.id] || { useful: 0, prefers: c.identical ? "neither" : "", problem: "" };
@@ -236,19 +239,21 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
     same.append(block(lines(c.answers.A, (line) => b.includes(line))));
     const rest = [];
     if (!c.identical) {
-      rest.push(el("h3", { textContent: "Two versions of the app add different things" }),
-        el("div", { className: "only" }, ...[["A", b], ["B", a]].map(([label, other]) => {
-          const extra = [c.first.A === c.first.B ? "" : c.first[label], lines(c.answers[label], (line) => !other.includes(line))].filter(Boolean).join("\n\n");
-          return el("section", { className: "panel answer" }, el("h3", { textContent: `Version ${label} also says` }), block(extra || "Nothing more."));
-        })),
-        choice(`${c.id}-prefers`, "Which version is better?", [["A", "A"], ["B", "B"], ["neither", "No real difference"]], draft.prefers, (v) => { draft.prefers = v; keep(); }));
+      const extra = { A: added(c, "A", b), B: added(c, "B", a) };
+      const only = !extra.B ? "A" : !extra.A ? "B" : "";  // one version can be the other plus something
+      const shown = only ? [[only, "One version of the app also says this"]] : [["A", "Version A also says"], ["B", "Version B also says"]];
+      const options = only ? [[only, "Better with it"], [only === "A" ? "B" : "A", "Better without it"]] : [["A", "A"], ["B", "B"]];
+      rest.push(el("div", { className: only ? "" : "only" }, ...shown.map(([label, title]) =>
+        el("section", { className: "panel answer" }, el("h3", { textContent: title }), block(extra[label])))),
+        choice(`${c.id}-prefers`, only ? "Is the answer better with this part or without it?" : "Which version is better?",
+          [...options, ["neither", "No real difference"]], draft.prefers, (v) => { draft.prefers = v; keep(); }));
     }
     const problem = el("textarea", { id: `${c.id}-problem`, value: draft.problem, maxLength: 1000, placeholder: "For example: turn 3, that move would have failed" });
     problem.addEventListener("input", () => { draft.problem = problem.value; keep(); saveDraft(); });
     const note = el("span", { className: "status bad" }); note.setAttribute("role", "status");
     const save = el("button", { type: "button", className: "primary", textContent: state.picks.every((id) => id === c.id || done(id)) ? "Save and finish" : "Save and go to the next game" });
     save.addEventListener("click", async () => {
-      if (!draft.useful || !draft.prefers) { note.textContent = c.identical ? "Choose a score first." : "Choose a score and a version first."; return; }
+      if (!draft.useful || !draft.prefers) { note.textContent = c.identical ? "Choose a score first." : "Answer both questions first."; return; }
       draft.saved = true; keep();
       if (!complete()) current = state.picks.findIndex((id) => !done(id));
       render();
