@@ -880,6 +880,8 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   by prefix. Keep Smogon's prose on partners out of the model's input: it tests the answers.
 - **"I" is not the game (ADR-164):** a question that names a Pokemon is about the recorded game only with a stronger tie than "I", "my" or "that" (`_STRONG_TIE`).
   Pass `names_pokemon` wherever `reviews_this_game` or `explanation_mode` is called.
+- **Which forme to look up (ADR-165):** a code-written answer about one Pokemon takes its usage entry from `matchup_evaluator.likely_forme` (the Mega the log shows, else the forme on most
+  teams) and names it. Never look up only the base name.
 - **Explanation modes (ADR-098):** `explanation.explanation_mode` is the only place that chooses
   `BO1_REVIEW`, `BO1_LOOKUP`, `BO1_FREE_TEXT` or `BO3_REVIEW`. `AnalysisEvidence.mode` carries the choice and is checked
   against its data. Prompt, input and validation all read it; never infer the mode from other fields or fix it

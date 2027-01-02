@@ -31,7 +31,7 @@ from src.domain.regulation import calc_generation
 from src.services.battle_context import told_events
 from src.services.battle_moment import RELIABLE_IN, Combatant, MoveMoment
 from src.services.game_log_answers import FROM_LOG, actions_answer, faint_answer, luck_answer, team_species, totals_answer, turn_answer
-from src.services.matchup_evaluator import MatchupEvaluator, usage_of
+from src.services.matchup_evaluator import MatchupEvaluator, likely_forme, usage_of
 from src.services.question_topics import CERTAINTY, HELP
 from src.services.review_facts import CONDITIONAL_MOVES, INACCURATE_MOVES, LOCKING_MOVES, PRIORITY_MOVES, UNRELIABLE_MOVES
 from src.services.side_labels import label_text, side_names
@@ -339,9 +339,10 @@ class LookupAnswers:
             f"- Nature and stat points: {f'{mon.nature} nature' if mon.nature else 'not shown'}"
             + ("" if mon.nature else ". A battle log never shows them."),
             *(f"- Turn {event.turn}: {label_text(event.text, names)}" for event in events)]))
-        summary = meta.pokemon_stats.get(who[1])
+        forme = likely_forme(mon, meta)
+        summary = meta.pokemon_stats.get(forme)
         if summary is not None and not summary.is_empty():
-            parts.append(f"**{who[1]}: Highest rating tier with data** ({summary.source})\n" + self._usage_lines(summary, gen))
+            parts.append(f"**{forme}: Highest rating tier with data** ({summary.source})\n" + self._usage_lines(summary, gen))
             parts.append("*The second list is what is common on other teams, not what this player had.*")
         return "\n\n".join(parts)
 

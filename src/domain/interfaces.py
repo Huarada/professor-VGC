@@ -9,7 +9,7 @@ touches only an adapter, never the domain or the services.
 
 from __future__ import annotations
 
-from typing import Any, Literal, Protocol, Sequence, runtime_checkable
+from typing import Any, Callable, Literal, Protocol, Sequence, runtime_checkable
 
 from src.domain.bo3_inference.models import (
     AttributeBoundsRequest,
@@ -184,9 +184,11 @@ class TeamFitSource(Protocol):
 class CountersSource(Protocol):
     """The usage data's "Checks and Counters" table (ADR-133)."""
 
-    def get_counters(self, species: str, *, metagame: str | None = None) -> tuple[list[CounterStat], str]:
+    def get_counters(
+        self, species: str, *, metagame: str | None = None, usable: Callable[[CounterStat], bool] | None = None,
+    ) -> tuple[list[CounterStat], str]:
         """Every listed counter of ``species`` from the highest rating tier of the format that has the table, and that
-        tier's label; ``([], "")`` when no tier has it."""
+        tier's label; ``([], "")`` when no tier has it. With ``usable``, a tier needs one counter that passes it."""
         ...
 
 

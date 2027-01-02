@@ -9869,3 +9869,34 @@ Each count is a question asked about several stored games. No battle question in
 "my team needs speed control, which Pokemon helps?" as a topic. The questions were written by us, not collected from users.
 
 **Files touched.** `src/services/{review_facts,explanation,lookup_questions,ground_truth}.py`, their tests and `.claude/CLAUDE.md`.
+
+## ADR-165 — Code-written answers read the forme that players use
+
+**Context.** "I want a counter to Charizard" got "the usage data has no Checks and Counters entry", although Smogon's file for Regulation M-B has 161 entries for Charizard-Mega-Y. "What item
+did Lopunny have?" showed the usual set of a forme on 0.02% of teams next to a log with a Mega. Two causes, both in the code:
+- `_counters_answer`, `_shown` and the team-change answer looked up only the base name. The usage data lists each Mega on its own (ADR-163).
+- `get_counters` stopped at the highest rating tier with any table, even when nothing in it was a counter (too few encounters, or not clearly above half). Regulation M-C's Staraptor-Mega
+  has pairs with 400 encounters in the 1630 tier and 5,000 in the 1500 tier, and got no answer.
+
+**Decision.**
+- `matchup_evaluator.likely_forme` chooses the entry: the Mega the log shows, else the forme on most teams. A Mega is left out when the log shows an item that is not among its common items.
+- The counters answer names that forme, says that the data counts the formes apart, and uses it in the engine figures. The team-change answer uses the Mega only when the log shows it.
+- `get_counters` takes a `usable` test, and the counters answer reads the highest tier with a usable counter. The thresholds of ADR-156 did not change. A tier without an entry for a Mega no
+  longer gives the table of its base.
+- The team-change answer does not use the `usable` test: the engine already covers what the usage data does not settle (ADR-159).
+- `lookup_audit` checks the forme in both answers.
+
+**Result.** No model calls, real usage files, 12 stored games per regulation. We asked "What beats X?" for every Pokemon with a Mega:
+
+| 245 questions | Before | After |
+|---|---|---|
+| No counter named | 139 | 10 |
+| Counters of a Mega | 0 | 190 |
+| Counters of the base forme | 106 | 45 |
+
+The audit found no wrong figure in either version.
+
+**What this does not show.** The lower tiers include weaker players, and the answer only names its tier. Checks and Counters says who won an encounter, not why.
+
+**Files touched.** `src/domain/interfaces.py`, `src/adapters/chaos/chaos_adapter.py`, `src/services/{matchup_evaluator,ground_truth,team_change,lookup_answers}.py`, `scripts/lookup_audit.py`,
+`tests/test_mega_usage.py` and `.claude/CLAUDE.md`.

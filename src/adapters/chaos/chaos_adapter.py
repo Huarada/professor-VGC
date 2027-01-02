@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 from collections import Counter
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Callable, Sequence
 
 from src.adapters.chaos.chaos_repository import ChaosRepository, ChaosRepositoryLike
 from src.adapters.chaos.species_normalize import normalize_species
@@ -174,17 +174,22 @@ class ChaosAdapter:
             return None
         return self._summarize(mon_data, f"{file.metagame}@{file.cutoff}", count)
 
-    def get_counters(self, species: str, *, metagame: str | None = None) -> tuple[list[CounterStat], str]:
+    def get_counters(
+        self, species: str, *, metagame: str | None = None, usable: Callable[[CounterStat], bool] | None = None,
+    ) -> tuple[list[CounterStat], str]:
         """The "Checks and Counters" table from the highest rating tier of this format that has it (ADR-133).
 
         The top tier of a regulation often has no table (too few battles per pair), so lower tiers of the same format
-        are read; other regulations never are.
+        are read; other regulations never are. With ``usable``, a tier counts only if one of its counters is (ADR-165).
         """
         meta = self._repo.resolve_metagame(metagame)
         for file, suffix in self._repo.lookup_chain(meta, other_regulations=False):
-            table = (self._repo.mon_data(file, species) or {}).get("Checks and Counters") or {}
+            block = self._repo.mon_data(file, species) or {}
+            if "-Mega" in species and block == self._repo.mon_data(file, species.partition("-Mega")[0]):
+                continue  # this tier has no entry for the Mega, so the lookup fell back to its base (ADR-165)
+            table = block.get("Checks and Counters") or {}
             counters = [counter for name, value in table.items() if (counter := self._counter(name, value)) is not None]
-            if counters:
+            if any(usable is None or usable(counter) for counter in counters):
                 return counters, f"{file.metagame}@{file.cutoff}{suffix}"
         return [], ""
 
