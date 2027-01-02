@@ -546,7 +546,7 @@ Test count grew alongside these.
 python -m pip install -r requirements.txt
 cd node_calc && npm install && cd ..     # @smogon/calc (+ @pkmn/* if using official data)
 cp .env.example .env                     # fill a provider key; optionally enable smogon dex
-python -m scripts.fetch_usage_data       # Smogon usage data, no Firestore needed (ADR-160)
+python scripts/fetch_usage_data.py       # Smogon usage data, no Firestore needed (ADR-160)
 pytest -q                                # all green; no network or keys required (Node tests skip without Node)
 mypy src                                 # strict; CI runs both on Python 3.10 and 3.12
 streamlit run src/ui/app.py
@@ -844,6 +844,8 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   hand; record them again after changing what an answer says. `npm --prefix web run build:demo` builds the static site with only the examples.
 - **No denial after an answer (ADR-170):** pass `told` to `review_answer` when facts or a verdict are printed first, so the review does
   not say that it found none.
+- **Local usage data (ADR-176):** the app downloads a missing regulation by itself (`Container._require_local_data`). An error a visitor can see never asks for a
+  command. `smogon_download.py` stays standard library only, because the sync image imports it.
 - **New regulation (ADR-175):** it comes out before `@smogon/calc` supports it. An unknown Pokemon, move, item or ability raises in `rulesFor`, never computes
   without it, and `calculator_gaps_notice` names it in the result. Check real games of the new regulation before you say that it is supported.
 - **Feedback (ADR-174):** `web/src/Feedback.tsx` copies a text and sends nothing. Never put a pasted log in it. Sending it to the server needs ADR-141's

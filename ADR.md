@@ -10123,3 +10123,25 @@ could say "4 left" and then refuse.
 **What this does not fix.** Until then, Reg M-D reviews have fewer damage estimates: Heatran, Regieleki and Regidrago are each on about 15% of the teams.
 
 **Files touched.** `node_calc/src/calcEngine.js`, `src/services/ground_truth.py`, `node_calc/test/championsBoundary.test.js`, `tests/test_calculator_gaps.py`, `.claude/CLAUDE.md`.
+
+## ADR-176 — The local app downloads the usage data it lacks
+
+**Context.** With local data (ADR-160), a battle of a regulation that was not downloaded was refused with a command to run. When Reg M-D came out, the user ran that command and it failed: it only works from the repository root, which the message did not
+say, and with the project's Python, while the terminal used another one. After a correct run the app also had to be restarted. A beta tester should not need a terminal.
+
+**Decision.** Replaces two points of ADR-160, the refusal and the restart.
+- A battle or series whose regulation has no local file downloads it from Smogon, then goes on. One download runs at a time, and nothing is saved unless every file is checked.
+- The container compares the data folder before it uses its loaded copy, so a worker thread sees new files without a restart.
+- Without a connection, the message says to check it and try again. When Smogon has not published the regulation yet, the message says when data comes out. Neither gives a command.
+- After 4 seconds of waiting, the page says that a new regulation may be downloading its data.
+- The presence of the data is checked by file name. It used to read every file, about 7 s on each submission.
+- `scripts/fetch_usage_data.py` remains, to refresh the data each month. It runs from any folder with any Python. The download code is in `src/adapters/chaos/smogon_download.py`, which the Firestore sync also uses.
+
+**Why the reason against it no longer holds.** ADR-160 refused a download at startup because it hid a slow step. This one runs only when it is needed, and the page says so.
+
+**What does not change.** The cloud reads Firestore, never downloads, and depends on the monthly sync.
+
+**Result.** In Edge, with no Reg M-D file: the first battle took 64 s, with the app's own start, and the second 16 s. No command and no restart.
+
+**Files touched.** `src/adapters/chaos/smogon_download.py`, `src/services/container.py`, `scripts/{fetch_usage_data,sync_smogon_chaos_to_firestore}.py`, `web/src/App.tsx`, `web/tests/app.test.tsx`,
+`tests/{test_container_chaos_backend,test_fetch_usage_data,test_sync_smogon_chaos_to_firestore}.py`, `docs/{getting-started,troubleshooting}.md`, `DATA.md`, `.claude/CLAUDE.md`, `.env.example`.

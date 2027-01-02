@@ -13,14 +13,8 @@ import json
 
 import pytest
 
-from scripts.sync_smogon_chaos_to_firestore import (
-    _FILE_RE,
-    _MONTH_RE,
-    _decode_payload,
-    _is_current_gen_vgc,
-    _select_formats,
-    _tier_id,
-)
+from scripts.sync_smogon_chaos_to_firestore import _select_formats
+from src.adapters.chaos.smogon_download import _FILE_RE, _MONTH_RE, _is_current_gen_vgc, decode_payload, tier_id
 
 
 def test_is_current_gen_vgc_accepts_gen9_vgc_formats():
@@ -84,14 +78,14 @@ def test_file_regex_matches_plain_json_listing():
 
 
 def test_tier_id_strips_either_extension():
-    assert _tier_id("gen9championsvgc2026regmc-1760.json") == "gen9championsvgc2026regmc-1760"
-    assert _tier_id("gen9championsvgc2026regmb-0.json.gz") == "gen9championsvgc2026regmb-0"
+    assert tier_id("gen9championsvgc2026regmc-1760.json") == "gen9championsvgc2026regmc-1760"
+    assert tier_id("gen9championsvgc2026regmb-0.json.gz") == "gen9championsvgc2026regmb-0"
 
 
 def test_decode_payload_reads_plain_and_gzipped_bodies():
     body = json.dumps({"info": {"metagame": "gen9championsvgc2026regmc"}, "data": {}}).encode()
-    assert _decode_payload(body)["info"]["metagame"] == "gen9championsvgc2026regmc"
-    assert _decode_payload(gzip.compress(body))["info"]["metagame"] == "gen9championsvgc2026regmc"
+    assert decode_payload(body)["info"]["metagame"] == "gen9championsvgc2026regmc"
+    assert decode_payload(gzip.compress(body))["info"]["metagame"] == "gen9championsvgc2026regmc"
 
 
 _MONTH_FILES = [

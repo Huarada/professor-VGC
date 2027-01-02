@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -15,6 +16,7 @@ from src.adapters.chaos.chaos_repository import (
     StrictRegulationRepository,
 )
 from src.adapters.chaos.firestore_chaos_repository import FirestoreChaosRepository
+from src.adapters.chaos.smogon_download import NotPublishedError, download_usage_data, metagame
 from src.adapters.firestore_client import build_firestore_client
 from src.adapters.llm.adk_provider import build_adk_model
 from src.adapters.llm.adk_tools import build_adk_tools
@@ -82,7 +84,9 @@ if TYPE_CHECKING:
 
 _PROVIDERS = {"openai", "gemini"}
 _ORCHESTRATORS = {"native", "langchain", "adk"}
-_FETCH_COMMAND = "python -m scripts.fetch_usage_data"
+_FETCH_COMMAND = "python scripts/fetch_usage_data.py"
+_DOWNLOADING = threading.Lock()
+"""One download at a time: two browser tabs may ask for the same new regulation."""
 
 
 class Container:
@@ -96,6 +100,7 @@ class Container:
         self._dex: SmogonDexAdapter | None = None
         # One repository shared by chaos() and _chaos_strategy(), so reads aren't doubled.
         self._chaos_repo: ChaosRepository | FirestoreChaosRepository | None = None
+        self._local_files: dict[str, int] = {}
         # One retriever per provider used, keeping its per-species embedding cache.
         self._semantic_retrievers: dict[str, SemanticStrategyRetriever] = {}
         self._usage_quota: UsageQuotaService | None = None
@@ -152,10 +157,12 @@ class Container:
         Raises:
             ChaosDataError: The local source has no usable file.
         """
+        if self._settings.chaos_source == "local" and (files := self._local_data_files()) != self._local_files:
+            self._chaos_repo = None  # downloaded since: a worker thread keeps its container between jobs
+            self._local_files = files
         if self._chaos_repo is None and self._settings.chaos_source == "local":
             try:
-                self._chaos_repo = ChaosRepository(self._settings.project_root / "data" / "chaos-cache",
-                                                   reg_fallback_depth=self._settings.reg_fallback_depth)
+                self._chaos_repo = ChaosRepository(self._local_data_folder(), reg_fallback_depth=self._settings.reg_fallback_depth)
             except ChaosDataError as exc:
                 raise ChaosDataError(f"The Smogon usage data is missing or cannot be read. Run: {_FETCH_COMMAND} ({exc})") from exc
         if self._chaos_repo is None:
@@ -169,14 +176,39 @@ class Container:
             )
         return self._chaos_repo
 
+    def _local_data_folder(self) -> Path:
+        return self._settings.project_root / "data" / "chaos-cache"
+
+    def _local_data_files(self) -> dict[str, int]:
+        """Each local data file and when it changed."""
+        return {path.name: path.stat().st_mtime_ns for path in self._local_data_folder().glob("*.json")}
+
+    def _has_local_data(self, format_id: str | None) -> bool:
+        """Whether a local file covers a format (any format when None). By name: reading them all takes seconds."""
+        return any(format_id in (None, metagame(name)) for name in self._local_data_files())
+
     def _require_local_data(self, regulation: Regulation | None) -> None:
-        """Refuse a game whose regulation was never downloaded: its answer would have no usage data."""
-        if self._settings.chaos_source != "local":
+        """Download the usage data of a game's regulation when this computer lacks it (ADR-176). Without the data the
+        answer would use another regulation's.
+
+        Raises:
+            ChaosDataError: Smogon has no data for it yet, or it could not be downloaded.
+        """
+        format_id = regulation.format_id if regulation else None
+        if self._settings.chaos_source != "local" or self._has_local_data(format_id):
             return
-        metagames = self.chaos_repository().metagames()
-        if regulation is not None and regulation.format_id not in metagames:
-            raise ChaosDataError(f"There is no {regulation.label} usage data on this computer. Run: {_FETCH_COMMAND} "
-                                 f"--format {regulation.format_id} and then restart the app.")
+        label = regulation.label if regulation else "VGC"
+        with _DOWNLOADING:
+            if self._has_local_data(format_id):
+                return
+            try:
+                download_usage_data(format_id, self._local_data_folder())
+            except NotPublishedError as exc:
+                raise ChaosDataError(f"Smogon has not published usage data for {label} yet, so this battle cannot be reviewed. "
+                                     "New data comes out at the start of each month.") from exc
+            except ChaosDataError as exc:
+                raise ChaosDataError(f"The {label} usage data could not be downloaded from Smogon. Check your internet "
+                                     f"connection and try again. ({exc})") from exc
 
     def _scoped_repository(self, strict: bool) -> ChaosRepositoryLike:
         repository = self.chaos_repository()

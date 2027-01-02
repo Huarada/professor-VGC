@@ -6,7 +6,7 @@
 |---|---|
 | What happened on a turn? | [Showdown replay](#3-raw-showdown-replays-batch-dataset) |
 | What do similar teams run? | [Usage tiers](#rating-tiers-and-regulation-fallback-important) |
-| How do I get the data locally? | [`python -m scripts.fetch_usage_data`](#where-the-app-reads-usage-data) |
+| How do I get the data locally? | [`python scripts/fetch_usage_data.py`](#where-the-app-reads-usage-data) |
 | How do I use Firestore? | [Firestore setup](docs/data/firestore-setup.md), then [sync or schedule it](docs/data/data-pipeline.md) |
 
 ## 1. Metagame / Chaos usage stats  → `MetaStatsProvider`
@@ -127,17 +127,17 @@ September 2026 data) must be listed in the analyzed regulation to be allowed.
 | Value | Reads | Fill it with |
 |---|---|---|
 | `firestore` (default, used by the cloud) | Google Cloud Firestore ([setup](docs/data/firestore-setup.md)) | [the Smogon sync](docs/data/data-pipeline.md) |
-| `local` | `data/chaos-cache/` (git-ignored) | `python -m scripts.fetch_usage_data` |
+| `local` | `data/chaos-cache/` (git-ignored) | Nothing: the app downloads what a battle needs. To refresh it each month: `python scripts/fetch_usage_data.py` |
 
 The local launchers use `local` when neither the source nor `PROFESSORVGC_FIRESTORE_PROJECT_ID` is set.
 
-`fetch_usage_data` saves the newest month that has VGC data, and running it again replaces those files. Smogon stops publishing a regulation when players move to the next one, so a month may hold only one regulation. Add an older one from its last month in the past year, then restart the app:
+`fetch_usage_data` saves the newest month that has VGC data, and running it again replaces those files. Smogon stops publishing a regulation when players move to the next one, so a month may hold only one regulation. Add an older one from its last month in the past year, with no restart:
 
 ```sh
-python -m scripts.fetch_usage_data --format gen9championsvgc2026regmb
+python scripts/fetch_usage_data.py --format gen9championsvgc2026regmb
 ```
 
-With the local source, a replay whose regulation is not downloaded is refused before the analysis, with the command to run. Fallback to older regulations only uses the ones you downloaded.
+With the local source, the app downloads the regulation of a replay when it is not there (ADR-176). Fallback to older regulations only uses the ones you downloaded.
 
 ## 2. Your own scraper output
 
