@@ -39,3 +39,12 @@ test('Mega Evolution remains supported under Champions rules', () => {
   assert.ok(result.maxPercent > 0);
   assert.match(result.desc, /Mega/);
 });
+
+test('an item or ability the calculator lacks is refused, never ignored', () => {
+  assert.throws(() => calcDamage(0, { ...attacker, item: 'Choice Band' }, defender, 'Dragon Claw'), /Champions engine: Choice Band/);
+  assert.throws(() => calcDamage(0, attacker, { ...defender, item: 'assaultvest' }, 'Dragon Claw'), /assaultvest/);
+  assert.throws(() => calcDamage(0, attacker, { ...defender, ability: 'Storm Drain' }, 'Dragon Claw'), /Storm Drain/);
+  for (const entry of [{}, { item: '' }, { item: null, ability: null }, { item: 'lifeorb', ability: 'Rough Skin' }]) {
+    assert.ok(calcDamage(0, { ...attacker, ...entry }, defender, 'Dragon Claw').maxPercent > 0);
+  }
+});
