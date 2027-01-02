@@ -204,6 +204,7 @@ _HEADING = re.compile(r"\s*(?:#|\*\*|\d+[.)]\s*\*{0,2})")
 
 def sections_present(answer: str) -> list[str]:
     heads = [re.sub(r"[^a-z ]", "", line).strip() for line in answer.lower().splitlines() if _HEADING.match(line)]
+    heads = ["turning point" if head == "hp advantage shift" else head for head in heads]  # a code-written review's title (ADR-168)
     return [name for name in SECTIONS if any(name in head for head in heads)]
 
 
@@ -220,7 +221,7 @@ def presents_turning_point(answer: str, turn: int | None, species: list[str]) ->
     name only other turns, None when the answer makes no such claim (or there is no engine turn)."""
     from src.services.turning_claim import claimed_turning_turns
 
-    claims = claimed_turning_turns(answer, species)
+    claims = claimed_turning_turns(answer.replace("### HP advantage shift", "### Turning point"), species)
     if turn is None or not claims:
         return None
     return any(turn in named for named in claims)

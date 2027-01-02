@@ -196,3 +196,17 @@ test('a series asks once, from its first game', async () => {
   await screen.findByText('stop')
   expect(sent()).toBe('Bob')
 })
+
+test('the change to review comes before the replay and the full answer', async () => {
+  const change = { turn: 2, text: 'Toxicroak could have used Protect.', reason: 'It fainted.', effect: '' }
+  const viewer = await open({ ...bo1, game: { ...bo1.game, top_change: change } })
+  const card = screen.getByRole('region', { name: 'Decision to review, turn 2' })
+  expect(card.compareDocumentPosition(screen.getByLabelText('Battle replay')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  fireEvent.click(within(card).getByRole('button', { name: 'Check turn 2 in the replay' }))
+  expect(viewer.getByRole('heading').textContent).toBe('Before turn 2')
+})
+
+test('a result without a change to review shows no card', async () => {
+  await open({ ...bo1, game: { ...bo1.game, top_change: null } })
+  expect(screen.queryByText('Review this first')).toBeNull()
+})

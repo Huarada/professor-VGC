@@ -1,18 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import type { MouseEvent } from 'react'
-import Markdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
 import { getPlayers, getPreview, getResult, getStatus, importBo3, resetConversation, submit } from './api'
 import ReplayViewer from './ReplayViewer'
+import { Answer } from './Answer'
 import { DamageEstimates } from './DamageEstimates'
 import { Privacy } from './Privacy'
-import { turnLinks } from './turnLinks'
+import { TopChange } from './TopChange'
 import type { AnalysisInput } from './api'
 import type { FinalResult, GameResult, ImportResult, JobStatus, Mode, Orchestrator, Players, Preview, Provider, Range, Stat, TurnFocus } from './types'
 import { stats } from './types'
 
 const goals = [
-  { id: 'battle', title: 'Review a battle', pitch: 'Find the turn that changed the game and see when Protect could have saved a teammate.' },
+  { id: 'battle', title: 'Review a battle', pitch: 'Find the decision to review first and see when Protect could have saved a teammate.' },
   { id: 'team', title: 'Improve my team', pitch: 'See which four to bring and who could replace a Pokémon that struggled in this matchup.' },
   { id: 'series', title: 'Compare a series', pitch: 'Follow each player’s opening pair across games and see what the damage reveals about hidden stats.' },
 ] as const
@@ -24,7 +22,7 @@ const questions: Record<Goal, string[]> = {
     'Was my lead good?',
     'When should I have protected?',
     'How much did luck matter?',
-    'What was the turning point?',
+    'When did the HP advantage shift?',
   ],
   team: [
     'Which four should I have brought?',
@@ -35,7 +33,7 @@ const questions: Record<Goal, string[]> = {
   series: [
     'How did the leads change across the series?',
     'Which four Pokémon did each player bring in each game?',
-    'What was the turning point in game 1?',
+    'When did the HP advantage shift in game 1?',
     'What can the damage tell us about hidden stat points?',
   ],
 }
@@ -121,21 +119,15 @@ function Inference({ preview }: { preview: Preview }) {
   </section>
 }
 
-function Answer({ text, games, game = null, onTurn }: {
-  text: string; games: GameResult[]; game?: number | null; onTurn: (focus: TurnFocus) => void
-}) {
-  const turns = Object.fromEntries(games.map(entry => [entry.number, entry.replay.snapshots.map(snapshot => snapshot.turn)]))
-  const open = (event: MouseEvent) => {
-    const source = (event.target as Element).closest<HTMLButtonElement>('button.turn-link')
-    if (source) onTurn({ game: Number(source.dataset.game), turn: Number(source.dataset.turn), source })
-  }
-  return <div className="markdown" onClick={open}><Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[[turnLinks, { games: turns, game }]]}>{text}</Markdown></div>
-}
+const turnsOf = (games: GameResult[]) =>
+  Object.fromEntries(games.map(entry => [entry.number, entry.replay.snapshots.map(snapshot => snapshot.turn)]))
 
 function GameReview({ game, games, focus, onTurn }: {
   game: GameResult; games: GameResult[]; focus: TurnFocus | null; onTurn: (focus: TurnFocus) => void
 }) {
-  return <div className="review-grid"><ReplayViewer key={game.number} replay={game.replay} focus={focus?.game === game.number ? focus : null}/><section className="card answer-card"><p className="eyebrow">Game {game.number} · AI explanation</p>{game.warnings?.map((warning, n) => <p className="alert warning" role="note" key={n}>{warning}</p>)}<Answer text={game.answer} games={games} game={game.number} onTurn={onTurn}/><DamageEstimates checks={game.turn_checks}/></section></div>
+  const turns = turnsOf(games)
+  return <>{game.top_change && <TopChange change={game.top_change} game={game.number} turns={turns[game.number]} onTurn={onTurn}/>}
+    <div className="review-grid"><ReplayViewer key={game.number} replay={game.replay} focus={focus?.game === game.number ? focus : null}/><section className="card answer-card"><p className="eyebrow">Game {game.number} · AI explanation</p>{game.warnings?.map((warning, n) => <p className="alert warning" role="note" key={n}>{warning}</p>)}<Answer text={game.answer} turns={turns} game={game.number} onTurn={onTurn}/><DamageEstimates checks={game.turn_checks}/></section></div></>
 }
 
 export default function App() {
@@ -246,7 +238,7 @@ export default function App() {
   return <div className="page-shell"><AttackRails/><header className="site-header"><div className="brand"><Pokeball/><span>Professor<span className="brand-accent">VGC</span></span></div></header>
     <main><div className="intro"><div className="intro-copy">
       <h1>What should you change next game?</h1>
-      <p>Paste a Pokémon Showdown replay. See where the battle turned, whether a different lead could help, and what to try in the rematch.</p>
+      <p>Paste a Pokémon Showdown replay. See which decision to review first, whether a different lead could help, and what to try in the rematch.</p>
       <p className="facts">Pokémon Champions VGC · One battle or a best-of-three series</p>
     </div>
       <HeroBall/></div>
@@ -290,6 +282,6 @@ export default function App() {
       {error && <div className="alert error" role="alert">{error}</div>}
       {status && <section className="card status-card" aria-live="polite"><div className="status-icon"><Pokeball size={24}/></div><div><p className="eyebrow">{status.state === 'complete' ? 'Complete' : status.state === 'failed' ? 'Analysis stopped' : 'Analysis in progress'}</p><strong>{status.detail}</strong>{status.state === 'running' && <div className="progress-line"/>}</div></section>}
       {activePreview && <><section className="card"><div className="section-heading"><div><p className="eyebrow">Verified series evidence</p><h2>Series score</h2></div><span className="pill">{activePreview.evidence.complete ? 'Complete series' : 'Incomplete series'}</span></div><div className="score-row">{Object.entries(activePreview.evidence.score).map(([player, score]) => <div key={player}><strong>{score}</strong><span>{player}</span></div>)}</div>{activePreview.evidence.limitations.map((note, n) => <p className="muted" key={n}>{note}</p>)}</section><Inference preview={activePreview}/></>}
-      {result && <>{result.mode === 'bo3' && <><section className="card answer-card"><p className="eyebrow">Series explanation</p><Answer text={result.answer} games={result.games} onTurn={openTurn}/></section><div className="game-tabs" role="tablist" aria-label="Review game">{result.games.map((game, index) => <button type="button" role="tab" aria-selected={selectedGame === index} className={selectedGame === index ? 'active' : ''} key={game.number} onClick={() => { setSelectedGame(index); setFocus(null) }}>Game {game.number}</button>)}</div></>}{activeGame && <GameReview game={activeGame} games={result.mode === 'bo3' ? result.games : [activeGame]} focus={focus} onTurn={openTurn}/>}</>}
+      {result && <>{result.mode === 'bo3' && <><section className="card answer-card"><p className="eyebrow">Series explanation</p><Answer text={result.answer} turns={turnsOf(result.games)} onTurn={openTurn}/></section><div className="game-tabs" role="tablist" aria-label="Review game">{result.games.map((game, index) => <button type="button" role="tab" aria-selected={selectedGame === index} className={selectedGame === index ? 'active' : ''} key={game.number} onClick={() => { setSelectedGame(index); setFocus(null) }}>Game {game.number}</button>)}</div></>}{activeGame && <GameReview game={activeGame} games={result.mode === 'bo3' ? result.games : [activeGame]} focus={focus} onTurn={openTurn}/>}</>}
     </main><footer>ProfessorVGC · Unofficial fan tool · Not affiliated with Nintendo, Game Freak or The Pokémon Company.<Privacy/></footer></div>
 }

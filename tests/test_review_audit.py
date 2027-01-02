@@ -152,14 +152,17 @@ def test_leads_and_the_turning_point_are_recomputed_from_the_log() -> None:
              "Player A had lost 0 and Player B had lost 0 Pokemon.")
     assert _audit(lead_note=leads).problems == []
     assert _audit(lead_note=leads.replace("and Sableye", "and Rotom-Wash")).problems
+    note = " It does not prove why the game was won, and the play to review can be on another turn."
     # The Life Orb damage after turn 2's last hit counts: 50 + 0 + 100 for A; 100 + 5 for B.
-    point = "**Turn 3.** After turn 3 Player B led 2 Pokemon to 1 (105% against 60% total HP)"
+    point = "**Turn 3.** After turn 3 Player B led 2 Pokemon to 1 (105% against 60% total HP)" + note
     assert {p.split(":")[0] for p in _audit(turning_point=point).problems} == {"turning point turn"}
-    right = "**Turn 4.** After turn 4 Player B led 2 Pokemon to 0 (105% against 0% total HP) The game was still open going into its last turn."
+    right = "**Turn 4.** After turn 4 Player B led 2 Pokemon to 0 (105% against 0% total HP) The game was still open going into its last turn." + note
     assert _audit(turning_point=right).problems == []
     assert {p.split(":")[0] for p in _audit(turning_point=right.replace(" The game was still open going into its last turn.", "")).problems} == {"turning point on the last turn"}
     wrong_total = _audit(turning_point=right.replace("105%", "120%")).problems
     assert {p.split(":")[0] for p in wrong_total} == {"turning point total HP"}
+    wrong_note = _audit(turning_point=right.replace("does not prove", "proves")).problems
+    assert {p.split(":")[0] for p in wrong_note} == {"turning point limits"}
 
 
 def test_hp_includes_damage_after_the_last_hit_and_illusions_are_resolved() -> None:

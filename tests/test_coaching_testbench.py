@@ -26,6 +26,8 @@ def test_cases_cover_bo1_and_bo3_with_existing_fixtures() -> None:
 def test_structure_and_turning_point_checks() -> None:
     answer = "### Result\nA won.\n### Turning Point\nOn turn 11 it swung.\n## Decisions\nx\n**What to change**\ny"
     assert bench.sections_present(answer) == ["result", "turning point", "decisions", "what to change"]
+    shift = "### HP advantage shift\n**Turn 11.** After turn 11 A led."  # a code-written review names it this way (ADR-168)
+    assert bench.sections_present(shift) == ["turning point"] and bench.presents_turning_point(shift, 11, []) is True
     assert bench.sections_present("Just prose about turn 11.") == []
     assert bench.presents_turning_point(answer, 11, []) is True
     assert bench.presents_turning_point(answer, 12, []) is False

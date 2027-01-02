@@ -17,7 +17,7 @@ A versão pública está fora do ar no momento. Você já pode [ver uma análise
 1. Copie o link do replay salvo no Pokémon Showdown.
 2. Para revisar uma partida ou o time, cole o link em **Review a battle** ou **Improve my team**. Para uma série, escolha **Compare a series**, cole o link da sala ou os replays em ordem e clique em **Import BO3**. Se foi 2 a 0, bastam dois replays.
 3. Escolha uma pergunta ou escreva em inglês. A opção de time já sugere uma pergunta sobre os quatro Pokémon. Você pode editar ou apagar o texto antes de enviar. Em **Settings**, escolha o modelo se quiser.
-4. Clique em **Analyze**. Volte ao turno citado na análise e confira quem ainda podia atacar, a vida dos Pokémon e os efeitos ativos em campo.
+4. Clique em **Analyze**. Comece por **Review this first**, no topo do resultado, volte ao turno citado e confira quem ainda podia atacar, a vida dos Pokémon e os efeitos ativos em campo.
 
 Depois de colar o replay, escolha seu nome em **Which player are you?** para receber conselhos para o seu lado. Com **Neither**, o coach foca em quem perdeu. Um nome escrito na pergunta vale mais que essa escolha, como em `What could PlayerX have done better?`.
 

@@ -10,6 +10,7 @@ from src.domain.bo3_inference.models import Bo3InferenceEvidence, InferenceCheck
 from src.domain.models import AnalysisResult
 from src.domain.replay_view_models import BattleReplay
 from src.domain.series import Bo3AnalysisResult, Bo3Evidence
+from src.services.review_answer import top_change
 
 
 def checkpoint_view(checkpoint: InferenceCheckpoint, inference: Bo3InferenceEvidence) -> dict[str, Any]:
@@ -52,7 +53,9 @@ def preview_view(evidence: Bo3Evidence, inference: Bo3InferenceEvidence | None) 
 
 def game_view(result: AnalysisResult, replay: BattleReplay, number: int) -> dict[str, Any]:
     # warnings: custom-rules and regulation notices (ADR-116) and sentences removed for contradicting the log (ADR-095).
+    change = top_change(result.review_catalog, result.answer)
     return {"number": number, "answer": result.answer, "warnings": list(result.regulation_warnings),
+            "top_change": change.model_dump(include={"turn", "text", "reason", "effect"}) if change else None,
             "battle_result": result.battle_result,
             "regulation": result.regulation.model_dump(mode="json") if result.regulation else None,
             "verdicts": [item.model_dump(mode="json") for item in result.verdicts],

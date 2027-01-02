@@ -9,7 +9,9 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from src.domain.review_facts import BEFORE_GAME, WHOLE_GAME, FactSection, ReviewCatalog, ReviewFact
+from src.services.review_facts import HINDSIGHT, NOT_EVALUATED
 
+SHIFT_TITLE = "HP advantage shift"  # what the section measures; "turning point" read as the cause (ADR-168)
 _SECTION_LIMITS: dict[FactSection, int] = {"key_plays": 3, "lost_actions": 2, "changes": 3}
 _CORRECTION = ('CORRECTION: return exactly one JSON object {"fact_ids": ["ID", ...]} with ids from review_catalog.facts, '
                "and nothing else.")
@@ -105,14 +107,14 @@ def render_review(catalog: ReviewCatalog, chosen: tuple[ReviewFact, ...], *, not
     who = " and ".join(catalog.advised)
     titles: dict[FactSection, str] = {
         "key_plays": "Key plays", "lost_actions": "Lost actions", "changes": f"What {who} could change"}
-    asked = {"": "### Result\n", "turning_point": "### Turning point\n", "changes": f"### {titles['changes']}\n"}[catalog.first]
+    asked = {"": "### Result\n", "turning_point": f"### {SHIFT_TITLE}\n", "changes": f"### {titles['changes']}\n"}[catalog.first]
 
     def joined(sections: list[str]) -> str:
         return "\n\n".join(sorted(sections, key=lambda section: not section.startswith(asked)))  # stable: the rest keep their order
 
     parts = [f"### Result\n{catalog.result}"]
     if catalog.turning_point:
-        parts.append(f"### Turning point\n{catalog.turning_point}")
+        parts.append(f"### {SHIFT_TITLE}\n{catalog.turning_point}")
     if catalog.lead_note:
         parts.append(f"### Leads\n{catalog.lead_note}")
     if catalog.answered and not catalog.facts:
@@ -144,3 +146,12 @@ def render_review(catalog: ReviewCatalog, chosen: tuple[ReviewFact, ...], *, not
             parts.append(f"### {title}\nNo change passed the engine's rules for {catalog.about or 'this game'}. "
                          "That does not mean every play was the best one.")
     return joined([*parts, _LIMITS])
+
+
+def top_change(catalog: ReviewCatalog | None, answer: str) -> ReviewFact | None:
+    """The printed change to show before the answer: the most important one, and last the ones known only in hindsight or
+    not evaluated. None when the answer already starts with its own verdict (ADR-168)."""
+    if catalog is None or catalog.answered:
+        return None
+    printed = [fact for fact in catalog.facts if fact.section == "changes" and fact.text in answer]
+    return min(printed, key=lambda fact: HINDSIGHT in fact.reason or fact.effect.startswith(NOT_EVALUATED), default=None)
