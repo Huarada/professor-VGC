@@ -1,6 +1,6 @@
 # Try ProfessorVGC locally
 
-**Just want to see a battle?** [Explore the recorded examples](demo.md). For an interactive replay timeline, only the web project is needed. For new analyses, set up the full application below.
+**Just want to see a battle?** [Open the demo](https://huarada.github.io/professor-VGC/), with four recorded reviews. For an interactive replay timeline, only the web project is needed. For new analyses, set up the full application below.
 
 ## Replay viewer
 
@@ -14,6 +14,8 @@ npm --prefix web run dev
 Open [the viewer at turn 3](http://127.0.0.1:5173/tests/replay-preview.html?turn=3) using the port Vite prints. This [fixture](../web/tests/README.md) shows an archived game. It does not submit analyses. Stop Vite with Ctrl+C.
 
 ## Demo with recorded examples
+
+The demo is [online](https://huarada.github.io/professor-VGC/). To build it yourself:
 
 ```sh
 npm --prefix web ci

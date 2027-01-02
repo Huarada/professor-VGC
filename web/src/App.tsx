@@ -277,8 +277,8 @@ export default function App() {
     </div>
       <HeroBall/></div>
       <Roster/></>}
+      {demo && <p className="demo-note" role="note" aria-label="About this demo"><strong>This is a demo with four recorded reviews.</strong> It cannot review your own replay: for that, <a href={`${repository}/blob/master/docs/getting-started.md`}>run ProfessorVGC on your computer</a>. The online version is not open yet.</p>}
       {examplesTab && <Examples heading={demo ? 'h2' : 'h1'} onChoose={id => void openExample(id)}/>}
-      {demo && <p className="demo-note">This demo only has the examples above. To review your own replays, <a href={`${repository}/blob/master/docs/getting-started.md`}>run ProfessorVGC on your computer</a>.</p>}
       {!examplesTab && <section className="workspace" aria-label="Replay coach">
         <div className="workspace-heading"><h2>What do you want to work on?</h2></div>
         <div className="coach-goals" role="group" aria-label="Coaching focus">
