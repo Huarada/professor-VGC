@@ -158,6 +158,7 @@ class MoveMoment:
                 base = base.model_copy(update={
                     "battle_formes": [mon.forme] if mon.forme else [],
                     "types": list(mon.types), "type_ability_used": mon.type_ability_used,
+                    "slow_start": mon.slow_start,
                 })
                 base = self._transformed(base, mon.forme)
             cached = self._evaluator.enrich_set(

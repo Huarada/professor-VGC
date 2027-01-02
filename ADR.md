@@ -10145,3 +10145,32 @@ say, and with the project's Python, while the terminal used another one. After a
 
 **Files touched.** `src/adapters/chaos/smogon_download.py`, `src/services/container.py`, `scripts/{fetch_usage_data,sync_smogon_chaos_to_firestore}.py`, `web/src/App.tsx`, `web/tests/app.test.tsx`,
 `tests/{test_container_chaos_backend,test_fetch_usage_data,test_sync_smogon_chaos_to_firestore}.py`, `docs/{getting-started,troubleshooting}.md`, `DATA.md`, `.claude/CLAUDE.md`, `.env.example`.
+
+## ADR-177 — Reg M-D damage comes from a pinned build of the official calculator
+
+**Context.** ADR-175 left out what `@smogon/calc` 0.12.0 does not know, which in Reg M-D is Heatran, Regieleki, Regidrago, Choice Band, Choice Specs, Assault Vest and more. The user asked for these to be
+calculated. smogon/damage-calc has supported Reg M-D since 2026-12-04 (#866, #869), with no npm release since September.
+
+**Decision.**
+- `node_calc/vendor/` holds the official source at commit `68de34c8`, built without changes (157 kB, MIT). `package.json` points to it, so `npm ci` and both Docker images install the same bytes. Its
+  README says how to build it again and how to go back to npm.
+- Special Order and Download do nothing in our calculations: the new build adds their stat stage by itself, and the log already shows it, so it would count twice.
+- The parser reads when Slow Start starts and ends. While it lasts, Attack and Speed are halved.
+- An item that a later regulation added does not exist in an older game (`item_exists`): the calculator has one list for all of Champions.
+- ADR-175 stays for the next regulation.
+
+**Alternatives considered.** Waiting for npm: Reg M-D is the regulation played now. Adding the Pokemon and multipliers ourselves: a second set of battle rules. A GitHub dependency: npm cannot install
+a package from a subfolder of a repository.
+
+**Result.**
+- 90,450 hits with Reg M-C Pokemon, items and abilities: the same rolls in both versions.
+- Every Pokemon, item, ability and move in the Reg M-D usage data is known. 0 of 51 recent games fail.
+- Against the damage in those games, without the hits that knocked out: 85% of 102 hits with a new Pokemon are within 20% of the projected range, and 79% of 355 hits without one. Most sets are not shown in
+  the log, so neither can be 100%.
+
+**What this does not cover.** The stat-point ranges of a BO3 were not measured on Reg M-D series. The official Smogon sets may not have Reg M-D yet. Not tested: the Docker images with the vendored package
+(Docker was not running), and that Firestore has Reg M-D data, which must be confirmed before Cloud Run.
+
+**Files touched.** `node_calc/{package.json,package-lock.json,vendor/,src/calcEngine.js,src/candidateSupport.js}`, `Dockerfile`, `Dockerfile.web`, `src/domain/{models,regulation}.py`,
+`src/adapters/parsers/showdown_log/`, `src/adapters/calc/smogon_calc_adapter.py`, `src/services/{battle_moment,lookup_answers}.py`, `src/services/bo3_inference/observations.py`,
+`node_calc/test/{championsBoundary,dexNames}.test.js`, `tests/test_calculator_gaps.py`, `.claude/CLAUDE.md`.

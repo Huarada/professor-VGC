@@ -846,6 +846,8 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   not say that it found none.
 - **Local usage data (ADR-176):** the app downloads a missing regulation by itself (`Container._require_local_data`). An error a visitor can see never asks for a
   command. `smogon_download.py` stays standard library only, because the sync image imports it.
+- **Vendored calculator (ADR-177):** `@smogon/calc` is the official build in `node_calc/vendor/` until npm has a release after 0.12.0. Before you change its version, compare the
+  rolls of both on the same hits, and look for abilities that add a stat stage the log already shows. Add a new regulation's items to `_ITEMS_SINCE`.
 - **New regulation (ADR-175):** it comes out before `@smogon/calc` supports it. An unknown Pokemon, move, item or ability raises in `rulesFor`, never computes
   without it, and `calculator_gaps_notice` names it in the result. Check real games of the new regulation before you say that it is supported.
 - **Feedback (ADR-174):** `web/src/Feedback.tsx` copies a text and sends nothing. Never put a pasted log in it. Sending it to the server needs ADR-141's

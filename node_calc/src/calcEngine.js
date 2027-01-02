@@ -220,6 +220,8 @@ function buildField(fieldSpec) {
 }
 
 const TYPE_ABILITIES = new Set(['protean', 'libero']);
+// Their only effect is a stat stage on entry. The caller's boosts come from the log, which shows it (ADR-177).
+const LOGGED_BOOST_ABILITIES = new Set(['specialorder', 'download']);
 const NO_TYPE = '???';
 
 /**
@@ -276,6 +278,9 @@ function buildPokemon(gen, spec) {
     const own = forme && forme.abilities && forme.abilities[0];
     if (own) options.ability = own;
   }
+  // Any other name does nothing; without one, @smogon/calc uses the species' first ability.
+  if (LOGGED_BOOST_ABILITIES.has(toID(options.ability))) options.ability = 'No Ability';
+  if (toID(options.ability) === 'slowstart') options.abilityOn = !!spec.slowStart;
   const pokemon = new Pokemon(gen, species, options);
   if (spec.hpPercent == null) return pokemon;
   // Current HP (damage already taken this game), so the KO-chance text
@@ -470,7 +475,8 @@ function formeResolves(genNum, name) {
 function formeAbility(genNum, name) {
   if (!FIXED_ABILITY_FORME.test(name) || !formeResolves(genNum, name)) return '';
   const { gen } = rulesFor(genNum, [{ species: name }]);
-  return buildPokemon(gen, { species: name }).ability || '';
+  const forme = gen.species.get(toID(engineSpecies(gen, name)));
+  return (forme.abilities && forme.abilities[0]) || buildPokemon(gen, { species: name }).ability || '';
 }
 
 // Guaranteed (100%) Speed stages a move removes from its target (@pkmn/dex data).

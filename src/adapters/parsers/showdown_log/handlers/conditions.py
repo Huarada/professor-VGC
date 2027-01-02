@@ -45,6 +45,8 @@ class ConditionHandlers(HandlerGroup):
         (the types only appear in a ``[silent]`` line at the end of the turn) and ``typeadd|Ghost``."""
         if len(parts) > 3 and parts[3].strip() == "Encore" and (held := self.state.roster.resolve(parts[2])) is not None:
             self.state.combatants.encored.add(held)
+        if len(parts) > 3 and to_id(parts[3].removeprefix("ability:")) == "slowstart" and (slowed := self.state.roster.resolve(parts[2])) is not None:
+            self.state.combatants.slow_start.add(slowed)
         if len(parts) <= 4 or parts[3] not in ("typechange", "typeadd"):
             return
         key = self.state.roster.resolve(parts[2])
@@ -61,6 +63,8 @@ class ConditionHandlers(HandlerGroup):
     def on_end(self, parts: list[str]) -> None:
         if len(parts) > 3 and parts[3].strip() == "Encore" and (key := self.state.roster.resolve(parts[2])) is not None:
             self.state.combatants.encored.discard(key)
+        if len(parts) > 3 and to_id(parts[3]) == "slowstart" and (freed := self.state.roster.resolve(parts[2])) is not None:
+            self.state.combatants.slow_start.discard(freed)
 
     def on_formechange(self, parts: list[str]) -> None:
         key = self.state.roster.resolve(parts[2]) if len(parts) > 2 else None

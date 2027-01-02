@@ -54,7 +54,7 @@ def runtime_mon(
     return PokemonSet(species=species, ability=ability,
                       item=mon.item if mon.item is not None else declaration.item,
                       status=mon.status or None, boosts=mon.boosts,
-                      types=list(mon.types), type_ability_used=mon.type_ability_used,  # ADR-120
+                      types=list(mon.types), type_ability_used=mon.type_ability_used, slow_start=mon.slow_start,  # ADR-120
                       battle_formes=[mon.forme] if mon.forme else [])
 
 
