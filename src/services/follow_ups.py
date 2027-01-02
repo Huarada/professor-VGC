@@ -14,7 +14,7 @@ from src.domain.models import GameState
 from src.services.asked_facts import named_pokemon, named_turns
 from src.services.question_topics import doubts_the_answer, game_topics, is_off_topic
 from src.services.review_facts import asks_team_change, reviews_this_game
-from src.services.side_labels import side_names
+from src.services.side_labels import owner_meant, side_names
 
 _AND = re.compile(r"^(?:and|but|ok(?:ay)?|so|then|also)[, ]+", re.I)
 _SWAP = re.compile(r"^(?:(?:and|but|ok(?:ay)?|so)[, ]+)?(?:(?:what|how) about |for |with |on |in )?(.+)$", re.I)
@@ -91,7 +91,7 @@ def _complete(question: str, last: str, game_state: GameState) -> str:
         return f"{last} {question}" if len(last) < _LONGEST else question
     part = _PART.fullmatch(text)
     if part is not None and len({name for _, name in known}) == 1:
-        shown = _spoken(last, known[0][1])
+        shown = _spoken(last, known[0][1], game_state)
         return f"What {part[1]} does {shown} usually run?" if _BEYOND.search(last) else f"What {part[1]} did {shown} have?"
     if rest in ("the back", "the bench"):
         return "Which Pokemon were in the back?"
@@ -99,7 +99,7 @@ def _complete(question: str, last: str, game_state: GameState) -> str:
         return question
     names, points = list(dict.fromkeys(name for _, name in known)), _OWN_SUBJECT.sub(" ", text)
     if len(names) == 1 and not before and (_POSSESSIVE.search(points) or _PRONOUN.search(points)):
-        shown = _spoken(last, names[0])
+        shown = _spoken(last, names[0], game_state)
         if _FAINT.search(last) and _AVOID.search(text):  # "it" is the faint, not the Pokemon
             return f"{text} when {shown} fainted?"
         return f"{_PRONOUN.sub(shown, _POSSESSIVE.sub(f'{shown}’s', _AND.sub('', text))).replace('’', chr(39))}?"
@@ -112,17 +112,21 @@ def _complete(question: str, last: str, game_state: GameState) -> str:
         return f"{last} {question}" if len(last) < _LONGEST else question
     if len(names) == 2:
         return f"{text}, {names[0]} or {names[1]}?"
-    subject = (f"on turn {before[0]}" if before else f"about {_spoken(last, names[0])}" if names else
+    subject = (f"on turn {before[0]}" if before else f"about {_spoken(last, names[0], game_state)}" if names else
                "the turning point" if _DECIDER.search(last) else ", ".join(_SUBJECTS[topic] for topic in game_topics(last)[:1]))
     if not subject:
         return last if _ELLIPSIS.match(_AND.sub("", text)) or (is_off_topic(text) and not is_off_topic(last)) else question
     return f"{text} {subject}?" if before or names else f"{text}, {subject}?"
 
 
-def _spoken(last: str, species: str) -> str:
+def _spoken(last: str, species: str, game_state: GameState) -> str:
     """The name with its owner when the earlier question gave one, so a Pokemon both teams have stays the same one."""
     found = re.search(rf"[\w .-]{{1,40}}?['’]s (?={re.escape(species.split('-')[0])})", last, re.I)
     owner = re.search(r"((?:Player )?[\w-]+['’]s )$", found[0]) if found else None
+    if owner is None:
+        meant = owner_meant(last[:last.casefold().find(species.split("-")[0].casefold())], species, game_state)
+        if meant:
+            return f"{'my' if meant == game_state.asker else 'their'} {species}"
     return f"{owner[1] if owner else ''}{species}"
 
 

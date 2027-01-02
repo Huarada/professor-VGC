@@ -263,6 +263,52 @@ def test_bo3_import_is_free_and_returns_ordered_games(tmp_path: Path) -> None:
         assert _Container.quota.claims == 0
 
 
+def test_the_players_of_a_replay_are_free_to_read(tmp_path: Path, monkeypatch: Any) -> None:
+    from src.domain.exceptions import LogParsingError
+
+    with TestClient(_app(tmp_path)) as client:
+        response = client.post("/api/v1/replay/players", json={"replay": "a log"})
+        assert response.json() == {"schema_version": 1, "players": ["Alice", "Bob"], "winner": None}
+        assert client.post("/api/v1/replay/players", json={"replay": ""}).status_code == 422
+
+        def unreadable(self: Any, text: str) -> BattleReplay:
+            raise LogParsingError("No battle log here")
+
+        monkeypatch.setattr(_Container, "parse_replay_for_viewer", unreadable)
+        for _ in range(3):  # every failed read gives its slot back
+            response = client.post("/api/v1/replay/players", json={"replay": "nothing"})
+            assert (response.status_code, response.json()["detail"]) == (422, "No battle log here")
+        assert _Container.quota.claims == 0
+
+
+def test_the_analysis_knows_which_player_the_user_is(tmp_path: Path, monkeypatch: Any) -> None:
+    asked: list[tuple[str, str]] = []
+    bo1, bo3 = _Container.build_pipeline, _Container.build_bo3_pipeline
+    check, check_series = _Container.validate_request, _Container.validate_series
+
+    def watched(build: Any) -> Any:
+        def built(self: Any, *args: Any, **kwargs: Any) -> Any:
+            pipeline = build(self, *args, **kwargs)
+            analyze = pipeline.analyze
+            pipeline.analyze = lambda request: (asked.append(("run", request.player)), analyze(request))[1]
+            return pipeline
+        return built
+
+    def checked(validate: Any) -> Any:
+        return lambda self, request, regulation: (asked.append(("check", request.player)), validate(self, request, regulation))[1]
+
+    monkeypatch.setattr(_Container, "build_pipeline", watched(bo1))
+    monkeypatch.setattr(_Container, "build_bo3_pipeline", watched(bo3))
+    monkeypatch.setattr(_Container, "validate_request", checked(check))
+    monkeypatch.setattr(_Container, "validate_series", checked(check_series))
+    app = _app(tmp_path)
+    with TestClient(app) as client:
+        for mode in ("bo1", "bo3"):
+            job = client.post("/api/v1/analyses", json=_body(mode) | {"player": "Bob"}, headers={"Idempotency-Key": f"player-{mode}"})
+            app.state.runner.run(job.json()["id"])
+    assert asked == [("check", "Bob"), ("run", "Bob")] * 2
+
+
 def test_unreserved_local_job_cannot_start_after_restart(tmp_path: Path) -> None:
     store = SqliteJobStore(tmp_path / "jobs.sqlite3")
     job, created = store.create("owner", "interrupted-key", "request-hash", _body())

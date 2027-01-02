@@ -101,6 +101,9 @@ def outcome_summary(game_state: GameState, *, named_sides: bool = False) -> str:
         losers = [name for player, name in names.items() if player != outcome.winner_player]
         if named_sides and len(losers) == 1:
             lines.append(f"Loser: {losers[0]}. Coaching 'the losing player' means coaching {losers[0]}.")
+    if named_sides and game_state.asker:
+        me = names.get(game_state.asker, game_state.asker)
+        lines.append(f'The user played as {me}: "I" and "my" mean {me}, and the advice is for {me}.')
     if score:
         lines.append("Score — " + score + ".")
     lines.append(f"Total turns: {outcome.turns}.")

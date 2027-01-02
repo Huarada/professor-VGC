@@ -122,6 +122,8 @@ h3 { font-size: 1rem; margin-bottom: 0; }
 }
 .segmented { border: 0; padding: 0; min-width: 0; margin: 0 0 25px; }
 .segmented legend, .field-label, .settings-grid label { display: block; font-size: .84rem; font-weight: 700; color: #c8d7ed; margin-bottom: 10px; }
+.player-choice { margin-top: 24px; }
+.player-choice .segmented { margin-bottom: 0; }
 .segment-row { display: flex; background: #0b0a22; border: 1px solid #393869; border-radius: 8px; padding: 4px; gap: 4px; }
 .segment-row button { flex: 1; min-height: 39px; border: 0; border-radius: 5px; padding: 9px 12px; background: transparent; color: #9fb1ce; font-size: .86rem; transition: background .2s, color .2s; }
 .segment-row button:hover:not(.selected) { background: #1b1b49; color: #f0f5ff; }

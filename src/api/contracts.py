@@ -28,6 +28,10 @@ class ImportInput(PublicInput):
     source: str = Field(min_length=1, max_length=8_000)
 
 
+class PlayersInput(PublicInput):
+    replay: str = Field(min_length=1, max_length=REPLAY_MAX_CHARS)
+
+
 class InferenceInput(PublicInput):
     enabled: bool = True
     perspective: str = Field(default="public", max_length=120)
@@ -40,6 +44,7 @@ class AnalysisInput(PublicInput):
     orchestrator: Literal["adk", "langchain", "native"] = "adk"
     regulation: str = Field(default="auto", max_length=100)
     question: str = Field(default="", max_length=4_000)
+    player: str = Field(default="", max_length=100)
     replay: str = Field(default="", max_length=REPLAY_MAX_CHARS)
     games: list[Annotated[str, Field(max_length=REPLAY_MAX_CHARS)]] = Field(default_factory=list, max_length=3)
     teamsheet: str | None = Field(default=None, max_length=200_000)

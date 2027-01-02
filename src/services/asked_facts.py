@@ -10,7 +10,7 @@ from src.domain.models import GameState
 from src.domain.review_facts import ReviewCatalog, ReviewFact
 from src.services.game_log_answers import FROM_LOG, actions_answer, faint_answer, team_species, turn_answer
 from src.services.question_topics import asks_review, asks_whole_game, game_topics
-from src.services.side_labels import side_names
+from src.services.side_labels import owner_meant, side_names
 from src.services.turning_point import asks_turning_point
 from src.services.topic_answers import between_answer, move_answer, moves_in, topic_facts
 
@@ -59,12 +59,18 @@ def named_turns(question: str, game_state: GameState) -> list[int]:
 def named_pokemon(question: str, game_state: GameState) -> list[tuple[str, str]]:
     """Pokemon of this game that the question names, with both owners when it does not say which one."""
     names, found = side_names(game_state), []
+
+    def meant(player: str, species: str) -> bool:
+        base = re.escape(species.split("-")[0])
+        return bool(re.search(rf"{re.escape(names[player])}['’]s (?:mega )?{base}", question, re.I)) or any(
+            owner_meant(question[:match.start()], species, game_state) == player
+            for match in re.finditer(rf"(?<![\w-]){base}", question, re.I))
+
     for side in game_state.sides:
         for species in side.brought():
             if any(re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", question, re.I) for name in (species, species.split("-")[0])):
                 found.append((side.player, species))
-    owned = [(player, species) for player, species in found
-             if re.search(rf"{re.escape(names[player])}['’]s (?:mega )?{re.escape(species.split('-')[0])}", question, re.I)]
+    owned = [entry for entry in found if meant(*entry)]
     taken = {species for _, species in owned}
     return [entry for entry in found if entry in owned or entry[1] not in taken]
 

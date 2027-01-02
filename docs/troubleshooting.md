@@ -6,7 +6,7 @@
 |---|---|
 | I only have one replay | Select **Review a battle** or **Improve my team**. Paste the Showdown replay link. |
 | My series has only two games | A 2–0 is complete. Choose **Compare a series**, paste both links in order and select **Import BO3**. [Import help](bo3-import.md) |
-| The coach reviews the other player | Include your exact Showdown name. For example, “What could PlayerX have done better?” |
+| The coach reviews the other player | Pick your name under **Which player are you?**. A player's name in the question comes first, so check that it does not name the other player. |
 | I want advice about my team | Pick **Improve my team** and a replay against the threat. Ask about the four you brought before trying a replacement. |
 | The question is rejected | Use English or select a suggested question. [Perguntas em português com tradução](guia-jogadores.md) |
 | A stat range is wide | The observed hits may fit several builds. [How to read the ranges](bo3-inference/README.md) |

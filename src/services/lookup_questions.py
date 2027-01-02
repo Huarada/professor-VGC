@@ -15,7 +15,7 @@ from src.domain.names import to_id
 from src.services.asked_facts import named_turns
 from src.services.question_topics import asks_judgement, asks_shown_sets, doubts_the_answer, game_topics, is_off_topic
 from src.services.review_facts import asks_team_change, reviews_this_game
-from src.services.side_labels import side_names
+from src.services.side_labels import owner_meant, player_meant, side_names
 from src.services.topic_answers import moves_in
 
 _TOPIC = r"(?:items?|moves?|movesets?|abilit(?:y|ies)|sets?|builds?)"
@@ -66,8 +66,8 @@ def parse_lookup(
 
     def found_mon(result: re.Match[str], tag: str) -> tuple[str, str]:
         owner = (result[f"owner{tag}"] or "").casefold()
-        player = next((player for player, name in names.items() if name.casefold() == owner), "")
-        return player, species[result[f"mon{tag}"].casefold()]
+        player, named = next((player for player, name in names.items() if name.casefold() == owner), ""), species[result[f"mon{tag}"].casefold()]
+        return player or owner_meant(result.string[:result.start(f"mon{tag}")], named, game_state), named
 
     if doubts_the_answer(text):
         return Lookup(kind=LookupKind.CERTAINTY, pokemon=())
@@ -294,15 +294,19 @@ def _game_lookup(text: str, game_state: GameState, match: Callable[..., re.Match
     return Lookup(kind=LookupKind.LUCK, pokemon=()) if match(*_LUCK) is not None else None
 
 
+_THE_WINNER = re.compile(r"\b(?:the winner|winning (?:player|team|side))\b", re.I)
 _WINNER = re.compile(r"\b(?:winner|winning (?:player|team|side)|won|vencedor)\b", re.I)
 
 
 def _team_change_player(question: str, game_state: GameState, names: dict[str, str]) -> str:
-    """The player the question names, else the winner if it asks about the winner, else the loser; "" with no winner."""
+    """The player the question names, else the one the user is, else the winner if it asks about the winner, else the
+    loser; "" with no winner."""
     named = [player for player, name in names.items() if re.search(rf"(?<!\w){re.escape(name)}(?!\w)", question, re.I)]
     if len(named) == 1:
         return named[0]
     winner = game_state.outcome.winner_player if game_state.outcome else None
+    if (meant := player_meant(question, game_state)) and not (winner and _THE_WINNER.search(question)):
+        return meant
     if not winner:
         return ""
     if _WINNER.search(question):

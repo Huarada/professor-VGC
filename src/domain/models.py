@@ -358,6 +358,8 @@ class GameState(BaseModel):
     turn: int = 0
     rating: int | None = None
     sides: list[SideState] = Field(default_factory=list)
+    asker: str = ""
+    """The side of the user, when they said which player they are (ADR-167)."""
     outcome: BattleOutcome | None = None
     field: FieldConditions | None = None
 
@@ -642,6 +644,8 @@ class AnalysisRequest(BaseModel):
     replay_json: dict[str, Any] | None = None
     replay_raw_text: str | None = None
     question: str = ""
+    player: str = ""
+    """The name of the player the user says they are; "" when they did not say."""
     provider: str = "openai"
     series_context: dict[str, Any] | None = None
     bo3_claim_plan: NarrativeClaimPlan | None = None

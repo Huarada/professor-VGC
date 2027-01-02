@@ -103,6 +103,7 @@ export type Preview = {
 export type FinalResult =
   | { schema_version: number; mode: 'bo1'; answer: string; game: GameResult }
   | { schema_version: number; mode: 'bo3'; answer: string; preview: Preview; games: GameResult[] }
+export type Players = { players: string[]; winner: string | null }
 export type ImportedGame = { number: number; payload: string; url: string; acquisition: string }
 export type ImportResult = {
   schema_version: number

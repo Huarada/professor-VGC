@@ -19,6 +19,7 @@ class Bo3AnalysisRequest(BaseModel):
     session_id: str
     games: list[dict[str, Any] | str]
     question: str = ""
+    player: str = ""
     provider: str = "openai"
     teamsheet: dict[str, Any] | str | None = None
     inference_options: InferenceOptions = Field(default_factory=InferenceOptions)

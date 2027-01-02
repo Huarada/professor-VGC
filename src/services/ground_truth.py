@@ -19,7 +19,7 @@ from src.domain.champions import (
     require_champions_format,
     validate_champions_input,
 )
-from src.domain.exceptions import CalcEngineError, UnsupportedRulesError
+from src.domain.exceptions import CalcEngineError, LogParsingError, UnsupportedRulesError
 from src.domain.interfaces import (
     CalcEngineAdapter,
     ConversationMemory,
@@ -532,12 +532,22 @@ def _filter_improvements(improvements: dict[str, Any], roster: RegulationRoster)
 
 
 def parse_replay(parser: LogParser, request: AnalysisRequest) -> GameState:
-    """Parse the request's replay (JSON wins over raw text); empty state if none."""
+    """Parse the request's replay (JSON wins over raw text); empty state if none.
+
+    Raises:
+        LogParsingError: The log cannot be read, or the user says they are a player who is not in it.
+    """
     source = request.replay_json if request.replay_json is not None else request.replay_raw_text
     if source is None:
         return GameState()
     validate_champions_input(source)
-    return parser.parse(source)
+    game_state, wanted = parser.parse(source), request.player.strip().casefold()
+    if not wanted:
+        return game_state
+    asker = next((player for player, name in side_names(game_state).items() if name.casefold() == wanted), None)
+    if asker is None:
+        raise LogParsingError(f"{request.player.strip()} is not a player in this replay. Choose one of its two players.")
+    return game_state.model_copy(update={"asker": asker})
 
 
 def in_context(request: AnalysisRequest, history: Sequence[ChatMessage], game_state: GameState) -> AnalysisRequest:
