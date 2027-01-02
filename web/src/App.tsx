@@ -138,7 +138,7 @@ export default function App() {
   const demo = import.meta.env.MODE === 'demo' // the static site of `npm run build:demo`, which has no server
   const [goal, setGoal] = useState<Goal>('battle')
   const mode: Mode = goal === 'series' ? 'bo3' : 'bo1'
-  const [provider, setProvider] = useState<Provider>('gemini')
+  const [provider, setProvider] = useState<Provider>('openai')
   const [orchestrator, setOrchestrator] = useState<Orchestrator>('adk')
   const [regulation, setRegulation] = useState('auto')
   const [depth, setDepth] = useState<'low' | 'medium'>('low')
@@ -268,7 +268,7 @@ export default function App() {
           </button>)}
         </div>
         <details className="settings"><summary>Settings</summary>
-          <Segmented label="Explanation model" value={provider} onChange={setProvider} options={[{ value: 'gemini', label: 'Gemini' }, { value: 'openai', label: 'OpenAI' }]}/>
+          <Segmented label="Explanation model" value={provider} onChange={setProvider} options={[{ value: 'openai', label: 'OpenAI' }, { value: 'gemini', label: 'Gemini' }]}/>
           <div className="settings-grid"><label>Orchestration<select value={orchestrator} onChange={event => setOrchestrator(event.target.value as Orchestrator)}><option value="adk">Google ADK</option><option value="langchain">LangChain</option><option value="native">Native</option></select></label><label>Regulation<input value={regulation} onChange={event => setRegulation(event.target.value)} placeholder="auto, mb, mc"/></label>{mode === 'bo3' && provider === 'gemini' && <Segmented label="Analysis depth" value={depth} onChange={setDepth} options={[{ value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }]}/>}</div><button className="secondary-button" type="button" disabled={status?.state === 'running' || status?.state === 'queued'} onClick={() => void reset()}>Reset and delete my data</button></details>
         {mode === 'bo1' ? <label className="field-label">Paste your Pokémon Showdown replay link<textarea value={replay} onChange={event => setReplay(event.target.value)} rows={2} placeholder="https://replay.pokemonshowdown.com/…"/><span className="hint">You can also paste the battle log or replay JSON.</span></label> : <><label className="field-label">Import a BO3 room or replay links<textarea value={importSource} onChange={event => setImportSource(event.target.value)} rows={2} placeholder="Paste the BO3 room URL or up to three replay links"/></label><button className="secondary-button" type="button" onClick={() => void runImport()} disabled={importing || !importSource.trim()}>{importing ? 'Importing…' : 'Import BO3'}</button><p className="hint">Import reads public logs. It does not use an analysis slot or call a model. A 2–0 series needs only two games.</p>{imported && <div className="import-receipt"><strong>{imported.games.length} game(s) imported</strong>{imported.games.map(game => <a key={game.number} href={game.url} target="_blank" rel="noreferrer">Game {game.number} replay ↗</a>)}{imported.warnings.map((warning, n) => <p key={n}>{warning}</p>)}</div>}
           <details className="game-inputs" open={!imported}><summary>Review or paste individual games</summary>{games.map((game, index) => <label className="field-label" key={index}>Game {index + 1}<textarea value={game} onChange={event => setGames(previous => previous.map((entry, n) => n === index ? event.target.value : entry))} rows={2} placeholder={`Game ${index + 1} replay URL, JSON or log`}/></label>)}</details>

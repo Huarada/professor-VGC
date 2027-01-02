@@ -210,3 +210,12 @@ test('a result without a change to review shows no card', async () => {
   await open({ ...bo1, game: { ...bo1.game, top_change: null } })
   expect(screen.queryByText('Review this first')).toBeNull()
 })
+
+test('the page opens on OpenAI and sends it', async () => {
+  vi.mocked(api.submit).mockRejectedValue(new Error('stop'))
+  render(<App/>)
+  expect(screen.getByRole('button', { name: 'OpenAI' }).getAttribute('aria-pressed')).toBe('true')
+  fireEvent.change(screen.getByLabelText(/Paste your Pokémon Showdown replay link/), { target: { value: 'a log' } })
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Analyze one game' })) })
+  expect(vi.mocked(api.submit).mock.calls[0][0].provider).toBe('openai')
+})

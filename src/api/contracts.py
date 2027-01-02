@@ -40,7 +40,7 @@ class InferenceInput(PublicInput):
 
 class AnalysisInput(PublicInput):
     mode: Literal["bo1", "bo3"]
-    provider: Literal["gemini", "openai"] = "gemini"
+    provider: Literal["gemini", "openai"] = "openai"
     orchestrator: Literal["adk", "langchain", "native"] = "adk"
     regulation: str = Field(default="auto", max_length=100)
     question: str = Field(default="", max_length=4_000)

@@ -10046,3 +10046,19 @@ simulated store also a second device.
 the two versions. Separate scores for feasible and justified are gone: the optional problem covers them. The three questions do not cover lookups, free text or series.
 
 **Files touched.** `scripts/player_review/{build,answers,page,report}.py`, `docs/validation/player-review/`, `tests/test_player_review.py`, `.claude/CLAUDE.md`.
+
+## ADR-173 — The page opens on OpenAI
+
+**Context.** The page opened on Gemini. Since ADR-157 the coaching testbenches, the player review and the recorded examples run on OpenAI (gpt-6-luna), so a visitor who changed nothing got the model we had
+tested least.
+
+**Decision.** The page and the API's `provider` field start on OpenAI. Gemini stays one click away in Settings.
+
+**What does not change.** `PROFESSORVGC_DEFAULT_PROVIDER` stays `gemini`: it only serves scripts that name no provider, and their recorded results depend on it.
+
+**Consequence.** A local setup with only a Gemini key must choose Gemini in Settings. On a public site, the OpenAI daily limit is now the one most visitors meet.
+
+**Findings.** In Edge, battle and series analyses with the page's default returned OpenAI answers, on a desktop and (battle) a phone-sized screen. Not tested: a real Gemini analysis started from the page.
+ADR-172 (how many analyses are left) was written before this one and is on its own branch, so its number can appear later in this file.
+
+**Files touched.** `web/src/App.tsx`, `src/api/contracts.py`, `web/tests/app.test.tsx`, `README.md`, `docs/{getting-started,web-deployment}.md`.
