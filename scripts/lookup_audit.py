@@ -465,9 +465,10 @@ def audit_team_change(battle: Battle, answer: str, usage_dir: Path) -> Audit:
     if source is not None:
         data = json.loads((usage_dir / f"{source[1]}-{source[2]}.json").read_text(encoding="utf-8"))["data"]
         brought = {name for mon in battle.mons if mon.player == side for name in mon.names}
+        megas = [name for mon in battle.mons if mon.player == rival and mon.called(threat) for name in mon.names if "-Mega" in name]
         for name, target, share, encounters in options:
             _option(audit, data, name, target, share, encounters)
-            _expect(audit, "team option new", name not in brought and target == threat, f"{name}")
+            _expect(audit, "team option new", name not in brought and target == (megas or [threat])[-1], f"{name} against {target}")
     return audit
 
 
@@ -527,6 +528,10 @@ def audit_counters(answer: str, usage_dir: Path) -> Audit:
         return audit
     _expect(audit, "team option not a guarantee", "is not a guarantee that a team does better" in answer, "")
     data = json.loads((usage_dir / f"{source[1]}-{source[2]}.json").read_text(encoding="utf-8"))["data"]
+    title = re.match(r"### Pokemon that beat (.+)\n", answer)
+    told = re.search(r"counts (.+?) and its Mega Evolutions apart\. These figures are for (.+?)\.\n", answer)
     for name, target, share, encounters in options:
         _option(audit, data, name, target, share, encounters)
+        _expect(audit, "counter forme", title is not None and target == title[1] and ("-Mega" in target) == (told is not None)
+                and (told is None or (target == told[2] and told[1] != target)), f"{name} against {target}")
     return audit

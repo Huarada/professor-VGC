@@ -45,6 +45,7 @@ from src.domain.models import (
     GameState,
     MetaContext,
     PokemonMetaSummary,
+    PokemonSet,
     ProtectRead,
     RegulationInfo,
     SelectionPlan,
@@ -77,7 +78,7 @@ from src.services.explanation import (
 from src.services.follow_ups import completed_question
 from src.services.lookup_answers import LookupAnswers
 from src.services.lookup_questions import parse_lookup
-from src.services.matchup_evaluator import MatchupEvaluator, collect_strategies
+from src.services.matchup_evaluator import MatchupEvaluator, collect_strategies, likely_forme
 from src.services.regulation_guard import RegulationGuard
 from src.services.answer_checks import advice_issues, correction_note, narration_issues, without_flagged
 from src.services.side_labels import side_names
@@ -323,7 +324,10 @@ class GroundTruthAssembler:
             return self._lookups.answer(lookup, game_state, meta)
         player, leaves = lookup.pokemon[0]
         threat = find_threat(game_state, player)
-        counters, source = (self._counters.get_counters(threat.species, metagame=data_format)
+        # The Mega this game shows has its own table; one that did not Mega Evolve is read as its base (ADR-165).
+        forme = next((name for side in game_state.sides if threat is not None and side.player == threat.player for mon in side.team
+                      if mon.species == threat.species for name in reversed(megas_of(mon.species, mon.battle_formes))), threat.species if threat else "")
+        counters, source = (self._counters.get_counters(forme, metagame=data_format)
                             if threat is not None and self._counters is not None else ([], ""))
         team = [mon.species for side in game_state.sides if side.player == player for mon in side.team]
         stay = [name for name in team if name != leaves]
@@ -338,19 +342,22 @@ class GroundTruthAssembler:
         excerpts = smogon_excerpts(self._analyses, self._reference_formats, pairs)
         partners = partner_quotes(self._analyses, self._reference_formats[:1], [option.species for option in options], stay)
         return writer.render(player, game_state, meta, wasted, threat, options, source, excerpts,
-                             TeamFitEvidence(fit_source, leaves, partners))
+                             TeamFitEvidence(fit_source, leaves, partners), forme)
 
     def _counters_answer(
         self, lookup: Lookup, game_state: GameState, meta: MetaContext, data_format: str, roster: RegulationRoster,
     ) -> str:
         assert self._lookups is not None
         player, species = lookup.pokemon[0]
-        owners = [side.player for side in game_state.sides if any(mon.species == species for mon in side.team)]
-        who = (player if player in owners else owners[0] if len(owners) == 1 else "", species)
-        found, source = self._counters.get_counters(species, metagame=data_format) if self._counters is not None else ([], "")
-        options = pick_options(found, species, [], roster.allows)
+        owners = {side.player: mon for side in game_state.sides for mon in side.team if mon.species == species}
+        who = (player if player in owners else next(iter(owners)) if len(owners) == 1 else "", species)
+        forme = likely_forme(owners.get(who[0]) or PokemonSet(species=species), meta)
+        found, source = self._counters.get_counters(
+            forme, metagame=data_format, usable=lambda counter: bool(pick_options([counter], forme, [], roster.allows)),
+        ) if self._counters is not None else ([], "")
+        options = pick_options(found, forme, [], roster.allows)
         meta = self._with_usage([species, *(option.species for option in options)], meta, data_format, game_state, roster)
-        return TeamChangeAnswer(self._lookups, self._lookups.calc_gen).counters(who, game_state, meta, options, source)
+        return TeamChangeAnswer(self._lookups, self._lookups.calc_gen).counters(who, game_state, meta, options, source, forme)
 
     def _with_usage(
         self, species: Sequence[str], meta: MetaContext, data_format: str, game_state: GameState, roster: RegulationRoster,

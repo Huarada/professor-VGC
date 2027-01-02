@@ -245,8 +245,9 @@ class TeamChangeAnswer:
     def render(
         self, player: str, game_state: GameState, meta: MetaContext,
         wasted: Sequence[WastedAction], threat: Threat | None, options: Sequence[Replacement], source: str,
-        excerpts: dict[tuple[str, str], tuple[str, str]], fit: TeamFitEvidence = TeamFitEvidence(),
+        excerpts: dict[tuple[str, str], tuple[str, str]], fit: TeamFitEvidence = TeamFitEvidence(), forme: str = "",
     ) -> str:
+        """``forme`` is the usage entry the counters come from, when it is not the threat's own name (ADR-165)."""
         names = side_names(game_state)
         title = f"### Which Pokemon {names[player]} could change"
         if threat is None:
@@ -303,7 +304,7 @@ class TeamChangeAnswer:
                             "attackers)." if threat.knockouts else ""))
         others = [(name, evaluator.enrich_set(sets.get((threat.player, name)) or PokemonSet(species=name), meta))
                   for name in game_state.brought_by_player().get(threat.player, []) if name != threat.species]
-        parts.append(self._options(threat, threat_set, options, source, meta, gen, excerpts, names[threat.player], others, fit))
+        parts.append(self._options(threat, threat_set, options, source, meta, gen, excerpts, names[threat.player], others, fit, forme or threat.species))
         parts.append(
             "*Checks and Counters counts the encounters where one of the two was knocked out or forced to switch; it "
             "ignores the rest of each team. Engine figures use the sets the log reveals and the most common set for the "
@@ -326,21 +327,30 @@ class TeamChangeAnswer:
 
     def counters(
         self, who: tuple[str, str], game_state: GameState, meta: MetaContext, options: Sequence[CounterStat], source: str,
+        forme: str = "",
     ) -> str:
-        """The Pokemon that beat ``who`` most reliably in the usage data, each with an engine one-on-one (ADR-145)."""
+        """The Pokemon that beat ``who`` most reliably in the usage data, each with an engine one-on-one (ADR-145).
+
+        ``forme`` is the usage entry the figures come from, the Mega when players use that one (ADR-165)."""
         names, species = side_names(game_state), who[1]
-        title = f"### Pokemon that beat {species}"
+        forme = forme or species
+        title = f"### Pokemon that beat {forme}"
         gen = self._gen(game_state.format_id)
         evaluator = MatchupEvaluator(self._answers.calc, gen)
-        target = evaluator.enrich_set(evaluator.index_sets(game_state).get(who) or PokemonSet(species=species), meta)
-        lines = [f"The usage data has no Checks and Counters entry for {species} that is legal here, seen in enough "
+        known_set = evaluator.index_sets(game_state).get(who) or PokemonSet(species=species)
+        if forme != species and forme not in known_set.battle_formes:
+            known_set = known_set.model_copy(update={"battle_formes": [forme]})
+        target = evaluator.enrich_set(known_set, meta)
+        lines = [f"The usage data has no Checks and Counters entry for {forme} that is legal here, seen in enough "
                  "encounters and clearly above half, so the app names no counter." if not options else
                  f"**Most reliable in the usage data** ({source}). Beating one Pokemon is not a guarantee that a team does better:"]
+        if forme != species:
+            lines.insert(0, f"The usage data counts {species} and its Mega Evolutions apart. These figures are for {forme}.\n")
         for counter in options:
             duel = self._duel(evaluator.enrich_set(PokemonSet(species=counter.species), meta), target, meta, gen)
-            lines.append(f"- **{counter.species}**: beat {species} in {counter.win_share * 100:.1f}% of about "
+            lines.append(f"- **{counter.species}**: beat {forme} in {counter.win_share * 100:.1f}% of about "
                          f"{counter.encounters:.0f} weighted encounters (± {counter.deviation * 100:.1f}%). Engine, one on one: "
-                         f"{self._duel_text(counter.species, species, duel)}")
+                         f"{self._duel_text(counter.species, forme, duel)}")
         rival = opponent_of(game_state, who[0]) if who[0] in names else None
         mine = [evaluator.enrich_set(evaluator.index_sets(game_state).get((rival, name)) or PokemonSet(species=name), meta)
                 for name in game_state.brought_by_player().get(rival, [])] if rival else []
@@ -361,6 +371,7 @@ class TeamChangeAnswer:
     def _options(
         self, threat: Threat, threat_set: PokemonSet, options: Sequence[Replacement], source: str, meta: MetaContext,
         gen: int, excerpts: dict[tuple[str, str], tuple[str, str]], rival: str, others: Sequence[tuple[str, PokemonSet]], fit: TeamFitEvidence,
+        forme: str,
     ) -> str:
         if not options:
             return (f"**Options:** the app found no Pokemon that is legal here, not on this team and beats {threat.species}, either clearly in "
@@ -375,7 +386,7 @@ class TeamChangeAnswer:
         for option in options:
             species, counter = option.species, option.counter
             duel = self._duel(evaluator.enrich_set(PokemonSet(species=species), meta), threat_set, meta, gen)
-            says = (f"beat {threat.species} in {counter.win_share * 100:.1f}% of about {counter.encounters:.0f} weighted encounters "
+            says = (f"beat {forme} in {counter.win_share * 100:.1f}% of about {counter.encounters:.0f} weighted encounters "
                     f"(± {counter.deviation * 100:.1f}%)." if counter is not None else
                     f"beats {threat.species} by the engine's hit counts; the usage data does not settle it.")
             line = f"- **{species}**: {says} Engine, one on one with common sets: {self._duel_text(species, threat.species, duel)}"

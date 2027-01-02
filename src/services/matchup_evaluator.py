@@ -21,7 +21,7 @@ from src.domain.models import (
     SmogonStrategy,
     SpeedComparison,
 )
-from src.domain.names import to_id
+from src.domain.names import megas_of, to_id
 from src.domain.regulation import calc_generation
 
 SetIndex = dict[tuple[str, str], PokemonSet]
@@ -39,6 +39,15 @@ def usage_of(mon: PokemonSet, meta: MetaContext) -> tuple[str, PokemonMetaSummar
         if own and summary is not None and not summary.is_empty():
             return name, summary
     return mon.species, meta.pokemon_stats.get(mon.species)
+
+
+def likely_forme(mon: PokemonSet, meta: MetaContext) -> str:
+    """The Mega the log shows; else the forme on most teams, unless the log shows an item its players do not use (ADR-165)."""
+    if shown := megas_of(mon.species, mon.battle_formes):
+        return shown[-1]
+    stats = meta.pokemon_stats
+    megas = [name for name in megas_of(mon.species, stats) if not mon.item or to_id(mon.item) in map(to_id, stats[name].top_items)]
+    return max([mon.species, *megas], key=lambda name: (stats[name].usage or 0.0) if name in stats else 0.0)
 
 
 class MatchupEvaluator:
