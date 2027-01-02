@@ -53,8 +53,8 @@ from src.domain.models import (
     TurnCheck,
     WastedAction,
 )
-from src.domain.names import megas_of
-from src.domain.regulation import RegulationRoster, RegulationScope, custom_rules_notice
+from src.domain.names import megas_of, to_id
+from src.domain.regulation import CHAMPIONS_CALC_GEN, RegulationRoster, RegulationScope, custom_rules_notice
 from src.domain.review_facts import ReviewCatalog
 from src.domain.telemetry import current_calls, llm_stage
 from src.services.asked_facts import named_facts, narrowed_catalog, unplayed_note
@@ -95,6 +95,20 @@ _MOST_NAMED = 6
 """How many Pokemon named in a question get their own data: one team."""
 
 
+def calculator_gaps_notice(state: GameState, calc: CalcEngineAdapter, dex: DexCatalog) -> str | None:
+    """Which Pokemon, items and abilities of this game the calculator lacks, or None. A new regulation comes out before
+    the calculator release that supports it (ADR-175)."""
+    names = [name for name in state.involved_species() if not calc.forme_resolves(CHAMPIONS_CALC_GEN, name)]
+    sets = [mon for side in state.sides for mon in side.team]
+    known = {to_id(name) for name in [*dex.dex_names(CHAMPIONS_CALC_GEN, "items"), *dex.dex_names(CHAMPIONS_CALC_GEN, "abilities")]}
+    names += [name for mon in sets for name in (mon.item, mon.ability)
+              if name and to_id(name) not in known | {"none", "nothing", "noitem", "noability"}]
+    if not names:
+        return None
+    return ("The damage calculator does not know these yet, so hits that involve them have no estimate: "
+            f"{', '.join(dict.fromkeys(names))}.")
+
+
 class GroundTruthAssembler:
     """Builds the :class:`AnalysisEvidence` bundle for one analysis turn."""
 
@@ -126,6 +140,7 @@ class GroundTruthAssembler:
         self._guard = guard or RegulationGuard(None)
         self.prefetch_enabled = prefetch_enabled
         self._lookups = LookupAnswers(calc_engine, dex, default_gen) if dex is not None else None
+        self._calc, self._dex = calc_engine, dex
         self._counters = counters_source
         self._fits = fit_source
         self._analyses = analysis_source
@@ -427,13 +442,14 @@ class GroundTruthAssembler:
         game_state: GameState,
     ) -> tuple[str, list[str]]:
         """Run ``explain`` with its mode's validation. Returns the answer and any remaining warnings, led by the
-        custom-rules notice when the game changed what is legal (ADR-116)."""
+        custom-rules notice when the game changed what is legal (ADR-116) and by what the calculator lacks (ADR-175)."""
         notice = (custom_rules_notice(game_state.custom_rules, evidence.regulation.label)
                   if evidence.regulation is not None else None)
         # The model only picks fact ids in a review; elsewhere it writes the answer (ADR-127 stage names).
         with llm_stage("fact_choice" if evidence.review_catalog is not None else "explanation"):
             answer, warnings = self._explain_checked(explain, evidence, game_state)
-        return answer, ([notice] if notice else []) + warnings
+        gaps = calculator_gaps_notice(game_state, self._calc, self._dex) if self._dex is not None else None
+        return answer, [note for note in (notice, gaps) if note] + warnings
 
     def _explain_checked(
         self, explain: Callable[[str], str], evidence: AnalysisEvidence, game_state: GameState,

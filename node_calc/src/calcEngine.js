@@ -149,6 +149,11 @@ function rulesFor(genNum, specs, moveName) {
     .filter((spec) => spec && !speciesResolves(champions, spec.species))
     .map((spec) => spec.species);
   if (moveName && !champions.moves.get(toID(moveName))) missing.push(moveName);
+  // @smogon/calc computes as if an unknown item or ability were absent: a Choice Band would add nothing (ADR-175).
+  for (const { item, ability } of specs.filter(Boolean)) {
+    if (!NO_ITEM.has(toID(item)) && !champions.items.get(toID(item))) missing.push(item);
+    if (!NO_ABILITY.has(toID(ability)) && !champions.abilities.get(toID(ability))) missing.push(ability);
+  }
   if (!missing.length) return { gen: champions, note: '' };
   throw new Error(`Not supported by the Pokemon Champions engine: ${missing.join(', ')}`);
 }
@@ -460,11 +465,12 @@ function formeResolves(genNum, name) {
   return speciesResolves(gen, name);
 }
 
-// The ability a calculation gives this forme whatever the set says; '' when the set's own is used.
+// The ability a calculation gives this forme whatever the set says; '' when the set's own is used or the
+// calculator does not know the forme yet (ADR-175).
 function formeAbility(genNum, name) {
-  if (!FIXED_ABILITY_FORME.test(name)) return '';
+  if (!FIXED_ABILITY_FORME.test(name) || !formeResolves(genNum, name)) return '';
   const { gen } = rulesFor(genNum, [{ species: name }]);
-  return speciesResolves(gen, name) ? buildPokemon(gen, { species: name }).ability || '' : '';
+  return buildPokemon(gen, { species: name }).ability || '';
 }
 
 // Guaranteed (100%) Speed stages a move removes from its target (@pkmn/dex data).

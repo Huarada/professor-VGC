@@ -10100,3 +10100,26 @@ could say "4 left" and then refuse.
 **Alternatives considered.** Sending the count with each submission: a visitor would not see it before the first one. A count that covers both models together: the limits are per model.
 
 **Files touched.** `src/api/app.py`, `src/services/usage_quota.py`, `web/src/{AnalysisCost,App}.tsx`, `web/src/{api,types}.ts`, `web/tests/limit.test.tsx`, `tests/{test_usage_quota,test_web_api}.py`.
+
+**Files touched.** `web/src/{Feedback,Segmented,App,AnalysisCost}.tsx`, `web/tests/feedback.test.tsx`, `README.md`, `.claude/CLAUDE.md`.
+
+## ADR-175 — What the calculator does not know is left out and named
+
+**Context.** Reg M-D came out in December 2026, before a `@smogon/calc` release that supports it (0.12.0 is the newest, from September). Measured on the 51 newest public Reg M-D games, with no model calls:
+- 6 games failed as a whole. `formeAbility` raised an error for a Mega the calculator lacks (Latias, Heatran, Tatsugiri), although it answers "" for an unknown forme in every other generation.
+- The calculator computes as if an unknown item were not there: Earthquake did 100-118 with and without Choice Band. Assault Vest alone is 9% of the items in Reg M-D, so an answer could
+  state a wrong range as verified.
+
+**Decision.**
+- `formeAbility` answers "" for a forme the calculator lacks, in Champions too.
+- `rulesFor` refuses an unknown item or ability, as it already did for a Pokemon and a move. The hit then has no estimate. This also covers the most common item, used when the log shows none, the
+  speed comparison and the BO3 stat ranges, which a wrong damage table would narrow wrongly.
+- The result shows one notice that names what the calculator lacks in that game.
+
+**Alternatives considered.** Our own multipliers for the new items: a second set of battle rules, to be kept equal to the calculator's. Refusing only items that change damage: a list to maintain for each release.
+
+**Result.** 0 of the same 51 games fail. Every item and ability in the Reg M-B and M-C usage data is known, so those answers do not change. A new calculator release needs no change here: the notice goes away by itself.
+
+**What this does not fix.** Until then, Reg M-D reviews have fewer damage estimates: Heatran, Regieleki and Regidrago are each on about 15% of the teams.
+
+**Files touched.** `node_calc/src/calcEngine.js`, `src/services/ground_truth.py`, `node_calc/test/championsBoundary.test.js`, `tests/test_calculator_gaps.py`, `.claude/CLAUDE.md`.
