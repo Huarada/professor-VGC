@@ -23,6 +23,37 @@ def side_names(game_state: GameState) -> dict[str, str]:
     return {side.player: side.player_name or side.player for side in game_state.sides}
 
 
+_THE_LOSER = re.compile(r"\b(?:the loser|(?:the )?losing (?:player|team|side))\b", re.I)
+_THE_OPPONENT = re.compile(r"\b(?:should|could) (?:my|the) opponent\b|\b(?:was|were) (?:my|the) opponent['’]?s\b", re.I)
+
+
+def player_meant(question: str, game_state: GameState) -> str:
+    """The side a question without a player's name is about, when the user said which player they are: theirs, unless it
+    asks about the loser or the opponent. "" when they did not say (ADR-167)."""
+    asker, others = game_state.asker, [side.player for side in game_state.sides if side.player != game_state.asker]
+    if not asker or len(others) != 1:
+        return asker
+    winner = game_state.outcome.winner_player if game_state.outcome else None
+    if winner and _THE_LOSER.search(question):
+        return others[0] if winner == asker else asker
+    return others[0] if _THE_OPPONENT.search(question) else asker
+
+
+_MINE = re.compile(r"\b(?:(?:my|our)(?: own)?|(?:i|we) (?:lose|lost))(?: the)?(?: mega)? $", re.I)
+_THEIRS = re.compile(r"\b(?:their|his|her|opponent['’]?s|opposing|enemy|(?:they|(?:he|she)|opponent) (?:lose|lost))(?: the)?(?: mega)? $", re.I)
+
+
+def owner_meant(before: str, species: str, game_state: GameState) -> str:
+    """Whose Pokemon the words ``before`` its name mean ("my", "their", "I lost"), when both teams have it and the user
+    said which player they are; "" otherwise (ADR-167)."""
+    holders = [side.player for side in game_state.sides if any(mon.species == species for mon in side.team)]
+    if game_state.asker not in holders or len(holders) != 2:
+        return ""
+    if _MINE.search(before):
+        return game_state.asker
+    return next(player for player in holders if player != game_state.asker) if _THEIRS.search(before) else ""
+
+
 def label_text(text: str, names: dict[str, str]) -> str:
     """"p1 Kingambit used X" -> "Bob's Kingambit used X"; "Tailwind p2" -> "Tailwind Ana"."""
     def owner(match: re.Match[str]) -> str:

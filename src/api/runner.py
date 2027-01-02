@@ -98,7 +98,7 @@ class AnalysisRunner:
             if inputs.mode == "bo1":
                 self.store.update(job_id, stage="reviewing", detail="Checking the replay and damage evidence")
                 bo1_request = AnalysisRequest(session_id=conversation_id(job["owner"], inputs.replay), replay_raw_text=inputs.replay,
-                                              question=inputs.question, provider=inputs.provider)
+                                              question=inputs.question, player=inputs.player, provider=inputs.provider)
                 self.store.update(job_id, paid_started=True)
                 bo1_result = container.build_pipeline(inputs.provider, inputs.orchestrator, inputs.regulation).analyze(bo1_request)
                 replay = container.parse_replay_for_viewer(inputs.replay)
@@ -107,7 +107,7 @@ class AnalysisRunner:
             else:
                 games: list[dict[str, Any] | str] = list(inputs.games)
                 bo3_request = Bo3AnalysisRequest(session_id=f"{job['owner']}:{job_id}", games=games,
-                                                 question=inputs.question, provider=inputs.provider,
+                                                 question=inputs.question, player=inputs.player, provider=inputs.provider,
                                                  teamsheet=inputs.teamsheet,
                                                  inference_options=InferenceOptions(
                                                      enabled=inputs.inference.enabled,

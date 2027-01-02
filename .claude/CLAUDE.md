@@ -838,6 +838,8 @@ verifies the Cloud Tasks OIDC token. The quota visitor comes from our proxy's
 X-Forwarded-For entry (`PROFESSORVGC_TRUSTED_PROXY_HOPS`, default 1), never from a
 client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.example`.
 
+- **Who the user is (ADR-167):** `GameState.asker` is the side the user chose, set only in `parse_replay`. Code that needs "my" side asks
+  `advised_players` or `player_meant`, and whose Pokemon "my X" is comes from `owner_meant`; never assume the loser. A name in the question comes first, and with no choice the loser is advised.
 - **Turn links (ADR-166):** `web/src/turnLinks.ts` links each "turn N" of an answer to the replay, shown from before that
   turn. Answers keep writing "turn N"; a series answer also names the game ("Game 2, turn 5"), or the turn gets no link.
   `npm --prefix web test` covers the interface.

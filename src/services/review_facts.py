@@ -26,7 +26,7 @@ from src.domain.names import to_id
 from src.domain.review_facts import WHOLE_GAME, FactSection, ReviewCatalog, ReviewFact
 from src.services.battle_context import forme_bases
 from src.services.battle_moment import SIDE_GUARDS, STALLING
-from src.services.side_labels import side_names
+from src.services.side_labels import player_meant, side_names
 from src.services.turning_point import asks_turning_point
 
 _BIG_HIT_PERCENT = 40.0
@@ -219,13 +219,16 @@ def _first_of_each(changes: Sequence[tuple[int, ReviewFact]]) -> list[tuple[int,
 
 
 def _advised_players(question: str, game: "_Game") -> tuple[str, ...]:
-    """The players named in the question; else both if it says so or nobody lost; else the loser."""
+    """The players named in the question; else both if it says so; else the one the user is; else the loser, or both if
+    nobody lost."""
     named = tuple(player for player, name in game.names.items()
                   if re.search(rf"(?<!\w){re.escape(name)}(?!\w)", question, re.I))
     if named:
         return named
     loser = tuple(player for player in game.names if game.outcome.winner_player and player != game.outcome.winner_player)
-    return tuple(game.names) if not loser or _BOTH_PLAYERS.search(question) else loser
+    if _BOTH_PLAYERS.search(question):
+        return tuple(game.names)
+    return (player,) if (player := player_meant(question, game.state)) else loser or tuple(game.names)
 
 
 class _Game:

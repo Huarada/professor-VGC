@@ -95,7 +95,7 @@ def prepare_series(
     """Validate every game before any paid call; preserve chronological knowledge."""
     if forbidden_references(request.question):
         raise UnsupportedRulesError("Only Pokemon Champions coaching with Mega Evolution is supported.")
-    states = [parse_replay(parser, AnalysisRequest(session_id=request.session_id,
+    states = [parse_replay(parser, AnalysisRequest(session_id=request.session_id, player=request.player,
               replay_json=game if isinstance(game, dict) else None,
               replay_raw_text=game if isinstance(game, str) else None)) for game in request.games]
     players: list[str] = []
@@ -236,7 +236,7 @@ class Bo3AnalysisService:
                 session_id=f"{request.session_id}:bo3:{run_id}:{game.number}",
                 replay_json=source if isinstance(source, dict) else None,
                 replay_raw_text=source if isinstance(source, str) else None,
-                question=request.question, provider=request.provider,
+                question=request.question, player=request.player, provider=request.provider,
                 series_context={"game": game.number, "players_by_side": game.players_by_side,
                                 "score_before": game.score_before, "known_before": game.known_before,
                                 "set_inference": {

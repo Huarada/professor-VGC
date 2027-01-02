@@ -110,3 +110,89 @@ test('the analyze button reacts at once and is free again after an error', async
   expect(screen.getByRole('alert').textContent).toBe('Daily limit reached')
   expect((screen.getByRole('button', { name: 'Analyze one game' }) as HTMLButtonElement).disabled).toBe(false)
 })
+
+const link = 'https://replay.pokemonshowdown.com/gen9championsvgc2026regmc-1'
+const paste = (value: string) => fireEvent.change(screen.getByPlaceholderText('https://replay.pokemonshowdown.com/…'), { target: { value } })
+const pressed = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-pressed')
+const sent = () => vi.mocked(api.submit).mock.calls.at(-1)![0].player
+
+test('the player says who they are, and the analysis gets that name', async () => {
+  vi.mocked(api.getPlayers).mockResolvedValue({ players: ['Ana', 'Bob'], winner: 'Bob' })
+  vi.mocked(api.submit).mockRejectedValue(new Error('stop'))
+  render(<App/>)
+  expect(screen.queryByText('Which player are you?')).toBeNull()
+  paste(link)
+  expect(await screen.findByText('Which player are you?')).toBeTruthy()
+  expect(pressed('Neither')).toBe('true')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Analyze one game' }))
+  await screen.findByText('stop')
+  expect(sent()).toBe('')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Bob (won)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Analyze one game' }))
+  await screen.findByRole('button', { name: 'Analyze one game' })
+  expect(sent()).toBe('Bob')
+})
+
+test('the choice is kept for the next replay only when that player is in it', async () => {
+  vi.mocked(api.getPlayers).mockResolvedValueOnce({ players: ['Ana', 'Bob'], winner: 'Bob' })
+  vi.mocked(api.submit).mockRejectedValue(new Error('stop'))
+  render(<App/>)
+  paste(link)
+  fireEvent.click(await screen.findByRole('button', { name: 'Bob (won)' }))
+
+  vi.mocked(api.getPlayers).mockResolvedValueOnce({ players: ['Carol', 'Dan'], winner: 'Dan' })
+  paste(`${link}2`)
+  expect(screen.queryByText('Which player are you?')).toBeNull()
+  await screen.findByRole('button', { name: 'Carol' })
+  expect(pressed('Neither')).toBe('true')
+  fireEvent.click(screen.getByRole('button', { name: 'Analyze one game' }))
+  await screen.findByText('stop')
+  expect(sent()).toBe('')
+
+  vi.mocked(api.getPlayers).mockResolvedValueOnce({ players: ['Bob', 'Eve'], winner: 'Eve' })
+  paste(`${link}3`)
+  await screen.findByRole('button', { name: 'Eve (won)' })
+  expect(pressed('Bob')).toBe('true')
+})
+
+test('the winner is not offered questions about losing', async () => {
+  vi.mocked(api.getPlayers).mockResolvedValue({ players: ['Ana', 'Bob'], winner: 'Bob' })
+  render(<App/>)
+  paste(link)
+  await screen.findByText('Which player are you?')
+  expect(screen.getByRole('button', { name: 'Why did I lose?' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Bob (won)' }))
+  expect(screen.queryByRole('button', { name: 'Why did I lose?' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Ana' }))
+  expect(screen.getByRole('button', { name: 'Why did I lose?' })).toBeTruthy()
+})
+
+test('a replay that cannot be read says so, and the analysis stays available', async () => {
+  vi.mocked(api.getPlayers).mockRejectedValue(new Error('Could not fetch the replay.'))
+  render(<App/>)
+  paste(link)
+  expect(await screen.findByText('Could not fetch the replay.')).toBeTruthy()
+  expect((screen.getByRole('button', { name: 'Analyze one game' }) as HTMLButtonElement).disabled).toBe(false)
+})
+
+test('half-typed text is not looked up', async () => {
+  render(<App/>)
+  paste('https://repl')
+  paste('my replay')
+  await act(() => new Promise(done => setTimeout(done, 700)))
+  expect(api.getPlayers).not.toHaveBeenCalled()
+})
+
+test('a series asks once, from its first game', async () => {
+  vi.mocked(api.getPlayers).mockResolvedValue({ players: ['Ana', 'Bob'], winner: 'Bob' })
+  vi.mocked(api.submit).mockRejectedValue(new Error('stop'))
+  render(<App/>)
+  fireEvent.click(screen.getByRole('button', { name: /Compare a series/ }))
+  fireEvent.change(screen.getByPlaceholderText('Game 1 replay URL, JSON or log'), { target: { value: link } })
+  fireEvent.click(await screen.findByRole('button', { name: 'Bob' })) // one game's winner did not win the series
+  fireEvent.click(screen.getByRole('button', { name: 'Analyze the series' }))
+  await screen.findByText('stop')
+  expect(sent()).toBe('Bob')
+})

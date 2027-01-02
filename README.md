@@ -21,7 +21,7 @@
 ## Your first review
 
 1. Choose a goal. Paste one **Pokémon Champions VGC** replay for a battle or team review. For a series, paste the room or replay links and select **Import BO3**. Two games are enough for a 2–0.
-2. Choose a suggested question or edit it in English. Include your Showdown name if you won and want advice for your side. Open **Settings** to choose Gemini or OpenAI.
+2. Choose a suggested question or edit it in English. Under **Which player are you?**, pick your name so the advice is for your side. Open **Settings** to choose Gemini or OpenAI.
 3. Select **Analyze**. Pause the replay just before the turn the coach points out. What would you do with the information you had then?
 
 <details>

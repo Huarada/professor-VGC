@@ -19,7 +19,7 @@ A versão pública está fora do ar no momento. Você já pode [ver uma análise
 3. Escolha uma pergunta ou escreva em inglês. A opção de time já sugere uma pergunta sobre os quatro Pokémon. Você pode editar ou apagar o texto antes de enviar. Em **Settings**, escolha o modelo se quiser.
 4. Clique em **Analyze**. Volte ao turno citado na análise e confira quem ainda podia atacar, a vida dos Pokémon e os efeitos ativos em campo.
 
-Se você venceu, inclua seu nome do Showdown. Na revisão individual, o coach costuma focar em quem perdeu. Por exemplo, substitua `PlayerX` em `What could PlayerX have done better?` pelo nome que aparece no replay.
+Depois de colar o replay, escolha seu nome em **Which player are you?** para receber conselhos para o seu lado. Com **Neither**, o coach foca em quem perdeu. Um nome escrito na pergunta vale mais que essa escolha, como em `What could PlayerX have done better?`.
 
 ## Perguntas prontas para copiar
 

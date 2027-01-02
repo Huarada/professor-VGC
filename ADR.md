@@ -9920,3 +9920,33 @@ of the decision instead of the decision. Also, the Analyze button did not change
 
 **Files touched.** `web/src/{App,ReplayViewer}.tsx`, `web/src/{turnLinks,types}.ts`, `web/src/style.css`, `web/tests/`, `web/{package,package-lock}.json`, `web/vite.config.ts`,
 `.github/workflows/ci.yml`, `README.md`, `docs/getting-started.md`, `.claude/CLAUDE.md`.
+
+## ADR-167 — The user says which player they are
+
+**Context.** The advice went to the player who lost. A winner who asked "Was my lead good?" got a verdict on the opponent's lead, unless the question had their Showdown name in it.
+
+**Decision.**
+- After a replay is pasted, the page asks "Which player are you?" with the two names and "Neither". `POST /api/v1/replay/players` reads the names. It calls no model, uses no analysis and
+  has the rate limit and the concurrency bound of the BO3 import.
+- The choice is optional. With "Neither", the loser is advised as before. The page keeps the name for the next replay only when that player is in it.
+- `AnalysisRequest.player` carries the name, and `parse_replay` turns it into `GameState.asker`. A name works in a series where the players change sides. A name that is not in the replay is refused.
+- Order: a player named in the question, both players if it says so, the loser or the opponent if it asks about them, then the user, then the loser.
+- Free text gets a line that says who "I" and "my" mean.
+- When both teams have the Pokemon, "my", "their", "my opponent's" and "I lost" give its owner (`side_labels.owner_meant`), in lookups, facts, short verdicts and follow-ups. Without such a
+  word, the app still asks whose it is. When only one team has it, the word changes nothing.
+- A winner is not offered the suggested questions about losing.
+
+**Alternatives considered.** Adding the name to the question: a name also ties a question to the game (ADR-159), so general questions would get a review. Making the choice mandatory: an
+extra step for somebody who only watches a game.
+
+**Result.** No model calls, 32 stored games, real usage data:
+- 10 questions per game: with the loser chosen, all 320 answers were the same as with no choice. With the winner chosen, all 224 reviews and 32 team-change answers were for the winner.
+- The audits found no wrong fact in those answers, nor in 224 short verdicts for winners.
+- Asked "How could I have played better?", the app had a change to suggest to 9 of 32 winners and 28 of 32 losers. It tells the others that no change passed its rules.
+- In 21 stored games where both teams brought the same Pokemon, 420 of 420 questions with "my" or "their" got an answer about the right one.
+
+**What this does not show.** Advice for winners was checked for facts, not for usefulness.
+
+**Files touched.** `src/api/{app,contracts,runner}.py`, `src/domain/{models,series}.py`, `src/services/{ground_truth,series_analysis,side_labels,review_facts,lookup_questions,asked_facts,follow_ups,battle_context}.py`,
+`web/src/{App,Privacy}.tsx`, `web/src/{api,types}.ts`, `web/src/style.css`, `web/tests/app.test.tsx`, `tests/{test_asking_player,test_web_api}.py`, `README.md`,
+`docs/{guia-jogadores,troubleshooting}.md`, `.claude/CLAUDE.md`.

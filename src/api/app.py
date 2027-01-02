@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 
 from src.api.cloud_jobs import CloudJobStore
 from src.api.cloud_queue import CloudTaskDispatcher, verify_task_token
-from src.api.contracts import AnalysisInput, ImportInput
+from src.api.contracts import AnalysisInput, ImportInput, PlayersInput
 from src.api.jobs import (
     ActiveAnalysisConflict,
     IdempotencyConflict,
@@ -189,6 +189,23 @@ def create_app(*, store: JobStore | None = None,
         finally:
             importing.release()
 
+    @app.post("/api/v1/replay/players")
+    def replay_players(body: PlayersInput, request: Request, response: Response) -> dict[str, Any]:
+        """Who played and who won, so the user can say which player they are before the analysis (ADR-167)."""
+        check_rate(request, _owner(request, response))
+        if not importing.acquire(blocking=False):
+            raise HTTPException(status_code=503, detail="Too many imports are running. Try again in a moment.")
+        container = container_factory()
+        try:
+            replay = container.parse_replay_for_viewer(container.resolve_replay_text(body.replay.strip()))
+        except ProfessorVGCError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        finally:
+            container.shutdown()
+            importing.release()
+        return {"schema_version": 1, "players": [name for _, name in sorted(replay.player_names.items())],
+                "winner": replay.player_names.get(replay.winner_player or "")}
+
     def run_import(source: str) -> dict[str, Any]:
         container = container_factory()
         try:
@@ -229,7 +246,8 @@ def create_app(*, store: JobStore | None = None,
                 from src.domain.models import AnalysisRequest
 
                 container.validate_request(AnalysisRequest(session_id="validation", replay_raw_text=resolved,
-                                                            question=body.question, provider=body.provider), body.regulation)
+                                                            question=body.question, player=body.player,
+                                                            provider=body.provider), body.regulation)
             else:
                 from src.domain.bo3_inference.models import InferenceOptions
                 from src.domain.series import Bo3AnalysisRequest
@@ -238,7 +256,7 @@ def create_app(*, store: JobStore | None = None,
                                                      for game in body.games]
                 validated = body.model_copy(update={"games": games})
                 container.validate_series(Bo3AnalysisRequest(
-                    session_id="validation", games=games, question=body.question, provider=body.provider,
+                    session_id="validation", games=games, question=body.question, player=body.player, provider=body.provider,
                     teamsheet=body.teamsheet, inference_options=InferenceOptions(
                         enabled=body.inference.enabled, perspective=body.inference.perspective,
                         hp_mode=body.inference.hp_mode)), body.regulation)
