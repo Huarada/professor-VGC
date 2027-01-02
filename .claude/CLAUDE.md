@@ -878,6 +878,8 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
 - **Data on the Pokemon named (ADR-163):** free text gets usage and strategy data for the Pokemon the question names, sent out or not. `PokemonMetaSummary.usage` is the share
   of teams with that exact forme: a base forme and its Mega are counted apart, so never present a base forme's set as the usual one without it. Find Megas with `names.megas_of`, never
   by prefix. Keep Smogon's prose on partners out of the model's input: it tests the answers.
+- **"I" is not the game (ADR-164):** a question that names a Pokemon is about the recorded game only with a stronger tie than "I", "my" or "that" (`_STRONG_TIE`).
+  Pass `names_pokemon` wherever `reviews_this_game` or `explanation_mode` is called.
 - **Explanation modes (ADR-098):** `explanation.explanation_mode` is the only place that chooses
   `BO1_REVIEW`, `BO1_LOOKUP`, `BO1_FREE_TEXT` or `BO3_REVIEW`. `AnalysisEvidence.mode` carries the choice and is checked
   against its data. Prompt, input and validation all read it; never infer the mode from other fields or fix it

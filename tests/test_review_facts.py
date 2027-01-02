@@ -324,6 +324,20 @@ def test_questions_beyond_the_game_keep_the_free_answer(question: str) -> None:
     assert not reviews_this_game(question, ("Ana", "Bob"))
 
 
+@pytest.mark.parametrize("question", [
+    "I want to start using Garchomp. What should I know?", "My friend says Garchomp is only good as an attacker. Is that true?",
+    "I run Garchomp with Sableye, is that a good pair?", "Give me tips for using Garchomp", "I have trouble against Pelipper teams"])
+def test_i_or_my_alone_does_not_tie_a_question_about_a_pokemon_to_the_game(question: str) -> None:
+    assert reviews_this_game(question) and not reviews_this_game(question, names_pokemon=True)
+
+
+@pytest.mark.parametrize("question", [
+    "Was Pelipper the biggest problem for me?", "My Garchomp did nothing, why?", "Could I have saved Garchomp?", "Could you look at how I used Garchomp?",
+    "Explain why Garchomp went down", "Did Garchomp matter in the end?", "Should Garchomp use Protect on turn 2?", "How could Ana use Garchomp better?"])
+def test_the_past_a_turn_or_a_player_ties_it_to_the_game(question: str) -> None:
+    assert reviews_this_game(question, ("Ana", "Bob"), names_pokemon=True)
+
+
 def _facts(**counts: int) -> ReviewCatalog:
     facts = [ReviewFact(id=f"{section[0].upper()}{n}", section=section, player="p1", turn=10 - n,  # type: ignore[arg-type]
                         text=f"{section} {n}.", reason=f"reason {n}.")

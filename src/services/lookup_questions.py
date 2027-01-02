@@ -216,7 +216,7 @@ def _by_topic(text: str, named: Sequence[tuple[str, str]], game_state: GameState
         return None
     if not named and asks_shown_sets(text):
         return Lookup(kind=LookupKind.TOPICS, pokemon=(), topics=(GameTopic.SETS,))
-    if not reviews_this_game(text, side_names(game_state).values()) or asks_team_change(text):
+    if not reviews_this_game(text, side_names(game_state).values(), names_pokemon=bool(named)) or asks_team_change(text):
         return None
     topics = game_topics(text)
     if asks_judgement(text, topics):

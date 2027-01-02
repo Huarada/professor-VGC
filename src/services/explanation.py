@@ -42,7 +42,7 @@ FREE_TEXT_NOTICE = ("*An AI model wrote this answer. The app checks only some of
 
 
 def explanation_mode(
-    request: AnalysisRequest, game_state: GameState, lookup: Lookup | None = None,
+    request: AnalysisRequest, game_state: GameState, lookup: Lookup | None = None, *, names_pokemon: bool = False,
 ) -> ExplanationMode:
     """BO3 if the request belongs to a series; else the lookup, if the caller found one; else a review if the question is
     about a recorded game. ``parse_lookup`` understands the whole question, so its match wins over the review's keywords
@@ -54,7 +54,7 @@ def explanation_mode(
         return ExplanationMode.BO1_REVIEW
     if lookup is not None and lookup.kind is not LookupKind.TEAM_CHANGE:
         return ExplanationMode.BO1_LOOKUP
-    if reviews_this_game(request.question, side_names(game_state).values()) and has_recorded_battle(game_state):
+    if reviews_this_game(request.question, side_names(game_state).values(), names_pokemon=names_pokemon) and has_recorded_battle(game_state):
         return ExplanationMode.BO1_REVIEW
     return ExplanationMode.BO1_FREE_TEXT if lookup is None else ExplanationMode.BO1_LOOKUP
 
