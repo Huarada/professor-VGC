@@ -10174,3 +10174,23 @@ a package from a subfolder of a repository.
 **Files touched.** `node_calc/{package.json,package-lock.json,vendor/,src/calcEngine.js,src/candidateSupport.js}`, `Dockerfile`, `Dockerfile.web`, `src/domain/{models,regulation}.py`,
 `src/adapters/parsers/showdown_log/`, `src/adapters/calc/smogon_calc_adapter.py`, `src/services/{battle_moment,lookup_answers}.py`, `src/services/bo3_inference/observations.py`,
 `node_calc/test/{championsBoundary,dexNames}.test.js`, `tests/test_calculator_gaps.py`, `.claude/CLAUDE.md`.
+
+## ADR-178 — The examples have their own tab
+
+**Context.** ADR-169 put the four examples above the form. On a phone they filled almost a whole screen before the first field, and a returning player met them on every visit. The user asked for a tab in the top
+menu and a cleaner page.
+
+**Decision.** Replaces the position chosen in ADR-169.
+- The header has two tabs: **Your replay**, with the form and the visitor's own result, and **Examples**, with the four examples and the one that is open.
+- The open tab is in the address (`#examples`), so the browser's Back button returns to the form, and the examples can be shared as a link.
+- The two results stay apart: an example never replaces the visitor's own review, and a typed replay is still there on return. The feedback card shows only with the visitor's own result.
+- The static demo has no tabs: the examples are all it has.
+
+**Alternatives considered.** A router package: one more dependency for two views. A folded block above the form: still between the title and the first field.
+
+**Findings.** In Edge at 1366, 390 and 320 pixels wide, all four examples opened, Back kept the typed text, and the direct link worked. At 320 pixels the second tab was first cut off while the page reported
+no overflow, because the page clips what does not fit: measure the position of an element, not only the page's width. On a screen that narrow the tabs now go below the name.
+
+**What this does not show.** A new visitor must now open a tab to find the examples. Whether they do is a question for the beta.
+
+**Files touched.** `web/src/{App,ExamplePicker}.tsx`, `web/src/style.css`, `web/tests/examples.test.tsx`, `.claude/CLAUDE.md`.

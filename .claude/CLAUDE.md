@@ -842,6 +842,7 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   `advised_players` or `player_meant`, and whose Pokemon "my X" is comes from `owner_meant`; never assume the loser. A name in the question comes first, and with no choice the loser is advised.
 - **Examples (ADR-169):** `web/public/examples/` holds real results recorded by `scripts/build_examples.py` (paid). Never edit them by
   hand; record them again after changing what an answer says. `npm --prefix web run build:demo` builds the static site with only the examples.
+  They live in the Examples tab (ADR-178); an example's result never shows in the Your replay tab, and the demo has no tabs.
 - **No denial after an answer (ADR-170):** pass `told` to `review_answer` when facts or a verdict are printed first, so the review does
   not say that it found none.
 - **Local usage data (ADR-176):** the app downloads a missing regulation by itself (`Container._require_local_data`). An error a visitor can see never asks for a
