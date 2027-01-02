@@ -10,7 +10,7 @@ import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
@@ -205,6 +205,21 @@ def create_app(*, store: JobStore | None = None,
             importing.release()
         return {"schema_version": 1, "players": [name for _, name in sorted(replay.player_names.items())],
                 "winner": replay.player_names.get(replay.winner_player or "")}
+
+    @app.get("/api/v1/quota")
+    def quota(provider: Literal["gemini", "openai"], request: Request, response: Response) -> dict[str, Any]:
+        """The visitor's daily limit and what is left of it, both null when there is none (ADR-172). Spends nothing."""
+        owner = _owner(request, response)
+        check_rate(request, owner)
+        container = container_factory()
+        try:
+            usage = container.usage_quota()
+            return {"schema_version": 1, "limit": usage.limit(provider) or None,
+                    "left": usage.remaining(provider, _quota_visitor(request, owner))}
+        except ProfessorVGCError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        finally:
+            container.shutdown()
 
     def run_import(source: str) -> dict[str, Any]:
         container = container_factory()

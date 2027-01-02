@@ -263,6 +263,29 @@ def test_bo3_import_is_free_and_returns_ordered_games(tmp_path: Path) -> None:
         assert _Container.quota.claims == 0
 
 
+def test_the_page_can_read_the_daily_limit_without_spending_it(tmp_path: Path, monkeypatch: Any) -> None:
+    from src.domain.exceptions import UsageQuotaError
+    from src.services.usage_quota import UsageQuotaService
+    from tests.test_usage_quota import InMemoryQuotaStore
+
+    with TestClient(_app(tmp_path)) as client:
+        monkeypatch.setattr(_Container, "quota", UsageQuotaService(None, {}, secret=""))
+        assert client.get("/api/v1/quota?provider=gemini").json() == {"schema_version": 1, "limit": None, "left": None}
+        limited = UsageQuotaService(InMemoryQuotaStore(), {"gemini": 5}, secret="s")
+        monkeypatch.setattr(_Container, "quota", limited)
+        limited.consume("gemini", "testclient")
+        for _ in range(2):
+            assert client.get("/api/v1/quota?provider=gemini").json() == {"schema_version": 1, "limit": 5, "left": 4}
+        assert client.get("/api/v1/quota?provider=openai").json()["limit"] is None
+        assert client.get("/api/v1/quota?provider=other").status_code == 422
+
+        def unreadable(provider: str, visitor: str) -> int:
+            raise UsageQuotaError("The quota could not be read")
+
+        monkeypatch.setattr(limited, "remaining", unreadable)
+        assert client.get("/api/v1/quota?provider=gemini").status_code == 503
+
+
 def test_the_players_of_a_replay_are_free_to_read(tmp_path: Path, monkeypatch: Any) -> None:
     from src.domain.exceptions import LogParsingError
 

@@ -97,6 +97,14 @@ def test_the_site_total_covers_every_visitor_and_provider():
         quota.consume("openai", "192.0.2.1")
 
 
+def test_what_is_left_counts_the_site_total_too():
+    quota = UsageQuotaService(InMemoryQuotaStore(), {"openai": 4, "gemini": 4}, total_limit=3, secret="s", clock=lambda: _clock(2))
+    assert quota.remaining("gemini", "203.0.113.7") == 3  # more would be refused
+    for _ in range(3):
+        quota.consume("openai", "198.51.100.9")
+    assert quota.remaining("gemini", "203.0.113.7") == 0
+
+
 def test_a_site_total_works_without_visitor_limits():
     quota = UsageQuotaService(InMemoryQuotaStore(), {}, total_limit=1, secret="s", clock=lambda: _clock(2))
     assert quota.consume("gemini", "203.0.113.7") is None

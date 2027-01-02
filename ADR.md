@@ -10083,3 +10083,20 @@ an account, the other shows an address and cuts long texts.
 app, whose own limit can be shorter than the text. Nobody outside the project has used the card yet.
 
 **Files touched.** `web/src/{Feedback,Segmented,App}.tsx`, `web/src/types.ts`, `web/tests/feedback.test.tsx`, `README.md`, `.claude/CLAUDE.md`.
+
+## ADR-172 — The page says what an analysis is and how many are left
+
+**Context.** Above the button, the page said "Each submission uses one analysis slot". It did not say what a slot is, that a second question costs another one, or that a public site has a daily limit per
+visitor (ADR-036, ADR-140). A visitor found the limit by being refused. The count existed in the code, but only the deprecated Streamlit page showed it, and it left out the site's total: it
+could say "4 left" and then refuse.
+
+**Decision.**
+- The text by the button says what one analysis is: one question about this battle, or about the whole series.
+- With a limit, it also says how many are left for the chosen model, and when the count starts again in the visitor's own time.
+- `GET /api/v1/quota` reads the count and spends nothing. It has the same rate limit as the other public calls.
+- `remaining` is never more than what the site has left.
+- With none left, the button still works: the server decides, and a page left open past midnight must not block anyone. If the count cannot be read, only the explanation is shown.
+
+**Alternatives considered.** Sending the count with each submission: a visitor would not see it before the first one. A count that covers both models together: the limits are per model.
+
+**Files touched.** `src/api/app.py`, `src/services/usage_quota.py`, `web/src/{AnalysisCost,App}.tsx`, `web/src/{api,types}.ts`, `web/tests/limit.test.tsx`, `tests/{test_usage_quota,test_web_api}.py`.
