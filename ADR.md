@@ -10021,3 +10021,28 @@ before it acted has none.
 **Result.** No model calls. 40 stored games and 12 questions: after a verdict, neither old sentence appears. In 64 games asked when to protect, the only listed change agreed with its verdict.
 
 **Files touched.** `src/services/{review_answer,ground_truth,series_analysis}.py`, `tests/{test_answer_denials,test_bo3_narration,test_direct_answers}.py`, `.claude/CLAUDE.md`.
+
+## ADR-171 — The player review rates the product of today
+
+**Context.** The blind review of ADR-139 was ready on 2026-12-03, and nobody has rated it: the page's store is empty. Since then the default model, the rules, the answer's sections and the questions
+the app suggests have changed, and the key that says which answer is the product's is not on this computer. Ratings of the old answers would describe a product that no longer exists.
+
+**Decision.**
+- The same 16 anonymized games stay. The player who lost now asks, with three questions the page suggests: "When did the HP advantage shift?", "Why did I lose?" and "Was the loss a team issue or
+  did I misplay?". A test fails when the page stops suggesting one.
+- Both answers go through the product's own path, so each has its verdict. Above each is the "Review this first" card the web page shows for it.
+- The verdicts are audited too, not only the facts.
+- A and B are drawn without a seed. The seed was in the script, so a rater could have worked out the key.
+- Less work for a rater, as the user asked. The page gives three random games, one per question, and more only on request. About 80% of the text is the same in A and B, so it is shown once, and then what
+  each adds. Two choices per game replace six scores and a preference: how useful the advice is, and which version is better. Problems and a comment are optional.
+- The feedback is a short text that a person can read, sent by itself when the rater may write to the page's store and copied with one button otherwise. `report.py` reads that same text.
+
+**Alternatives considered.** New games: the old ones were never rated or used to tune rules, so they are still unseen. Asking the app's lookup questions as well: both answers would be identical.
+
+**Result.** 16 cases, no identical pair, 1,698 checks, 0 problems. In Edge, on a desktop and a phone-sized screen, three games were rated from the first click to `report.py`. Ratings survived a reload, and with a
+simulated store also a second device.
+
+**What this does not show.** Nothing yet about usefulness: that needs the players. The score is for the advice as a whole, so only the preference compares
+the two versions. Separate scores for feasible and justified are gone: the optional problem covers them. The three questions do not cover lookups, free text or series.
+
+**Files touched.** `scripts/player_review/{build,answers,page,report}.py`, `docs/validation/player-review/`, `tests/test_player_review.py`, `.claude/CLAUDE.md`.

@@ -91,13 +91,14 @@ def replay_links(cases: list[dict[str, object]], raw: Path = RAW) -> dict[str, s
 def main() -> None:
     cases = {case["id"]: case for case in json.loads(CASES.read_text(encoding="utf-8"))["cases"]}
     answers = json.loads(CASES.with_name("answers.json").read_text(encoding="utf-8"))["rows"]
-    rows = [{"id": row["id"], "question_key": row["question_key"], "question": row["question"],
+    rows = [{"id": row["id"], "question_key": row["question_key"], "question": row["question"], "player": row["player"],
              "format": "Reg M-B" if cases[row["id"]]["game"]["formatid"].endswith("regmb") else "Reg M-C",
-             "game": readable(str(cases[row["id"]]["game"]["log"])), "answers": row["answers"],
+             "game": readable(str(cases[row["id"]]["game"]["log"])), "answers": row["answers"], "first": row["first"],
              "identical": row["identical"]} for row in answers]
     PAGE_DATA.parent.mkdir(parents=True, exist_ok=True)
     PAGE_DATA.write_text(json.dumps(rows, separators=(",", ":")), encoding="utf-8")
     links = replay_links(list(cases.values()))
+    LINKS.parent.mkdir(parents=True, exist_ok=True)
     LINKS.write_text(json.dumps(links, indent=1), encoding="utf-8")
     print(f"{len(links)} of {len(rows)} replay links (git-ignored): {LINKS}")
     print(f"{len(rows)} cases, {PAGE_DATA.stat().st_size // 1024} KB: {PAGE_DATA}")
