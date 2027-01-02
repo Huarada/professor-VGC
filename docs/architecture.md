@@ -149,7 +149,7 @@ flowchart TD
     recheck --> result
 ```
 
-The question decides whether the answer has a Turning point section
+The question decides whether the answer has an HP advantage shift section
 (`asks_turning_point`, ADR-087). Known bugs and open items are in ADR-089.
 
 ## BO3 game-review scheduling

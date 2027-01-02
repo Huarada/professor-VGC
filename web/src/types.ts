@@ -45,9 +45,11 @@ export type TurnCheck = {
     actual_hp_remaining_percent: number | null
   }[]
 }
+export type TopChange = { turn: number; text: string; reason: string; effect: string }
 export type GameResult = {
   number: number
   answer: string
+  top_change?: TopChange | null
   warnings?: string[]
   battle_result: string
   regulation: Record<string, unknown> | null

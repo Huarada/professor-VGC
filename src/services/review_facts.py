@@ -78,6 +78,11 @@ _TRAPPING_MOVES = frozenset(map(to_id, (
 _TRAPPING_ABILITIES = frozenset(map(to_id, ("Shadow Tag", "Arena Trap", "Magnet Pull")))
 _TRAPPING_FORMES = frozenset({"gengarmega"})
 
+HINDSIGHT = "so this is clear only in hindsight"
+"""Ends the reason of advice against a move the opponent had not shown yet (ADR-155)."""
+NOT_EVALUATED = "Not evaluated for this turn"
+"""Starts the effect of advice the app cannot judge on its own turn (ADR-136)."""
+
 _REVIEWS_GAME = re.compile(
     r"\bcoach|\bdecision|\bmistake|\bmisplay|\bplayed?\b|\bshould\b.{0,40}\bhave\b|\bjogada|\berro|\btreina", re.I)
 _BEYOND_GAME = re.compile(
@@ -276,7 +281,7 @@ class _Game:
     def turning_point(self, point: TurningPoint) -> str:
         last = " The game was still open going into its last turn." if point.turn == self.outcome.turns else ""
         return (f"**Turn {point.turn}.** {point.summary}{last} This compares the HP and Pokemon left on each side. "
-                "It does not prove why the game was won.")
+                "It does not prove why the game was won, and the play to review can be on another turn.")
 
     def play(self, event: BattleEvent, check: TurnCheck) -> tuple[float, ReviewFact] | None:
         """A move that knocked out an opponent or took a large share of its HP, with everything else it hit."""
@@ -528,7 +533,7 @@ class _Game:
             return 1, self._fact("changes", event.actor_player, event.turn,
                                  f"Speed control option for {actor}: {option.summary}",
                                  f"By the engine's numbers, {option.against} moved first and could knock out {event.actor}.",
-                                 "Not evaluated for this turn: the new order applies from the next turn, and "
+                                 f"{NOT_EVALUATED}: the new order applies from the next turn, and "
                                  f"{self._label(rival, option.against)} could still knock out {actor} first.")
         if option.kind == DecisionKind.SWITCH and (not option.max_percent_taken or self._may_be_trapped(index, event)):
             return None  # 0% only means that no move able to hit the switch-in has been shown
@@ -540,7 +545,7 @@ class _Game:
         lost = f"{self._label(killer.actor_player, killer.actor)} knocked it out with {killer.move} later that turn."
         if not any(e.kind == "move" and 0 < e.turn < event.turn and to_id(e.move) == to_id(killer.move)
                    and self._key(e.actor_player, e.actor) == self._key(killer.actor_player, killer.actor) for e in self.outcome.events):
-            lost += f" It had not shown {killer.move} before that turn, so this is clear only in hindsight."  # ADR-155
+            lost += f" It had not shown {killer.move} before that turn, {HINDSIGHT}."  # ADR-155
         if option.kind == DecisionKind.PROTECT:
             if self._last_standing(event):
                 return None  # with no partner and no bench, a block only delays the end (ADR-148)

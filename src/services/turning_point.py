@@ -14,7 +14,7 @@ from src.domain.models import BattleOutcome, BattleSnapshot, GameState, TurningP
 
 _MARGIN = 0.5  # half a Pokemon's worth of HP: smaller leads flip with one roll or a chip tick
 _ASKS_DECIDER = re.compile(
-    r"turning|decided|decisive|deciding|swung|swing|won or lost|lost or won|\b(?:go|going|went|goes) (?:so )?(?:badly|wrong|downhill)\b|\bwhy\b.*\b(?:won|lost|win|lose)\b"
+    r"turning|\badvantage\b.*\bshift|decided|decisive|deciding|swung|swing|won or lost|lost or won|\b(?:go|going|went|goes) (?:so )?(?:badly|wrong|downhill)\b|\bwhy\b.*\b(?:won|lost|win|lose)\b"
     r"|general|overall|full review|whole game|virada|virou|decidiu|decisiv|por\s*que\b.*\b(?:perd|ganh|venc)"
     r"|an[aá]lise geral", re.I)
 

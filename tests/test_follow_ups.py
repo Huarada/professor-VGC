@@ -141,6 +141,7 @@ def test_a_part_of_the_set_and_a_plain_why_keep_the_subject() -> None:
     assert completed_question("what moves?", ["How did Garchomp do?"], state) == "What moves did Garchomp have?"
     assert completed_question("why?", ["Why did I lose?"], state) == "Why did I lose?"
     assert completed_question("why that turn?", ["What was the turning point?"], state) == "why that turn, the turning point?"
+    assert completed_question("why that turn?", ["When did the HP advantage shift?"], state) == "why that turn, the turning point?"
 
 
 @pytest.mark.parametrize("aside", ["are you sure?", "thanks", "hello", "ok thanks!"])

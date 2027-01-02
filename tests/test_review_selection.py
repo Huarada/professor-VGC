@@ -228,7 +228,7 @@ def test_the_checkup_fails_a_review_on_its_facts_selection_and_player() -> None:
     assert not any(checkup.review_failures(review, "### Result", "Coach the losing player.", []).values())
     bad = {**review, "fact_problems": ["wrong"], "unread_facts": ["new text"], "advised_right": False,
            "needs": {"changes": {"model": True, "answer": False}}}
-    fails = checkup.review_failures(bad, "### Turning point\nRobert won.", "Coach the losing player.", ["Robert"])
+    fails = checkup.review_failures(bad, "### HP advantage shift\nRobert won.", "Coach the losing player.", ["Robert"])
     assert len(fails["8_facts"]) == 2 and len(fails["9_selection"]) == 2 and fails["7_turning"] and fails["6_names"]
 
 

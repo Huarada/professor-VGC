@@ -9950,3 +9950,30 @@ extra step for somebody who only watches a game.
 **Files touched.** `src/api/{app,contracts,runner}.py`, `src/domain/{models,series}.py`, `src/services/{ground_truth,series_analysis,side_labels,review_facts,lookup_questions,asked_facts,follow_ups,battle_context}.py`,
 `web/src/{App,Privacy}.tsx`, `web/src/{api,types}.ts`, `web/src/style.css`, `web/tests/app.test.tsx`, `tests/{test_asking_player,test_web_api}.py`, `README.md`,
 `docs/{guia-jogadores,troubleshooting}.md`, `.claude/CLAUDE.md`.
+
+## ADR-168 — The result starts with one change to review, and the turning point is called an HP advantage shift
+
+**Context.** The result started with the score and the plays, and the advice came last. "Turning point" read as the reason the game was lost, but the code only measures HP. In 64 stored games, 22
+losers had top advice about one turn, and it was the turn of the HP shift in only 4.
+
+**Decision.**
+- A card above the replay and the answer, "Review this first", shows one change with its reason, its effect and a button that opens the replay before that turn. A plan for the next game has no
+  turn of its own, so the turns in its reason are links.
+- Code chooses it (`review_answer.top_change`): the most important change among those the answer prints. Advice known only in hindsight, or with an effect the app cannot evaluate, comes last.
+- There is no card when the answer starts with its own verdict (ADR-148), prints no change, or is a lookup or free text. The card never adds a statement: it repeats one from the answer.
+- The projection sends it as `top_change` in each game. The pipeline, the prompts and the model input are the same.
+- The section "Turning point" is now "HP advantage shift". Its note says that the play to review can be on another turn. "What was the turning point?" still works, and "When did the HP advantage
+  shift?" gives the same answer. The page suggests the second one.
+
+**Alternatives considered.** Letting the model choose the card: it already chooses which changes are printed, and the order of importance is a rule. Moving the changes to the top of the text: the
+answer to "Why did I lose?" would start with something else. Renaming the field `turning_point` everywhere: many files for no visible change.
+
+**Result.** No model calls for the first two points.
+- 32 stored games, asked "Why did I lose?" for each player: 28 of 32 losers and 9 of 32 winners got a card, 16 about one turn and 21 with a plan.
+- The old and the new wording of the question gave the same answer for all 64 players, and the audit found no wrong fact.
+- Real app in Edge with OpenAI: one game on a desktop and on a phone-sized screen, a question with a verdict (no card) and a series. The links opened the right turn, with no page errors.
+
+**What this does not show.** Whether players find the advice useful. The card of a series is in each game: its summary has none. Free text written by the model may still say "turning point".
+
+**Files touched.** `src/api/projection.py`, `src/services/{review_answer,review_facts,turning_point,judgement_questions,follow_ups}.py`, `scripts/{review_audit,coaching_testbench}.py`,
+`web/src/{App,Answer,TopChange}.tsx`, `web/src/{types.ts,style.css}`, `web/tests/`, `tests/`, `README.md`, `docs/architecture.md`, `.claude/CLAUDE.md`.

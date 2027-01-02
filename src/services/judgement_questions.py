@@ -53,7 +53,7 @@ _THIS_GAME = re.compile(r"\b(?:did|was|were|have|this game|this battle|this team
 _CHANGES = re.compile(
     r"\b(?:what|how|which|anything|something)\b.*\b(?:chang\w*|differently|improv\w*|fix|work on|learn\w*|practi[cs]e|next time|done better|do better|play(?:ed)? better)\b"
     r"|\b(?:could|should) (?:i|we) (?:have )?(?:done|do|play|played)\b|\b(?:my|biggest|any|main|worst) (?:\w+ )?(?:mis\s?plays?|mistakes?|errors?)\b|\b(?:advice|tips?|takeaways?)\b", re.I)
-_DECIDER = re.compile(r"\bturning point\b|\bdecisive\b|\b(?:deciding|decided|swung|swing)\b|\b(?:which|what) turn\b|\bwhen (?:did|was)\b.*\b(?:lose|lost|wrong|badly|slip\w*)\b", re.I)
+_DECIDER = re.compile(r"\bturning point\b|\badvantage\b.*\bshift|\bdecisive\b|\b(?:deciding|decided|swung|swing)\b|\b(?:which|what) turn\b|\bwhen (?:did|was)\b.*\b(?:lose|lost|wrong|badly|slip\w*)\b", re.I)
 
 
 def asked_section(question: str) -> Literal["", "turning_point", "changes"]:

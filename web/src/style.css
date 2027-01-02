@@ -122,6 +122,9 @@ h3 { font-size: 1rem; margin-bottom: 0; }
 }
 .segmented { border: 0; padding: 0; min-width: 0; margin: 0 0 25px; }
 .segmented legend, .field-label, .settings-grid label { display: block; font-size: .84rem; font-weight: 700; color: #c8d7ed; margin-bottom: 10px; }
+.top-change { border-left: 4px solid var(--volt); margin-bottom: 20px; }
+.top-change h2 { margin: 0 0 10px; }
+.top-change-text { font-size: 1.08rem; font-weight: 600; margin: 0 0 8px; }
 .player-choice { margin-top: 24px; }
 .player-choice .segmented { margin-bottom: 0; }
 .segment-row { display: flex; background: #0b0a22; border: 1px solid #393869; border-radius: 8px; padding: 4px; gap: 4px; }

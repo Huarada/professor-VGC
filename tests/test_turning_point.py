@@ -137,11 +137,12 @@ def test_a_game_review_prints_the_turning_point_only_when_asked(sample_chaos_pat
     coaching = service.analyze(AnalysisRequest(
         session_id="s", replay_json=_replay("2691414894"), question="Coach the losing player."))
     why = service.analyze(AnalysisRequest(session_id="t", replay_json=_replay("2691414894"), question="Why did I lose?"))
-    assert "Turning point" not in coaching.answer and "### Turning point\n**Turn 1.**" in why.answer
+    assert "HP advantage" not in coaching.answer and "### HP advantage shift\n**Turn 1.**" in why.answer
+    assert "the play to review can be on another turn." in why.answer
 
 
 def test_turning_point_intent() -> None:
-    asked = ["", "What was the turning point?", "Why did I lose this game?", "Qual foi o ponto de virada?", "Por que eu perdi?"]
+    asked = ["", "What was the turning point?", "When did the HP advantage shift?", "Why did the advantage shift on turn 3?", "Why did I lose this game?", "Qual foi o ponto de virada?", "Por que eu perdi?"]
     assert all(asks_turning_point(q) for q in asked)
     unasked = ["Which decisions by each player were the best and the worst?", "Coach the losing player: what should they change?"]
     assert not any(asks_turning_point(q) for q in unasked)

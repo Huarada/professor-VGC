@@ -467,6 +467,7 @@ class _Auditor:
             left, amount = sum(value > 0 for value in values), sum(values)
             self.expect("turning point Pokemon left", left == int(alive), f"the log shows {left}")
             self.expect("turning point total HP", self.near(amount, float(total)), f"the log shows {amount:g}")
+        self.expect("turning point limits", text.endswith("It does not prove why the game was won, and the play to review can be on another turn."))
         decided = self._turning_turn()
         self.expect("turning point turn", turn == decided, f"the log gives turn {decided}")
         self.expect("turning point on the last turn", ("still open going into its last turn" in text) == (turn == self.battle.turns), f"{self.battle.turns} turns")

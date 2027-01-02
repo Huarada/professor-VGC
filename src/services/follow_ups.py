@@ -26,7 +26,7 @@ _REPEAT = re.compile(
     r"(?:sorry )?(?:i (?:do(?:n['’]t| not)|did(?:n['’]t| not)) (?:get|understand)(?: it| that| this)?|what do you mean|huh|(?:can|could) you (?:be more specific|explain)(?: that| it)?"
     r"|(?:and )?(?:any|what|which) ?(?:others?|other (?:options?|ideas?|ones?|pok[eé]mon)))", re.I)
 _ONE_PLAY = re.compile(r"\b(?:better|best|right|correct|wrong|good|bad|safer?) (?:plays?|moves?|options?|choices?|decisions?|calls?|targets?)\b(?!.*\b(?:game|match|battle)\b)|(?<!was )(?<!were )(?<!is )(?<!are )(?<!hi )(?<!hey )(?<!hello )\bthere$", re.I)
-_DECIDER = re.compile(r"\b(?:turning point|decisive|decided|key (?:moment|turn))\b", re.I)
+_DECIDER = re.compile(r"\b(?:turning point|advantage (?:shift|shifted)|decisive|decided|key (?:moment|turn))\b", re.I)
 _POSSESSIVE = re.compile(r"\b(?:its|his|her)\b", re.I)
 _PRONOUN = re.compile(r"\b(?:it|he|she|him|that (?:pok[eé]mon|mon|one))\b", re.I)
 # Words that look like they point back, but belong to a complete question about the game itself.

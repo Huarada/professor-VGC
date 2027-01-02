@@ -187,7 +187,7 @@ def test_no_luck_is_counted_without_a_knockout_that_needed_it() -> None:
 
 @pytest.mark.parametrize(("question", "section"), [
     ("What could I change next time?", "changes"), ("What was my biggest mistake?", "changes"), ("What should I have done differently?", "changes"),
-    ("How can I improve?", "changes"), ("What was the turning point?", "turning_point"), ("Which turn decided the game?", "turning_point"),
+    ("How can I improve?", "changes"), ("What was the turning point?", "turning_point"), ("When did the HP advantage shift?", "turning_point"), ("Which turn decided the game?", "turning_point"),
     ("When did I lose the game?", "turning_point"), ("Why did I lose?", ""), ("Review this game", "")])
 def test_the_section_a_question_asks_for(question: str, section: str) -> None:
     assert asked_section(question) == section
@@ -197,7 +197,7 @@ def test_the_asked_section_is_printed_first_and_the_model_reads_the_same_catalog
     game = load_cases("sample")[0]["games"][0]
     asked = ["What could I change next time?", "What was the turning point?", "Why did I lose?"]
     titles = [answer.split("\n")[0] for _, answer in _answers(sample_chaos_path, game, asked)]
-    assert re.fullmatch(r"### What .+ could change", titles[0]) and titles[1:] == ["### Turning point", "### Result"]
+    assert re.fullmatch(r"### What .+ could change", titles[0]) and titles[1:] == ["### HP advantage shift", "### Result"]
     catalog = ReviewCatalog(result="r", advised=("Ana",), facts=())
     assert prompt_catalog(catalog.model_copy(update={"first": "changes", "answered": True})) == prompt_catalog(catalog)
 
