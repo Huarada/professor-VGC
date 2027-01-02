@@ -10062,3 +10062,24 @@ tested least.
 ADR-172 (how many analyses are left) was written before this one and is on its own branch, so its number can appear later in this file.
 
 **Files touched.** `web/src/App.tsx`, `src/api/contracts.py`, `web/tests/app.test.tsx`, `README.md`, `docs/{getting-started,web-deployment}.md`.
+
+## ADR-174 — A tester rates the answer they just got, and copies the feedback
+
+**Context.** Beta testers will use the app on their own battles. Telling us what was wrong meant writing a message from nothing, usually without the question, the replay or the answer, and an answer is not the
+same twice. The user asked for feedback that is quick to give and easy to receive.
+
+**Decision.**
+- Below each finished analysis, a card asks for one score from 1 to 5 and an optional comment, in the words of the player review (ADR-171). A series is rated once.
+- "Copy my feedback" copies a short readable text: score, comment, question, player, model, replay links, and the answer itself. The answer stops at 3,000
+  characters, and a series gives only its own explanation: with every game's review the first version had 33,000. The tester pastes it wherever they already talk to us.
+- The page sends and stores nothing on the server. The card says what the text holds, and "See the text" shows it. When the browser refuses to copy, the same text opens for copying by hand.
+- What was asked stays in the browser tab, next to the job id, so a reload or an edited question does not change it. A pasted log is never kept or copied, only links.
+- The recorded examples and the demo have no card: nobody asked those questions.
+
+**Alternatives considered.** Sending the feedback to our server: it needs storage, an expiry, deletion and a privacy line (ADR-141) before we know if testers use it. A GitHub issue or an email link: one needs
+an account, the other shows an address and cuts long texts.
+
+**Findings.** In Edge, a real battle (desktop and phone-sized screen) and a real series (desktop) were rated and copied; a reload kept the question, and nothing overflowed. Not tested: pasting into each chat
+app, whose own limit can be shorter than the text. Nobody outside the project has used the card yet.
+
+**Files touched.** `web/src/{Feedback,Segmented,App}.tsx`, `web/src/types.ts`, `web/tests/feedback.test.tsx`, `README.md`, `.claude/CLAUDE.md`.
