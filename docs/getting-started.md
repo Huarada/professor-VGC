@@ -13,6 +13,16 @@ npm --prefix web run dev
 
 Open [the viewer at turn 3](http://127.0.0.1:5173/tests/replay-preview.html?turn=3) using the port Vite prints. This [fixture](../web/tests/README.md) shows an archived game. It does not submit analyses. Stop Vite with Ctrl+C.
 
+## Demo with recorded examples
+
+```sh
+npm --prefix web ci
+npm --prefix web run build:demo
+npm --prefix web run preview -- --outDir dist-demo
+```
+
+Open the address Vite prints. The page has real results to explore, with the replay beside them. It needs no Python, API key or usage data, and it cannot analyze new replays.
+
 ## Full application
 
 Use Python 3.10 or 3.12, Node and npm. Start at the repository root. The launcher looks for a platform-specific environment.

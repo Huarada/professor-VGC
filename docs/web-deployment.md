@@ -2,7 +2,7 @@
 
 **Release goal** — A player opens the domain on a phone, pastes a replay and receives a review without configuring a cloud account or entering a provider key.
 
-[Try the examples](demo.md) · [Set up locally](getting-started.md) · [Understand the architecture](architecture.md)
+[Try the examples](demo.md) · [Build the static demo](getting-started.md#demo-with-recorded-examples) · [Set up locally](getting-started.md) · [Understand the architecture](architecture.md)
 
 ## Before announcing the domain
 
