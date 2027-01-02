@@ -207,7 +207,7 @@ class GroundTruthAssembler:
         # Metagame/Smogon context covers EVERY Pokemon in play (both sides),
         # not just the selection focus, so the AI can reason about the full game.
         lookup = self._lookup(request.question, game_state)
-        mode = explanation_mode(request, game_state, lookup)
+        mode = self._mode(request, game_state, lookup)
         asked = (self._with_megas([name for _, name in lookup.pokemon if name]) if lookup and mode is ExplanationMode.BO1_LOOKUP
                  else self._with_megas(self._named(request.question, game_state)) if mode is ExplanationMode.BO1_FREE_TEXT else [])
         context_mons = context_species(game_state, [*selection.focus_species, *asked])
@@ -305,7 +305,7 @@ class GroundTruthAssembler:
         Pokemon in play, so the model's matchup choice changes neither (checked on 144 corpus answers, ADR-128). Only
         free text, which reads the selected verdicts, still asks the model.
         """
-        mode = explanation_mode(request, game_state, self._lookup(request.question, game_state))
+        mode = self._mode(request, game_state, self._lookup(request.question, game_state))
         if mode not in REVIEW_MODES and mode is not ExplanationMode.BO1_LOOKUP:
             return None
         return SelectionPlan(focus_species=candidate_species(game_state), matchups=cross_side_matchups(rosters(game_state)),
@@ -387,14 +387,20 @@ class GroundTruthAssembler:
 
     def _named(self, question: str, game_state: GameState) -> list[str]:
         """The legal species a question names, sent out in this game or not (ADR-163)."""
-        team = [mon.species for side in game_state.sides for mon in side.team
-                if re.search(rf"(?<![\w-]){re.escape(mon.species)}(?![\w-])", question, re.I)]
-        try:
-            mentioned = self._guard.mentioned(question)
-        except CalcEngineError:
-            mentioned = []
         roster = self._roster()
-        return list(dict.fromkeys(name for name in (*team, *mentioned) if roster.empty or roster.allows(name)))[:_MOST_NAMED]
+        return [name for name in self._mentioned(question, game_state) if roster.empty or roster.allows(name)][:_MOST_NAMED]
+
+    def _mentioned(self, question: str, game_state: GameState) -> list[str]:
+        """Every species a question names: those of both teams, also by the base name, then any other."""
+        team = [mon.species for side in game_state.sides for mon in side.team
+                if re.search(rf"(?<![\w-])(?:{re.escape(mon.species)}|{re.escape(mon.species.split('-')[0])})(?![\w-])", question, re.I)]
+        try:
+            return list(dict.fromkeys([*team, *self._guard.mentioned(question)]))
+        except CalcEngineError:
+            return list(dict.fromkeys(team))
+
+    def _mode(self, request: AnalysisRequest, game_state: GameState, lookup: Lookup | None) -> ExplanationMode:
+        return explanation_mode(request, game_state, lookup, names_pokemon=bool(self._mentioned(request.question, game_state)))
 
     def _improvements(
         self, request: AnalysisRequest, selection: SelectionPlan, game_state: GameState,

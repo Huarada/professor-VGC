@@ -9847,3 +9847,25 @@ claims, so 1 contradiction is a lower bound.
 **Files touched.** `src/domain/{models,names}.py`, `src/adapters/chaos/chaos_adapter.py`, `src/adapters/smogon/composite_strategy.py`,
 `src/services/{ground_truth,lookup_answers,regulation_guard,review_facts}.py`, `src/adapters/llm/prompts/explanation_system.txt`, `scripts/lookup_audit.py`, their tests and
 `.claude/CLAUDE.md`.
+
+## ADR-164 — "I" alone does not tie a question about a Pokemon to the game
+
+**Context.** "I want to start using Charizard. What should I know?" got a review of the recorded game. ADR-147 and ADR-159 treat "I", "my" and "that" as a tie to the game. That is
+right for "How do I improve?", but people also use those words when they ask about a Pokemon in general.
+
+**Decision.** When the question names a Pokemon, `reviews_this_game` needs a stronger tie: the past tense, a turn, this game, "my leads" or a player's name (`_STRONG_TIE`).
+Questions that name no Pokemon keep the old rule. The assembler passes `names_pokemon` for any species in the question: on a team, by its base name, or in neither team.
+
+**Result.** We wrote 42 general questions and a set of battle questions, used half to adjust the rule and kept the other half apart. No model call is needed to measure routing.
+
+| General questions sent to a review, lookup or topic answer | Before | After |
+|---|---|---|
+| Half used to adjust the rule | 170 of 220 | 32 of 220 |
+| Held-out half | 140 of 200 | 20 of 200 |
+
+Each count is a question asked about several stored games. No battle question in either half was sent to free text.
+
+**Still wrong.** "I never know what item to put on X" is read as a question about the item the log shows. "I'm new to VGC, is X a good pick for me?" is read as a judgement about the game, and
+"my team needs speed control, which Pokemon helps?" as a topic. The questions were written by us, not collected from users.
+
+**Files touched.** `src/services/{review_facts,explanation,lookup_questions,ground_truth}.py`, their tests and `.claude/CLAUDE.md`.

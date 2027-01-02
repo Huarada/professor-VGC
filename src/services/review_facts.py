@@ -116,6 +116,11 @@ _TIED_TO_GAME = re.compile(
     r"\b(?:i|my|me|mine|we|our|us|he|she|his|her|they|their|them|opponent\w*|enem\w+|rival\w*|(?:both|each|either|which) players?|(?:did|was|were|had|have|has)(?:n['’]t)?|been|happened|won|lost|went|"
     r"(?<!a )(?<!vgc )(?<!every )(?<!each )(?:game|match|battle)|replay|turns?|here|this|that|mistakes?|misplays?|decisive|turning point|moments?|(?:best|worst|better|key) plays?)\b"
     r"|^\W*(?:who|what|which pok[eé]mon)(?: mega)? (?:\w+ed|got|made|took|gave|hit|led|set|used)\b|\b(?:made (?:a|the|any) difference|mattered)\b|\bthe (?:leads?|score|result|winner|loser|outcome|weather|terrain|luck|knockouts?|kos?|back|bench|mvp|plays?|summary)\b", re.I)
+# What ties a question that names a Pokemon to the recorded game. "I", "my" or "that" alone do not (ADR-164).
+_STRONG_TIE = re.compile(
+    r"\b(?:did|was|were|had|been|happened|won|lost|loss|went|made|threw|gave|felt|got|took|(?:could|would|should|must|might)(?:n['’]t)? (?:\w+ )?have|"
+    r"(?<!most )(?<!is )(?<!are )used(?! to)|(?!(?:need|speed|based|used|supposed)\b)[a-z]{2,}ed|(?<!a )(?<!vgc )(?<!every )(?<!each )(?:game|match|battle)|replay|turns?|here|"
+    r"decisive|moments?|summary|review|(?:my|our|his|her|their|the|best|worst|better|key) (?:plays?|leads?|decisions?|choices?)|the (?:winner|loser|weather|terrain|bench|mvp))\b", re.I)
 _FUTURE_PLAN = re.compile(r"^\W*should (?:i|we)\b(?! (?:have|'ve)\b).*\b(?:if|when(?:ever)?) (?:they|the opponent|my opponent|he|she)\b", re.I)
 _HABIT = re.compile(r"\b(?:keep|always|constantly) (?:repeating|making|doing)\b", re.I)
 _WAS_BROUGHT = re.compile(r"\bdid\b(?!.*\binstead\b).*\bbring\b", re.I)
@@ -123,10 +128,11 @@ _BOTH_PLAYERS = re.compile(r"\bboth\b|\beach player\b|\bambos\b|\bcada jogador",
 _ASKS_LEADS = re.compile(r"\bleads?\b|\bleading\b|\bled\b|\babertura", re.I)
 
 
-def reviews_this_game(question: str, players: Iterable[str] = ()) -> bool:
+def reviews_this_game(question: str, players: Iterable[str] = (), *, names_pokemon: bool = False) -> bool:
     """False only for a question clearly about something else: a hypothetical, a matchup, sets, the rules or the metagame.
 
-    Naming one of the game's ``players`` ties the question to it, as "I" does (ADR-159)."""
+    Naming one of the game's ``players`` ties the question to it, as "I" does (ADR-159). A question that ``names_pokemon``
+    needs a stronger tie than "I" (ADR-164)."""
     if _LATER.search(question) and not re.search(r"\bturn \d|\bcoach|\bthis game\b", question, re.I):
         return bool(_HABIT.search(question))
     if asks_future_plan(question):
@@ -134,7 +140,8 @@ def reviews_this_game(question: str, players: Iterable[str] = ()) -> bool:
     if asks_turning_point(question) or _REVIEWS_GAME.search(question):
         return True
     general = _GENERAL.search(question) and not _IN_GAME.search(question)
-    if len(question.split()) > 2 and _PRESENT.search(question) and not _TIED_TO_GAME.search(question) and not any(
+    untied = not _STRONG_TIE.search(question) if names_pokemon else _PRESENT.search(question) and not _TIED_TO_GAME.search(question)
+    if len(question.split()) > 2 and untied and not any(
             re.search(rf"(?<!\w){re.escape(player)}(?!\w)", question, re.I) for player in players):
         return False
     return not (general or _BEYOND_GAME.search(question) or asks_team_change(question))

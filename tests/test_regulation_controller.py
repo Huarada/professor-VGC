@@ -413,3 +413,11 @@ def test_free_text_gets_data_on_the_pokemon_the_question_names(chaos_dir: Path, 
     evidence = _free_text_evidence(chaos_dir, question)
     assert set(evidence.meta_context.pokemon_stats) == {"Garchomp", "Incineroar"} | added
     assert {entry.species for entry in evidence.strategies} == {"Garchomp", "Incineroar"} | added
+
+
+@pytest.mark.parametrize("name", ["Garchomp", "ditto", "Charizard"])  # sent out, on the bench, in neither team
+def test_a_general_question_about_a_pokemon_is_not_a_review(chaos_dir: Path, name: str):
+    from src.domain.models import ExplanationMode
+
+    assert _free_text_evidence(chaos_dir, f"I want to start using {name}. What should I know?").mode is ExplanationMode.BO1_FREE_TEXT
+    assert _free_text_evidence(chaos_dir, f"I lost. What did {name} do wrong?").mode is not ExplanationMode.BO1_FREE_TEXT
