@@ -8,7 +8,7 @@ const { dexNames } = require('../src/calcEngine');
 test('Champions has its own item list, and unknown name kinds are refused', () => {
   const champions = dexNames(0, 'items');
   for (const item of ['Focus Sash', 'Life Orb', 'Choice Scarf']) assert.ok(champions.includes(item), item);
-  for (const item of ['Choice Band', 'Assault Vest']) {
+  for (const item of ['Booster Energy', 'Heavy-Duty Boots']) {
     assert.ok(!champions.includes(item), item);
     assert.ok(dexNames(9, 'items').includes(item), item);
   }

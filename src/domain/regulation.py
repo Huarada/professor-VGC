@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict
 
 from src.domain.champions import require_champions_format
 from src.domain.exceptions import ConfigurationError, RegulationMismatchError
+from src.domain.names import to_id
 
 _FORMAT_RE = re.compile(
     r"^(?P<base>gen\d+[a-z]*?vgc\d{4}reg(?P<code>[a-z]+?))(?P<bo3>bo3)?$"
@@ -212,3 +213,14 @@ class RegulationScope:
         else:
             self._current = replay_regulation
         return self._current
+
+
+_ITEMS_SINCE = {"md": frozenset({"adrenalineorb", "assaultvest", "choiceband", "choicespecs", "flameorb", "heatranite", "latiasite",
+                                 "latiosite", "mirrorherb", "tatsugirinite", "toxicorb", "weaknesspolicy"})}
+"""The items each regulation added, by its code. The calculator has one list for all of Champions (ADR-177)."""
+
+
+def item_exists(format_id: str | None, item: str) -> bool:
+    """False for an item that a later regulation than this game's added."""
+    regulation = Regulation.from_format(format_id)
+    return regulation is None or not any(to_id(item) in items for since, items in _ITEMS_SINCE.items() if regulation.code < since)

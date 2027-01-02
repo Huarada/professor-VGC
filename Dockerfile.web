@@ -3,6 +3,7 @@ FROM node:20-bookworm-slim AS node-build
 WORKDIR /build
 COPY docker/extra-ca-certs/ /tmp/extra-ca-certs/
 COPY node_calc/package.json node_calc/package-lock.json node_calc/
+COPY node_calc/vendor/ node_calc/vendor/
 COPY web/package.json web/package-lock.json web/
 RUN bundle="$(find /tmp/extra-ca-certs -maxdepth 1 \( -name '*.pem' -o -name '*.crt' \) | head -n1)"; \
     if [ -n "$bundle" ]; then export NODE_EXTRA_CA_CERTS="$bundle"; fi; \

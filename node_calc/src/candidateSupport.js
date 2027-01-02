@@ -3,7 +3,7 @@
 // Additional inverse-inference semantics over the SAME Champions damage engine.
 const { Generations, Move } = require('@smogon/calc');
 const { Dex } = require('@pkmn/dex');
-const { calcRolls, buildPokemon, rulesFor, speciesResolves } = require('./calcEngine');
+const { calcRolls, buildPokemon, formeAbility, rulesFor, speciesResolves } = require('./calcEngine');
 const engineVersion = require('@smogon/calc/package.json').version;
 const toID = value => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 // Eligibility policy, not a damage formula. The compact dex omits effect callbacks,
@@ -337,9 +337,9 @@ function attributes(request) {
       }
       result[stat] = { minimum: Math.min(...values), maximum: Math.max(...values) };
     }
-    const formeAbility = /-Mega(?:-[XYZ])?$/i.test(request.species)
-      ? buildPokemon(gen, { species: request.species }).ability : null;
-    return { species: request.species, level: 50, supported: true, attributes: result, forme_ability: formeAbility,
+    const ownAbility = /-Mega(?:-[XYZ])?$/i.test(request.species)
+      ? formeAbility(0, request.species) || null : null;
+    return { species: request.species, level: 50, supported: true, attributes: result, forme_ability: ownAbility,
       engine_version: engineVersion, basis: 'unboosted_outer_bounds', units: 'level_50_attribute_values' };
   } catch (error) {
     return { species: request.species || '', supported: false, reason: error.message };

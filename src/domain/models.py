@@ -84,6 +84,8 @@ class PokemonSet(BaseModel):
     types: list[str] = Field(default_factory=list)
     """Changed types at the moment this copy represents (see ``MonState.types``), like ``boosts``."""
     type_ability_used: bool = False
+    slow_start: bool = False
+    """Slow Start is halving its Attack and Speed at the moment this copy represents."""
 
     @model_validator(mode="before")
     @classmethod
@@ -164,6 +166,8 @@ class MonState(BaseModel):
     the log has not shown to what (Reflect Type, until the turn ends). ADR-106."""
     type_ability_used: bool = False
     """Protean or Libero already changed its type since it entered or Mega Evolved, so it gives no more bonus."""
+    slow_start: bool = False
+    """Slow Start is halving its Attack and Speed: the log shows when it starts and ends."""
     encored: bool = False
     """Encore is holding it to one move."""
     forme: str = ""

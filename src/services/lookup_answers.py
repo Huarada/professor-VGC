@@ -27,7 +27,7 @@ from src.domain.models import (
     PokemonSet,
 )
 from src.domain.names import megas_of, to_id
-from src.domain.regulation import calc_generation
+from src.domain.regulation import calc_generation, item_exists
 from src.services.battle_context import told_events
 from src.services.battle_moment import RELIABLE_IN, Combatant, MoveMoment
 from src.services.game_log_answers import FROM_LOG, actions_answer, faint_answer, luck_answer, team_species, totals_answer, turn_answer
@@ -524,7 +524,7 @@ class LookupAnswers:
     ) -> str:
         gen, label = self._gen(game_state.format_id), self._label(who, names)
         title = f"### If {label} had held {item}"
-        if to_id(item) not in self._names(gen, "items"):
+        if to_id(item) not in self._names(gen, "items") or not item_exists(game_state.format_id, item):
             return f"{title}\n\nThe damage engine's item list for this regulation does not have {item}."
         side = next((side for side in game_state.sides if side.player == who[0]), None)
         mon = next((mon for mon in side.team if mon.species == who[1]), None) if side else None

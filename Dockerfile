@@ -27,6 +27,7 @@
 FROM node:20-bookworm-slim AS node-deps
 WORKDIR /build/node_calc
 COPY node_calc/package.json node_calc/package-lock.json ./
+COPY node_calc/vendor/ vendor/
 # Optional: trust an extra CA cert during `npm ci` if one was dropped into
 # docker/extra-ca-certs/ (see that directory's own README) — needed on
 # networks that intercept TLS to the npm registry with a root not in

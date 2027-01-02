@@ -182,6 +182,8 @@ class SmogonCalcAdapter:
             payload["types"] = list(mon.types)
         if mon.type_ability_used:
             payload["typeAbilityUsed"] = True
+        if mon.slow_start:
+            payload["slowStart"] = True
         return payload
 
     @staticmethod
