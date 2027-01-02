@@ -844,6 +844,8 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
   hand; record them again after changing what an answer says. `npm --prefix web run build:demo` builds the static site with only the examples.
 - **No denial after an answer (ADR-170):** pass `told` to `review_answer` when facts or a verdict are printed first, so the review does
   not say that it found none.
+- **Feedback (ADR-174):** `web/src/Feedback.tsx` copies a text and sends nothing. Never put a pasted log in it. Sending it to the server needs ADR-141's
+  expiry, deletion and privacy line first.
 - **Player review (ADR-171):** before inviting raters, record the answers again if the product changed, and never tune rules on them while ratings are
   open. Never print or share `key.json`.
 - **First change (ADR-168):** `review_answer.top_change` picks the change shown above the result, and only from those the

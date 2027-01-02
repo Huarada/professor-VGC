@@ -1,5 +1,6 @@
 export type Mode = 'bo1' | 'bo3'
 export type Provider = 'gemini' | 'openai'
+export const modelNames: Record<Provider, string> = { gemini: 'Gemini', openai: 'OpenAI' }
 export type Orchestrator = 'adk' | 'langchain' | 'native'
 export type Range = { minimum: number; maximum: number }
 export type Stat = 'hp' | 'atk' | 'def' | 'spa' | 'spd' | 'spe'

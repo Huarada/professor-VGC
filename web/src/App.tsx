@@ -6,7 +6,9 @@ import { DamageEstimates } from './DamageEstimates'
 import { ExampleNote, Examples } from './ExamplePicker'
 import { loadExample } from './examples'
 import type { Example } from './examples'
+import { Feedback, forgetAsked, rememberAsked } from './Feedback'
 import { Privacy } from './Privacy'
+import { Segmented } from './Segmented'
 import { TopChange } from './TopChange'
 import type { AnalysisInput } from './api'
 import type { FinalResult, GameResult, ImportResult, JobStatus, Mode, Orchestrator, Players, Preview, Provider, Range, Stat, TurnFocus } from './types'
@@ -45,15 +47,6 @@ const initialDrafts = { battle: '', team: questions.team[0], series: '' }
 
 const labels: Record<Stat, string> = { hp: 'HP', atk: 'Atk', def: 'Def', spa: 'SpA', spd: 'SpD', spe: 'Spe' }
 const range = (value?: Range) => value ? value.minimum === value.maximum ? `${value.minimum}` : `${value.minimum}–${value.maximum}` : 'Unknown'
-
-function Segmented<T extends string>({ label, options, value, onChange }: {
-  label: string; options: { value: T; label: string }[]; value: T; onChange: (value: T) => void
-}) {
-  return <fieldset className="segmented"><legend>{label}</legend><div className="segment-row">
-    {options.map(option => <button key={option.value} type="button" aria-pressed={value === option.value}
-      className={value === option.value ? 'selected' : ''} onClick={() => onChange(option.value)}>{option.label}</button>)}
-  </div></fieldset>
-}
 
 /** Who played the pasted replay; null while it is unknown. Half-typed text is not looked up. */
 function usePlayers(replay: string): { found: Players | null; problem: string } {
@@ -222,14 +215,14 @@ export default function App() {
       pendingSubmission.current = { fingerprint, key: crypto.randomUUID() }
     }
     setSubmitting(true)
-    try { const next = await submit(body, pendingSubmission.current.key); pendingSubmission.current = null; setExample(null); setPreview(null); setResult(null); setSelectedGame(0); setFocus(null); setJobId(next.id); sessionStorage.setItem('pvgc_job_id', next.id); setStatus(next) }
+    try { const next = await submit(body, pendingSubmission.current.key); pendingSubmission.current = null; rememberAsked(next.id, body, imported?.games ?? []); setExample(null); setPreview(null); setResult(null); setSelectedGame(0); setFocus(null); setJobId(next.id); sessionStorage.setItem('pvgc_job_id', next.id); setStatus(next) }
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not start the analysis.') }
     finally { setSubmitting(false) }
   }
   const reset = async () => {
     try {
       await resetConversation()
-      sessionStorage.removeItem('pvgc_job_id')
+      sessionStorage.removeItem('pvgc_job_id'); forgetAsked()
       setJobId(''); setStatus(null); setPreview(null); setResult(null); setError('')
       pendingSubmission.current = null
       setReplay(''); setName(''); setGames(['', '', '']); setTeamsheet(''); setDrafts(initialDrafts); setImported(null)
@@ -299,5 +292,6 @@ export default function App() {
       {example && <ExampleNote example={example} onClose={() => showExample(null)}/>}
       {activePreview && <><section className="card"><div className="section-heading"><div><p className="eyebrow">Verified series evidence</p><h2>Series score</h2></div><span className="pill">{activePreview.evidence.complete ? 'Complete series' : 'Incomplete series'}</span></div><div className="score-row">{Object.entries(activePreview.evidence.score).map(([player, score]) => <div key={player}><strong>{score}</strong><span>{player}</span></div>)}</div>{activePreview.evidence.limitations.map((note, n) => <p className="muted" key={n}>{note}</p>)}</section><Inference preview={activePreview}/></>}
       {result && <>{result.mode === 'bo3' && <><section className="card answer-card"><p className="eyebrow">Series explanation</p><Answer text={result.answer} turns={turnsOf(result.games)} onTurn={openTurn}/></section><div className="game-tabs" role="tablist" aria-label="Review game">{result.games.map((game, index) => <button type="button" role="tab" aria-selected={selectedGame === index} className={selectedGame === index ? 'active' : ''} key={game.number} onClick={() => { setSelectedGame(index); setFocus(null) }}>Game {game.number}</button>)}</div></>}{activeGame && <GameReview game={activeGame} games={result.mode === 'bo3' ? result.games : [activeGame]} focus={focus} onTurn={openTurn}/>}</>}
+      {finished && !example && <Feedback key={jobId} jobId={jobId} result={finished}/>}
     </main><footer>ProfessorVGC · Unofficial fan tool · Not affiliated with Nintendo, Game Freak or The Pokémon Company.{demo ? <p>This demo stores nothing about you. Pokémon images load from Pokémon Showdown and fonts from Google Fonts.</p> : <Privacy/>}</footer></div>
 }
