@@ -138,6 +138,20 @@ function GameReview({ game, games, focus, onTurn }: {
     <div className="review-grid"><ReplayViewer key={game.number} replay={game.replay} focus={focus?.game === game.number ? focus : null}/><section className="card answer-card"><p className="eyebrow">Game {game.number} · AI explanation</p>{game.warnings?.map((warning, n) => <p className="alert warning" role="note" key={n}>{warning}</p>)}<Answer text={game.answer} turns={turns} game={game.number} onTurn={onTurn}/><DamageEstimates checks={game.turn_checks}/></section></div></>
 }
 
+/** The open tab, kept in the address so the browser's Back button and a shared link work. */
+function useExamplesTab(onChange: () => void): boolean {
+  const read = () => window.location.hash === '#examples'
+  const [open, setOpen] = useState(read)
+  const changed = useRef(onChange)
+  useEffect(() => { changed.current = onChange })
+  useEffect(() => {
+    const update = () => { setOpen(read()); changed.current() }
+    window.addEventListener('hashchange', update)
+    return () => window.removeEventListener('hashchange', update)
+  }, [])
+  return open
+}
+
 export default function App() {
   const demo = import.meta.env.MODE === 'demo' // the static site of `npm run build:demo`, which has no server
   const [goal, setGoal] = useState<Goal>('battle')
@@ -164,9 +178,11 @@ export default function App() {
   const [preview, setPreview] = useState<Preview | null>(null)
   const [finished, setResult] = useState<FinalResult | null>(null)
   const [example, setExample] = useState<Example | null>(null)
-  const result = example ? example.result : finished
+  const [exampleError, setExampleError] = useState('')
   const [selectedGame, setSelectedGame] = useState(0)
   const [focus, setFocus] = useState<TurnFocus | null>(null)
+  const examplesTab = useExamplesTab(() => { setSelectedGame(0); setFocus(null) }) || demo
+  const result = examplesTab ? example?.result : finished
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const pendingSubmission = useRef<{ fingerprint: string; key: string } | null>(null)
@@ -226,7 +242,7 @@ export default function App() {
       pendingSubmission.current = { fingerprint, key: crypto.randomUUID() }
     }
     setSubmitting(true)
-    try { const next = await submit(body, pendingSubmission.current.key); pendingSubmission.current = null; rememberAsked(next.id, body, imported?.games ?? []); setExample(null); setPreview(null); setResult(null); setSelectedGame(0); setFocus(null); setJobId(next.id); sessionStorage.setItem('pvgc_job_id', next.id); setStatus(next) }
+    try { const next = await submit(body, pendingSubmission.current.key); pendingSubmission.current = null; rememberAsked(next.id, body, imported?.games ?? []); setPreview(null); setResult(null); setSelectedGame(0); setFocus(null); setJobId(next.id); sessionStorage.setItem('pvgc_job_id', next.id); setStatus(next) }
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not start the analysis.') }
     finally { setSubmitting(false) }
   }
@@ -239,30 +255,31 @@ export default function App() {
       setReplay(''); setName(''); setGames(['', '', '']); setTeamsheet(''); setDrafts(initialDrafts); setImported(null)
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not reset the conversation.') }
   }
-  const activePreview = (!example && preview) || (result?.mode === 'bo3' ? result.preview : null)
+  const activePreview = (!examplesTab && preview) || (result?.mode === 'bo3' ? result.preview : null)
   const activeGame = result?.mode === 'bo3' ? result.games[selectedGame] : result?.game
   const showExample = (next: Example | null) => { setExample(next); setSelectedGame(0); setFocus(null) }
   const openExample = async (id: string) => {
-    setError('')
+    setExampleError('')
     try { showExample(await loadExample(id)) }
-    catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not open the example.') }
+    catch (cause) { setExampleError(cause instanceof Error ? cause.message : 'Could not open the example.') }
   }
   const openTurn = (next: TurnFocus) => {
     if (result?.mode === 'bo3') setSelectedGame(result.games.findIndex(game => game.number === next.game))
     setFocus(next)
   }
 
-  return <div className="page-shell"><AttackRails/><header className="site-header"><div className="brand"><Pokeball/><span>Professor<span className="brand-accent">VGC</span></span></div></header>
-    <main><div className="intro"><div className="intro-copy">
+  return <div className="page-shell"><AttackRails/><header className="site-header"><div className="brand"><Pokeball/><span>Professor<span className="brand-accent">VGC</span></span></div>
+      {!demo && <nav className="tabs" aria-label="Main"><a href="#" aria-current={examplesTab ? undefined : 'page'}>Your replay</a><a href="#examples" aria-current={examplesTab ? 'page' : undefined}>Examples</a></nav>}</header>
+    <main>{(demo || !examplesTab) && <><div className="intro"><div className="intro-copy">
       <h1>What should you change next game?</h1>
       <p>{demo ? 'Open a real battle below.' : 'Paste a Pokémon Showdown replay.'} See which decision to review first, whether a different lead could help, and what to try in the rematch.</p>
       <p className="facts">Pokémon Champions VGC · One battle or a best-of-three series</p>
     </div>
       <HeroBall/></div>
-      <Roster/>
-      <Examples onChoose={id => void openExample(id)}/>
-      {demo ? <p className="demo-note">This demo only has the examples above. To review your own replays, <a href={`${repository}/blob/master/docs/getting-started.md`}>run ProfessorVGC on your computer</a>.</p>
-      : <section className="workspace" aria-label="Replay coach">
+      <Roster/></>}
+      {examplesTab && <Examples heading={demo ? 'h2' : 'h1'} onChoose={id => void openExample(id)}/>}
+      {demo && <p className="demo-note">This demo only has the examples above. To review your own replays, <a href={`${repository}/blob/master/docs/getting-started.md`}>run ProfessorVGC on your computer</a>.</p>}
+      {!examplesTab && <section className="workspace" aria-label="Replay coach">
         <div className="workspace-heading"><h2>What do you want to work on?</h2></div>
         <div className="coach-goals" role="group" aria-label="Coaching focus">
           {goals.map(item => <button key={item.id} type="button" aria-pressed={goal === item.id}
@@ -299,11 +316,11 @@ export default function App() {
         <button className="primary-button" type="button" onClick={() => void analyze()} disabled={submitting || status?.state === 'running' || status?.state === 'queued' || (mode === 'bo1' ? !replay.trim() : !games.some(Boolean))}>{submitting ? 'Starting…' : `Analyze ${mode === 'bo1' ? 'one game' : 'the series'}`}</button>
         {submitting && <SlowStart/>}
       </section>}
-      {error && <div className="alert error" role="alert">{error}</div>}
-      {status && (!example || status.state === 'queued' || status.state === 'running') && <section className="card status-card" aria-live="polite"><div className="status-icon"><Pokeball size={24}/></div><div><p className="eyebrow">{status.state === 'complete' ? 'Complete' : status.state === 'failed' ? 'Analysis stopped' : 'Analysis in progress'}</p><strong>{status.detail}</strong>{status.state === 'running' && <div className="progress-line"/>}</div></section>}
-      {example && <ExampleNote example={example} onClose={() => showExample(null)}/>}
+      {(examplesTab ? exampleError : error) && <div className="alert error" role="alert">{examplesTab ? exampleError : error}</div>}
+      {status && (!examplesTab || status.state === 'queued' || status.state === 'running') && <section className="card status-card" aria-live="polite"><div className="status-icon"><Pokeball size={24}/></div><div><p className="eyebrow">{status.state === 'complete' ? 'Complete' : status.state === 'failed' ? 'Analysis stopped' : 'Analysis in progress'}</p><strong>{status.detail}</strong>{status.state === 'running' && <div className="progress-line"/>}</div></section>}
+      {examplesTab && example && <ExampleNote example={example} onClose={() => showExample(null)}/>}
       {activePreview && <><section className="card"><div className="section-heading"><div><p className="eyebrow">Verified series evidence</p><h2>Series score</h2></div><span className="pill">{activePreview.evidence.complete ? 'Complete series' : 'Incomplete series'}</span></div><div className="score-row">{Object.entries(activePreview.evidence.score).map(([player, score]) => <div key={player}><strong>{score}</strong><span>{player}</span></div>)}</div>{activePreview.evidence.limitations.map((note, n) => <p className="muted" key={n}>{note}</p>)}</section><Inference preview={activePreview}/></>}
       {result && <>{result.mode === 'bo3' && <><section className="card answer-card"><p className="eyebrow">Series explanation</p><Answer text={result.answer} turns={turnsOf(result.games)} onTurn={openTurn}/></section><div className="game-tabs" role="tablist" aria-label="Review game">{result.games.map((game, index) => <button type="button" role="tab" aria-selected={selectedGame === index} className={selectedGame === index ? 'active' : ''} key={game.number} onClick={() => { setSelectedGame(index); setFocus(null) }}>Game {game.number}</button>)}</div></>}{activeGame && <GameReview game={activeGame} games={result.mode === 'bo3' ? result.games : [activeGame]} focus={focus} onTurn={openTurn}/>}</>}
-      {finished && !example && <Feedback key={jobId} jobId={jobId} result={finished}/>}
+      {finished && !examplesTab && <Feedback key={jobId} jobId={jobId} result={finished}/>}
     </main><footer>ProfessorVGC · Unofficial fan tool · Not affiliated with Nintendo, Game Freak or The Pokémon Company.{demo ? <p>This demo stores nothing about you. Pokémon images load from Pokémon Showdown and fonts from Google Fonts.</p> : <Privacy/>}</footer></div>
 }

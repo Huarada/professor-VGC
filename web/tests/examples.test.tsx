@@ -16,6 +16,7 @@ const fetched = vi.fn()
 
 beforeEach(() => {
   sessionStorage.clear()
+  window.location.hash = ''
   Element.prototype.scrollIntoView = (() => Promise.resolve()) as never // as current browsers do
   fetched.mockResolvedValue({ ok: true, json: () => Promise.resolve(saved) })
   vi.stubGlobal('fetch', fetched)
@@ -23,9 +24,29 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.resetAllMocks() })
 
 const choose = () => fireEvent.click(within(screen.getByRole('region', { name: 'Ready-made examples' })).getByRole('button', { name: new RegExp(examples[0].question.replace('?', '\\?')) }))
+const goTo = async (tab: string) => {
+  fireEvent.click(screen.getByRole('link', { name: tab }))
+  await waitFor(() => expect(screen.getByRole('link', { name: tab }).getAttribute('aria-current')).toBe('page'))
+}
+const openExamples = async () => { render(<App/>); await goTo('Examples') }
+
+test('the examples have their own tab, and the first one has only the form', async () => {
+  render(<App/>)
+  expect(screen.queryByRole('region', { name: 'Ready-made examples' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Analyze one game' })).toBeTruthy()
+  await goTo('Examples')
+  expect(screen.getByRole('region', { name: 'Ready-made examples' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Analyze one game' })).toBeNull()
+})
+
+test('a link to the examples opens that tab', () => {
+  window.location.hash = '#examples'
+  render(<App/>)
+  expect(screen.getByRole('region', { name: 'Ready-made examples' })).toBeTruthy()
+})
 
 test('an example opens its recorded result without starting an analysis', async () => {
-  render(<App/>)
+  await openExamples()
   choose()
   expect(await screen.findByLabelText('Battle replay')).toBeTruthy()
   const note = screen.getByRole('region', { name: 'About this example' })
@@ -38,7 +59,7 @@ test('an example opens its recorded result without starting an analysis', async 
 })
 
 test('another example can be opened after the first', async () => {
-  render(<App/>)
+  await openExamples()
   choose()
   await screen.findByLabelText('Battle replay')
   fetched.mockResolvedValue({ ok: true, json: () => Promise.resolve({ ...saved, question: 'Was my lead good?' }) })
@@ -48,21 +69,29 @@ test('another example can be opened after the first', async () => {
 
 test('an example that cannot be loaded says so', async () => {
   fetched.mockResolvedValue({ ok: false, json: () => Promise.resolve({}) })
-  render(<App/>)
+  await openExamples()
   choose()
   expect((await screen.findByRole('alert')).textContent).toContain('Could not open the example')
 })
 
-test('submitting a replay closes the example', async () => {
+test('a typed replay and its own result stay apart from the example', async () => {
+  sessionStorage.setItem('pvgc_job_id', 'job')
   vi.mocked(api.getPlayers).mockResolvedValue({ players: [], winner: null })
-  vi.mocked(api.submit).mockResolvedValue({ schema_version: 1, id: 'job', state: 'queued', stage: 'queued', detail: 'Waiting', revision: 1, preview_ready: false, result_ready: false, error: null })
-  vi.mocked(api.getStatus).mockReturnValue(new Promise(() => {}))
+  vi.mocked(api.getStatus).mockResolvedValue({ schema_version: 1, id: 'job', state: 'complete', stage: 'complete', detail: 'Done', revision: 1, preview_ready: false, result_ready: true, error: null })
+  const own = { ...saved.result, game: { ...saved.result.game, answer: 'My own review.' } }
+  vi.mocked(api.getResult).mockResolvedValue(own as never)
   render(<App/>)
+  await screen.findByText('My own review.')
+  fireEvent.change(screen.getByPlaceholderText(/replay\.pokemonshowdown/), { target: { value: 'my log' } })
+  await goTo('Examples')
+  expect(screen.queryByText('My own review.')).toBeNull()
   choose()
-  await screen.findByLabelText('Battle replay')
-  fireEvent.change(screen.getByPlaceholderText(/replay\.pokemonshowdown/), { target: { value: 'https://replay.pokemonshowdown.com/x-1' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Analyze one game' }))
-  await waitFor(() => expect(screen.queryByLabelText('Battle replay')).toBeNull())
+  await screen.findByText(/decided it/)
+  expect(screen.queryByLabelText('Feedback on this answer')).toBeNull()
+  await goTo('Your replay')
+  expect(screen.getByText('My own review.')).toBeTruthy()
+  expect(screen.queryByText(/decided it/)).toBeNull()
+  expect(screen.getByDisplayValue('my log')).toBeTruthy()
 })
 
 test('the demo site has the examples and no form that needs a server', async () => {
@@ -71,6 +100,7 @@ test('the demo site has the examples and no form that needs a server', async () 
   expect(screen.queryByRole('button', { name: /Analyze/ })).toBeNull()
   expect(screen.queryByText('Privacy')).toBeNull()
   expect(screen.queryByText(/Paste a Pokémon Showdown replay/)).toBeNull()
+  expect(screen.queryByRole('navigation')).toBeNull()
   choose()
   expect(await screen.findByLabelText('Battle replay')).toBeTruthy()
 })

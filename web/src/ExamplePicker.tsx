@@ -2,9 +2,9 @@ import { useEffect, useRef } from 'react'
 import { examples } from './examples'
 import type { Example } from './examples'
 
-export function Examples({ onChoose }: { onChoose: (id: string) => void }) {
+export function Examples({ heading: Heading, onChoose }: { heading: 'h1' | 'h2'; onChoose: (id: string) => void }) {
   return <section className="examples" aria-label="Ready-made examples">
-    <h2>See an example first</h2>
+    <Heading>See an example first</Heading>
     <p className="muted">Real battles, already analyzed. They open at once and use no analysis.</p>
     <div className="example-list">{examples.map(item => <button key={item.id} type="button" onClick={() => onChoose(item.id)}>
       <strong>{item.question}</strong><span>{item.pitch}</span></button>)}</div>
