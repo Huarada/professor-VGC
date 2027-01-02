@@ -22,26 +22,25 @@ strategy.
 
 ## Rating
 `page/rating.html` with `page/cases.json` is published as a private claude.ai page.
-- Each rater gives each answer a score from 1 to 5 for usefulness, feasibility and justification, adds each serious
-  error separately, and states a preference.
-- Each rater starts at a random case and may stop after a few; the page asks for about four.
+- Each rater gets three random games, one per question, and can ask for three more.
+- What both answers say is shown once (about 80% of the text), then what only A and only B add.
+- Two choices per game: a score from 1 to 5 for the advice, and the better version. A problem and a final comment are optional.
 - Ratings go to the page's store at `ratings/<rater id>`. Each rater writes only their own document; only the owner and
   editors read them all.
-- Raters who cannot write to the store use "Copy all my ratings" and send the text.
+- Raters who cannot write to the store press "Copy my feedback" and send the text. A person can read it as it is, and so can
+  `report.py`.
 - Each case links to its original replay (asked by the user on 2026-12-03). The links are in the git-ignored
   `data/replays/player-review/links.json` and are published only with the private page, because a replay shows the
   players' names. The repository keeps no link or replay number.
 
 ## Report
-Export the store with `ArtifactData list ratings` (`out_dir`), or save each copied text as a JSON file. Then run:
+Export the store with `ArtifactData list ratings` (`out_dir`), or save each text you received as a `.txt` file. Then run:
 
     python -m scripts.player_review.report RATINGS_DIR
 
-It writes `report.md`, per question type:
-- the mean scores of the product, the reference and the identical answers;
-- the preferences, with a sign test;
-- the best and worst rated answer;
-- every serious error, each one on its own line.
+It writes `report.md`:
+- the mean score and the preferences per question, with a sign test;
+- every problem and every comment, each one on its own line.
 
 ## Rebuild
 - `python -m scripts.player_review.build`: downloads with a generic user agent.

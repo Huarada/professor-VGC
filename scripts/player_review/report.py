@@ -1,10 +1,10 @@
-"""Report the players' blind ratings per question type (ADR-139).
+"""Report the players' blind ratings per question type (ADR-139, ADR-171).
 
     python -m scripts.player_review.report RATINGS_DIR [--out docs/validation/player-review/report.md]
 
-RATINGS_DIR holds one JSON file per rater: a document exported from the page's store (``ratings/<id>``) or the text a
-rater copied with "Copy all my ratings". Raters are named R1, R2, ... in file order; no account id reaches the report.
-Strategic quality is the players' judgement here: no model's score stands in for it.
+RATINGS_DIR holds one file per rater: a document exported from the page's store (``.json``) or the feedback text a rater
+sent (``.txt``). Raters are named R1, R2, ... in file order; no account id reaches the report. Strategic quality is the
+players' judgement here: no model's score stands in for it.
 """
 
 from __future__ import annotations
@@ -12,24 +12,36 @@ from __future__ import annotations
 import argparse
 import json
 import math
-from collections import defaultdict
+import re
 from pathlib import Path
 from statistics import mean
 from typing import Any
 
 from scripts.player_review.answers import ANSWERS, KEY
 
-CRITERIA = ("useful", "feasible", "justified")
+_RATING = re.compile(r"(pr-\S+): useful ([1-5])/5, prefers (A|B|neither)")
 
 
 def load_ratings(folder: Path) -> list[dict[str, Any]]:
-    """Each rater's profile and cases, from exported store documents or copied text."""
+    """Each rater's experience, cases and comment, read from the feedback text the page writes."""
     raters = []
-    for path in sorted(folder.glob("*.json")):
-        data = json.loads(path.read_text(encoding="utf-8"))
-        data = data.get("data", data)  # an exported store document wraps its fields
-        if isinstance(data.get("cases"), dict):
-            raters.append({"profile": data.get("profile", {}), "cases": data["cases"]})
+    for path in sorted([*folder.glob("*.json"), *folder.glob("*.txt")]):
+        text = path.read_text(encoding="utf-8")
+        if path.suffix == ".json":
+            data = json.loads(text)
+            text = data.get("data", data)["text"]  # an exported store document wraps its fields
+        rater: dict[str, Any] = {"experience": "-", "cases": {}, "comment": ""}
+        case: dict[str, Any] = {}
+        for line in map(str.strip, text.splitlines()):
+            if found := _RATING.fullmatch(line):
+                case = rater["cases"][found[1]] = {"useful": int(found[2]), "prefers": found[3], "problem": ""}
+            elif line.startswith("Problem: "):
+                case["problem"] = line.removeprefix("Problem: ")
+            elif line.startswith("Experience: "):
+                rater["experience"] = line.removeprefix("Experience: ")
+            elif line.startswith("Comment: "):
+                rater["comment"] = line.removeprefix("Comment: ")
+        raters.append(rater)
     return raters
 
 
@@ -43,54 +55,28 @@ def sign_test(wins: int, losses: int) -> float:
 
 
 def build_report(raters: list[dict[str, Any]], key: dict[str, dict[str, str]], rows: list[dict[str, Any]]) -> str:
-    by_id = {row["id"]: row for row in rows}
+    kinds = {row["id"]: row["question_key"] for row in rows}
+    rated = [(case_id, n, case) for n, rater in enumerate(raters, 1) for case_id, case in rater["cases"].items() if case_id in kinds]
     lines = ["# Player review of coaching answers", "",
-             f"{len(raters)} raters, {len(rows)} cases. Each case shows the product's answer (the model picks the facts) "
-             "and the deterministic reference selection (the most important facts, no model), in a blind order.", "",
-             "| Rater | Experience | Highest level | Cases rated |", "|---|---|---|---|"]
-    for n, rater in enumerate(raters, 1):
-        profile = rater["profile"]
-        lines.append(f"| R{n} | {profile.get('experience') or '-'} | {profile.get('level') or '-'} | {len(rater['cases'])} |")
-    scores: dict[str, dict[str, dict[str, list[int]]]] = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
-    prefs: dict[str, list[str]] = defaultdict(list)
-    errors: list[str] = []
-    per_answer: dict[tuple[str, str], list[float]] = defaultdict(list)
-    for n, rater in enumerate(raters, 1):
-        for case_id, rating in rater["cases"].items():
-            if case_id not in by_id or case_id not in key:
-                continue
-            kind, identical = by_id[case_id]["question_key"], by_id[case_id]["identical"]
-            for label in ("A",) if identical else ("A", "B"):
-                who = "same" if identical else key[case_id][label]
-                for criterion in CRITERIA:
-                    scores[kind][who][criterion].append(int(rating[label][criterion]))
-                per_answer[(case_id, label)].append(mean(int(rating[label][c]) for c in CRITERIA))
-                errors += [f"- {case_id}, {'both answers (identical)' if identical else who}, R{n}: {text}"
-                           for text in rating[label].get("errors", [])]
-            if not identical:
-                choice = rating.get("preference", "")
-                prefs[kind].append(key[case_id].get(choice, "same") if choice in ("A", "B") else "same")
-    for kind in sorted({row["question_key"] for row in rows}):
-        lines += ["", f"## {kind.replace('_', ' ')}", "", "| Answer | Ratings | " + " | ".join(c.title() for c in CRITERIA) + " |",
-                  "|---|---|---|---|---|"]
-        for who in ("product", "reference", "same"):
-            found = scores[kind].get(who)
-            if found:
-                lines.append(f"| {who} | {len(found['useful'])} | "
-                             + " | ".join(f"{mean(found[c]):.2f}" for c in CRITERIA) + " |")
-        wins, losses = prefs[kind].count("product"), prefs[kind].count("reference")
-        lines += ["", f"Preference: product {wins}, reference {losses}, no real difference {prefs[kind].count('same')} "
-                      f"(two-sided sign test p = {sign_test(wins, losses):.3f})."]
-        rated = [(mean(values), case_id, label) for (case_id, label), values in per_answer.items()
-                 if by_id[case_id]["question_key"] == kind]
-        if rated:
-            for verdict, (score, case_id, label) in (("Best rated", max(rated)), ("Worst rated", min(rated))):
-                who = "identical" if by_id[case_id]["identical"] else key[case_id][label]
-                lines.append(f"{verdict}: {case_id} ({who}), mean {score:.2f}. Its first lines: "
-                             + " ".join(by_id[case_id]["answers"][label].splitlines()[:3])[:300])
-    lines += ["", "## Every serious error", ""] + (errors or ["None was reported."])
-    lines += ["", "*These are the judgements of the raters listed above on 16 new games. A model's rating is not used as a "
-                  "measure of strategic quality. With this few raters and cases, a difference is a hint, not a proof.*"]
+             f"{len(raters)} raters, {len(rows)} cases. Each case shows what both answers say, then what only the product's "
+             "answer (the model picks the facts) and only the reference (the most important facts, no model) say, blind.", "",
+             "| Rater | Experience | Cases rated |", "|---|---|---|"]
+    lines += [f"| R{n} | {rater['experience']} | {sum(m == n for _, m, _ in rated)} |" for n, rater in enumerate(raters, 1)]
+    lines += ["", "| Question | Ratings | Useful (1-5) | Prefers product | Prefers reference | Neither | Sign test p |",
+              "|---|---|---|---|---|---|---|"]
+    for kind in sorted(set(kinds.values())):
+        found = [(case_id, case) for case_id, _, case in rated if kinds[case_id] == kind]
+        if found:
+            chosen = [key[case_id].get(case["prefers"], "neither") for case_id, case in found]
+            wins, losses = chosen.count("product"), chosen.count("reference")
+            lines.append(f"| {kind} | {len(found)} | {mean(case['useful'] for _, case in found):.2f} | {wins} | {losses} | "
+                         f"{chosen.count('neither')} | {sign_test(wins, losses):.3f} |")
+    lines += ["", "## Every problem reported", ""]
+    lines += [f"- {case_id}, R{n}: {case['problem']}" for case_id, n, case in rated if case["problem"]] or ["None."]
+    lines += ["", "## Comments", ""]
+    lines += [f"- R{n}: {rater['comment']}" for n, rater in enumerate(raters, 1) if rater["comment"]] or ["None."]
+    lines += ["", "*These are the judgements of the raters listed above. With this few raters and cases, a difference is a hint, "
+                  "not a proof.*"]
     return "\n".join(lines) + "\n"
 
 

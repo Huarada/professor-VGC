@@ -10033,13 +10033,16 @@ the app suggests have changed, and the key that says which answer is the product
 - Both answers go through the product's own path, so each has its verdict. Above each is the "Review this first" card the web page shows for it.
 - The verdicts are audited too, not only the facts.
 - A and B are drawn without a seed. The seed was in the script, so a rater could have worked out the key.
-- Less work for a rater: the page starts at a random case, asks for about four, keeps unfinished ratings in the browser, and "Next case" goes to one not rated yet.
+- Less work for a rater, as the user asked. The page gives three random games, one per question, and more only on request. About 80% of the text is the same in A and B, so it is shown once, and then what
+  each adds. Two choices per game replace six scores and a preference: how useful the advice is, and which version is better. Problems and a comment are optional.
+- The feedback is a short text that a person can read, sent by itself when the rater may write to the page's store and copied with one button otherwise. `report.py` reads that same text.
 
 **Alternatives considered.** New games: the old ones were never rated or used to tune rules, so they are still unseen. Asking the app's lookup questions as well: both answers would be identical.
 
-**Result.** 16 cases, no identical pair, 1,698 checks, 0 problems. In Edge, on a desktop and a phone-sized screen, a rating survived a reload, an incomplete one was refused, and the copied text went
-through `report.py`.
+**Result.** 16 cases, no identical pair, 1,698 checks, 0 problems. In Edge, on a desktop and a phone-sized screen, three games were rated from the first click to `report.py`. Ratings survived a reload, and with a
+simulated store also a second device.
 
-**What this does not show.** Nothing yet about usefulness: that needs the players. The three questions do not cover lookups, free text or series.
+**What this does not show.** Nothing yet about usefulness: that needs the players. The score is for the advice as a whole, so only the preference compares
+the two versions. Separate scores for feasible and justified are gone: the optional problem covers them. The three questions do not cover lookups, free text or series.
 
-**Files touched.** `scripts/player_review/{build,answers,page}.py`, `docs/validation/player-review/`, `tests/test_player_review.py`, `.claude/CLAUDE.md`.
+**Files touched.** `scripts/player_review/{build,answers,page,report}.py`, `docs/validation/player-review/`, `tests/test_player_review.py`, `.claude/CLAUDE.md`.
