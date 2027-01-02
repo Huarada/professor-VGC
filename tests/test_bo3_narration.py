@@ -7,6 +7,7 @@ from src.adapters.teamsheet.json_teamsheet import JsonTeamSheetParser
 from src.domain.bo3_inference.models import InferenceOptions
 from src.domain.models import AnalysisResult, MetaContext, SelectionPlan
 from src.services.bo3_inference.coordinator import Bo3InferenceCoordinator
+from src.services.review_answer import NOTHING_ELSE, NOTHING_FITS
 from src.services.series_analysis import Bo3AnalysisService
 from tests.conftest import PROMPTS, FakeLLM, game_catalog
 from tests.test_bo3_analysis import game, request
@@ -40,6 +41,12 @@ def test_without_inference_the_summary_has_no_spread_findings():
     result = service(FakeLLM("{}", '{"fact_ids": []}')).analyze(req)
     assert result.bo3_claim_plan is None and result.inference is None
     assert "Verified teamsheet" not in result.answer and result.answer.startswith("### Result")
+
+
+def test_a_series_that_lists_its_leads_does_not_say_it_found_no_answer():
+    req = request(game()).model_copy(update={"question": "How did the leads change across the series?"})
+    answer = service(FakeLLM("{}", '{"fact_ids": []}')).analyze(req).answer
+    assert answer.startswith("### Game 1: Leads") and NOTHING_ELSE in answer and NOTHING_FITS not in answer
 
 
 @pytest.mark.parametrize("bo3", [True, False])

@@ -10000,3 +10000,24 @@ an error the simulated browser did not: `scrollIntoView` returns a promise in cu
 
 **Files touched.** `scripts/build_examples.py`, `web/src/{App,ExamplePicker,ReplayViewer}.tsx`, `web/src/{examples.ts,style.css}`, `web/public/examples/`, `web/package.json`, `web/tests/examples.test.tsx`,
 `tests/test_examples.py`, `.github/workflows/ci.yml`, `.gitignore`, `README.md`, `docs/{demo,getting-started,web-deployment}.md`, `.claude/CLAUDE.md`.
+
+## ADR-170 — An answer never ends by denying what it said first
+
+**Context.** Two contradictions, found while reading the recorded examples (ADR-169):
+- "When should I have protected?" got the verdict "could have protected on turn 8", then "No change passed the engine's rules for Protect". In 40 stored games this second sentence followed a
+  verdict in 31.
+- "How did the leads change across the series?" listed the leads of each game, then said that none of the facts answers the question. One game's review could do the same when the model chose no fact.
+
+**Cause.** The review is written without knowing what is printed before it. The verdict and the changes also use different rules: a change needs a move to replace, and a Pokemon knocked out
+before it acted has none.
+
+**Decision.**
+- After a verdict, the section on changes is left out when it has nothing to list. Changes that exist are still shown.
+- After a verdict or facts, "None of the facts..." becomes "The app found no other play to show for this question".
+- With nothing printed first, both old sentences stay.
+
+**Alternatives considered.** Adding a Protect change for a Pokemon that had not acted: a new kind of advice, with its own rule and audit. Dropping the note in every case: the reader would not know why no plays are listed.
+
+**Result.** No model calls. 40 stored games and 12 questions: after a verdict, neither old sentence appears. In 64 games asked when to protect, the only listed change agreed with its verdict.
+
+**Files touched.** `src/services/{review_answer,ground_truth,series_analysis}.py`, `tests/{test_answer_denials,test_bo3_narration,test_direct_answers}.py`, `.claude/CLAUDE.md`.

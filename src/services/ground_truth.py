@@ -439,7 +439,7 @@ class GroundTruthAssembler:
         self, explain: Callable[[str], str], evidence: AnalysisEvidence, game_state: GameState,
     ) -> tuple[str, list[str]]:
         if evidence.review_catalog is not None:  # the model's text is never printed (ADR-097, ADR-112)
-            answer = review_answer(explain, evidence.review_catalog)
+            answer = review_answer(explain, evidence.review_catalog, told=bool(evidence.short_answer or evidence.review_focus))
             answer = "\n\n".join(filter(None, (evidence.short_answer, evidence.review_focus, answer)))
             plan = evidence.bo3_claim_plan
             return (answer if plan is None else answer + "\n\n" + render_claim_plan(plan, plan.required_claim_ids)), []

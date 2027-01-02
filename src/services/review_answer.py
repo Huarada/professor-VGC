@@ -17,6 +17,7 @@ _CORRECTION = ('CORRECTION: return exactly one JSON object {"fact_ids": ["ID", .
                "and nothing else.")
 NOTHING_FITS = ("None of the facts the app checked for this game answers this question, so no plays are shown. "
                 "The app only lists facts it can check against the log and the damage engine.")
+NOTHING_ELSE = "The app found no other play to show for this question. It only lists facts it can check against the log and the damage engine."
 _LIMITS = ("*Projected damage is an estimate: it uses the sets the log reveals and the most common set for the rest, so the real "
            "damage can fall outside the range. Each option changes one action, "
            "and its effect is only for that turn: the app does not predict what the opponent would have done next, or "
@@ -44,17 +45,17 @@ def prompt_catalog(catalog: ReviewCatalog) -> dict[str, Any]:
     return catalog.model_dump(mode="json", exclude={"facts": {"__all__": {"player"}}, "answered": True, "first": True})
 
 
-def review_answer(explain: Callable[[str], str], catalog: ReviewCatalog) -> str:
+def review_answer(explain: Callable[[str], str], catalog: ReviewCatalog, *, told: bool = False) -> str:
     """Ask for fact ids, correct once, then fall back to the most important facts. The model's text is never printed.
 
     An empty list is a valid answer: no fact fits the question. It used to be treated as an error, which paid for a
-    second call and then showed plays unrelated to the question (ADR-109)."""
+    second call and then showed plays unrelated to the question (ADR-109). ``told``: facts or a verdict are printed first."""
     if not catalog.facts:
         return render_review(catalog, ())  # nothing to choose from, such as a forfeit before the first move
     for correction in ("", _CORRECTION):
         chosen = _chosen(explain(correction), catalog)
         if chosen == ():
-            return render_review(catalog, (), nothing_fits=True)
+            return render_review(catalog, (), nothing_fits=True, told=told)
         if chosen:
             return render_review(catalog, chosen)
     return render_review(catalog, catalog.facts)
@@ -100,10 +101,11 @@ def _when(fact: ReviewFact, series: bool) -> str:
     return "Whole series" if series else "Whole game" if fact.turn == WHOLE_GAME else f"Turn {fact.turn}"
 
 
-def render_review(catalog: ReviewCatalog, chosen: tuple[ReviewFact, ...], *, nothing_fits: bool = False) -> str:
+def render_review(catalog: ReviewCatalog, chosen: tuple[ReviewFact, ...], *, nothing_fits: bool = False,
+                  told: bool = False) -> str:
     """The answer, in turn order within each section. The turning turn's main play is always shown. If no
     available advice was chosen, the top advice is added. With ``nothing_fits``, only the result, the turning point
-    and the leads are shown, with a note."""
+    and the leads are shown, with a note. What is printed first is never followed by a note that says there is none (ADR-170)."""
     who = " and ".join(catalog.advised)
     titles: dict[FactSection, str] = {
         "key_plays": "Key plays", "lost_actions": "Lost actions", "changes": f"What {who} could change"}
@@ -124,7 +126,7 @@ def render_review(catalog: ReviewCatalog, chosen: tuple[ReviewFact, ...], *, not
                             "or change to point out here, so it gives no verdict. That does not mean every choice was the best "
                             "one."])
     if nothing_fits:
-        return joined([*parts, NOTHING_FITS])
+        return joined([*parts, NOTHING_ELSE if told or catalog.answered else NOTHING_FITS])
     for section, title in titles.items():
         available = [fact for fact in catalog.facts if fact.section == section]
         # Over the limit, the model's order decides what stays: the catalog's order cut speed facts it put first.
@@ -142,7 +144,7 @@ def render_review(catalog: ReviewCatalog, chosen: tuple[ReviewFact, ...], *, not
                      + (f" **Effect:** {fact.effect}" if fact.effect else "")
                      for fact in sorted(picked, key=lambda fact: (fact.game, fact.turn))]
             parts.append(f"### {title}\n" + "\n".join(lines))
-        elif section == "changes":
+        elif section == "changes" and not catalog.answered:
             parts.append(f"### {title}\nNo change passed the engine's rules for {catalog.about or 'this game'}. "
                          "That does not mean every play was the best one.")
     return joined([*parts, _LIMITS])
