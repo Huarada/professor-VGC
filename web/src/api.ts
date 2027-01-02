@@ -1,4 +1,4 @@
-import type { FinalResult, ImportResult, JobStatus, Mode, Orchestrator, Players, Preview, Provider } from './types'
+import type { FinalResult, ImportResult, JobStatus, Mode, Orchestrator, Players, Preview, Provider, Quota } from './types'
 
 export type AnalysisInput = {
   mode: Mode
@@ -28,6 +28,7 @@ const json = (body: unknown) => ({ method: 'POST', headers: { 'Content-Type': 'a
 
 export const importBo3 = (source: string) => request<ImportResult>('/api/v1/bo3/import', json({ source }))
 export const getPlayers = (replay: string) => request<Players>('/api/v1/replay/players', json({ replay }))
+export const getQuota = (provider: Provider) => request<Quota>(`/api/v1/quota?provider=${provider}`)
 export const submit = (body: AnalysisInput, key: string) => request<JobStatus>('/api/v1/analyses', {
   ...json(body), headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
 })

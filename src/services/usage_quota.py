@@ -75,15 +75,15 @@ class UsageQuotaService:
         return self._limits.get(provider.lower(), 0) if self._store is not None else 0
 
     def remaining(self, provider: str, visitor: str) -> int | None:
-        """Analyses ``visitor`` has left today with ``provider`` (``None`` = unlimited).
+        """Analyses ``visitor`` has left today with ``provider`` (``None`` = unlimited), never more than the site has.
 
         Raises:
             UsageQuotaError: The store could not be read.
         """
-        limit = self.limit(provider)
-        if not limit or self._store is None:
+        store = self._store
+        if store is None or not self.limit(provider):
             return None
-        return max(0, limit - self._store.claimed(self._bucket(provider, visitor), limit))
+        return max(0, min(claim.limit - store.claimed(claim.bucket, claim.limit) for claim in self.claims(provider, visitor)))
 
     def consume(self, provider: str, visitor: str) -> int | None:
         """Spend one analysis of ``visitor``'s daily quota for ``provider``.
