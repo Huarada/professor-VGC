@@ -1,12 +1,16 @@
 # ProfessorVGC
 
-**What should you change next game?** Bring a Pokémon Showdown replay. ProfessorVGC helps you decide whether to play a turn differently, bring a different four or change your team for the rematch.
+**Lost a Pokémon VGC battle? See which turn to review first, and why.** Paste a Pokémon Showdown replay. ProfessorVGC checks your other options with a damage calculator and shows what to try next time.
 
-[Explore a real battle](docs/demo.md) · [Guia em português](docs/guia-jogadores.md) · [Engineering case study](docs/engineering-case-study.md) · [Run locally](#run-locally)
+### [▶ Open the demo](https://huarada.github.io/professor-VGC/)
 
-![Three coaching options for Pokémon Champions VGC. Review a battle, improve a team or compare a series.](docs/images/coaching-options.png)
+Nothing to install, no account.
 
-**Public access** · The hosted app is offline. [Explore the recorded examples](docs/demo.md) without installing anything.
+[![A recorded review. Turn 8: Dragonite could have aimed Draco Meteor at Meowscarada, with the projected damage and what the move would have changed.](docs/images/demo-review.png)](https://huarada.github.io/professor-VGC/)
+
+> **The demo only shows four recorded reviews of real battles.** To review your own replay, [run ProfessorVGC on your computer](#run-locally). The online version is not open yet.
+
+[Guia em português](docs/guia-jogadores.md) · [Engineering case study](docs/engineering-case-study.md) · [Run locally](#run-locally)
 
 ## What can I ask?
 
@@ -85,7 +89,7 @@ In a [local benchmark](docs/validation/web-jobs/README.md) on 2026-12-02 with tw
 
 ## Run locally
 
-[Getting started](docs/getting-started.md) covers Windows, macOS and Linux. With Node alone you can open a demo with recorded results. Full analysis also needs Python, usage data that one command downloads, and an API key for the selected provider.
+[Getting started](docs/getting-started.md) covers Windows, macOS and Linux. Analyzing your own replays needs Python, Node and an API key for OpenAI or Gemini, which may charge you. The app downloads the usage data it needs.
 
 ## Tests
 

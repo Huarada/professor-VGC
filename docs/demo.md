@@ -1,6 +1,6 @@
 # What should I practice before the rematch?
 
-These are recorded examples from public battles with player names removed. Open the screenshots to follow the analysis. No account, API key or setup is needed to read them. For results you can click through, [build the demo](getting-started.md#demo-with-recorded-examples).
+These are recorded examples from public battles with player names removed. Open the screenshots to follow the analysis. No account, API key or setup is needed to read them. For results you can click through, [open the demo](https://huarada.github.io/professor-VGC/).
 
 ## Review a battle
 

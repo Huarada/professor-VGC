@@ -843,6 +843,8 @@ client-controlled address. The `PROFESSORVGC_WEB_*` variables are in `.env.examp
 - **Examples (ADR-169):** `web/public/examples/` holds real results recorded by `scripts/build_examples.py` (paid). Never edit them by
   hand; record them again after changing what an answer says. `npm --prefix web run build:demo` builds the static site with only the examples.
   They live in the Examples tab (ADR-178); an example's result never shows in the Your replay tab, and the demo has no tabs.
+- **Public demo (ADR-179):** `.github/workflows/demo.yml` publishes `build:demo` to GitHub Pages after each change to `web/` on master. It is a static site: never give it a key
+  or a call to a model. Update its notice, the top of `README.md` and `docs/guia-jogadores.md` when the online app opens.
 - **No denial after an answer (ADR-170):** pass `told` to `review_answer` when facts or a verdict are printed first, so the review does
   not say that it found none.
 - **Local usage data (ADR-176):** the app downloads a missing regulation by itself (`Container._require_local_data`). An error a visitor can see never asks for a

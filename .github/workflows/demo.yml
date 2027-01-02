@@ -1,0 +1,44 @@
+name: Demo
+
+# Publishes the static demo (ADR-179). It holds recorded examples only: no server, no secret.
+on:
+  push:
+    branches: [master]
+    paths: ["web/**", ".github/workflows/demo.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Let a publication in progress finish; only the newest waiting one runs next.
+concurrency:
+  group: demo
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: publish to GitHub Pages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npm run build:demo
+        working-directory: web
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web/dist-demo
+      - id: deploy
+        uses: actions/deploy-pages@v5

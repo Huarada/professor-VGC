@@ -2,7 +2,7 @@
 
 **Você mudaria a dupla inicial, usaria Protect em outro turno ou trocaria um Pokémon do time?** O ProfessorVGC usa partidas de Pokémon Champions VGC do Showdown para ajudar você a escolher o que testar na próxima batalha.
 
-A versão pública está fora do ar no momento. Você já pode [ver uma análise completa](images/bo1-review.png) ou [explorar os atributos de uma série](images/bo3-spreads.png) sem instalar nada.
+**[▶ Abra a demo](https://huarada.github.io/professor-VGC/)**, sem instalar nada e sem criar conta. Ela mostra só quatro análises já gravadas, de batalhas reais. Para analisar os seus replays, [instale o ProfessorVGC no seu computador](getting-started.md). A versão online ainda não está aberta.
 
 ## O que você quer treinar?
 

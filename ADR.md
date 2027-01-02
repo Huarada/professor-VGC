@@ -10194,3 +10194,22 @@ no overflow, because the page clips what does not fit: measure the position of a
 **What this does not show.** A new visitor must now open a tab to find the examples. Whether they do is a question for the beta.
 
 **Files touched.** `web/src/{App,ExamplePicker}.tsx`, `web/src/style.css`, `web/tests/examples.test.tsx`, `.claude/CLAUDE.md`.
+
+## ADR-179 — The demo is public on GitHub Pages, and the README opens with it
+
+**Context.** The demo of ADR-169 was built by CI but not published. The README began with three goal cards and "The hosted app is offline", and the site link on the repository page led to the old Cloud Run address,
+which answers 404. A visitor had nothing to open. The user wants the value to be clear in the first 15 seconds.
+
+**Decision.**
+- `.github/workflows/demo.yml` publishes the demo to https://huarada.github.io/professor-VGC/ after each change to `web/` on master.
+- The demo only shows the four recorded reviews. It has no key and no call to a model: in a static site, any visitor could copy a key from the page's code and spend with it.
+- A notice above the examples says so, and that reviewing your own replay needs the app on your computer until the online version opens. It used to come after the examples.
+- The README begins with what a player gets, the demo link, a real recorded review that also opens the demo, and the same limit in one sentence. The Portuguese guide says the same.
+
+**Alternatives considered.** Announcing the demo only in the repository's description: it has no picture, and phones show little of it. Letting the demo call a model through a server: that is the Cloud Run app, with
+its limits and cost.
+
+**Findings.** In Edge the four examples opened with requests only to the page's own files, Google Fonts and Pokémon Showdown's images, and no file holds a key. Whether a new visitor understands the value in
+15 seconds was not measured.
+
+**Files touched.** `.github/workflows/demo.yml`, `web/src/{App.tsx,style.css}`, `web/tests/examples.test.tsx`, `README.md`, `docs/{demo,getting-started,guia-jogadores}.md`, `docs/images/`, `.claude/CLAUDE.md`.

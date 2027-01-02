@@ -135,7 +135,7 @@ h3 { font-size: 1rem; margin-bottom: 0; }
 .example-list span { color: var(--muted); font-size: .9rem; }
 .example-note { display: flex; gap: 24px; align-items: start; justify-content: space-between; }
 .example-note .secondary-button { margin: 0; white-space: nowrap; }
-.demo-note { margin: 0 0 32px; }
+.demo-note { margin: 28px 0 0; padding: 14px 18px; border: 1px solid var(--volt); border-radius: 10px; line-height: 1.55; }
 .demo-note a { color: var(--volt); }
 @media (max-width: 700px) { .example-note { display: block; } .example-note .secondary-button { margin-top: 12px; } }
 .top-change { border-left: 4px solid var(--volt); margin-bottom: 20px; }
