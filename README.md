@@ -84,7 +84,7 @@ In a [local benchmark](docs/validation/web-jobs/README.md) on 2026-12-02 with tw
 
 ## Run locally
 
-[Getting started](docs/getting-started.md) covers Windows, macOS and Linux. You can try the replay viewer with Node alone. Full analysis also needs Python, usage data that one command downloads, and an API key for the selected provider.
+[Getting started](docs/getting-started.md) covers Windows, macOS and Linux. With Node alone you can open a demo with recorded results. Full analysis also needs Python, usage data that one command downloads, and an API key for the selected provider.
 
 ## Tests
 

@@ -9977,3 +9977,26 @@ answer to "Why did I lose?" would start with something else. Renaming the field 
 
 **Files touched.** `src/api/projection.py`, `src/services/{review_answer,review_facts,turning_point,judgement_questions,follow_ups}.py`, `scripts/{review_audit,coaching_testbench}.py`,
 `web/src/{App,Answer,TopChange}.tsx`, `web/src/{types.ts,style.css}`, `web/tests/`, `tests/`, `README.md`, `docs/architecture.md`, `.claude/CLAUDE.md`.
+
+## ADR-169 — Ready-made examples in the page, and a static demo site
+
+**Context.** A visitor could not see a result without a replay, a wait and an analysis. The recorded examples were screenshots in `docs/demo.md`, and the app is not hosted yet because of its cost.
+
+**Decision.**
+- The page has four examples above the form: three questions about one battle and one about a series. They open at once, call no model and use no analysis.
+- They are real results. `scripts/build_examples.py` runs the same pipeline and projection as the API on anonymized stored games and writes `web/public/examples/*.json`, without the fields the
+  page does not read. It makes paid model calls, so it is run by hand, and each answer is read before it is committed.
+- A note above an example says who asked what, when it was recorded, and that we picked the battle because the app had something to say about it.
+- `npm --prefix web run build:demo` builds the same page with only the examples, in `web/dist-demo`. Its paths are relative, so any static host works, also in a subfolder. CI builds it.
+- `tests/test_examples.py` fails when the parser would now show a game differently, when a player name or a replay number is in a file, or when the page and the files list different examples.
+
+**Alternatives considered.** A second, separate demo page: it would drift from the product. Recording the API's requests and replaying them: more code for the same result. Free analyses for visitors:
+they need the server, and each one costs money.
+
+**Result.** In Edge, on a desktop and a phone-sized screen, the four examples opened from a subfolder of a static server with no API request and no page error. The demo is about 1.5 MB. This check found
+an error the simulated browser did not: `scrollIntoView` returns a promise in current browsers, and React took it for a cleanup function.
+
+**What this does not show.** The examples are not typical: for many games the app has less to say. Their text does not change when the answer rules do, so record them again after such a change. The demo is not published.
+
+**Files touched.** `scripts/build_examples.py`, `web/src/{App,ExamplePicker,ReplayViewer}.tsx`, `web/src/{examples.ts,style.css}`, `web/public/examples/`, `web/package.json`, `web/tests/examples.test.tsx`,
+`tests/test_examples.py`, `.github/workflows/ci.yml`, `.gitignore`, `README.md`, `docs/{demo,getting-started,web-deployment}.md`, `.claude/CLAUDE.md`.

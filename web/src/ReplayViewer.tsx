@@ -35,7 +35,7 @@ function PokemonSprite({ species, forme = '', back, still }: {
   const [candidate, setCandidate] = useState(0)
   useEffect(() => setCandidate(0), [candidates])
   if (candidate >= candidates.length) {
-    return <img className="pokemon-sprite sprite-placeholder" src="/favicon.svg" alt="" aria-hidden="true" draggable={false} />
+    return <img className="pokemon-sprite sprite-placeholder" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" aria-hidden="true" draggable={false} />
   }
   const selected = candidates[candidate]
   return <>

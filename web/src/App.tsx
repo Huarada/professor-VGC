@@ -3,6 +3,9 @@ import { getPlayers, getPreview, getResult, getStatus, importBo3, resetConversat
 import ReplayViewer from './ReplayViewer'
 import { Answer } from './Answer'
 import { DamageEstimates } from './DamageEstimates'
+import { ExampleNote, Examples } from './ExamplePicker'
+import { loadExample } from './examples'
+import type { Example } from './examples'
 import { Privacy } from './Privacy'
 import { TopChange } from './TopChange'
 import type { AnalysisInput } from './api'
@@ -37,6 +40,7 @@ const questions: Record<Goal, string[]> = {
     'What can the damage tell us about hidden stat points?',
   ],
 }
+const repository = 'https://github.com/Huarada/professor-VGC'
 const initialDrafts = { battle: '', team: questions.team[0], series: '' }
 
 const labels: Record<Stat, string> = { hp: 'HP', atk: 'Atk', def: 'Def', spa: 'SpA', spd: 'SpD', spe: 'Spe' }
@@ -79,8 +83,8 @@ const orb = <svg className="shot" viewBox="0 0 8 8" shapeRendering="crispEdges" 
 
 function AttackRails() {
   return <div className="attack-rails" aria-hidden="true" data-seed={designSeed}>
-    <div className="battle-rail battle-rail-left"><div className="sprite-frame"><img className="sprite-animated" src="/sprites/pikachu.gif" alt="" /><img className="sprite-still" src="/sprites/pikachu.png" alt="" /></div>{bolt}</div>
-    <div className="battle-rail battle-rail-right"><div className="sprite-frame"><img className="sprite-animated" src="/sprites/mewtwo.gif" alt="" /><img className="sprite-still" src="/sprites/mewtwo.png" alt="" /></div>{orb}</div>
+    <div className="battle-rail battle-rail-left"><div className="sprite-frame"><img className="sprite-animated" src={`${import.meta.env.BASE_URL}sprites/pikachu.gif`} alt="" /><img className="sprite-still" src={`${import.meta.env.BASE_URL}sprites/pikachu.png`} alt="" /></div>{bolt}</div>
+    <div className="battle-rail battle-rail-right"><div className="sprite-frame"><img className="sprite-animated" src={`${import.meta.env.BASE_URL}sprites/mewtwo.gif`} alt="" /><img className="sprite-still" src={`${import.meta.env.BASE_URL}sprites/mewtwo.png`} alt="" /></div>{orb}</div>
   </div>
 }
 
@@ -89,14 +93,14 @@ const roster = ['charizard', 'gengar', 'garchomp', 'lucario', 'metagross', 'gyar
 function HeroBall() {
   return <div className="hero-ball" aria-hidden="true">
     <span className="ball-ring ring-a"><i/></span><span className="ball-ring ring-b"><i/></span>
-    <img className="ball-core" src="/pokeball-pixel.svg" alt="" width="132" height="132" />
+    <img className="ball-core" src={`${import.meta.env.BASE_URL}pokeball-pixel.svg`} alt="" width="132" height="132" />
     <span className="ball-shadow"/>
   </div>
 }
 
 function Roster() {
   return <div className="roster" aria-hidden="true"><div className="roster-track">
-    {[...roster, ...roster].map((name, index) => <img key={index} src={`/sprites/roster-${name}.gif`} alt="" loading="lazy" />)}
+    {[...roster, ...roster].map((name, index) => <img key={index} src={`${import.meta.env.BASE_URL}sprites/roster-${name}.gif`} alt="" loading="lazy" />)}
   </div></div>
 }
 
@@ -131,6 +135,7 @@ function GameReview({ game, games, focus, onTurn }: {
 }
 
 export default function App() {
+  const demo = import.meta.env.MODE === 'demo' // the static site of `npm run build:demo`, which has no server
   const [goal, setGoal] = useState<Goal>('battle')
   const mode: Mode = goal === 'series' ? 'bo3' : 'bo1'
   const [provider, setProvider] = useState<Provider>('gemini')
@@ -153,7 +158,9 @@ export default function App() {
   const [jobId, setJobId] = useState(() => sessionStorage.getItem('pvgc_job_id') || '')
   const [status, setStatus] = useState<JobStatus | null>(null)
   const [preview, setPreview] = useState<Preview | null>(null)
-  const [result, setResult] = useState<FinalResult | null>(null)
+  const [finished, setResult] = useState<FinalResult | null>(null)
+  const [example, setExample] = useState<Example | null>(null)
+  const result = example ? example.result : finished
   const [selectedGame, setSelectedGame] = useState(0)
   const [focus, setFocus] = useState<TurnFocus | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -215,7 +222,7 @@ export default function App() {
       pendingSubmission.current = { fingerprint, key: crypto.randomUUID() }
     }
     setSubmitting(true)
-    try { const next = await submit(body, pendingSubmission.current.key); pendingSubmission.current = null; setPreview(null); setResult(null); setSelectedGame(0); setFocus(null); setJobId(next.id); sessionStorage.setItem('pvgc_job_id', next.id); setStatus(next) }
+    try { const next = await submit(body, pendingSubmission.current.key); pendingSubmission.current = null; setExample(null); setPreview(null); setResult(null); setSelectedGame(0); setFocus(null); setJobId(next.id); sessionStorage.setItem('pvgc_job_id', next.id); setStatus(next) }
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not start the analysis.') }
     finally { setSubmitting(false) }
   }
@@ -228,8 +235,14 @@ export default function App() {
       setReplay(''); setName(''); setGames(['', '', '']); setTeamsheet(''); setDrafts(initialDrafts); setImported(null)
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not reset the conversation.') }
   }
-  const activePreview = preview || (result?.mode === 'bo3' ? result.preview : null)
+  const activePreview = (!example && preview) || (result?.mode === 'bo3' ? result.preview : null)
   const activeGame = result?.mode === 'bo3' ? result.games[selectedGame] : result?.game
+  const showExample = (next: Example | null) => { setExample(next); setSelectedGame(0); setFocus(null) }
+  const openExample = async (id: string) => {
+    setError('')
+    try { showExample(await loadExample(id)) }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not open the example.') }
+  }
   const openTurn = (next: TurnFocus) => {
     if (result?.mode === 'bo3') setSelectedGame(result.games.findIndex(game => game.number === next.game))
     setFocus(next)
@@ -238,12 +251,14 @@ export default function App() {
   return <div className="page-shell"><AttackRails/><header className="site-header"><div className="brand"><Pokeball/><span>Professor<span className="brand-accent">VGC</span></span></div></header>
     <main><div className="intro"><div className="intro-copy">
       <h1>What should you change next game?</h1>
-      <p>Paste a Pokémon Showdown replay. See which decision to review first, whether a different lead could help, and what to try in the rematch.</p>
+      <p>{demo ? 'Open a real battle below.' : 'Paste a Pokémon Showdown replay.'} See which decision to review first, whether a different lead could help, and what to try in the rematch.</p>
       <p className="facts">Pokémon Champions VGC · One battle or a best-of-three series</p>
     </div>
       <HeroBall/></div>
       <Roster/>
-      <section className="workspace" aria-label="Replay coach">
+      <Examples onChoose={id => void openExample(id)}/>
+      {demo ? <p className="demo-note">This demo only has the examples above. To review your own replays, <a href={`${repository}/blob/master/docs/getting-started.md`}>run ProfessorVGC on your computer</a>.</p>
+      : <section className="workspace" aria-label="Replay coach">
         <div className="workspace-heading"><h2>What do you want to work on?</h2></div>
         <div className="coach-goals" role="group" aria-label="Coaching focus">
           {goals.map(item => <button key={item.id} type="button" aria-pressed={goal === item.id}
@@ -278,10 +293,11 @@ export default function App() {
         </div>
         <p className="hint">Each submission uses one analysis slot. Damage estimates depend on the moves, items and stats revealed.</p>
         <button className="primary-button" type="button" onClick={() => void analyze()} disabled={submitting || status?.state === 'running' || status?.state === 'queued' || (mode === 'bo1' ? !replay.trim() : !games.some(Boolean))}>{submitting ? 'Starting…' : `Analyze ${mode === 'bo1' ? 'one game' : 'the series'}`}</button>
-      </section>
+      </section>}
       {error && <div className="alert error" role="alert">{error}</div>}
-      {status && <section className="card status-card" aria-live="polite"><div className="status-icon"><Pokeball size={24}/></div><div><p className="eyebrow">{status.state === 'complete' ? 'Complete' : status.state === 'failed' ? 'Analysis stopped' : 'Analysis in progress'}</p><strong>{status.detail}</strong>{status.state === 'running' && <div className="progress-line"/>}</div></section>}
+      {status && (!example || status.state === 'queued' || status.state === 'running') && <section className="card status-card" aria-live="polite"><div className="status-icon"><Pokeball size={24}/></div><div><p className="eyebrow">{status.state === 'complete' ? 'Complete' : status.state === 'failed' ? 'Analysis stopped' : 'Analysis in progress'}</p><strong>{status.detail}</strong>{status.state === 'running' && <div className="progress-line"/>}</div></section>}
+      {example && <ExampleNote example={example} onClose={() => showExample(null)}/>}
       {activePreview && <><section className="card"><div className="section-heading"><div><p className="eyebrow">Verified series evidence</p><h2>Series score</h2></div><span className="pill">{activePreview.evidence.complete ? 'Complete series' : 'Incomplete series'}</span></div><div className="score-row">{Object.entries(activePreview.evidence.score).map(([player, score]) => <div key={player}><strong>{score}</strong><span>{player}</span></div>)}</div>{activePreview.evidence.limitations.map((note, n) => <p className="muted" key={n}>{note}</p>)}</section><Inference preview={activePreview}/></>}
       {result && <>{result.mode === 'bo3' && <><section className="card answer-card"><p className="eyebrow">Series explanation</p><Answer text={result.answer} turns={turnsOf(result.games)} onTurn={openTurn}/></section><div className="game-tabs" role="tablist" aria-label="Review game">{result.games.map((game, index) => <button type="button" role="tab" aria-selected={selectedGame === index} className={selectedGame === index ? 'active' : ''} key={game.number} onClick={() => { setSelectedGame(index); setFocus(null) }}>Game {game.number}</button>)}</div></>}{activeGame && <GameReview game={activeGame} games={result.mode === 'bo3' ? result.games : [activeGame]} focus={focus} onTurn={openTurn}/>}</>}
-    </main><footer>ProfessorVGC · Unofficial fan tool · Not affiliated with Nintendo, Game Freak or The Pokémon Company.<Privacy/></footer></div>
+    </main><footer>ProfessorVGC · Unofficial fan tool · Not affiliated with Nintendo, Game Freak or The Pokémon Company.{demo ? <p>This demo stores nothing about you. Pokémon images load from Pokémon Showdown and fonts from Google Fonts.</p> : <Privacy/>}</footer></div>
 }
