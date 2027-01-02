@@ -4,8 +4,8 @@
 
 Downloads recent public replays into a git-ignored folder, keeps games no development or frozen set uses, one per player
 and none by a player of a frozen game, with a winner, no forfeit and at least six turns. Almost every recent player
-already appears somewhere in the 1,681 downloaded development games, so only the games themselves are kept apart. Each game gets one of the three review
-questions. Only the anonymized games are written to the repository; the original ids stay in the ignored folder.
+already appears somewhere in the 1,681 downloaded development games, so only the games themselves are kept apart. The player who lost asks one of
+three questions the app suggests (ADR-171). Only the anonymized games are written to the repository; the original ids stay in the ignored folder.
 """
 
 from __future__ import annotations
@@ -19,17 +19,18 @@ from typing import Any
 
 import requests
 
+from scripts.battle_log import read_battle
 from scripts.coaching_testbench import FRESH_DIR, REPLAY_DIR
 from scripts.local_runtime import configure_trust
 from scripts.reference_set.build import frozen_numbers
-from scripts.review_selection import BY_KEY
 from scripts.testbench_corpus import leaks, private_games
 
 ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "data" / "replays" / "player-review"
 CASES = ROOT / "docs" / "validation" / "player-review" / "cases.json"
 FORMATS = ("gen9championsvgc2026regmb", "gen9championsvgc2026regmc")
-QUESTIONS = ("turning", "coach_loser", "decisions")
+QUESTIONS = {"turning": "When did the HP advantage shift?", "coach_loser": "Why did I lose?",
+             "decisions": "Was the loss a team issue or did I misplay?"}  # as web/src/App.tsx suggests them
 _API = "https://replay.pokemonshowdown.com"
 _AGENT = "replay-fetch/1.0"  # generic: no project details go to an outside service
 
@@ -86,6 +87,12 @@ def eligible(paths: list[Path], development: list[Path], frozen: set[str]) -> li
     return kept
 
 
+def loser(log: str) -> str:
+    """The player who asks: the one who lost."""
+    battle = read_battle(log)
+    return next(name for side, name in battle.names.items() if side != battle.winner)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--per-format", type=int, default=8)
@@ -101,15 +108,15 @@ def main() -> None:
         games += found[:args.per_format]
     cases = []
     for index, replay in enumerate(games):
-        key = QUESTIONS[index % len(QUESTIONS)]
+        key = list(QUESTIONS)[index % len(QUESTIONS)]
         case_id = f"pr-{index + 1:02d}-{key}"
         (game,) = private_games([replay], case_id)  # battle lines only: no names, nicknames, numbers, links or times
         if found := leaks([replay], [game]):
             raise SystemExit(f"{case_id} still holds identifying text: {found}")
-        cases.append({"id": case_id, "question_key": key, "question": BY_KEY[key].text,
+        cases.append({"id": case_id, "question_key": key, "question": QUESTIONS[key], "player": loser(game["log"]),
                       "game": {"formatid": game["formatid"], "log": game["log"]}})
     CASES.parent.mkdir(parents=True, exist_ok=True)
-    CASES.write_text(json.dumps({"version": 1, "cases": cases}, indent=1), encoding="utf-8")
+    CASES.write_text(json.dumps({"version": 2, "cases": cases}, indent=1), encoding="utf-8")
     print(f"{len(cases)} cases written to {CASES.relative_to(ROOT)}")
 
 

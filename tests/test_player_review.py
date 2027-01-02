@@ -6,14 +6,15 @@ import json
 import re
 from pathlib import Path
 
-from scripts.player_review.build import CASES
+from scripts.battle_log import read_battle
+from scripts.player_review.build import CASES, QUESTIONS
 from scripts.player_review.page import readable
 from scripts.player_review.report import build_report, load_ratings, sign_test
 
 
 def test_the_stored_games_carry_no_names_numbers_links_or_real_times() -> None:
     cases = json.loads(CASES.read_text(encoding="utf-8"))["cases"]
-    assert len(cases) == 16 and {case["question_key"] for case in cases} == {"turning", "coach_loser", "decisions"}
+    assert len(cases) == 16 and {case["question_key"] for case in cases} == set(QUESTIONS)
     for case in cases:
         first, log = case["game"]["log"].split("\n", 1)
         assert first == "|t:|1700003600"  # the fixed time private_games writes, never the real one
@@ -55,3 +56,25 @@ def test_the_report_unblinds_by_question_type_and_lists_each_serious_error(tmp_p
     assert "- pr-01-turning, product, R2: Advice uses a move it never showed" in report
     assert "| product | 2 | 3.50 |" in report and "| same | 1 | 4.00 |" in report
     assert sign_test(5, 0) == 0.0625 and sign_test(0, 0) == 1.0
+
+
+def test_the_loser_asks_a_question_the_app_suggests() -> None:
+    page = (Path(__file__).parents[1] / "web" / "src" / "App.tsx").read_text(encoding="utf-8")
+    for case in json.loads(CASES.read_text(encoding="utf-8"))["cases"]:
+        assert case["question"] == QUESTIONS[case["question_key"]] and f"'{case['question']}'" in page
+        battle = read_battle(case["game"]["log"])
+        assert case["player"] == next(name for side, name in battle.names.items() if side != battle.winner)
+
+
+def test_the_answers_are_audited_and_for_the_player_who_asked() -> None:
+    cases = {case["id"]: case for case in json.loads(CASES.read_text(encoding="utf-8"))["cases"]}
+    rows = json.loads(CASES.with_name("answers.json").read_text(encoding="utf-8"))["rows"]
+    shown = {row["id"]: row for row in json.loads((CASES.parent / "page" / "cases.json").read_text(encoding="utf-8"))}
+    assert [row["id"] for row in rows] == list(cases) == list(shown)
+    for row in rows:
+        assert row["fact_audit"]["checks"] and not row["fact_audit"]["problems"] and not row["fact_audit"]["unread"]
+        assert row["question"] == cases[row["id"]]["question"] and "### Turning point" not in "".join(row["answers"].values())
+        assert shown[row["id"]]["answers"] == row["answers"] and shown[row["id"]]["player"] == cases[row["id"]]["player"]
+        assert row["identical"] == (row["answers"]["A"] == row["answers"]["B"])
+        for label, first in row["first"].items():
+            assert not first or first.split("**")[2].split(" **Why:")[0].strip() in row["answers"][label]

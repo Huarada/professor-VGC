@@ -1,4 +1,5 @@
 <title>Coaching Answer Review</title>
+<meta name="claude:search" content="A blind review form for coaching answers about Pokemon Champions VGC battles. An experienced player reads a game log, compares answers A and B, scores each from 1 to 5, and lists serious errors. Also: survey, rating sheet, A/B comparison.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -49,8 +50,9 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
 .answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .answers.single { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 700px) { .answers { grid-template-columns: minmax(0, 1fr); } }
-.answer { display: grid; gap: 12px; min-width: 0; }
+.answer { display: grid; gap: 12px; min-width: 0; align-content: start; }
 .answer .md { font-size: 0.92rem; overflow-wrap: anywhere; }
+.answer .first { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 8px 12px; }
 .answer .md h3 { font-size: 0.95rem; margin: 12px 0 4px; }
 .answer .md ul { padding-left: 1.1em; margin: 4px 0; }
 .answer .md p { margin: 4px 0; }
@@ -74,14 +76,14 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
 <div class="wrap">
   <header class="panel intro">
     <h1>Coaching Answer Review</h1>
-    <p>Each case is one Pokemon Champions VGC game and one question about it. You will see two coaching answers, A and B, in a random order. Read the game log, then rate each answer as an experienced player would. Both answers were written by the same app; you are judging which facts and advice it chose to show.</p>
+    <p>Each case is one Pokemon Champions VGC game and one question about it. The player who lost asks the question. You will see two coaching answers, A and B, in a random order. Read the game log, then rate each answer as an experienced player would. Both answers were written by the same app; you are judging which facts and advice it chose to show.</p>
     <ul>
       <li><strong>Useful:</strong> would this help the player play the next game better?</li>
       <li><strong>Feasible:</strong> could the player really have made the suggested play or plan, with what they knew at that moment?</li>
       <li><strong>Justified:</strong> does the "Why" actually support the claim or the advice?</li>
       <li><strong>Serious error:</strong> a claim the game contradicts, or advice that was impossible or would clearly have lost. Add each one on its own, with the turn or a short quote.</li>
     </ul>
-    <p class="muted">Please rate on your own and do not discuss the cases with other reviewers until everyone is done. About 5 minutes per case; your answers are saved per case, so you can stop and come back.</p>
+    <p class="muted">Please rate on your own and do not discuss the cases with other reviewers until everyone is done. About 5 minutes per case. <strong>Four cases are already a real help;</strong> you do not need to rate all 16. You start at a random case, so that every case gets ratings. Your work is kept, so you can stop and come back.</p>
     <div class="profile">
       <label class="field" for="experience">Competitive VGC experience
         <select id="experience"><option value="">Choose…</option><option>Less than 1 year</option><option>1 to 3 years</option><option>More than 3 years</option></select></label>
@@ -94,6 +96,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
   </header>
 
   <nav class="chips" id="chips" aria-label="Cases"></nav>
+  <p id="progress" class="status ok" role="status"></p>
 
   <main class="panel" id="case" aria-live="polite">
     <p class="muted">Loading the cases…</p>
@@ -111,16 +114,16 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
 <script>
 (() => {
   const CRITERIA = [["useful", "Useful"], ["feasible", "Feasible"], ["justified", "Justified"]];
-  const DRAFT = "pvgc-review-draft";
+  const DRAFT = "pvgc-review-draft-2";
   let cases = [], current = 0, store = null, docRef = null, links = {};
-  let state = { profile: {}, cases: {} };
+  let state = { profile: {}, cases: {}, drafts: {} };
 
   const $ = (id) => document.getElementById(id);
   const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const markdown = (text) => (window.marked ? window.marked.parse(escapeHtml(text)) : `<pre>${escapeHtml(text)}</pre>`);
   const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 
-  function loadDraft() { try { const d = JSON.parse(localStorage.getItem(DRAFT) || "null"); if (d && d.cases) state = d; } catch {} }
+  function loadDraft() { try { const d = JSON.parse(localStorage.getItem(DRAFT) || "null"); if (d && d.cases) state = { ...state, ...d }; } catch {} }
   function saveDraft() { try { localStorage.setItem(DRAFT, JSON.stringify(state)); } catch {} }
   function setStatus(text, kind) { const s = $("storage"); s.textContent = text; s.className = `status ${kind}`; }
 
@@ -135,7 +138,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
       const snap = await docRef.get();
       clearTimeout(timer);
       const saved = snap.data();
-      if (saved && saved.cases) state = { profile: saved.profile || {}, cases: { ...saved.cases, ...state.cases } };
+      if (saved && saved.cases) state = { ...state, profile: { ...saved.profile, ...state.profile }, cases: { ...saved.cases, ...state.cases } };
       setStatus("Your ratings are saved to the shared store after each case.", "ok");
     } catch (error) {
       clearTimeout(timer);
@@ -145,11 +148,13 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
     fillProfile(); renderChips(); renderCase();
   }
 
+  const ratings = () => ({ review: "player-review-v2", profile: state.profile, cases: state.cases, updated: state.updated || "" });
+
   async function persist() {
     state.updated = new Date().toISOString();
     saveDraft();
     if (!docRef) return "browser";
-    try { await docRef.set(JSON.parse(JSON.stringify(state))); return "store"; }
+    try { await docRef.set(JSON.parse(JSON.stringify(ratings()))); return "store"; }
     catch { setStatus("Saving to the shared store failed; your ratings are kept in this browser. Use “Copy all my ratings” below.", "bad"); docRef = null; return "browser"; }
   }
 
@@ -161,6 +166,8 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
   }
 
   function renderChips() {
+    const rated = cases.filter((c) => state.cases[c.id]?.saved_at).length;
+    $("progress").textContent = rated ? `${rated} of ${cases.length} cases rated. Thank you!` : "";
     const nav = $("chips"); nav.replaceChildren();
     cases.forEach((c, i) => {
       const done = Boolean(state.cases[c.id]?.saved_at);
@@ -190,37 +197,48 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
     const card = el("section", { className: "panel answer" });
     card.setAttribute("aria-label", heading);
     const md = el("div", { className: "md" }); md.innerHTML = markdown(c.answers[label]);
-    card.append(el("h2", { textContent: heading }), md);
-    for (const [key, name] of CRITERIA) card.append(scale(`${c.id}-${label}-${key}`, name, rating[key], (v) => { rating[key] = v; }));
+    card.append(el("h2", { textContent: heading }));
+    if (c.first[label]) {
+      const first = el("div", { className: "md first" }); first.innerHTML = markdown(c.first[label]);
+      card.append(el("div", {}, el("p", { className: "muted", textContent: "Shown first: “Review this first”" }), first));
+    }
+    card.append(md);
+    for (const [key, name] of CRITERIA) card.append(scale(`${c.id}-${label}-${key}`, name, rating[key], (v) => { rating[key] = v; saveDraft(); }));
     const errors = el("div", { className: "errors" }, el("h3", { textContent: "Serious errors" }));
     const list = el("ol");
     const draw = () => {
       list.replaceChildren(...rating.errors.map((text, i) => {
         const remove = el("button", { type: "button", textContent: "Remove" });
         remove.setAttribute("aria-label", `Remove error ${i + 1}`);
-        remove.addEventListener("click", () => { rating.errors.splice(i, 1); draw(); });
+        remove.addEventListener("click", () => { rating.errors.splice(i, 1); saveDraft(); draw(); });
         return el("li", {}, el("span", { textContent: text }), remove);
       }));
     };
     const box = el("textarea", { id: `${c.id}-${label}-error`, placeholder: "One error: the turn or a short quote, and what is wrong" });
     box.setAttribute("aria-label", `New serious error in ${heading}`);
     const add = el("button", { type: "button", textContent: "Add this error" });
-    add.addEventListener("click", () => { const t = box.value.trim(); if (t) { rating.errors.push(t); box.value = ""; draw(); } });
+    add.addEventListener("click", () => { const t = box.value.trim(); if (t) { rating.errors.push(t); box.value = ""; saveDraft(); draw(); } });
     draw();
     errors.append(list, box, el("div", { className: "actions" }, add, el("span", { className: "muted", textContent: "Leave empty if there is none." })));
     card.append(errors);
     return card;
   }
 
+  // The next case without a rating, going round the list; the one after this when all are rated.
+  function nextCase() {
+    const order = cases.map((_, i) => (current + 1 + i) % cases.length);
+    return order.find((i) => !state.cases[cases[i].id]) ?? order[0];
+  }
+
   function renderCase() {
     const c = cases[current]; if (!c) return;
     const saved = state.cases[c.id];
     const blank = () => ({ useful: 0, feasible: 0, justified: 0, errors: [] });
-    const draft = saved ? JSON.parse(JSON.stringify(saved)) : { A: blank(), B: blank(), preference: "" };
+    const draft = state.drafts[c.id] ??= saved ? JSON.parse(JSON.stringify(saved)) : { A: blank(), B: blank(), preference: "" };
     const main = $("case"); main.replaceChildren();
     main.append(el("div", { className: "case-head" },
       el("h2", { textContent: `Case ${current + 1} of ${cases.length}` }),
-      el("span", { className: "muted", textContent: `${c.format} · question type: ${c.question_key.replace("_", " ")}` })),
+      el("span", { className: "muted", textContent: `${c.format} · asked by ${c.player}, who lost this game` })),
       el("p", { className: "question", textContent: c.question }));
     const url = links[c.id];
     if (typeof url === "string" && url.startsWith("https://replay.pokemonshowdown.com/")) {
@@ -255,7 +273,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
       for (const [value, text] of [["A", "A"], ["B", "B"], ["same", "No real difference"]]) {
         const id = `${c.id}-pref-${value}`;
         const input = el("input", { type: "radio", name: `${c.id}-pref`, id, value, checked: draft.preference === value });
-        input.addEventListener("change", () => { draft.preference = value; });
+        input.addEventListener("change", () => { draft.preference = value; saveDraft(); });
         opts.append(input, el("label", { className: "opt", htmlFor: id, textContent: text }));
       }
       pref.append(opts);
@@ -269,21 +287,20 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
       if (missing) { note.textContent = "Rate every criterion" + (c.identical ? "" : " and choose a preference") + " before saving."; note.className = "status bad"; return; }
       if (c.identical) { draft.B = JSON.parse(JSON.stringify(draft.A)); draft.preference = "same"; }
       draft.identical = c.identical; draft.saved_at = new Date().toISOString();
-      state.cases[c.id] = draft;
+      state.cases[c.id] = JSON.parse(JSON.stringify(draft)); delete state.drafts[c.id];
       const where = await persist();
       note.textContent = where === "store" ? "Saved." : "Saved in this browser.";
       note.className = `status ${where === "store" ? "ok" : "warn"}`;
       renderChips();
     });
     const next = el("button", { type: "button", textContent: "Next case" });
-    next.disabled = current >= cases.length - 1;
-    next.addEventListener("click", () => { current += 1; renderChips(); renderCase(); window.scrollTo({ top: 0 }); });
+    next.addEventListener("click", () => { current = nextCase(); renderChips(); renderCase(); window.scrollTo({ top: 0 }); });
     right.append(el("div", { className: "actions" }, save, next, note));
     main.append(el("div", { className: "grid" }, log, right));
   }
 
   $("copy").addEventListener("click", async () => {
-    const text = JSON.stringify({ review: "player-review-v1", ...state }, null, 1);
+    const text = JSON.stringify(ratings(), null, 1);
     const dump = $("dump"); dump.value = text; dump.hidden = false;
     try { await navigator.clipboard.writeText(text); $("copied").textContent = "Copied."; $("copied").className = "status ok"; }
     catch { dump.focus(); dump.select(); $("copied").textContent = "Select the text below and copy it."; $("copied").className = "status warn"; }
@@ -295,7 +312,9 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
     if (cases.length) renderCase();
   }).catch(() => {});
   fetch("cases.json").then((r) => r.json()).then((rows) => {
-    cases = rows; fillProfile(); renderChips(); renderCase();
+    cases = rows; current = Math.floor(Math.random() * rows.length);
+    if (state.cases[rows[current].id]) current = nextCase();
+    fillProfile(); renderChips(); renderCase();
   }).catch(() => { $("case").replaceChildren(el("p", { className: "status bad", textContent: "The cases could not be loaded. Reload the page to try again." })); });
   connect();
 })();

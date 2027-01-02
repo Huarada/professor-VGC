@@ -10021,3 +10021,25 @@ before it acted has none.
 **Result.** No model calls. 40 stored games and 12 questions: after a verdict, neither old sentence appears. In 64 games asked when to protect, the only listed change agreed with its verdict.
 
 **Files touched.** `src/services/{review_answer,ground_truth,series_analysis}.py`, `tests/{test_answer_denials,test_bo3_narration,test_direct_answers}.py`, `.claude/CLAUDE.md`.
+
+## ADR-171 — The player review rates the product of today
+
+**Context.** The blind review of ADR-139 was ready on 2026-12-03, and nobody has rated it: the page's store is empty. Since then the default model, the rules, the answer's sections and the questions
+the app suggests have changed, and the key that says which answer is the product's is not on this computer. Ratings of the old answers would describe a product that no longer exists.
+
+**Decision.**
+- The same 16 anonymized games stay. The player who lost now asks, with three questions the page suggests: "When did the HP advantage shift?", "Why did I lose?" and "Was the loss a team issue or
+  did I misplay?". A test fails when the page stops suggesting one.
+- Both answers go through the product's own path, so each has its verdict. Above each is the "Review this first" card the web page shows for it.
+- The verdicts are audited too, not only the facts.
+- A and B are drawn without a seed. The seed was in the script, so a rater could have worked out the key.
+- Less work for a rater: the page starts at a random case, asks for about four, keeps unfinished ratings in the browser, and "Next case" goes to one not rated yet.
+
+**Alternatives considered.** New games: the old ones were never rated or used to tune rules, so they are still unseen. Asking the app's lookup questions as well: both answers would be identical.
+
+**Result.** 16 cases, no identical pair, 1,698 checks, 0 problems. In Edge, on a desktop and a phone-sized screen, a rating survived a reload, an incomplete one was refused, and the copied text went
+through `report.py`.
+
+**What this does not show.** Nothing yet about usefulness: that needs the players. The three questions do not cover lookups, free text or series.
+
+**Files touched.** `scripts/player_review/{build,answers,page}.py`, `docs/validation/player-review/`, `tests/test_player_review.py`, `.claude/CLAUDE.md`.

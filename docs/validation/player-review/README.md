@@ -9,19 +9,22 @@ strategy.
     links or real times.
   - None of them is in the 1,681 development replays or the frozen reference set, no frozen game's player appears, and
     each player appears once.
-  - Each game has one review question: 6 turning, 5 coach_loser and 5 decisions.
+  - The player who lost asks one question, in the words the app suggests (ADR-171): 6 "When did the HP advantage shift?",
+    5 "Why did I lose?" and 5 "Was the loss a team issue or did I misplay?".
 - `answers.json`: two answers per case, labelled A and B.
-  - One is the product's: the model picks the facts (gpt-4o-mini through ADK).
+  - One is the product's: the model picks the facts (gpt-6-luna through ADK, recorded on 2027-01-02).
   - The other is the deterministic reference selection: the catalog's most important facts, with no model.
-  - Both are written by the same code and passed the fact audit: 1,615 checks, 0 problems.
-  - In 5 cases they are identical; the page shows that answer once.
+  - Both are written by the same code and passed the audits: 1,698 checks, 0 problems.
+  - Each starts with its "Review this first" card, when the app shows one.
+  - No pair is identical. If one were, the page would show that answer once.
 - The key (which label is the product's) is kept in the git-ignored `data/replays/player-review/key.json` until the
-  ratings are in.
+  ratings are in. Keep a copy: the order is drawn without a seed.
 
 ## Rating
 `page/rating.html` with `page/cases.json` is published as a private claude.ai page.
 - Each rater gives each answer a score from 1 to 5 for usefulness, feasibility and justification, adds each serious
   error separately, and states a preference.
+- Each rater starts at a random case and may stop after a few; the page asks for about four.
 - Ratings go to the page's store at `ratings/<rater id>`. Each rater writes only their own document; only the owner and
   editors read them all.
 - Raters who cannot write to the store use "Copy all my ratings" and send the text.
