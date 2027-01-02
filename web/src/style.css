@@ -202,6 +202,8 @@ tbody th small { display: block; color: #98a9c3; font-size: .72rem; font-weight:
 .game-tabs button.active { background: #2b5663; color: #ffd23f; border-color: var(--cyan); }
 .review-grid { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(0, 1.4fr); gap: 20px; }
 .review-grid > .card, .review-grid > .replay-panel { margin-top: 0; }
+/* Beside a long answer, the board stays on screen while the player reads and opens turns. */
+@media (min-width: 901px) { .review-grid > .replay-panel { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow-y: auto; } }
 .battle-field { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; overflow: hidden; background: radial-gradient(ellipse at 50% 16%, #30397358, transparent 62%), linear-gradient(#252b562e 1px, transparent 1px), linear-gradient(90deg, #252b562e 1px, transparent 1px), #090923; background-size: auto, 24px 24px, 24px 24px, auto; border: 1px solid #43497b; border-radius: 11px; padding: 17px; }
 .battle-field::before { content: 'VS'; position: absolute; top: 50%; left: 50%; translate: -50% -50%; color: #93c8db3d; font: 700 1.25rem 'Hanken Grotesk', sans-serif; pointer-events: none; }
 .battle-side { min-width: 0; position: relative; z-index: 1; }
@@ -255,6 +257,11 @@ tbody th small { display: block; color: #98a9c3; font-size: .72rem; font-weight:
 .timeline-controls { display: flex; align-items: center; gap: 12px; margin: 18px 0 0; }
 .timeline-controls button { width: 38px; height: 38px; flex: none; border: 1px solid #56708e; background: #1c204a; border-radius: 7px; color: var(--cyan); }
 .timeline-controls input { flex: 1; min-width: 0; accent-color: var(--cyan); }
+.focus-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: -12px 0 18px; }
+.focus-actions .secondary-button { margin: 0; padding: 8px 12px; font-size: .8rem; }
+.back-to-text, .turn-link { border: 0; background: none; padding: 0; color: var(--volt); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.back-to-text { padding: 8px 0; font-size: .8rem; }
+.turn-link:hover, .back-to-text:hover { text-decoration-thickness: 2px; }
 .replay-actions-button { margin: 13px 0 0; padding: 8px 12px; font-size: .76rem; }
 .turn-log { max-height: 190px; overflow: auto; border-top: 1px solid #32325b; margin-top: 18px; padding-top: 12px; color: #b7c6de; font-size: .8rem; }
 .turn-log strong { display: block; color: #d8e9f8; margin-bottom: 8px; }

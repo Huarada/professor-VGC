@@ -9900,3 +9900,23 @@ The audit found no wrong figure in either version.
 
 **Files touched.** `src/domain/interfaces.py`, `src/adapters/chaos/chaos_adapter.py`, `src/services/{matchup_evaluator,ground_truth,team_change,lookup_answers}.py`, `scripts/lookup_audit.py`,
 `tests/test_mega_usage.py` and `.claude/CLAUDE.md`.
+
+## ADR-166 — A turn in the answer opens the replay from before that turn
+
+**Context.** Answers cite turns, but the player had to find each one in the replay by hand. A replay frame holds the end of its turn, so opening "turn 14" there shows the result
+of the decision instead of the decision. Also, the Analyze button did not change until the server had answered, and the React app had no interaction tests.
+
+**Decision.**
+- `web/src/turnLinks.ts` turns each "turn N" of a rendered answer into a button. The link is made on the screen from the finished text, so answers and their audits do not change.
+- The viewer opens as "Before turn N": the board at the end of the turn before, without that turn's log. "Show what happened" plays turn N. "Back to the text" returns to the link.
+- A series turn needs a game: the one named right after it or last before it, else the one in the heading or parent item. Without one, or after "before game 2", it gets no link.
+- On a wide screen the replay stays beside the text. On a phone the page scrolls to it.
+- Analyze shows "Starting…" and is disabled from the click.
+- Vitest, Testing Library and happy-dom test the interface in CI. Vitest needs Node 22, so the CI job uses it, as `docs/getting-started.md` already asked.
+
+**Alternatives considered.** Links written by the model: they can be wrong or missing. Turn numbers as data from the API: code-written facts have them, but free text does not.
+
+**What this does not show.** Nobody outside the project has used it yet. A general statement such as "use Fake Out on turn 1" also gets a link to turn 1 of the recorded game.
+
+**Files touched.** `web/src/{App,ReplayViewer}.tsx`, `web/src/{turnLinks,types}.ts`, `web/src/style.css`, `web/tests/`, `web/{package,package-lock}.json`, `web/vite.config.ts`,
+`.github/workflows/ci.yml`, `README.md`, `docs/getting-started.md`, `.claude/CLAUDE.md`.

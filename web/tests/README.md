@@ -1,4 +1,9 @@
-# Replay viewer visual fixture
+# React tests
+
+`npm test` from `web/` runs `*.test.tsx` with Vitest in a simulated browser, with the API replaced by fakes. It has no
+layout, so check what the player sees in a real browser too.
+
+## Replay viewer visual fixture
 
 Run `npm run dev` from `web/` and open
 `http://127.0.0.1:5173/tests/replay-preview.html?turn=3`.

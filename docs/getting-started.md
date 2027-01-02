@@ -56,6 +56,7 @@ Real requests may incur provider charges. To read usage data from Firestore inst
 python -m pytest -q
 python -m mypy src
 npm --prefix node_calc test
+npm --prefix web test
 npm --prefix web run build
 ```
 
